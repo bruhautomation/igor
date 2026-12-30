@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.9
+
+- The page that asks for a device's code no longer says null.
+
 ## 0.3.8
 
 - **The Echo Show 8's camera** can be used: turn it on under **Camera**, and see its picture there or in Home Assistant. It is

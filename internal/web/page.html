@@ -13,7 +13,7 @@ const m=document.getElementById('m'),el=(t,a={},...c)=>{const e=document.createE
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify(b)});
 async function door(msg){const i=el('input',{inputMode:'numeric',autocomplete:'off',maxLength:7,placeholder:'123 456','aria-label':'Code'});
  const go=async e=>{e.preventDefault();const r=await post('/api/enter',{code:i.value.replace(/\D/g,'')});r.ok?start():door(await r.text())};
- m.replaceChildren(el('h1',{},'Igor'),el('p',{className:'dim'},'Type the device\'s code. It is on its screen under Settings, About, and in Home Assistant on the device\'s page, as Settings code.'),el('form',{className:'card row',onsubmit:go},i,el('button',{},'Open')),msg?el('p',{role:'alert'},msg):null);i.focus()}
+ m.replaceChildren(el('h1',{},'Igor'),el('p',{className:'dim'},'Type the device\'s code. It is on its screen under Settings, About, and in Home Assistant on the device\'s page, as Settings code.'),el('form',{className:'card row',onsubmit:go},i,el('button',{},'Open')),msg?el('p',{role:'alert'},msg):'');i.focus()}
 const say=(s, v) => {
   const n = x => String(Math.round(x * 10) / 10), big = { s: 'min', min: 'h' }[s.unit];
   if (v == 0 && s.none) return s.none; if (s.unit == '%') return n(v) + '%';

@@ -2,9 +2,12 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/bruhautomation/openigor/internal/paint"
 )
 
 // The i walks in, and the word is whole at the end. With WALK set to a folder every picture is kept there.
@@ -54,15 +57,40 @@ func TestSaverSliders(t *testing.T) {
 			return
 		}
 		still, usual := first(see(0, 100)), first(see(100, 100))
-		quick := first(see(400, 100))
-		if kind == "aurora" && still != 0 || still >= usual || usual >= quick {
-			t.Errorf("%s: moved %v still, %v as usual, %v fast", kind, still, usual, quick)
+		if kind == "aurora" && still != 0 || still >= usual/2 {
+			t.Errorf("%s: moved %v still, %v as usual", kind, still, usual)
 		}
 		_, faint := see(100, 20)
 		_, strong := see(100, 200)
 		if faint >= strong {
 			t.Errorf("%s: %v faint, %v strong", kind, faint, strong)
 		}
+	}
+}
+
+// Four times as fast is four times as far, in the same time.
+func TestSaverSpeed(t *testing.T) {
+	b := newBench(t, 640, 360, false)
+	b.run(5 * time.Second)
+	far := func(speed float64) (sum float64) {
+		b.set("stars.speed", speed)
+		p, c := &stars{}, paint.New(640, 360)
+		p.draw(b.Shell, c, true)
+		for i := range p.at {
+			p.at[i] = [3]float32{0, 0, .9} // in the middle, where none leaves the screen
+		}
+		for range 5 {
+			p.draw(b.Shell, c, false)
+		}
+		return .9 - float64(p.at[0][2])
+	}
+	if one, four, none := far(100), far(400), far(0); none > 1e-6 || one <= 0 || math.Abs(four/one-4) > .01 {
+		t.Errorf("stars: %v as usual, %v four times as fast, %v still", one, four, none)
+	}
+	f, at := flow{}, time.Unix(1000, 0)
+	was := f.at(at, 1)
+	if now := f.at(at.Add(100*time.Millisecond), 4); math.Abs(now-was-.4) > 1e-6 {
+		t.Errorf("a new speed jumps by %v", now-was)
 	}
 }
 
