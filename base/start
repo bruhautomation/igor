@@ -1,0 +1,29 @@
+#!/bin/sh
+# Starts OpenIgor as an ordinary user, and starts it again when it ends. start [folder] [state folder]
+O=${1:-/opt/igor}; S=${2:-/run/igor}; U=igor
+ID=$$; echo $ID > /run/igor.on; on() { [ "$(cat /run/igor.on 2>/dev/null)" = $ID ]; }
+say() { echo "igor: $*" > /dev/kmsg; }
+grep -q "^$U:" /etc/passwd || { echo "$U:x:1000:1000:OpenIgor:$S:/bin/sh" >> /etc/passwd; echo "$U:x:1000:" >> /etc/group; }
+mkdir -p $S; chmod 700 $S
+sh $O/keep load $S; chown -R 1000:1000 $S
+[ -e /usr/share/zoneinfo ] || ln -s $O/zoneinfo /usr/share/zoneinfo
+[ -r $O/device/setup ] && . $O/device/setup       # this device's sound, sensors and the like
+# The text console must not draw over the screen.
+for v in /sys/class/vtconsole/vtcon*; do grep -q 'frame buffer' $v/name && echo 0 > $v/bind; done 2>/dev/null
+for f in $($O/igord -device $O/device -needs); do [ -e "$f" ] && chown 1000 "$f"; done   # sound, buttons, lights
+for d in /dev/fb0 /dev/dri/card*; do [ -e $d ] && chown 1000 $d; done
+for b in /sys/class/backlight/*; do chown 1000 $b/brightness $b/bl_power; done 2>/dev/null
+# The processor's speed is raised while somebody touches the screen.
+for p in /sys/devices/system/cpu/cpufreq/policy*; do cat $p/cpuinfo_min_freq > $p/scaling_min_freq; chown 1000 $p/scaling_min_freq; done 2>/dev/null
+echo 80 > /proc/sys/net/ipv4/ip_unprivileged_port_start
+grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
+quick=0
+while on; do
+  t=$(cut -d. -f1 /proc/uptime)
+  (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $O/igord -device $O/device -state $S -models $O/models") > /run/igor.log 2>&1
+  e=$?; cp /run/igor.log /run/igor.last
+  on || break
+  # Ending over and over within seconds is not cured by hurrying.
+  [ $(($(cut -d. -f1 /proc/uptime) - t)) -lt 20 ] && quick=$((quick+1)) || quick=0
+  say "igord ended ($e), starting it again"; [ $quick -ge 5 ] && sleep 60 || sleep 1
+done &

@@ -1,0 +1,35 @@
+#!/bin/sh
+# The settings live in memory; this keeps a copy on the settings partition. It is written only when
+# something changed and has been still for a while, and not often: the flash may be old.
+#   keep load <state>    puts the saved copy into memory
+#   keep watch <state>   saves changes for as long as it runs
+#   keep now <state>     saves at once, before a restart
+S=$2; K=${KEEP_DIR:-/data/igor}; EVERY=${KEEP_EVERY:-30}; GAP=${KEEP_GAP:-600}
+say() { echo "igor keep: $*" > ${KEEP_LOG:-/dev/kmsg}; }
+rw() { [ -n "$KEEP_DIR" ] || mount -o remount,rw /data; }
+ro() { [ -n "$KEEP_DIR" ] || mount -o remount,ro /data; }
+list() { (cd "$S" && find . -type f ! -name '*.new' ! -name '*.log' | LC_ALL=C sort); }
+sum() { list | (cd "$S" && while read -r f; do sha256sum "$f"; done) | sha256sum | cut -c1-64; }
+whole() { [ -s "$1" ] && gzip -t "$1" 2>/dev/null && tar tzf "$1" > /dev/null 2>&1; }
+save() { # what it sums up to
+  rw && mkdir -p $K && chmod 700 $K && (umask 077; list > /tmp/keep.$$; tar czf $K/new.tgz -C "$S" -T /tmp/keep.$$) && whole $K/new.tgz; r=$?
+  rm -f /tmp/keep.$$
+  if [ $r = 0 ]; then
+    # In this order a power cut at any point leaves at least one whole copy.
+    sync; [ -s $K/state.tgz ] && mv $K/state.tgz $K/state.old; mv $K/new.tgz $K/state.tgz; echo $1 > $K/sum; sync; say "settings saved"
+  else say "the settings could NOT be saved"; fi
+  ro; return $r
+}
+case $1 in
+load) for f in state.tgz state.old; do whole $K/$f && tar xzf $K/$f -C "$S" && { say "settings loaded from $f"; exit 0; }; done; say "no saved settings"; exit 1;;
+now) n=$(sum); [ "$n" = "$(cat $K/sum 2>/dev/null)" ] || save $n;;
+watch)
+  last=; t=-$GAP; key=
+  while sleep $EVERY; do
+    n=$(sum); now=$(cut -d. -f1 /proc/uptime)
+    # Being added to Home Assistant cannot wait: without the key it would have to be done again.
+    k=$(sha256sum "$S/identity.json" "$S/home-assistant.json" 2>/dev/null | sha256sum); [ -n "$key" ] && [ "$k" != "$key" ] && t=-$GAP; key=$k
+    if [ "$n" != "$(cat $K/sum 2>/dev/null)" ] && [ "$n" = "$last" ] && [ $((now - t)) -ge $GAP ]; then save $n; t=$now; fi
+    last=$n
+  done;;
+esac

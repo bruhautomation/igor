@@ -1,0 +1,305 @@
+# OpenIgor: design
+
+## 1. The goal
+
+One system that turns almost any old device with a screen, a speaker or a microphone into a good Home
+Assistant voice assistant, wall panel, or both.
+
+It succeeds if:
+
+- **A new device from a known chip family needs only a new folder.** No shared code changes.
+- **Someone who isn't a developer can add a device** with the Claude skill and a supported unlock.
+- **Home Assistant finds the device by itself,** with nothing to install first.
+- **What is claimed is true.** Every feature listed for a device was tested on that device.
+
+It does not try to run on everything. Locked devices with no published unlock, and chips with no usable
+drivers, are out of reach. The project says so early instead of wasting someone's weekend.
+
+## 2. Ways onto a device
+
+One image can't start on every device, because old tablets and Echos each start up differently. So there are
+several ways in, and the same system behind all of them.
+
+| Route | For | What is replaced | Effort per device |
+|---|---|---|---|
+| **PC image** | Old laptops, touchscreen PCs, mini PCs | The whole system | Almost none: PCs start the same way |
+| **Android app** | Tablets whose Android still works | Nothing | Little: mostly testing |
+| **Linux base** | Tablets and displays that can be unlocked | The whole system | A lot for a new chip, little for a known one |
+| **Echo** | Echos with a published unlock | The whole system | A lot |
+
+Rule of thumb: use the route that changes the least and still does what the owner wants.
+
+## 3. The parts
+
+```
+            Home Assistant
+                  |
+          ESPHome connection
+                  |
+ +----------------+-----------------+
+ |               CORE               |   the same program everywhere
+ |  voice | screens | settings |    |
+ |  updates | health | add-ons      |
+ +----------------+-----------------+
+                  |
+          HARDWARE CONTRACT             one fixed list of what a device can offer
+                  |
+    +-------------+--------------+
+    |                            |
+ standard Linux drivers      Android app
+ (set up by the device's     (uses Android's own sound,
+  profile)                    screen and sensors)
+    |
+ BASE SYSTEM: startup, Wi-Fi, storage, charging, rollback
+    |
+ KERNEL AND FIRMWARE: per chip family and device
+```
+
+### 3.1 Core
+
+One program, written in Go, that runs on ARM Linux, Android and PCs. Go was chosen because one source builds
+for all of them, the result is a single file, and the room controls we already have are written in it.
+
+The core never contains a device's name or a chip's name. An automatic check enforces this.
+
+### 3.2 Hardware contract
+
+The contract is the fixed list of things a device can offer. The core asks what exists and adapts.
+
+| Area | What it carries |
+|---|---|
+| Screen | Size, density, which way up, draw, on and off |
+| Backlight | Level |
+| Touch and buttons | Fingers, key presses, mute switch |
+| Speaker | Sound out, volume, how long sound takes to be heard |
+| Microphone | Sound in, number of microphones, a copy of what is playing if the hardware gives one |
+| Lights | Ring, bar or single light: how many, what colors |
+| Sensors | Light, motion, temperature, presence, which way it is held |
+| Power | Plugged in, battery level and temperature, allow or stop charging |
+| Camera | Still pictures, video, lens cover |
+| Radios | Wi-Fi state, Bluetooth |
+| Vibration | Short pulses |
+
+Two things fulfil the contract:
+
+- **Standard drivers by kind.** Linux already presents most hardware in common ways. We write one driver per
+  *kind* (standard sound, framebuffer screen, touch input, sysfs backlight, and so on). The device's profile
+  says which to use and with what numbers.
+- **A helper program,** for hardware that fits no standard driver. It lives in the device's folder, runs as a
+  separate process and speaks the contract over a local connection. It can't leak into the core.
+
+The Android app is one large helper: Android does the hardware, and the app passes it on.
+
+The contract has a version number. A device made for an older version keeps working.
+
+### 3.3 Base system
+
+For the Linux and Echo routes, and the PC image:
+
+- Alpine Linux, because it is small and runs on old 32-bit and 64-bit ARM chips and on PCs.
+- The system is read-only. Settings live in one separate place.
+- Settings are written rarely, only when they change. Old flash storage is often near the end of its life.
+- Where storage is badly worn, the whole system runs from memory.
+- Wi-Fi reconnects by itself. The device restarts if it is stuck.
+- Any battery device needs charging limits in its profile. Old batteries kept full and warm can swell.
+
+### 3.4 Kernels
+
+Kernels are grouped by **chip family**, not by device. Devices of one family share a kernel and add only a
+hardware description. We use close-to-current Linux kernels where they exist, since makers stopped fixing
+theirs years ago. postmarketOS, msm8916-mainline and msm8953-mainline are good starting points.
+
+A maker's old kernel is acceptable only when nothing newer works, and the device's page says so.
+
+## 4. Home Assistant
+
+### 4.1 ESPHome's connection
+
+Devices speak the protocol ESPHome devices use (the "native API"). Home Assistant's built-in ESPHome
+integration then does the work. It gives us:
+
+- automatic discovery, encryption, and a suggested room
+- voice: talking to Assist, timers, announcements, starting a conversation, and choosing wake words
+- media player, camera, sensors, switches, selects, numbers and buttons
+- update buttons with progress
+- Bluetooth proxy, where the hardware can do it
+- a link to the device's own setup page
+
+Our name and the device model appear in Home Assistant, not "ESPHome", through the protocol's project name
+field.
+
+**Why not build with ESPHome itself?** It is made for microcontrollers. On Linux we found no speaker or
+microphone support, its wake word engine is for ESP32 chips only, and its updates replace one program, not a
+system. Its device code is also GPLv3, which would then apply to ours. We use the published protocol, not that
+code.
+
+**Why not our own integration?** It would have to rebuild all of the above, and every user would have to
+install it first.
+
+### 4.2 Optional companion
+
+ESPHome's connection doesn't carry everything. A companion app for Home Assistant can add:
+
+- room pages and layouts, edited in one place for all devices
+- dashboards drawn on the server and sent to devices too weak to draw them
+- an overview of all devices: versions, health, battery wear
+
+BRUH Cast already does part of this and is the natural starting point. Everything basic must work without
+the companion: voice, clock, timers, media, sensors and updates.
+
+### 4.3 If the protocol changes
+
+The protocol belongs to ESPHome and can change. The connection is kept in one small part of the core, and it
+is tested against current and beta Home Assistant versions.
+
+## 5. What people see
+
+### 5.1 Voice
+
+1. The microphone's sound is cleaned of whatever the device itself is playing.
+2. The wake word is recognized on the device. Nothing is sent before that.
+3. The question goes to Home Assistant.
+4. The answer is played, and the screen shows it if there is one.
+
+Also: two wake words for two assistants, "stop" without a wake word, follow-up questions, and only one device
+answering when several hear it.
+
+### 5.2 Screens
+
+Layouts depend on the **size and shape** of the screen, never on the model: none, small, wide and tall.
+
+- **Built-in:** clock, weather, voice, timers, alarms, media, cameras, photos, settings.
+- **Room pages:** lights, climate, locks and scenes for the room, quick to the touch.
+- **Your dashboards:** drawn by Android's or a PC's browser where that is fast enough, otherwise drawn by the
+  companion and sent as pictures.
+
+### 5.3 What the hardware decides
+
+| The device has | It becomes |
+|---|---|
+| Speaker and microphone, no screen | Voice speaker |
+| Screen, no microphone | Touch panel |
+| Everything | Full assistant and panel |
+| A battery | Same, with charging limits |
+
+No settings are shown for hardware that isn't there.
+
+### 5.4 Demo mode
+
+A built-in tour of what this device can do: screens, touch, lights, sound and a voice question. It uses
+made-up rooms and names. It helps people decide, and it produces the pictures for the device's page without
+showing anyone's home.
+
+### 5.5 Add-ons
+
+Extras run separately from the core with only the permissions the owner accepted. If one crashes, voice keeps
+working. This comes after the first devices work.
+
+## 6. Updates
+
+An update has two parts, so one change to the core doesn't mean rebuilding every device:
+
+- **System:** the shared part, one per processor type (32-bit ARM, 64-bit ARM, PC).
+- **Device pack:** profile, kernel, hardware description and helper. It changes rarely.
+
+Rules:
+
+1. Every update is signed. A device refuses anything unsigned.
+2. Every device pack names its device. A device refuses another's.
+3. A new version is on trial. If it doesn't start, stay up and reach the network, the old one comes back by
+   itself.
+4. The trial also covers the kernel, wherever the device's startup allows it.
+5. The signing key stays off the build server, with a backup kept somewhere else. Losing it means
+   reinstalling every device by hand.
+
+The Android app updates as an app.
+
+## 7. Security and privacy
+
+- Each device makes its own encryption key. There is no shared or default password.
+- A new device can be paired only for a short time after starting.
+- No open root console or remote login in released versions. Test versions say clearly that they have one.
+- Mute really stops the microphone being read, and the screen or light shows it.
+- The camera is off until turned on.
+- No usage reports are sent to us. A help report is made only when asked for, with private details removed.
+
+## 8. Testing
+
+| Level | Runs on | Proves |
+|---|---|---|
+| 1. Simulated device | Any PC, every change | The core works with every mix of hardware |
+| 2. Virtual machine | Any PC, every change | The real system starts, updates and goes back |
+| 3. Self-test | The device | Screen, touch, sound, microphone, Wi-Fi, sensors, charging, restarts |
+| 4. A person | The device | What only eyes, ears and hands can judge |
+
+Self-tests must check the real thing. Our own tablets taught us that:
+
+- Small network pings passed while large transfers failed. **Send several megabytes both ways.**
+- Charging worked when started from a PC and not from storage. **Test after a normal, unaided start.**
+- A sensor's driver failed at most starts. **Test over several cold starts.**
+
+### Badges
+
+A device's page shows only badges it earned on this system: **Screen, Touch, Speaker, Voice, Sensors,
+Camera, Battery-safe, Updates.** Each links to its test result and version.
+
+## 9. What we reuse
+
+This is our own project, but some things took others years to get right.
+
+| Need | Starting point | License |
+|---|---|---|
+| Wake word models | microWakeWord models | Apache 2.0 |
+| Wake word engine in Go | The microWakeWord package TECHO5 includes | MIT |
+| Echo cancellation | SpeexDSP's method | BSD |
+| Echo hardware knowledge | TECHO5, EchoLocal, echo-dot-assist | MIT |
+| Bootloader for older Qualcomm chips | lk2nd | MIT, BSD and GPL-2.0 parts |
+| Room pages | Our own room controls, once separated from TECHO5's code | Ours |
+| Linux voice reference | Open Home Foundation's Linux Voice Assistant | Apache 2.0 |
+
+Rules for reuse: check the license first, keep the author's notice, write down where it came from, and copy
+the smallest useful piece. Unlock tools and makers' software are linked to, never copied into the project.
+
+## 10. Build order
+
+Each stage ends with something that can be shown. Don't start the next one before that.
+
+| Stage | Build | Finished when |
+|---|---|---|
+| **1. It talks** | Core on a PC with a microphone and speaker | Home Assistant finds it, and it answers a spoken question |
+| **2. It shows** | Clock, voice and media screens; simulated device | Every mix of hardware passes on a PC |
+| **3. It starts** | Base system and PC image, updates with rollback | A deliberately broken update goes back by itself |
+| **4. First tablet** | Device format, standard drivers, Vizio folder | The Vizio earns its badges with no Vizio code in the core |
+| **5. The skill** | Porting skill, written from stage 4 | It passes on the Vizio from the beginning |
+| **6. Proof** | A third device, added by a fresh Claude session using only the skill | It works with no change to shared code |
+| **7. Open it** | Installer, website list, contribution checks | Someone else adds a device |
+| **8. Android app** | The contract, fulfilled by Android | A stock tablet works without unlocking |
+| **9. Echos** | Ring lights, several microphones, no screen | It is at least as good as TECHO5 on the same Echo |
+
+**Good third device:** a Samsung Galaxy Tab A 9.7 (SM-T550). Its chip is from the same family as the Vizio's,
+and lk2nd lists it. Stage 6 tests the format and the skill, not a new chip.
+
+If stage 6 needs changes to shared code, the design is wrong somewhere. Fix that before adding more devices.
+
+## 11. Risks
+
+| Risk | What we do |
+|---|---|
+| Matching today's TECHO5 takes a long time | Do voice, panel and porting very well first. Leave the rest out. |
+| Voice quality is worse than expected | Test it in stage 1 with music playing, before building on it |
+| Each Linux device adds upkeep | Share kernels by chip family. A device with nobody to test it is marked "unmaintained". |
+| Someone breaks a device | Backups first, clear warnings, and a way back tested where one exists |
+| A battery fails | Charging limits required. A swollen or failing battery ends the port. |
+| Glassworks grows into the same space | Focus on what it doesn't cover: Echos, a real Linux system, guided unlocking |
+| ESPHome changes its protocol | Section 4.3 |
+
+## 12. Sources
+
+- [ESPHome on Linux ("host")](https://esphome.io/components/host.html)
+- [ESPHome license](https://github.com/esphome/esphome/blob/dev/LICENSE)
+- [Home Assistant voice satellites](https://developers.home-assistant.io/docs/core/entity/assist-satellite)
+- [Glassworks device folders](https://github.com/GlassworksHQ/glassworks/blob/main/frames/README.md)
+- [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
+- [TECHO5](https://github.com/HuskerMinion/techo5)
+- [lk2nd's device list](https://github.com/msm8916-mainline/lk2nd/blob/main/Documentation/devices.md)
+- [postmarketOS device files](https://gitlab.postmarketos.org/postmarketOS/pmaports)

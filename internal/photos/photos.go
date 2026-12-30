@@ -1,0 +1,337 @@
+// Package photos keeps the next photo ready for the screensaver: found, fetched, turned upright and
+// made to fit, so that showing it costs nothing.
+package photos
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"image"
+	"image/draw"
+	_ "image/jpeg" // the kinds it reads
+	_ "image/png"
+	"log/slog"
+	"math/rand/v2"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/openigor/internal/settings"
+)
+
+// Ready is a photo that fits a screen of one size.
+type Ready struct {
+	Image *image.RGBA
+	Whole bool
+}
+
+// Album finds and prepares photos.
+type Album struct {
+	Set   *settings.Store
+	List  func(ctx context.Context, folder string) ([]string, error)
+	Fetch func(ctx context.Context, id string) ([]byte, error)
+
+	mu    sync.Mutex
+	w, h  int
+	rest  time.Time // until then the processor is left alone
+	asked time.Time
+	next  *Ready
+	wake  chan struct{}
+	count int
+
+	ids   []string
+	order []int
+	from  string
+	at    time.Time
+	spare *image.RGBA // one that waits for another of its shape
+}
+
+// Next is the photo that is ready, for a screen this large, or nil. Asking for one also has the one
+// after it made.
+func (a *Album) Next(w, h int) *Ready {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	r := a.next
+	if a.w != w || a.h != h {
+		r = nil
+	}
+	a.w, a.h, a.asked, a.next = w, h, time.Now(), nil
+	if r != nil {
+		a.rest = a.asked.Add(2500 * time.Millisecond) // it is about to be faded in
+	}
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+	return r
+}
+
+// Count is how many photos there are.
+func (a *Album) Count() int { a.mu.Lock(); defer a.mu.Unlock(); return a.count }
+
+// Setup makes it ready to run.
+func (a *Album) Setup() { a.wake = make(chan struct{}, 1) }
+
+// Run prepares photos while somebody asks for them.
+func (a *Album) Run(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.wake:
+		}
+		a.mu.Lock()
+		w, h, have, rest := a.w, a.h, a.next != nil, time.Until(a.rest)
+		a.mu.Unlock()
+		if have {
+			continue
+		}
+		if rest > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(rest):
+			}
+		}
+		r := a.make(ctx, w, h)
+		if r == nil {
+			select {
+			case <-ctx.Done():
+			case <-time.After(5 * time.Second):
+			}
+			continue
+		}
+		a.mu.Lock()
+		if a.w == w && a.h == h {
+			a.next = r
+		}
+		a.mu.Unlock()
+	}
+}
+
+func (a *Album) pick(ctx context.Context) string {
+	from := a.Set.Str("photos.from") + "\n" + a.Set.Str("photos.order")
+	if from != a.from || time.Since(a.at) > 30*time.Minute || len(a.ids) == 0 {
+		ids, err := a.List(ctx, a.Set.Str("photos.from"))
+		if err != nil {
+			slog.Warn("No list of photos", "err", err)
+			if len(a.ids) == 0 {
+				return ""
+			}
+		} else if !slices.Equal(ids, a.ids) || from != a.from {
+			a.ids, a.order = ids, nil
+			slog.Info("Photos", "count", len(ids))
+		}
+		a.from, a.at = from, time.Now()
+		a.mu.Lock()
+		a.count = len(a.ids)
+		a.mu.Unlock()
+	}
+	if len(a.ids) == 0 {
+		return ""
+	}
+	if len(a.order) == 0 {
+		if a.Set.Str("photos.order") == "name" {
+			for i := range a.ids {
+				a.order = append(a.order, i)
+			}
+		} else {
+			a.order = rand.Perm(len(a.ids))
+		}
+	}
+	id := a.ids[a.order[0]]
+	a.order = a.order[1:]
+	return id
+}
+
+func (a *Album) load(ctx context.Context, most int) *image.RGBA {
+	for range 4 { // one bad file must not stop the show
+		id := a.pick(ctx)
+		if id == "" {
+			return nil
+		}
+		b, err := a.Fetch(ctx, id)
+		if err == nil {
+			var m *image.RGBA
+			if m, err = Decode(b, most); err == nil {
+				return m
+			}
+		}
+		slog.Warn("A photo was passed over", "err", err)
+	}
+	return nil
+}
+
+func (a *Album) make(ctx context.Context, w, h int) *Ready {
+	most := max(w, h) * 5 / 4
+	m := a.spare
+	a.spare = nil
+	if m == nil {
+		if m = a.load(ctx, most); m == nil {
+			return nil
+		}
+	}
+	how := a.Set.Str("photos.fit")
+	if how == "smart" && loss(m, w, h) > .3 && loss(m, w/2, h) < .3 && w > h || how == "smart" && loss(m, w, h) > .3 && loss(m, w, h/2) < .3 && h > w {
+		// Two that are narrow for the screen go side by side. One that does not match waits.
+		if o := a.load(ctx, most); o != nil {
+			gap := max(w, h) / 160
+			c := paint.New(w, h)
+			if w > h && loss(o, w/2, h) < .3 {
+				fill(c, m, image.Rect(0, 0, w/2-gap/2, h))
+				fill(c, o, image.Rect(w/2+gap/2, 0, w, h))
+				return &Ready{Image: c.RGBA, Whole: true}
+			}
+			if h > w && loss(o, w, h/2) < .3 {
+				fill(c, m, image.Rect(0, 0, w, h/2-gap/2))
+				fill(c, o, image.Rect(0, h/2+gap/2, w, h))
+				return &Ready{Image: c.RGBA, Whole: true}
+			}
+			a.spare = o
+		}
+	}
+	if how == "fill" || how == "smart" && loss(m, w, h) <= .3 {
+		if a.Set.Is("photos.move") { // some more than the screen, to move over
+			k := max(float32(w)/float32(m.Rect.Dx()), float32(h)/float32(m.Rect.Dy())) * 1.06
+			return &Ready{Image: paint.Shrink(m, max(int(float32(m.Rect.Dx())*k), w), max(int(float32(m.Rect.Dy())*k), h))}
+		}
+		c := paint.New(w, h)
+		fill(c, m, c.Rect)
+		return &Ready{Image: c.RGBA}
+	}
+	// All of it, over a blur of itself.
+	c := paint.New(w, h)
+	c.Copy(paint.Soften(m, w, h), 0, 0)
+	c.Fill(c.Rect, paint.Hex(0).At(.35))
+	k := min(float32(w)/float32(m.Rect.Dx()), float32(h)/float32(m.Rect.Dy()))
+	s := paint.Shrink(m, max(int(float32(m.Rect.Dx())*k), 1), max(int(float32(m.Rect.Dy())*k), 1))
+	c.Copy(s, (w-s.Rect.Dx())/2, (h-s.Rect.Dy())/2)
+	return &Ready{Image: c.RGBA, Whole: true}
+}
+
+// loss is the share of a photo that is cut off when it fills a box.
+func loss(m *image.RGBA, w, h int) float64 {
+	a, b := float64(m.Rect.Dx())/float64(m.Rect.Dy()), float64(w)/float64(h)
+	return 1 - min(a/b, b/a)
+}
+
+// fill covers a box. What is cut off comes off the bottom rather than the top, where the heads are.
+func fill(c *paint.Canvas, m *image.RGBA, r image.Rectangle) {
+	k := max(float32(r.Dx())/float32(m.Rect.Dx()), float32(r.Dy())/float32(m.Rect.Dy()))
+	s := paint.Shrink(m, max(int(float32(m.Rect.Dx())*k+.5), r.Dx()), max(int(float32(m.Rect.Dy())*k+.5), r.Dy()))
+	c.In(r).Copy(s, r.Min.X-(s.Rect.Dx()-r.Dx())/2, r.Min.Y-(s.Rect.Dy()-r.Dy())*2/5)
+}
+
+// Decode reads a photo, no larger than most either way, the right way up.
+func Decode(b []byte, most int) (*image.RGBA, error) {
+	src, _, err := image.Decode(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	r := src.Bounds()
+	w, h := r.Dx(), r.Dy()
+	var m *image.RGBA
+	// Large photos are read at every second or third dot of the nearest smaller size first: a whole one
+	// can be 50 MB.
+	if k := max(w, h) / (most * 2); k > 1 {
+		m = image.NewRGBA(image.Rect(0, 0, w/k, h/k))
+		paint.Each(m.Rect, func(y0, y1 int) {
+			for y := y0; y < y1; y++ {
+				for x := range w / k {
+					// four dots of each, so that fine patterns do not turn to noise
+					var sum [3]uint32
+					for i := range 4 {
+						cr, cg, cb, _ := src.At(r.Min.X+x*k+i%2*k/2, r.Min.Y+y*k+i/2*k/2).RGBA()
+						sum[0], sum[1], sum[2] = sum[0]+cr, sum[1]+cg, sum[2]+cb
+					}
+					p := m.Pix[y*m.Stride+x*4:]
+					p[0], p[1], p[2], p[3] = uint8(sum[0]>>10), uint8(sum[1]>>10), uint8(sum[2]>>10), 255
+				}
+			}
+		})
+	} else {
+		m = image.NewRGBA(image.Rect(0, 0, w, h))
+		draw.Draw(m, m.Rect, src, r.Min, draw.Src)
+	}
+	src = nil
+	if w, h = m.Rect.Dx(), m.Rect.Dy(); max(w, h) > most {
+		m = paint.Shrink(m, w*most/max(w, h), h*most/max(w, h))
+	}
+	return upright(m, turned(b)), nil
+}
+
+// turned is how a camera says it was held, from a JPEG's Exif part: 1 to 8, as that has it.
+func turned(b []byte) int {
+	if len(b) < 4 || b[0] != 0xff || b[1] != 0xd8 {
+		return 1
+	}
+	for i := 2; i+4 < len(b) && b[i] == 0xff; {
+		n := int(binary.BigEndian.Uint16(b[i+2:]))
+		if b[i+1] == 0xda || i+2+n > len(b) {
+			break
+		}
+		if e := b[i+4 : i+2+n]; b[i+1] == 0xe1 && len(e) > 14 && string(e[:6]) == "Exif\x00\x00" {
+			e = e[6:]
+			var o binary.ByteOrder = binary.BigEndian
+			if e[0] == 'I' {
+				o = binary.LittleEndian
+			}
+			at := int(o.Uint32(e[4:]))
+			if at < 0 || at+2 > len(e) {
+				return 1
+			}
+			for k := range int(o.Uint16(e[at:])) {
+				p := at + 2 + 12*k
+				if p+12 > len(e) {
+					return 1
+				}
+				if o.Uint16(e[p:]) == 0x112 {
+					if v := int(o.Uint16(e[p+8:])); v >= 1 && v <= 8 {
+						return v
+					}
+				}
+			}
+			return 1
+		}
+		i += 2 + n
+	}
+	return 1
+}
+
+func upright(m *image.RGBA, how int) *image.RGBA {
+	if how <= 1 {
+		return m
+	}
+	w, h := m.Rect.Dx(), m.Rect.Dy()
+	ow, oh := w, h
+	if how >= 5 {
+		ow, oh = h, w
+	}
+	out := image.NewRGBA(image.Rect(0, 0, ow, oh))
+	paint.Each(out.Rect, func(y0, y1 int) {
+		for y := y0; y < y1; y++ {
+			for x := range ow {
+				var sx, sy int
+				switch how {
+				case 2:
+					sx, sy = w-1-x, y
+				case 3:
+					sx, sy = w-1-x, h-1-y
+				case 4:
+					sx, sy = x, h-1-y
+				case 5:
+					sx, sy = y, x
+				case 6:
+					sx, sy = y, h-1-x
+				case 7:
+					sx, sy = w-1-y, h-1-x
+				case 8:
+					sx, sy = w-1-y, x
+				}
+				copy(out.Pix[y*out.Stride+x*4:][:4], m.Pix[sy*m.Stride+sx*4:][:4])
+			}
+		}
+	})
+	return out
+}

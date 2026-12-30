@@ -1,0 +1,126 @@
+package main
+
+import (
+	"encoding/json"
+	"image"
+	"net/http"
+	"net/http/pprof"
+	"os"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/ui"
+)
+
+// bench is for whoever works on the device: fingers from afar, and how it does. The web page lets in
+// only what comes with the device's own key.
+func (g *igor) bench() http.Handler {
+	mux := http.NewServeMux()
+	// drag=x0,y0,x1,y1,ms in the picture's pixels; the same place twice is a tap.
+	mux.HandleFunc("POST /bench/touch", func(w http.ResponseWriter, r *http.Request) {
+		if g.shell == nil {
+			http.NotFound(w, r)
+			return
+		}
+		var v []int
+		for _, s := range strings.Split(r.URL.Query().Get("drag"), ",") {
+			n, err := strconv.Atoi(s)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			v = append(v, n)
+		}
+		if len(v) != 5 || v[4] > 10000 {
+			http.Error(w, "x0,y0,x1,y1,ms", http.StatusBadRequest)
+			return
+		}
+		g.shell.Finger(hw.Touch{ID: 9, Phase: hw.Down, X: v[0], Y: v[1], At: time.Now()})
+		n := max(v[4]/12, 1)
+		for i := 1; i <= n; i++ {
+			time.Sleep(12 * time.Millisecond)
+			g.shell.Finger(hw.Touch{ID: 9, Phase: hw.Move, X: v[0] + (v[2]-v[0])*i/n, Y: v[1] + (v[3]-v[1])*i/n, At: time.Now()})
+		}
+		g.shell.Finger(hw.Touch{ID: 9, Phase: hw.Up, X: v[2], Y: v[3], At: time.Now()})
+	})
+	mux.HandleFunc("POST /bench/act", func(_ http.ResponseWriter, r *http.Request) { g.act(r.URL.Query().Get("what")) })
+	mux.HandleFunc("POST /bench/do", func(w http.ResponseWriter, r *http.Request) {
+		switch q := r.URL.Query(); q.Get("what") {
+		case "talk":
+			g.ears.Talk()
+		case "ring":
+			g.ring("Test")
+		case "quiet":
+			g.quiet()
+		case "saver":
+			g.post((*ui.Shell).Saver)
+		case "wake":
+			g.post((*ui.Shell).Wake)
+		case "splash":
+			g.post((*ui.Shell).Splash)
+		case "play":
+			go g.play(q.Get("url"))
+		case "announce":
+			go g.announce(q.Get("url"))
+		default:
+			g.command(q.Get("what"))
+		}
+	})
+	mux.HandleFunc("GET /bench/health", func(w http.ResponseWriter, _ *http.Request) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		out := map[string]any{"version": Version, "up_s": int(time.Since(g.began).Seconds()), "goroutines": runtime.NumGoroutine(), "heap_mb": m.HeapAlloc >> 20, "from_system_mb": m.Sys >> 20, "photos": g.album.Count(), "house": g.house.Sat.Subscribed(), "signed_in": g.line.Base() != ""}
+		if b, err := os.ReadFile("/proc/self/stat"); err == nil {
+			if f := strings.Fields(string(b)); len(f) > 15 {
+				u, _ := strconv.Atoi(f[13])
+				s, _ := strconv.Atoi(f[14])
+				out["cpu_s"] = float64(u+s) / 100
+			}
+		}
+		if g.ears != nil {
+			out["listening_share"], out["echo_db"], out["words"] = g.ears.Health()
+			out["mic_level"] = g.ears.Level()
+			out["voice"] = g.ears.State()
+		}
+		if g.shell != nil {
+			out["screen"] = g.shell.Pace()
+		}
+		if g.dev.Light != nil {
+			out["lux"], _ = g.dev.Light.Lux()
+		}
+		if g.dev.Motion != nil {
+			t, ok := g.dev.Motion.Held()
+			out["held"] = []any{t, ok}
+		}
+		if g.dev.Power != nil {
+			out["battery"], _ = g.dev.Power.Battery()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	mux.HandleFunc("GET /bench/profile", pprof.Profile)
+	return mux
+}
+
+// pretend is a device with nothing behind it, to work on the screens with.
+func pretend(size string) *hw.Device {
+	a, b, _ := strings.Cut(size, "x")
+	w, _ := strconv.Atoi(a)
+	h, _ := strconv.Atoi(b)
+	return &hw.Device{ID: "pretend", Maker: "OpenIgor", Model: "pretend device", Screen: glass{w, h}}
+}
+
+type glass struct{ w, h int }
+
+func (g glass) Size() (int, int)                                   { return g.w, g.h }
+func (g glass) Show(*image.RGBA, []image.Rectangle, hw.Turn) error { return nil }
+func (g glass) Power(bool) error                                   { return nil }
+func (g glass) Close() error                                       { return nil }
+func (g glass) Ready() <-chan bool {
+	c := make(chan bool, 1)
+	time.AfterFunc(16*time.Millisecond, func() { c <- true })
+	return c
+}

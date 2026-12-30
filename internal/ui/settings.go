@@ -1,0 +1,413 @@
+package ui
+
+import (
+	"fmt"
+	"image"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/openigor/internal/settings"
+)
+
+// The settings are drawn from the one list in package settings: a new entry there is a new row here.
+
+// open brings the settings up at a page; "" is wherever makes sense.
+func (s *Shell) open(group string) {
+	s.touched = s.clock()
+	if group == "" && s.wide() && s.group == "" {
+		group = settings.Groups[0].ID
+	}
+	if group != "" || !s.wide() {
+		s.group = group
+	}
+	s.roll, s.fling = 0, 0
+	s.setting.to, s.panel.to = 1, 0
+	s.unfold = ""
+}
+
+// OpenSettings is open for others.
+func (s *Shell) OpenSettings(group string) { s.Wake(); s.open(group) }
+
+func (s *Shell) back() {
+	s.click(.4)
+	if !s.wide() && s.group != "" {
+		s.group, s.roll, s.fling = "", 0, 0
+		return
+	}
+	s.setting.to = 0
+}
+
+func (s *Shell) hasGroup(id string) bool {
+	if id == "about" {
+		return true
+	}
+	return slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Group == id })
+}
+
+func clockOf(m float64, day bool) string {
+	h, n := int(m)/60, int(m)%60
+	if day {
+		return fmt.Sprintf("%d:%02d", h, n)
+	}
+	half := "AM"
+	if h >= 12 {
+		half = "PM"
+	}
+	return fmt.Sprintf("%d:%02d %s", (h+11)%12+1, n, half)
+}
+
+func (s *Shell) drawSettings() []image.Rectangle {
+	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
+	var parts []part
+	headH := 96 * u
+	listX, listW := float32(0), w
+	if s.wide() {
+		listX = 372 * u
+		listW = w - listX
+	}
+	if s.wide() && s.group == "" {
+		s.group = settings.Groups[0].ID
+	}
+
+	// the groups
+	group := func(i int, g struct{ ID, Name, Icon, Line string }, x, y, gw, gh float32, lines bool) part {
+		return part{id: "g" + g.ID, r: s.box(x, y, gw, gh), key: fmt.Sprint(s.group == g.ID, s.lit("g"+g.ID), y), roll: lines, tap: func() {
+			s.group, s.roll, s.fling = g.ID, 0, 0
+		}, draw: func(c *paint.Canvas) {
+			here := s.group == g.ID
+			if here {
+				c.Round(x, y, gw, gh, 24*u, k.accent.At(.20))
+			} else if lines {
+				c.Round(x, y, gw, gh, 26*u, s.press_(k.card, "g"+g.ID))
+			} else if s.pressed == "g"+g.ID {
+				c.Round(x, y, gw, gh, 24*u, k.card)
+			}
+			col := k.dim
+			if here || lines {
+				col = k.accent
+			}
+			c.Icon(g.Icon, x+42*u, y+gh/2, 38*u, col)
+			if lines {
+				c.Text(bold, 30*u, g.Name, x+86*u, y+gh*.34, 0, k.text)
+				c.Text(plain, 23*u, paint.Fit(plain, 23*u, g.Line, gw-150*u), x+86*u, y+gh*.68, 0, k.dim)
+				c.Icon("right", x+gw-38*u, y+gh/2, 30*u, k.dim)
+				return
+			}
+			c.Text(map[bool]paint.Face{true: bold, false: plain}[here], 27*u, g.Name, x+78*u, y+gh/2, 0, k.text)
+		}}
+	}
+	groups := slices.DeleteFunc(slices.Clone(settings.Groups), func(g struct{ ID, Name, Icon, Line string }) bool { return !s.hasGroup(g.ID) })
+	if s.wide() {
+		pitch := min(80*u, (h-headH-24*u)/float32(max(len(groups), 1)))
+		for i, g := range groups {
+			parts = append(parts, group(i, g, 20*u, headH+8*u+float32(i)*pitch, listX-40*u, pitch-6*u, false))
+		}
+	}
+
+	// the rows of the page that is up, or in portrait the groups themselves
+	y := headH + 8*u - float32(s.roll)
+	top := y
+	window := image.Rect(int(listX), int(headH), s.w, s.h)
+	row := func(p part, tall float32) {
+		if p.r = p.r.Intersect(window); !p.r.Empty() {
+			draw := p.draw
+			p.draw = func(c *paint.Canvas) { draw(c.In(window)) }
+			p.roll = true
+			parts = append(parts, p)
+		}
+		_ = tall
+	}
+	pad := 28 * u
+	if s.group == "" {
+		for i, g := range groups {
+			row(group(i, g, pad, y, w-2*pad, 116*u, true), 0)
+			y += 130 * u
+		}
+	} else {
+		x, rw := listX+pad, listW-2*pad
+		if s.group == "screensaver" {
+			y0 := y
+			row(part{id: "try", r: s.box(x, y0, rw, 88*u), key: fmt.Sprint(y0, s.lit("try")), tap: func() { s.Saver() }, draw: func(c *paint.Canvas) {
+				c.Round(x, y0, rw, 88*u, 26*u, s.press_(k.accent.At(.92), "try"))
+				c.Icon("play", x+rw/2-104*u, y0+44*u, 34*u, k.on)
+				c.Text(bold, 29*u, "See it now", x+rw/2-70*u, y0+44*u, 0, k.on)
+			}}, 0)
+			y += 102 * u
+		}
+		for _, d := range s.Set.Defs() {
+			if d.Group == s.group && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
+				y += s.settingRow(d, x, y, rw, row) + 14*u
+			}
+		}
+		if s.group == "about" {
+			y += s.aboutRows(x, y, rw, row)
+		}
+	}
+	s.rollMost = float64(max(y-top+30*u-(h-headH), 0))
+	if s.roll > s.rollMost && s.fling == 0 && len(s.fingers) == 0 {
+		s.roll = s.rollMost
+	}
+
+	title := "Settings"
+	if !s.wide() && s.group != "" {
+		for _, g := range groups {
+			if g.ID == s.group {
+				title = g.Name
+			}
+		}
+	}
+	parts = append(parts, part{id: "title", r: s.box(0, 0, w, headH), key: title, draw: func(c *paint.Canvas) {
+		c.Copy(s.sets.back.RGBA, 0, 0)
+		x := 40 * u
+		if !s.wide() && s.group != "" {
+			x = 92 * u
+		}
+		c.Text(bold, 40*u, title, x, 50*u, 0, k.text)
+	}})
+	button := func(id, icon string, x float32, tap func()) {
+		parts = append(parts, part{id: id, r: s.box(x-34*u, 16*u, 68*u, 68*u), key: s.lit(id), tap: tap, draw: func(c *paint.Canvas) {
+			c.Disc(x, 50*u, 32*u, s.press_(k.text.At(.09), id))
+			c.Icon(icon, x, 50*u, 32*u, k.text)
+		}})
+	}
+	button("close", "close", w-56*u, func() { s.setting.to = 0 })
+	if !s.wide() && s.group != "" {
+		button("back", "left", 48*u, s.back)
+	}
+	if s.rollMost > 0 {
+		vis := (h - headH) / (float32(s.rollMost) + h - headH)
+		tall := (h - headH - 20*u) * vis
+		at := headH + 10*u + (h-headH-20*u-tall)*float32(min(max(s.roll/s.rollMost, 0), 1))
+		parts = append(parts, part{id: "bar", r: s.box(w-12*u, at, 6*u, tall), key: fmt.Sprint(at), draw: func(c *paint.Canvas) { c.Round(w-12*u, at, 6*u, tall, 3*u, k.text.At(.22)) }})
+	}
+	return s.sets.show(s.w, s.h, s.lookName+fmt.Sprint(s.wide()), func(c *paint.Canvas) {
+		k.backdrop(c)
+		if s.wide() {
+			c.Fill(image.Rect(int(listX)-1, int(headH), int(listX), s.h), k.line)
+		}
+	}, parts)
+}
+
+// settingRow draws one setting and answers how high it is.
+func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float32)) float32 {
+	k, u := s.look, s.u
+	id := d.Key
+	set := func(v any) { _ = s.Set.Set(id, v); s.click(.5) }
+	card := func(c *paint.Canvas, h float32) {
+		c.Round(x, y, w, h, 26*u, s.press_(k.card, id))
+	}
+	name := func(c *paint.Canvas, room float32) {
+		if d.Help != "" {
+			c.Text(plain, 28*u, paint.Fit(plain, 28*u, d.Name, room), x+28*u, y+32*u, 0, k.text)
+			c.Text(plain, 21*u, paint.Fit(plain, 21*u, d.Help, room), x+28*u, y+64*u, 0, k.dim)
+			return
+		}
+		mid := y + 44*u
+		if d.Kind == settings.Text || d.Kind == settings.Time {
+			mid = y + 48*u
+		}
+		c.Text(plain, 28*u, paint.Fit(plain, 28*u, d.Name, room), x+28*u, mid, 0, k.text)
+	}
+	key := func(more ...any) string { return fmt.Sprint(append(more, y, s.lit(id))...) }
+	switch d.Kind {
+	case settings.Switch:
+		on := s.Set.Is(id)
+		h := 88 * u
+		row(part{id: id, r: s.box(x, y, w, h), key: key(on), tap: func() { set(!on) }, draw: func(c *paint.Canvas) {
+			card(c, h)
+			name(c, w-170*u)
+			tx, ty := x+w-116*u, y+h/2-24*u
+			if on {
+				c.Round(tx, ty, 88*u, 48*u, 24*u, k.accent)
+				c.Disc(tx+64*u, ty+24*u, 19*u, k.on)
+			} else {
+				c.Round(tx, ty, 88*u, 48*u, 24*u, k.text.At(.16))
+				c.Disc(tx+24*u, ty+24*u, 19*u, k.text.At(.75))
+			}
+		}}, 0)
+		return h
+	case settings.Range:
+		v := s.Set.Num(id)
+		h := 138 * u
+		sx, sw := x+34*u, w-68*u
+		say := strings.TrimSuffix(fmt.Sprintf("%.1f", v), ".0") + map[bool]string{true: "", false: " "}[d.Unit == "%"] + d.Unit
+		if id == "saver.off_after" && v == 0 {
+			say = "Never"
+		}
+		row(part{id: id, r: s.box(x, y, w, h), key: key(v), slide: func(p hw.Phase, px, _ float32) {
+			was := s.Set.Num(id)
+			_ = s.Set.Set(id, d.Min+float64((px-sx)/sw)*(d.Max-d.Min))
+			if is := s.Set.Num(id); is != was {
+				s.click(map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
+			}
+		}, draw: func(c *paint.Canvas) {
+			card(c, h)
+			name(c, w-230*u)
+			c.Text(bold, 28*u, say, x+w-28*u, y+44*u, 1, k.accent)
+			t := float32((v - d.Min) / (d.Max - d.Min))
+			ly := y + h - 38*u
+			c.Round(sx, ly-6*u, sw, 12*u, 6*u, k.text.At(.14))
+			c.Round(sx, ly-6*u, max(sw*t, 12*u), 12*u, 6*u, k.accent)
+			c.Disc(sx+sw*t, ly+2*u, 23*u, ink(0).At(.22))
+			c.Disc(sx+sw*t, ly, 21*u, ink(0xffffff))
+			c.Disc(sx+sw*t, ly, 8*u, k.accent)
+		}}, 0)
+		return h
+	case settings.Time:
+		v := s.Set.Num(id)
+		h := 96 * u
+		row(part{id: id, r: s.box(x, y, w, h), key: key(v), draw: func(c *paint.Canvas) {
+			card(c, h)
+			name(c, w-360*u)
+			c.Text(bold, 28*u, clockOf(v, s.Set.Is("clock.24")), x+w-162*u, y+h/2, .5, k.accent)
+		}}, 0)
+		for i, icon := range []string{"minus", "plus"} {
+			bx, by := x+w-270*u+float32(i)*216*u, y+h/2
+			bid := id + icon
+			row(part{id: bid, r: s.box(bx-34*u, by-34*u, 68*u, 68*u), key: fmt.Sprint(y, s.lit(bid)), tap: func() { set(v + float64(30*(2*i-1))) }, draw: func(c *paint.Canvas) {
+				c.Disc(bx, by, 32*u, s.press_(k.text.At(.10), bid))
+				c.Icon(icon, bx, by, 30*u, k.text)
+			}}, 0)
+		}
+		return h
+	case settings.Choice, settings.Many:
+		is := s.Set.Str(id)
+		picked := func(v string) bool {
+			if d.Kind == settings.Many {
+				return slices.Contains(strings.Split(is, ","), v)
+			}
+			return v == is
+		}
+		// Many choices are folded away behind the one that is made.
+		if len(d.Options) > 8 && s.unfold != id {
+			h := 88 * u
+			now := is
+			for _, o := range d.Options {
+				if o.Value == is {
+					now = o.Name
+				}
+			}
+			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.click(.4); s.unfold = id }, draw: func(c *paint.Canvas) {
+				card(c, h)
+				used := paint.Width(plain, 28*u, d.Name)
+				name(c, w*.6)
+				c.Text(plain, 27*u, paint.Fit(plain, 27*u, now, w-used-150*u), x+w-66*u, y+h/2, 1, k.accent)
+				c.Icon("down", x+w-40*u, y+h/2, 26*u, k.dim)
+			}}, 0)
+			return h
+		}
+		// the choices are laid in lines, as many as it takes
+		type chip struct {
+			settings.Option
+			x, y, w float32
+		}
+		var chips []chip
+		cx, cy := x+24*u, y+76*u
+		if d.Help != "" {
+			cy += 14 * u
+		}
+		for _, o := range d.Options {
+			cw := paint.Width(plain, 26*u, o.Name) + 52*u
+			if id == "look.color" {
+				cw += 26 * u
+			}
+			if cx+cw > x+w-20*u && cx > x+24*u {
+				cx, cy = x+24*u, cy+72*u
+			}
+			chips = append(chips, chip{o, cx, cy, cw})
+			cx += cw + 12*u
+		}
+		h := cy + 82*u - y
+		fold := part{id: id, r: s.box(x, y, w, h), key: key(h), draw: func(c *paint.Canvas) { card(c, h); name(c, w-60*u) }}
+		if len(d.Options) > 8 {
+			fold.tap = func() { s.click(.4); s.unfold = "" }
+		}
+		row(fold, 0)
+		for _, p := range chips {
+			on, cid := picked(p.Value), id+"="+p.Value
+			row(part{id: cid, r: s.box(p.x, p.y, p.w, 60*u), key: fmt.Sprint(on, y, s.lit(cid)), tap: func() {
+				if d.Kind == settings.Many {
+					all := strings.Split(is, ",")
+					if on {
+						all = slices.DeleteFunc(all, func(v string) bool { return v == p.Value })
+					} else {
+						all = append(all, p.Value)
+					}
+					set(strings.Join(all, ","))
+					return
+				}
+				set(p.Value)
+			}, draw: func(c *paint.Canvas) {
+				fill, fg := k.text.At(.10), k.text
+				if on {
+					fill, fg = k.accent, k.on
+				}
+				c.Round(p.x, p.y, p.w, 60*u, 30*u, s.press_(fill, cid))
+				if id == "look.color" { // a color shows itself
+					l := looks[p.Value]
+					c.Disc(p.x+30*u, p.y+30*u, 13*u, l.low)
+					c.Disc(p.x+30*u, p.y+30*u, 9*u, l.accent)
+					c.Text(plain, 26*u, p.Name, p.x+52*u, p.y+30*u, 0, fg)
+					return
+				}
+				c.Text(plain, 26*u, p.Name, p.x+p.w/2, p.y+30*u, .5, fg)
+			}}, 0)
+		}
+		return h
+	}
+	// words: there is no keyboard here, but there is one in everybody's hand
+	v := s.Set.Str(id)
+	if v == "" {
+		v = "Not set"
+	}
+	h := 96 * u
+	row(part{id: id, r: s.box(x, y, w, h), key: key(v), tap: func() { s.Say("info", "Change it at "+s.Address) }, draw: func(c *paint.Canvas) {
+		card(c, h)
+		name(c, w*.5)
+		c.Text(plain, 26*u, paint.Fit(plain, 26*u, v, w*.42), x+w-28*u, y+h/2, 1, k.dim)
+	}}, 0)
+	return h
+}
+
+func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
+	k, u := s.look, s.u
+	from := y
+	line := func(a, b string) {
+		y0, h := y, 76*u
+		row(part{id: "about" + a, r: s.box(x, y0, w, h), key: fmt.Sprint(b, y0), draw: func(c *paint.Canvas) {
+			c.Round(x, y0, w, h, 24*u, k.card)
+			c.Text(plain, 26*u, a, x+28*u, y0+h/2, 0, k.dim)
+			c.Text(plain, 26*u, paint.Fit(plain, 26*u, b, w*.62), x+w-28*u, y0+h/2, 1, k.text)
+		}}, 0)
+		y += h + 12*u
+	}
+	house := "Connected"
+	if !s.House {
+		house = "Not connected"
+	}
+	signed := "Signed in"
+	if !s.Signed {
+		signed = "Sign in on the web page"
+	}
+	line("Home Assistant", house)
+	line("Photos and weather", signed)
+	line("Web page", s.Address)
+	if s.Code != "" {
+		line("Access code", s.Code[:3]+" "+s.Code[3:])
+	}
+	for _, f := range s.Facts {
+		line(f[0], f[1])
+	}
+	line("OpenIgor", s.Version)
+	y0, h := y, 88*u
+	row(part{id: "restart", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, s.lit("restart")), tap: func() { s.Say("restart", "Restarting"); s.Do.Again() }, draw: func(c *paint.Canvas) {
+		c.Round(x, y0, w, h, 24*u, s.press_(k.card, "restart"))
+		c.Icon("restart", x+48*u, y0+h/2, 36*u, k.accent)
+		c.Text(plain, 27*u, "Restart", x+84*u, y0+h/2, 0, k.text)
+	}}, 0)
+	y += h + 12*u
+	return y - from + float32(math.Ceil(float64(4*u)))
+}

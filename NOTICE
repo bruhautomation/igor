@@ -1,0 +1,76 @@
+OpenIgor contains work by others. Their licenses are kept beside their code, and tools/build puts every
+library's license on the device, in /opt/igor/licenses.
+
+devices/vizio-xr6m10/kernel: changes to the Linux kernel and to lk2nd
+  GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. The panel's driver was
+  made with linux-mdss-dsi-panel-driver-generator.
+
+devices/amazon-*, chips/mt*: facts about Amazon's devices
+  Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License.
+
+internal/third_party/microwakeword: the wake word engine
+  github.com/zserge/microwakeword by Serge Zaitsev, MIT License, with changes made by the TECHO5
+  contributors (MIT License) and by us.
+  Its audio front end is derived from two others, whose licenses apply to it too:
+  - TensorFlow Lite Micro's audio front end (tensorflow/lite/experimental/microfrontend/lib),
+    https://github.com/tensorflow/tflite-micro, Copyright 2018 The TensorFlow Authors. All Rights
+    Reserved. Licensed under the Apache License, Version 2.0
+    (https://www.apache.org/licenses/LICENSE-2.0). Changes: rewritten in Go with microWakeWord's
+    settings fixed in place of the configurable ones.
+  - KISS FFT's fixed point real FFT, https://github.com/mborgerding/kissfft, Copyright (c) 2003-2010
+    Mark Borgerding. All rights reserved. BSD 3-Clause License: redistribution and use in source and
+    binary forms, with or without modification, are permitted provided that the following conditions
+    are met: redistributions of source code must retain the above copyright notice, this list of
+    conditions and the following disclaimer; redistributions in binary form must reproduce the above
+    copyright notice, this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution; neither the author nor the names of any
+    contributors may be used to endorse or promote products derived from this software without
+    specific prior written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+    CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO
+    EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+    EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+internal/third_party/aec: the echo canceller
+  From TECHO5 (MIT License, Copyright (c) 2026 TECHO5 contributors), which ported it to Go from
+  SpeexDSP's MDF echo canceller (libspeexdsp/mdf.c), https://github.com/xiph/speexdsp, under the
+  BSD 3-Clause License:
+
+  Copyright (C) 2003-2008 Jean-Marc Valin
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  1. Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+  2. Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+  3. The name of the author may not be used to endorse or promote products
+  derived from this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+  (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+  SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+  HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+  STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+base/models: the wake word models okay_nabu, hey_jarvis, hey_mycroft, alexa and stop
+  From https://github.com/esphome/micro-wake-word-models by Kevin Ahrendt and the ESPHome project,
+  Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+internal/paint/fonts/inter: the typeface Inter
+  Copyright (c) 2016 The Inter Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).
+
+internal/surface/fonts: the typeface Barlow Semi Condensed
+  Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).

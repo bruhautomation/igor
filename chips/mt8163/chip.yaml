@@ -1,0 +1,6 @@
+chip: mt8163
+maker: MediaTek
+cpu: arm64                                # Amazon's kernels for the Dot and Echo are 32-bit
+kernel: { from: unknown, tested: none, license: GPL-2.0 }
+bootloader: { name: unknown, from: unknown }
+tested_on: []

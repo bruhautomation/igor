@@ -1,0 +1,6 @@
+chip: mt8516
+maker: MediaTek
+cpu: arm
+kernel: { from: unknown, tested: none, license: GPL-2.0 }
+bootloader: { name: unknown, from: unknown }
+tested_on: []

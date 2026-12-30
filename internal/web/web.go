@@ -1,0 +1,287 @@
+// Package web is the device's own page: the settings with a real keyboard, and the sign-in to Home
+// Assistant. Nobody gets in without the code the device shows on its screen.
+package web
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/png"
+	"math/big"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/bruhautomation/openigor/internal/settings"
+)
+
+//go:embed page.html
+var page []byte
+
+// Server is the page.
+type Server struct {
+	Set     *settings.Store
+	Name    func() string
+	Node    string // the device's name on the network
+	Model   string
+	Version string
+	Up      func() bool   // Home Assistant is there
+	House   func() string // the address signed in to, or ""
+	SignIn  func(base, clientID, code string) error
+	Shot    func() *image.RGBA // nil without a screen
+	More    http.Handler       // what only the owner of the key file may use
+
+	dir   string
+	key   string // lets in what comes with it, from another program of the owner's
+	code  string
+	mu    sync.Mutex
+	in    map[string]bool // who gave the code
+	wrong int
+	until time.Time
+	asked map[string]asking // sign-ins under way, by their state
+}
+
+// asking is a sign-in that was begun: whom it asks, who it said it was, and where to go back to.
+type asking struct{ base, client, back string }
+
+func random(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+// Setup makes the code, new at each start, and reads who is let in already.
+func (s *Server) Setup(dir string) error {
+	s.dir, s.in, s.asked = dir, map[string]bool{}, map[string]asking{}
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return err
+	}
+	s.code = fmt.Sprintf("%06d", n)
+	if b, err := os.ReadFile(filepath.Join(dir, "web-visitors")); err == nil {
+		for _, v := range strings.Fields(string(b)) {
+			s.in[v] = true
+		}
+	}
+	p := filepath.Join(dir, "web-key")
+	b, err := os.ReadFile(p)
+	if s.key = strings.TrimSpace(string(b)); err != nil || len(s.key) < 32 {
+		s.key = random(24)
+		return settings.Write(p, []byte(s.key))
+	}
+	return nil
+}
+
+// Code is what the screen shows.
+func (s *Server) Code() string { return s.code }
+
+func (s *Server) known(r *http.Request) bool {
+	if k := r.Header.Get("X-Igor-Key"); k != "" {
+		return subtle.ConstantTimeCompare([]byte(k), []byte(s.key)) == 1
+	}
+	c, err := r.Cookie("igor")
+	if err != nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.in[c.Value]
+}
+
+func (s *Server) enter(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Code string }
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1000)).Decode(&q) != nil {
+		http.Error(w, "That was not a code.", http.StatusBadRequest)
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if time.Now().Before(s.until) {
+		http.Error(w, "Too many tries. Wait a minute.", http.StatusTooManyRequests)
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(q.Code), []byte(s.code)) != 1 {
+		if s.wrong++; s.wrong >= 5 {
+			s.wrong, s.until = 0, time.Now().Add(time.Minute)
+		}
+		http.Error(w, "That is not the code on the screen.", http.StatusForbidden)
+		return
+	}
+	s.wrong = 0
+	v := random(24)
+	s.in[v] = true
+	var all []string
+	for k := range s.in {
+		all = append(all, k)
+	}
+	_ = settings.Write(filepath.Join(s.dir, "web-visitors"), []byte(strings.Join(all, "\n")))
+	http.SetCookie(w, &http.Cookie{Name: "igor", Value: v, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 180 * 86400})
+}
+
+func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
+	type set struct {
+		Key     string            `json:"key"`
+		Name    string            `json:"name"`
+		Help    string            `json:"help"`
+		Kind    settings.Kind     `json:"kind"`
+		Value   any               `json:"value"`
+		Min     float64           `json:"min"`
+		Max     float64           `json:"max"`
+		Step    float64           `json:"step"`
+		Unit    string            `json:"unit"`
+		Options []settings.Option `json:"options"`
+	}
+	type group struct {
+		Name     string `json:"name"`
+		Settings []set  `json:"settings"`
+	}
+	var groups []group
+	for _, g := range settings.Groups {
+		var o group
+		o.Name = g.Name
+		for _, d := range s.Set.Defs() {
+			if d.Group == g.ID && s.Set.Shown(d) {
+				o.Settings = append(o.Settings, set{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options})
+			}
+		}
+		if len(o.Settings) > 0 {
+			groups = append(groups, o)
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"name": s.Name(), "model": s.Model, "version": s.Version, "up": s.Up(), "signed": s.House() != "", "house": s.House(), "screen": s.Shot != nil, "groups": groups})
+}
+
+func (s *Server) set(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Key   string
+		Value any
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := s.Set.Set(q.Key, q.Value); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	}
+}
+
+func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
+	var q struct{ URL, Here string }
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
+		http.Error(w, "That could not be read.", http.StatusBadRequest)
+		return
+	}
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(q.URL), "/"))
+	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+		http.Error(w, "Home Assistant's address looks like http://homeassistant.local:8123", http.StatusBadRequest)
+		return
+	}
+	st := random(12)
+	s.mu.Lock()
+	here := "http://" + r.Host
+	// Home Assistant takes a bare address only from the private ranges. The name works from any.
+	if ip := net.ParseIP(strings.Split(r.Host, ":")[0]); ip != nil && !ip.IsPrivate() && !ip.IsLoopback() {
+		here = "http://" + s.Node + ".local"
+		if _, port, err := net.SplitHostPort(r.Host); err == nil {
+			here += ":" + port
+		}
+	}
+	s.asked = map[string]asking{st: {u.String(), here + "/", "http://" + r.Host + "/"}}
+	s.mu.Unlock()
+	fmt.Fprint(w, u.String()+"/auth/authorize?"+url.Values{"client_id": {here + "/"}, "redirect_uri": {here + "/signed-in"}, "state": {st}, "response_type": {"code"}}.Encode())
+}
+
+func (s *Server) signed(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	q, ok := s.asked[r.URL.Query().Get("state")] // only somebody let in could begin one
+	s.asked = map[string]asking{}
+	s.mu.Unlock()
+	if !ok {
+		http.Error(w, "This sign-in was not begun here. Go back and try again.", http.StatusBadRequest)
+		return
+	}
+	if err := s.SignIn(q.base, q.client, r.URL.Query().Get("code")); err != nil {
+		http.Error(w, "Home Assistant did not sign in: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	http.Redirect(w, r, q.back, http.StatusSeeOther)
+}
+
+func (s *Server) shot(w http.ResponseWriter, _ *http.Request) {
+	if s.Shot == nil {
+		http.NotFound(w, nil)
+		return
+	}
+	m := s.Shot()
+	if m == nil {
+		http.Error(w, "no picture", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, m)
+}
+
+// Handler is the page and all it needs.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(page)
+	})
+	only := func(f http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if !s.known(r) {
+				http.Error(w, "The code from the screen is needed.", http.StatusUnauthorized)
+				return
+			}
+			f(w, r)
+		}
+	}
+	mux.HandleFunc("POST /api/enter", s.enter)
+	mux.HandleFunc("GET /api/state", only(s.state))
+	mux.HandleFunc("POST /api/set", only(s.set))
+	mux.HandleFunc("POST /api/signin", only(s.signin))
+	mux.HandleFunc("GET /signed-in", s.signed)
+	mux.HandleFunc("GET /api/screen.png", only(s.shot))
+	mux.HandleFunc("/bench/", func(w http.ResponseWriter, r *http.Request) {
+		if s.More == nil || r.Header.Get("X-Igor-Key") == "" || !s.known(r) {
+			http.NotFound(w, r)
+			return
+		}
+		s.More.ServeHTTP(w, r)
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Another site must not reach it through somebody's browser: not by a name of its own that
+		// leads here, and not by a form.
+		h := w.Header()
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		host := r.Host
+		if n, _, err := net.SplitHostPort(host); err == nil {
+			host = n
+		}
+		if net.ParseIP(strings.Trim(host, "[]")) == nil && !strings.HasSuffix(host, ".local") && host != "localhost" {
+			http.Error(w, "Open this page by the device's address.", http.StatusMisdirectedRequest)
+			return
+		}
+		if r.Method == http.MethodPost && r.Header.Get("X-Igor") == "" && r.Header.Get("X-Igor-Key") == "" {
+			http.Error(w, "no", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}

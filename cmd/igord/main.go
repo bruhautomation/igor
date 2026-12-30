@@ -1,0 +1,559 @@
+// Command igord is OpenIgor: everything a device does once its system has started. It reads the
+// device's folder to learn what hardware there is, and adapts to that.
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	esphome "github.com/ygelfand/go-esphome-device"
+	"github.com/ygelfand/go-esphome-device/api"
+
+	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/cast"
+	"github.com/bruhautomation/openigor/internal/ha"
+	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/lights"
+	"github.com/bruhautomation/openigor/internal/photos"
+	"github.com/bruhautomation/openigor/internal/profile"
+	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/openigor/internal/web"
+)
+
+// Version is set when it is built.
+var Version = "0.1.0-dev"
+
+// igor is the parts and how they are joined.
+type igor struct {
+	ctx   context.Context
+	stop  context.CancelFunc
+	dev   *hw.Device
+	set   *settings.Store
+	id    *ha.Identity
+	house *ha.Device
+	line  *ha.Client
+	mix   *audio.Mixer
+	ears  *voice.Engine
+	shell *ui.Shell // nil without a screen
+	album *photos.Album
+	cast  *cast.Link
+	web   *web.Server
+	mu    sync.Mutex
+
+	timers  []ui.Timer
+	ringing atomic.Bool
+	rang    time.Time
+	music   struct {
+		stop   context.CancelFunc
+		n      int
+		paused bool
+		on     bool
+	}
+	player *esphome.MediaPlayer
+	volume *esphome.Number
+	say    map[string]*esphome.TextSensor
+	num    map[string]*esphome.Sensor
+	screen *esphome.Switch
+	events map[string]*esphome.Event
+	lights *lights.Lights
+	began  time.Time
+}
+
+func main() {
+	device := flag.String("device", "", "the device's folder")
+	state := flag.String("state", "", "where settings are kept")
+	flag.StringVar(&decoder, "ffmpeg", "", "where ffmpeg is, for live video; beside this program when empty")
+	models := flag.String("models", "", "where the wake words are")
+	port := flag.String("web", ":80", "the web page's address")
+	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720")
+	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
+	version := flag.Bool("version", false, "say the version")
+	flag.Parse()
+	if *version {
+		fmt.Println(Version)
+		return
+	}
+	if *needs {
+		f, err := profile.Read(*device)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		for _, n := range f.Needs() {
+			fmt.Println(n)
+		}
+		return
+	}
+	// Photos come and go by the megabyte; the rest is small.
+	debug.SetGCPercent(60)
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
+	if err := run(*device, *state, *models, *port, *sim); err != nil {
+		slog.Error("OpenIgor could not start", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(device, state, models, port, sim string) error {
+	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}}
+	g.ctx, g.stop = signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer g.stop()
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		return err
+	}
+	if sim != "" {
+		g.dev = pretend(sim)
+	} else {
+		f, err := profile.Read(device)
+		if err != nil {
+			return err
+		}
+		g.dev = f.Open()
+	}
+	d := g.dev
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil}
+	var err error
+	if g.set, err = settings.Open(state, func(w string) bool { return has[w] }, d.Buttons...); err != nil {
+		return err
+	}
+	defer func() { _ = g.set.Save() }()
+	if g.id, err = ha.WhoAmI(state, g.set.Str("device.name")); err != nil {
+		return err
+	}
+	g.zone(state)
+
+	if d.Speaker != nil {
+		g.mix = audio.New(d.Speaker)
+		g.mix.Volume(g.set.Num("sound.level") / 100)
+		g.mix.Duck(g.set.Num("sound.duck") / 100)
+	}
+	g.line = ha.NewClient(state)
+	g.house = ha.NewDevice(g.id, g.set)
+	ha.Peer = g.house.Peer
+	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
+		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, More: g.bench()}
+	if err := g.web.Setup(state); err != nil {
+		return err
+	}
+	g.album = &photos.Album{Set: g.set, List: g.line.Photos, Fetch: g.line.Fetch}
+	g.album.Setup()
+
+	if d.Mic != nil && d.Speaker != nil {
+		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told}
+		g.ears.Setup(models, filepath.Join(state, "models"))
+		g.house.Sat.OnTimer = g.timer
+	}
+	g.light()
+	if d.Screen != nil {
+		do := g.hands()
+		do.Live = g.watchLive()
+		g.shell = ui.New(d, g.set, do)
+		g.shell.Version, g.shell.Paired, g.shell.Code, g.shell.Signed = Version, g.id.Paired(), g.web.Code(), g.line.Base() != ""
+		if g.ears != nil {
+			g.shell.Phrase = g.ears.Phrase()
+		}
+		g.shell.Zone = time.Local
+		g.web.Shot = g.shell.Shot
+	}
+	if err := g.entities(); err != nil {
+		return err
+	}
+	g.set.Watch(g.changed)
+	g.house.Up = func(up bool) {
+		g.shine(func(s *lights.State) { s.Lost = !up && g.id.Paired() })
+		g.post(func(s *ui.Shell) {
+			s.House = up
+			s.Paired = s.Paired || up && g.id.Paired()
+		})
+	}
+	g.line.Up = g.lined
+
+	go g.line.Run(g.ctx)
+	go g.house.Run(g.ctx)
+	go g.album.Run(g.ctx)
+	go g.watch()
+	go func() {
+		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
+		for g.ctx.Err() == nil {
+			slog.Error("The web page ended", "err", srv.ListenAndServe())
+			time.Sleep(10 * time.Second)
+		}
+	}()
+	if d.Keys != nil {
+		go g.buttons(g.events)
+	}
+	if d.Shutter != nil {
+		go g.shutter()
+	}
+	if d.Motion != nil {
+		go g.moves()
+	}
+	if g.ears != nil {
+		go func() {
+			runtime.LockOSThread() // the microphone waits for nobody
+			_ = syscall.Setpriority(syscall.PRIO_PROCESS, syscall.Gettid(), -10)
+			g.ears.Run(g.ctx, d.Mic)
+		}()
+	}
+	slog.Info("OpenIgor is up", "version", Version, "device", d.ID, "name", g.set.Str("device.name"), "after", time.Since(g.began).Round(time.Millisecond))
+	if g.shell == nil {
+		<-g.ctx.Done()
+		return nil
+	}
+	g.room(state)
+	g.shell.Run(g.ctx)
+	return nil
+}
+
+func (g *igor) post(f func(*ui.Shell)) {
+	if g.shell != nil {
+		g.shell.Post(f)
+	}
+}
+
+// full makes one of Home Assistant's own addresses whole.
+func (g *igor) full(u string) string {
+	if strings.HasPrefix(u, "/") {
+		if b := g.line.Base(); b != "" {
+			return b + u
+		}
+		if p := g.house.Peer(); p != "" {
+			return "http://" + p + ":8123" + u
+		}
+	}
+	return u
+}
+
+// zone sets the clock's zone: the one kept from last time, until Home Assistant says.
+func (g *igor) zone(state string) {
+	if b, err := os.ReadFile(filepath.Join(state, "zone")); err == nil {
+		if z, err := time.LoadLocation(strings.TrimSpace(string(b))); err == nil {
+			time.Local = z
+		}
+	}
+}
+
+// lined is told when the signed-in line comes and goes.
+func (g *igor) lined(up bool) {
+	if !up {
+		return
+	}
+	ctx, done := context.WithTimeout(g.ctx, time.Minute)
+	defer done()
+	if name := g.line.Zone(ctx); name != "" {
+		if z, err := time.LoadLocation(name); err == nil {
+			g.post(func(s *ui.Shell) { s.Zone = z })
+			p := filepath.Join(g.set.Dir(), "zone")
+			if b, _ := os.ReadFile(p); string(b) != name {
+				_ = settings.Write(p, []byte(name))
+			}
+		}
+	}
+	g.post(func(s *ui.Shell) { s.Signed = true })
+	if of := g.set.Str("weather.of"); g.set.Is("weather.on") && of != "" {
+		err := g.line.Weather(g.ctx, of, func(w ha.Weather) { g.post(func(s *ui.Shell) { s.Weather = &w }) })
+		if err != nil {
+			slog.Warn("No weather", "from", of, "err", err)
+		}
+	}
+}
+
+// hands is what the screen may do.
+func (g *igor) hands() ui.Do {
+	effect := func(b []int16) {
+		if g.mix != nil {
+			g.mix.Effect(b)
+		}
+	}
+	soft := make([][]int16, 11)
+	for i := range soft { // a key's click, by how hard
+		soft[i] = make([]int16, len(audio.Tick))
+		for j, v := range audio.Tick {
+			soft[i][j] = int16(int(v) * i / 10)
+		}
+	}
+	return ui.Do{
+		Talk: func() {
+			if g.ears != nil {
+				g.ears.Talk()
+			}
+		},
+		Cancel: func() {
+			if g.ears != nil {
+				go g.ears.Cancel()
+			}
+		},
+		Quiet: func() { go g.quiet() },
+		Act:   g.actOn,
+		Music: func(w string) { go g.command(w) },
+		Tick:  func(k float64) { effect(soft[int(min(max(k, 0), 1)*10)]) },
+		Sound: func(string) { effect(audio.Hello) },
+		Level: func() float64 {
+			if g.ears == nil {
+				return 0
+			}
+			if g.ears.State().Phase == voice.Replying {
+				return g.mix.Level()
+			}
+			return g.ears.Level()
+		},
+		Photo: func(w, h int) *ui.Photo {
+			if r := g.album.Next(w, h); r != nil {
+				return &ui.Photo{Image: r.Image, Whole: r.Whole}
+			}
+			return nil
+		},
+		Cast: func(v any) {
+			if g.cast != nil {
+				g.cast.Send(v)
+			}
+		},
+		Again: func() { time.AfterFunc(700*time.Millisecond, g.again) },
+		Awake: func(on bool) {
+			if g.screen != nil {
+				g.screen.Set(on)
+			}
+		},
+	}
+}
+
+// again starts the program anew; what started it does the rest.
+func (g *igor) again() {
+	_ = g.set.Save()
+	g.stop()
+	time.AfterFunc(3*time.Second, func() { os.Exit(0) })
+}
+
+// told is told how the conversation goes.
+func (g *igor) told(s voice.State) {
+	g.post(func(u *ui.Shell) { u.Voice = s })
+	g.shine(func(l *lights.State) { l.Phase = s.Phase })
+	if s.Heard != "" && g.say["last_heard"].Get() != s.Heard {
+		g.say["last_heard"].Set(s.Heard)
+	}
+	if s.Reply != "" && g.say["last_reply"].Get() != s.Reply {
+		g.say["last_reply"].Set(s.Reply)
+	}
+}
+
+// changed passes a setting on to who it is for.
+func (g *igor) changed(k string) {
+	switch k {
+	case "sound.level":
+		if g.mix != nil {
+			v := g.set.Num(k) / 100
+			if !g.ringing.Load() {
+				g.mix.Volume(v)
+			}
+			g.player.SetVolume(float32(v))
+			g.volume.Set(float32(v * 100))
+			if g.lights != nil {
+				g.lights.Volume(v)
+			}
+		}
+	case "voice.mute", "lights.on", "lights.bright", "lights.color":
+		g.shine(g.lit)
+	case "sound.ring":
+		if g.ringing.Load() {
+			g.mix.Volume(g.set.Num(k) / 100)
+		}
+	case "sound.duck":
+		if g.mix != nil {
+			g.mix.Duck(g.set.Num(k) / 100)
+		}
+	case "voice.word":
+		if g.ears != nil {
+			p := g.ears.Phrase()
+			g.post(func(s *ui.Shell) { s.Phrase = p })
+		}
+	case "cast.at":
+		if g.cast != nil {
+			g.cast.To(cast.Address(g.set.Str(k)))
+		}
+	case "weather.of", "weather.on":
+		go func() {
+			if !g.set.Is("weather.on") {
+				g.post(func(s *ui.Shell) { s.Weather = nil })
+				return
+			}
+			g.lined(g.line.Base() != "")
+		}()
+	}
+}
+
+func (g *igor) room(state string) {
+	secret, err := cast.Secret(state)
+	if err != nil {
+		slog.Error("Room pages cannot be had", "err", err)
+		return
+	}
+	w, h := g.dev.Screen.Size()
+	g.cast = cast.New(cast.Hello{Secret: secret, Name: g.set.Str("device.name"), Width: max(w, h), Height: min(w, h), Version: cast.Speaks})
+	g.cast.To(cast.Address(g.set.Str("cast.at")))
+	go g.cast.Run(g.ctx)
+	go func() {
+		for {
+			select {
+			case <-g.ctx.Done():
+				return
+			case m := <-g.cast.Said():
+				g.post(func(s *ui.Shell) { s.Said(m) })
+			}
+		}
+	}()
+}
+
+// timer is Home Assistant about a timer somebody asked for here.
+func (g *igor) timer(e esphome.TimerEvent) {
+	g.mu.Lock()
+	i := slices.IndexFunc(g.timers, func(t ui.Timer) bool { return t.ID == e.TimerID })
+	left := time.Duration(e.SecondsLeft) * time.Second
+	t := ui.Timer{ID: e.TimerID, Name: e.Name, Ends: time.Now().Add(left), Left: left, Total: time.Duration(e.TotalSeconds) * time.Second, Held: !e.IsActive}
+	switch e.Type {
+	case api.VoiceAssistantTimerEvent_VOICE_ASSISTANT_TIMER_STARTED, api.VoiceAssistantTimerEvent_VOICE_ASSISTANT_TIMER_UPDATED:
+		if i < 0 {
+			g.timers = append(g.timers, t)
+		} else {
+			g.timers[i] = t
+		}
+	default:
+		if i >= 0 {
+			g.timers = slices.Delete(g.timers, i, i+1)
+		}
+	}
+	slices.SortFunc(g.timers, func(a, b ui.Timer) int { return a.Ends.Compare(b.Ends) })
+	all := slices.Clone(g.timers)
+	g.mu.Unlock()
+	g.post(func(s *ui.Shell) { s.Timers = all })
+	g.num["timers"].Set(float32(len(all)))
+	next := "None"
+	if len(all) > 0 {
+		next = all[0].Ends.Format("15:04:05")
+	}
+	g.say["next_timer"].Set(next)
+	if e.Type == api.VoiceAssistantTimerEvent_VOICE_ASSISTANT_TIMER_FINISHED {
+		name := e.Name
+		if name == "" {
+			name = "Timer"
+		}
+		g.ring(name)
+	}
+}
+
+func (g *igor) ring(name string) {
+	g.ringing.Store(true)
+	g.mix.Volume(g.set.Num("sound.ring") / 100)
+	g.mix.Alarm(audio.Ring)
+	g.post(func(s *ui.Shell) { s.Ringing = name })
+	g.shine(func(s *lights.State) { s.Ringing = true })
+	time.AfterFunc(10*time.Minute, g.quiet) // nobody is there
+}
+
+func (g *igor) quiet() {
+	if g.ringing.Swap(false) {
+		g.mix.Alarm(nil)
+		g.mix.Volume(g.set.Num("sound.level") / 100)
+		g.post(func(s *ui.Shell) { s.Ringing = "" })
+		g.shine(func(s *lights.State) { s.Ringing = false })
+	}
+}
+
+func readNumber(p string) (float64, bool) {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return 0, false
+	}
+	v, err := strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
+	return v, err == nil
+}
+
+// signal is how well the Wi-Fi is heard, in dBm.
+func wifi() (float64, bool) {
+	b, _ := os.ReadFile("/proc/net/wireless")
+	for _, l := range strings.Split(string(b), "\n") {
+		if f := strings.Fields(l); len(f) > 4 && strings.HasSuffix(f[0], ":") {
+			v, err := strconv.ParseFloat(strings.TrimSuffix(f[3], "."), 64)
+			return v, err == nil
+		}
+	}
+	return 0, false
+}
+
+// watch looks at what changes slowly.
+func (g *igor) watch() {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	for i := 0; ; i++ {
+		ips := ha.Addresses()
+		at := "http://" + g.id.Node + ".local"
+		if len(ips) > 0 {
+			at = "http://" + ips[0]
+			if g.say["ip_address"].Get() != ips[0] {
+				g.say["ip_address"].Set(ips[0])
+			}
+		}
+		var bat *hw.Battery
+		if g.dev.Power != nil {
+			if b, err := g.dev.Power.Battery(); err == nil {
+				bat = &b
+			}
+		}
+		facts := [][2]string{}
+		if b := bat; b != nil {
+			facts = append(facts, [2]string{"Battery", fmt.Sprintf("%.2f V, %.0f °C", b.Volts, b.Celsius)})
+		}
+		sig, heard := wifi()
+		if heard {
+			facts = append(facts, [2]string{"Wi-Fi", fmt.Sprintf("%.0f dBm", sig)})
+		}
+		facts = append(facts, [2]string{"Device", g.dev.Maker + " " + g.dev.Model})
+		if g.shell != nil {
+			paired := g.id.Paired()
+			g.post(func(s *ui.Shell) {
+				s.Address, s.NoNetwork, s.Battery, s.Facts, s.Paired = at, len(ips) == 0, bat, facts, paired
+			})
+		}
+		if i%6 == 0 {
+			if heard {
+				g.num["wifi_signal"].Set(float32(sig))
+			}
+			if g.dev.Light != nil {
+				if v, err := g.dev.Light.Lux(); err == nil {
+					g.num["lux"].Set(float32(v))
+				}
+			}
+			if bat != nil {
+				g.num["battery"].Set(float32(max(bat.Percent, 0)))
+				g.num["battery_voltage"].Set(float32(bat.Volts))
+				g.num["battery_temperature"].Set(float32(bat.Celsius))
+			}
+			if v, ok := readNumber("/sys/class/thermal/thermal_zone0/temp"); ok {
+				if v > 1000 {
+					v /= 1000
+				}
+				g.num["processor_temperature"].Set(float32(v))
+			}
+		}
+		select {
+		case <-g.ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}

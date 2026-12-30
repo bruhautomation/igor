@@ -1,0 +1,93 @@
+# Amazon Echo Show 8, 2nd generation (2021). Nobody has run OpenIgor on one yet. These facts were gathered
+# by the TECHO5 project (MIT License) and hold for its own 6.18 kernel, not for the maker's:
+# github.com/HuskerMinion/techo5
+format: 1
+id: amazon-athena
+name: Echo Show 8 2nd generation
+maker: Amazon
+model: A8H3N2
+not_the_same_as: [C7H6N3]          # the first generation, from 2019: another chip altogether
+chip: mt8183
+cpu: arm64
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write back both the boot and the system partition saved before
+  tested: reported
+  never: write tee1, lk or the preloader, it destroys the device for good
+
+screen:
+  known_by: reported
+  size: [800, 1280]                # the panel is upright; the device stands on its long side
+  driver: drm
+  diagonal_in: 8
+backlight: { driver: sysfs, curve: 1.6 }   # some panels stay dark after 0 until driven full for 10 ms
+touch:
+  known_by: reported
+  driver: input
+  name: ft5x06
+  swap: true                       # it answers in the picture's directions, not the panel's
+  flip: x                          # to be checked: touch the four corners
+
+speaker:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D0p
+  rate: 96000
+  swap: true                       # the first channel is the right one
+  volume: { card: /dev/snd/controlC0, range_db: 45 }
+  before_opening:                  # without the first two it does not open
+    - { name: I2S1_CH1 DL1_CH1, value: 1 }
+    - { name: I2S1_CH2 DL1_CH2, value: 1 }
+    - { name: Master Playback Volume, value: 110 }     # 0 dB; it starts at 0, which is silent
+  # The amplifier needs the unit's own tuning, which protects the speaker. Without it, leave it off.
+microphone:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D2c
+  format: s32
+  rate: 96000
+  channels: 4
+  count: 4
+  gain: 4                          # a first value
+  card: /dev/snd/controlC0
+  before_opening:
+    - { name: I2S2_HD_Mux, value: 1 }                  # without it every sample is zero
+    - { name: UL1_CH1 I2S2_CH1, value: 1 }
+    - { name: UL1_CH2 I2S2_CH2, value: 1 }
+    - { name: UL1_CH3 I2S2_CH3, value: 1 }
+    - { name: UL1_CH4 I2S2_CH4, value: 1 }
+    - { name: CH1_ASI_EN Switch, value: 1 }
+    - { name: CH2_ASI_EN Switch, value: 1 }
+    - { name: CH3_ASI_EN Switch, value: 1 }
+    - { name: CH4_ASI_EN Switch, value: 1 }
+    - { name: Digital CH1 Out Volume, value: 201 }     # 0 dB
+    - { name: Digital CH2 Out Volume, value: 201 }
+    - { name: Digital CH3 Out Volume, value: 201 }
+    - { name: Digital CH4 Out Volume, value: 201 }
+
+lights: none                       # only the mute button's red one, which no program controls
+buttons:
+  known_by: reported
+  names: [gpio-keys]
+  keys: { 115: volume-up, 114: volume-down }
+mute: {}                           # the button cuts the microphones by itself; no driver here to read it yet
+sensors:
+  light: { driver: iio, name: tcs3400 }
+vibration: none
+camera: present                    # not used here
+
+wifi:
+  known_by: reported
+  firmware: with the kernel
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: normal
+badges: []

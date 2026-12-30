@@ -1,0 +1,7 @@
+# Sourced by tools/build. $PARTS holds: root/ (the small Linux with this kernel's drivers and the radio's
+# firmware), Image.gz, xr6m10.dtb. The device's page says where they come from.
+. devices/$D/device.env; . chips/$CHIP/image.sh
+initrd "$PARTS/root" "$WORK/initrd"
+bootimage "$PARTS/Image.gz" "$PARTS/xr6m10.dtb" "$WORK/initrd" devices/$D/extlinux.conf "$OUT/cache.img"
+systemimage "$OUT/system.img"
+(cd "$OUT" && sha256sum cache.img system.img > sums)

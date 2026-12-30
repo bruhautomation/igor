@@ -1,0 +1,103 @@
+# Amazon Echo Dot, 3rd generation, the 2019 board. Nobody has run OpenIgor on one yet. These facts were
+# gathered by the TECHO5 project (MIT License), most of them on the 2018 board, which shares its sound,
+# lights and buttons: github.com/HuskerMinion/techo5
+format: 1
+id: amazon-crumpet
+name: Echo Dot 3rd generation (2019)
+maker: Amazon
+model: C78MP8
+known_as: { file: /proc/idme/device_type_id, is: A1RABVCI4QCIKC }
+not_the_same_as: [D9N29T]          # the 2018 board: another way of storing, another unlock
+chip: mt8516
+cpu: arm
+memory_mb: 256                     # the least of any device here
+storage_gb: unknown                # raw flash, not the usual kind: it is written through UBI
+
+route: echo
+status: described
+needs_soldering: true              # or a printed holder with spring pins; five volts must never be connected
+erases_everything: false           # Fire OS stays in its own half
+way_back:
+  possible: true
+  how: choose the half that Fire OS is in
+  tested: reported
+  never: write the earliest start-up parts, there is no way in below them
+
+screen: none
+backlight: none
+touch: none
+
+speaker:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D6p
+  rate: 96000                      # at 48000 it gives static
+  buffer_frames: [12288, 12288]    # 9216 or fewer and the kernel crashes
+  period_frames: 2048
+  volume: { card: /dev/snd/controlC0, range_db: 55 }
+  before_opening:
+    - { name: O03 I05 Switch, value: 1 }
+    - { name: O04 I06 Switch, value: 1 }
+    - { name: INT ADDA O03_O04 Switch, value: 0 }
+    - { name: I2S O03_O04 Switch, value: 1 }
+    - { name: Audio Amp Playback Volume, value: 0 }
+    - { name: PCM Playback Volume, value: 255 }
+    - { name: DAC Playback Volume, value: 16 }         # as the maker leaves it, of 20
+    - { name: LINEOUT Mux, value: VOICE_AMP }
+    - { name: HPOUT Mux, value: OPEN }
+microphone:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D1c
+  format: s32
+  channels: 4
+  count: 4
+  buffer_frames: [1280, 0]         # 80 ms: with 30 it loses sound
+  gain: 16                         # a first value
+  card: /dev/snd/controlC0
+  before_opening:                  # the chips keep what they were told last, hence twice
+    - { name: AIF TX Mux, value: 0 }                   # anything else gives zeros
+    - { name: AIN Mux, value: 0 }
+    - { name: ADC_A DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_A DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_A Left Ip Select ADC_A DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_A Right Ip Select ADC_A DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_A Left Mute, value: 0, twice: true }
+    - { name: ADC_A Right Mute, value: 0, twice: true }
+    - { name: ADC_A MICPGA Volume Ctrl, value: 40 }
+    - { name: ADC_B DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_B DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_B Left Ip Select ADC_B DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_B Right Ip Select ADC_B DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_B Left Mute, value: 0, twice: true }
+    - { name: ADC_B Right Mute, value: 0, twice: true }
+    - { name: ADC_B MICPGA Volume Ctrl, value: 40 }
+
+lights:
+  known_by: reported
+  driver: strip
+  path: /sys/bus/i2c/devices/0-003f/frame
+  count: 12
+  front: 5                         # number 0 lies between the volume down and mute buttons
+  first_write: { boot_animation: "0", led_current: "0" }
+buttons:
+  known_by: reported
+  names: [keys]
+  keys: { 115: volume-up, 114: volume-down, 138: action }
+mute:                              # the button cuts the microphones by itself, and only it gives them back
+  known_by: reported
+  driver: files
+  path: /sys/devices/platform/gpio-privacy/state
+  cut: [{ file: /sys/devices/platform/gpio-privacy/enable, value: "1" }]
+sensors: {}                        # it has a light sensor; no driver here for it yet
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # taken from the unit's own Fire OS, the driver too; never unload it
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

@@ -1,0 +1,233 @@
+package ha
+
+import (
+	"context"
+	"log/slog"
+	"net"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	esphome "github.com/ygelfand/go-esphome-device"
+	"github.com/ygelfand/go-esphome-device/mdns"
+
+	"github.com/bruhautomation/openigor/internal/settings"
+)
+
+// Device is this device as Home Assistant sees it.
+type Device struct {
+	ID       *Identity
+	Info     esphome.Info
+	Ents     *esphome.Entities
+	Sat      *esphome.VoiceSatellite
+	Set      *settings.Store
+	Up       func(bool) // Home Assistant came or went
+	peers    atomic.Int32
+	lastPeer atomic.Value
+	mu       sync.Mutex
+	show     map[string]func()
+}
+
+// NewDevice makes it, with an entity for every setting that asks for one.
+func NewDevice(id *Identity, set *settings.Store) *Device {
+	d := &Device{ID: id, Ents: esphome.NewEntities(), Sat: &esphome.VoiceSatellite{}, Set: set, show: map[string]func(){}, Up: func(bool) {}}
+	set.Watch(func(k string) {
+		d.mu.Lock()
+		f := d.show[k]
+		d.mu.Unlock()
+		if f != nil {
+			f()
+		}
+	})
+	return d
+}
+
+// names some settings had before, kept so that what was built on them goes on working.
+var names = map[string]string{"voice.mute": "mic_mute", "bright.auto": "screen_auto_brightness", "photos.every": "slideshow_interval", "saver.after": "slideshow_screensaver_idle", "look.color": "screen_theme"}
+
+var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "home": "mdi:home-clock", "voice": "mdi:microphone", "sound": "mdi:volume-high", "gestures": "mdi:gesture-swipe"}
+
+// AddSettings offers the settings that are Home Assistant's business too.
+func (d *Device) AddSettings() error {
+	for _, def := range d.Set.Defs() {
+		if !def.HA {
+			continue
+		}
+		def := def
+		object := names[def.Key]
+		if object == "" {
+			object = strings.ReplaceAll(def.Key, ".", "_")
+		}
+		name := def.Name
+		if def.Group == "screensaver" && def.Key != "saver.on" {
+			name = "Screensaver: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
+		}
+		base := func() esphome.Base {
+			return esphome.Base{ObjectID: object, Name: name, Icon: icons[def.Group], Category: esphome.CategoryConfig}
+		}
+		take := func(v any) {
+			if err := d.Set.Set(def.Key, v); err != nil {
+				slog.Warn("Home Assistant asked for what cannot be", "setting", def.Key, "err", err)
+			}
+		}
+		var ent esphome.Entity
+		var show func()
+		switch def.Kind {
+		case settings.Switch:
+			e := &esphome.Switch{Base: base(), OnCommand: func(v bool) { take(v) }}
+			ent, show = e, func() { e.Set(d.Set.Is(def.Key)) }
+		case settings.Range:
+			e := &esphome.Number{Base: base(), Min: def.Min, Max: def.Max, Step: def.Step, Unit: def.Unit, OnCommand: func(v float32) { take(float64(v)) }}
+			ent, show = e, func() { e.Set(float32(d.Set.Num(def.Key))) }
+		case settings.Choice:
+			var o []string
+			for _, p := range def.Options {
+				o = append(o, p.Name)
+			}
+			e := &esphome.Select{Base: base(), Options: o, OnCommand: func(v string) {
+				if i := slices.Index(o, v); i >= 0 {
+					take(def.Options[i].Value)
+				}
+			}}
+			ent, show = e, func() {
+				for _, p := range def.Options {
+					if p.Value == d.Set.Str(def.Key) {
+						e.Set(p.Name)
+					}
+				}
+			}
+		default:
+			continue
+		}
+		if err := d.Ents.Add(ent); err != nil {
+			return err
+		}
+		show()
+		d.show[def.Key] = show
+	}
+	return nil
+}
+
+// Peer is the address Home Assistant last came from.
+func (d *Device) Peer() string { s, _ := d.lastPeer.Load().(string); return s }
+
+type counted struct {
+	net.Conn
+	d    *Device
+	once sync.Once
+}
+
+func (c *counted) Close() error {
+	c.once.Do(func() {
+		if c.d.peers.Add(-1) == 0 {
+			c.d.Up(false)
+		}
+	})
+	return c.Conn.Close()
+}
+
+type door struct {
+	net.Listener
+	d *Device
+}
+
+func (l *door) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	l.d.peers.Add(1)
+	if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
+		l.d.lastPeer.Store(host)
+	}
+	return &counted{Conn: c, d: l.d}, nil
+}
+
+// Run serves Home Assistant until ctx is done.
+func (d *Device) Run(ctx context.Context) {
+	var adv *mdns.Advertiser
+	var had string
+	stopAdv := func() {
+		if adv != nil {
+			_ = adv.Close()
+			adv = nil
+		}
+	}
+	defer stopAdv()
+	rekey := make(chan struct{}, 1)
+	go func() { // the name on the network follows the address
+		for t := time.NewTicker(5 * time.Second); ; {
+			ips := Addresses()
+			now := strings.Join(ips, " ")
+			if d.ID.Paired() {
+				now += " paired"
+			}
+			if now != had && len(ips) > 0 {
+				stopAdv()
+				a, err := mdns.Advertise(mdns.Config{Name: d.Info.Name, FriendlyName: d.Info.FriendlyName, Port: 6053, MACAddress: d.Info.MACAddress, Version: d.Info.Version,
+					Platform: "OpenIgor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired()})
+				if err != nil {
+					slog.Warn("The device could not say its name on the network", "err", err)
+				} else {
+					adv, had = a, now
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+	for ctx.Err() == nil {
+		run, stop := context.WithCancel(ctx)
+		srv := &esphome.Server{Info: d.Info, PSK: d.ID.key(), WriteTimeout: 10 * time.Second, Handler: esphome.Chain(d.Ents, d.Sat), Logger: slog.Default().With("part", "esphome")}
+		if !d.ID.Paired() {
+			srv.OnSetEncryptionKey = func(k esphome.PSK) error {
+				if err := d.ID.take(k); err != nil {
+					return err
+				}
+				slog.Info("A Home Assistant added this device")
+				time.AfterFunc(2*time.Second, func() {
+					select {
+					case rekey <- struct{}{}:
+					default:
+					}
+				})
+				return nil
+			}
+		}
+		srv.OnSubscribed = func() { d.Up(true) }
+		go func() {
+			select {
+			case <-rekey:
+				stop()
+			case <-run.Done():
+			}
+		}()
+		ln, err := (&net.ListenConfig{KeepAlive: 20 * time.Second}).Listen(run, "tcp", ":6053")
+		if err == nil {
+			err = srv.Serve(run, &door{ln, d})
+			_ = ln.Close()
+		}
+		if ctx.Err() == nil && run.Err() == nil {
+			slog.Error("Serving Home Assistant ended", "err", err)
+			time.Sleep(3 * time.Second)
+		}
+		_ = srv.Close()
+		stop()
+	}
+}
+
+// Addresses are the device's own on its network.
+func Addresses() (out []string) {
+	all, _ := net.InterfaceAddrs()
+	for _, a := range all {
+		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() && !n.IP.IsLinkLocalUnicast() {
+			out = append(out, n.IP.String())
+		}
+	}
+	return out
+}

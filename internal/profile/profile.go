@@ -1,0 +1,375 @@
+// Package profile reads a device's folder and starts the drivers it names. It knows kinds of hardware,
+// never a device.
+package profile
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/hw/linux"
+)
+
+// Format is the newest device file this program understands.
+const Format = 1
+
+// Part is hardware that a driver runs.
+type Part struct {
+	KnownBy string `yaml:"known_by"`
+	Driver  string `yaml:"driver"`
+	Name    string `yaml:"name"`
+	Path    string `yaml:"path"`
+}
+
+// Wire is the form a sound device wants its samples in.
+type Wire struct {
+	Format   string `yaml:"format"`
+	Rate     int    `yaml:"rate"`
+	Channels int    `yaml:"channels"`
+	Use      []int  `yaml:"use"`
+	Buffer   [2]int `yaml:"buffer_frames"`
+	Period   int    `yaml:"period_frames"`
+	Swap     bool   `yaml:"swap"`
+}
+
+func (w Wire) wire() linux.Wire {
+	return linux.Wire{Format: linux.Format(w.Format), Rate: w.Rate, Channels: w.Channels, Use: w.Use, Buffer: w.Buffer, Period: w.Period, Swap: w.Swap}
+}
+
+// Lights are a device's lights.
+type Lights struct {
+	Part  `yaml:",inline"`
+	Count int               `yaml:"count"`
+	Front int               `yaml:"front"`
+	Back  bool              `yaml:"counterclockwise"`
+	Order string            `yaml:"order"`
+	First map[string]string `yaml:"first_write"`
+}
+
+// File is device.yaml. What it does not say is hardware that is not there.
+type File struct {
+	Format int    `yaml:"format"`
+	ID     string `yaml:"id"`
+	Name   string `yaml:"name"`
+	Maker  string `yaml:"maker"`
+	Chip   string `yaml:"chip"`
+	CPU    string `yaml:"cpu"`
+	Route  string `yaml:"route"`
+
+	// Status is how far it is: described (nobody has run OpenIgor on one yet), experimental,
+	// supported, unmaintained.
+	Status string   `yaml:"status"`
+	Badges []string `yaml:"badges"`
+	// Never lists files whose mere reading harms the device.
+	Never []string `yaml:"never_read"`
+
+	Screen struct {
+		Part `yaml:",inline"`
+		Size [2]int  `yaml:"size"`
+		Diag float64 `yaml:"diagonal_in"`
+	} `yaml:"screen"`
+	Backlight struct {
+		Part  `yaml:",inline"`
+		Curve float64 `yaml:"curve"`
+	} `yaml:"backlight"`
+	Touch struct {
+		Part `yaml:",inline"`
+		Swap bool   `yaml:"swap"`
+		Flip string `yaml:"flip"` // x, y or xy
+		Max  [2]int `yaml:"max"`
+	} `yaml:"touch"`
+	Speaker struct {
+		Part    `yaml:",inline"`
+		Wire    `yaml:",inline"`
+		Queue   int          `yaml:"queue_ms"`
+		Before  []linux.Knob `yaml:"before_opening"`
+		Playing []linux.Knob `yaml:"once_playing"`
+		Volume  struct {
+			Card     string   `yaml:"card"`
+			Controls []string `yaml:"controls"`
+			Full     int      `yaml:"full"`
+			Range    int      `yaml:"range_db"`
+		} `yaml:"volume"`
+	} `yaml:"speaker"`
+	Mic struct {
+		Part   `yaml:",inline"`
+		Wire   `yaml:",inline"`
+		Count  int          `yaml:"count"`
+		Card   string       `yaml:"card"`
+		Before []linux.Knob `yaml:"before_opening"`
+		Settle int          `yaml:"settle_ms"`
+		Gain   float64      `yaml:"gain"`
+	} `yaml:"microphone"`
+	Sensors struct {
+		Motion struct {
+			Part  `yaml:",inline"`
+			Right string `yaml:"right"`
+			Up    string `yaml:"up"`
+		} `yaml:"motion"`
+		Light Part `yaml:"light"`
+	} `yaml:"sensors"`
+	Buttons struct {
+		Names []string          `yaml:"names"`
+		Keys  map[uint16]string `yaml:"keys"`
+	} `yaml:"buttons"`
+	Vibration struct {
+		Part  `yaml:",inline"`
+		Least int `yaml:"least_ms"`
+	} `yaml:"vibration"`
+	Lights Lights `yaml:"lights"`
+	Mute   struct {
+		Part   `yaml:",inline"`
+		Cut    []linux.Step `yaml:"cut"`
+		Listen []linux.Step `yaml:"listen"`
+	} `yaml:"mute"`
+	Battery struct {
+		Part    `yaml:",inline"`
+		Present bool       `yaml:"present"`
+		Volts   [2]float64 `yaml:"volts"`
+	} `yaml:"battery"`
+}
+
+// Read reads and checks a device's folder.
+func Read(dir string) (*File, error) {
+	b, err := os.ReadFile(filepath.Join(dir, "device.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var f File
+	var all yaml.Node
+	if err := yaml.Unmarshal(b, &all); err != nil {
+		return nil, fmt.Errorf("%s: %w", dir, err)
+	}
+	if err := plain(&all).Decode(&f); err != nil {
+		return nil, fmt.Errorf("%s: %w", dir, err)
+	}
+	return &f, f.Check(filepath.Base(dir))
+}
+
+// parts are what may be just a word, "none" or "unknown", instead of a description.
+var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery"}
+
+// plain leaves out the parts that are just a word.
+func plain(doc *yaml.Node) *yaml.Node {
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return doc
+	}
+	m := doc.Content[0]
+	for i := 0; i+1 < len(m.Content); {
+		if v := m.Content[i+1]; slices.Contains(parts, m.Content[i].Value) && v.Kind == yaml.ScalarNode && (v.Value == "none" || v.Value == "unknown") {
+			m.Content = slices.Delete(m.Content, i, i+2)
+			continue
+		}
+		i += 2
+	}
+	return doc
+}
+
+// Check finds what would keep a device file from working.
+func (f *File) Check(folder string) error {
+	var bad []error
+	say := func(ok bool, format string, a ...any) {
+		if !ok {
+			bad = append(bad, fmt.Errorf(format, a...))
+		}
+	}
+	one := func(what, is string, of ...string) {
+		for _, o := range of {
+			if is == o {
+				return
+			}
+		}
+		bad = append(bad, fmt.Errorf("%s: driver %q is not one of %v", what, is, of))
+	}
+	say(f.Format >= 1 && f.Format <= Format, "format %d is not one this version understands", f.Format)
+	say(f.ID != "" && (folder == "" || f.ID == folder || folder == "device"), "id %q must be the folder's name, %q", f.ID, folder)
+	say(f.Name != "" && f.Maker != "", "name and maker are needed")
+	say(slices.Contains([]string{"described", "experimental", "supported", "unmaintained"}, f.Status), "status: %q is not described, experimental, supported or unmaintained", f.Status)
+	say(f.Status != "described" || len(f.Badges) == 0, "badges are earned on a device, and nobody has run this one")
+	say(slices.Contains([]string{"linux", "android", "pc", "echo"}, f.Route), "route: %q is not linux, android, pc or echo", f.Route)
+	for what, by := range map[string]string{"screen": f.Screen.KnownBy, "touch": f.Touch.KnownBy, "speaker": f.Speaker.KnownBy, "microphone": f.Mic.KnownBy} {
+		say(slices.Contains([]string{"", "measured", "vendor", "reported", "unknown"}, by), "%s: known_by %q is not measured, vendor, reported or unknown", what, by)
+	}
+	one("screen", f.Screen.Driver, "", "drm")
+	say(f.Screen.Driver == "" || f.Screen.Size[0] > 0 && f.Screen.Size[1] > 0, "screen: its size is needed")
+	one("backlight", f.Backlight.Driver, "", "sysfs")
+	one("touch", f.Touch.Driver, "", "input")
+	say(f.Touch.Driver == "" || f.Touch.Name != "", "touch: the name the kernel gives it is needed")
+	one("speaker", f.Speaker.Driver, "", "alsa")
+	one("microphone", f.Mic.Driver, "", "alsa")
+	if err := f.Speaker.wire().Check(hw.Rate); err != nil {
+		say(false, "speaker: %v", err)
+	}
+	say(len(f.Speaker.Playing)+len(f.Speaker.Before) == 0 || f.Speaker.Volume.Card != "", "speaker: its controls need the volume's card")
+	say(len(f.Mic.Before) == 0 || f.Mic.Card != "", "microphone: its controls need the card")
+	for _, k := range slices.Concat(f.Speaker.Before, f.Speaker.Playing, f.Mic.Before) {
+		if err := k.Check(); err != nil {
+			say(false, "sound: %v", err)
+		}
+	}
+	if err := f.Mic.wire().Check(hw.MicRate); err != nil {
+		say(false, "microphone: %v", err)
+	}
+	one("lights", f.Lights.Driver, "", "strip", "leds")
+	if f.Lights.Driver == "strip" {
+		say(f.Lights.Path != "" && f.Lights.Count > 0, "lights: their file and how many there are is needed")
+		say(f.Lights.Front >= 0 && f.Lights.Front < max(f.Lights.Count, 1), "lights: number %d is not one of them", f.Lights.Front)
+		o := []byte(f.Lights.Order)
+		slices.Sort(o)
+		say(len(o) == 0 || string(o) == "bgr", "lights: the order %q is not one of r, g and b", f.Lights.Order)
+	}
+	one("mute", f.Mute.Driver, "", "files")
+	say(f.Mute.Driver == "" || f.Mute.Path != "", "mute: the file that holds its state is needed")
+	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
+	for _, a := range []string{f.Sensors.Motion.Right, f.Sensors.Motion.Up} {
+		switch a {
+		case "x", "-x", "y", "-y", "z", "-z":
+		default:
+			say(f.Sensors.Motion.Driver == "", "motion sensor: %q is not an axis", a)
+		}
+	}
+	one("light sensor", f.Sensors.Light.Driver, "", "iio")
+	one("vibration", f.Vibration.Driver, "", "input")
+	one("battery", f.Battery.Driver, "", "sysfs", "report")
+	say(f.Battery.Driver != "report" || f.Battery.Path != "", "battery: the report's path is needed")
+	say(!f.Battery.Present || f.Battery.Driver != "", "battery: a device with one needs a driver for it")
+	return errors.Join(bad...)
+}
+
+// Open starts the drivers. What does not start is left out, and said in the log: a device with a dead
+// sensor is still a device.
+func (f *File) Open() *hw.Device {
+	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name}
+	lack := func(what string, err error) { slog.Warn("Hardware did not start", "what", what, "err", err) }
+	if f.Screen.Driver == "drm" {
+		if s, err := linux.OpenDRM(f.Screen.Path); err != nil {
+			lack("screen", err)
+		} else {
+			d.Screen = s
+		}
+	}
+	if f.Backlight.Driver == "sysfs" {
+		if b, err := linux.OpenBacklight(f.Backlight.Curve); err != nil {
+			lack("backlight", err)
+		} else {
+			d.Backlight = b
+		}
+	}
+	if f.Touch.Driver == "input" {
+		a := linux.Axes{Swap: f.Touch.Swap, Width: f.Screen.Size[0], Height: f.Screen.Size[1], MaxX: f.Touch.Max[0], MaxY: f.Touch.Max[1]}
+		for _, c := range f.Touch.Flip {
+			a.FlipX, a.FlipY = a.FlipX || c == 'x', a.FlipY || c == 'y'
+		}
+		d.Touch, d.Boost = linux.OpenTouch(f.Touch.Name, a), linux.Boost()
+	}
+	if len(f.Buttons.Keys) > 0 {
+		d.Keys, d.Buttons = linux.OpenKeys(f.Buttons.Names, f.Buttons.Keys), f.buttons()
+	}
+	if f.Speaker.Driver == "alsa" {
+		v := f.Speaker.Volume
+		d.Speaker = linux.OpenSpeaker(f.Speaker.Path, f.Speaker.wire(), f.Speaker.Queue*hw.Rate/1000,
+			linux.Volume{Card: v.Card, Controls: v.Controls, Full: v.Full, RangeDB: v.Range}, f.Speaker.Before, f.Speaker.Playing)
+	}
+	if f.Mic.Driver == "alsa" {
+		if m, err := linux.OpenMic(f.Mic.Path, f.Mic.wire(), f.Mic.Gain, time.Duration(f.Mic.Settle)*time.Millisecond, f.Mic.Card, f.Mic.Before); err != nil {
+			lack("microphone", err)
+		} else {
+			d.Mic = m
+		}
+	}
+	if m := f.Sensors.Motion; m.Driver == "iio" {
+		d.Motion = linux.OpenMotion(m.Name, m.Right, m.Up)
+	}
+	if f.Sensors.Light.Driver == "iio" {
+		d.Light = linux.OpenLight(f.Sensors.Light.Name)
+	}
+	if f.Vibration.Driver == "input" {
+		d.Buzzer = linux.OpenBuzzer(f.Vibration.Name, time.Duration(f.Vibration.Least)*time.Millisecond)
+	}
+	switch l := f.Lights; l.Driver {
+	case "strip":
+		if r, err := linux.OpenStrip(linux.Strip{File: l.Path, N: l.Count, Front: l.Front, Back: l.Back, Order: l.Order, First: l.First}); err != nil {
+			lack("lights", err)
+		} else {
+			d.Ring = r
+		}
+	case "leds":
+		if r, err := linux.OpenLamp(l.Name); err != nil {
+			lack("light", err)
+		} else {
+			d.Ring = r
+		}
+	}
+	if f.Mute.Driver == "files" {
+		if s, err := linux.OpenShutter(linux.Shutter{State: f.Mute.Path, Cut: f.Mute.Cut, Listen: f.Mute.Listen}); err != nil {
+			lack("mute button", err)
+		} else {
+			d.Shutter = s
+		}
+	}
+	if f.Battery.Present {
+		if d.Power = linux.OpenPower(f.Battery.Volts[0], f.Battery.Volts[1]); f.Battery.Driver == "report" {
+			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1])
+		}
+	}
+	return d
+}
+
+// Needs are the files the program must be allowed to use, so that it can run as an ordinary user.
+func (f *File) Needs() (out []string) {
+	add := func(p ...string) {
+		for _, p := range p {
+			if p != "" && !slices.Contains(out, p) && !slices.Contains(f.Never, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	add(f.Speaker.Path, f.Speaker.Volume.Card, f.Mic.Path, f.Mic.Card)
+	if f.Lights.Driver == "strip" {
+		add(f.Lights.Path)
+		for name := range f.Lights.First {
+			add(filepath.Join(filepath.Dir(f.Lights.Path), name))
+		}
+	} else if f.Lights.Driver == "leds" {
+		add(filepath.Join("/sys/class/leds", f.Lights.Name, "brightness"))
+	}
+	add(f.Mute.Path)
+	for _, s := range slices.Concat(f.Mute.Cut, f.Mute.Listen) {
+		add(s.File)
+	}
+	names := append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name)
+	add(linux.Inputs(names...)...)
+	slices.Sort(out)
+	return out
+}
+
+// buttons are the names of a device's buttons, the usual ones first.
+func (f *File) buttons() (out []string) {
+	usual := []string{"power", "volume-up", "volume-down", "mute", "action"}
+	for _, n := range f.Buttons.Keys {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	slices.SortFunc(out, func(a, b string) int {
+		i, j := slices.Index(usual, a), slices.Index(usual, b)
+		switch {
+		case i >= 0 && j >= 0:
+			return i - j
+		case i >= 0:
+			return -1
+		case j >= 0:
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	return out
+}

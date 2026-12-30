@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenIgor</title>
+<style>
+:root{--bg:#0f1111;--card:#191c1b;--line:#2a2e2d;--text:#f3f5f4;--dim:#98a09d;--accent:#4fd6a0;--on:#05140e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 4rem}h1{font-size:1.7rem;margin:.2rem 0}h2{font-size:1.05rem;margin:2rem 0 .6rem;color:var(--accent)}p{margin:.3rem 0}
+.dim{color:var(--dim)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;margin:.55rem 0}
+.row{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}.row>span:first-child{flex:1 1 12rem}.row small{display:block;color:var(--dim)}
+input,select,button{font:inherit;color:inherit;background:#121414;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem}input[type=range]{accent-color:var(--accent);width:11rem;padding:0;border:0}
+input[type=checkbox]{accent-color:var(--accent);width:1.3rem;height:1.3rem}button{background:var(--accent);color:var(--on);font-weight:600;border:0;cursor:pointer}button.quiet{background:#2a2e2d;color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}.many label{margin-right:.9rem;white-space:nowrap}
+</style><main id="m"></main><script>
+const m=document.getElementById('m'),el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k.startsWith('on')?e[k]=a[k]:k in e&&k!='list'?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c.filter(x=>x!=null));return e};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify(b)});
+async function door(msg){const i=el('input',{inputMode:'numeric',autocomplete:'off',maxLength:7,placeholder:'123 456','aria-label':'Code'});
+ const go=async e=>{e.preventDefault();const r=await post('/api/enter',{code:i.value.replace(/\D/g,'')});r.ok?start():door(await r.text())};
+ m.replaceChildren(el('h1',{},'OpenIgor'),el('p',{className:'dim'},'Type the code from the device: Settings, About.'),el('form',{className:'card row',onsubmit:go},i,el('button',{},'Open')),msg?el('p',{role:'alert'},msg):null);i.focus()}
+async function start(){const r=await fetch('/api/state');if(r.status==401)return door();const s=await r.json();
+ const save=async(k,v)=>{const r=await post('/api/set',{key:k,value:v});if(!r.ok)alert(await r.text());start()};
+ const field=d=>{const v=d.value,id='f'+d.key;let f;
+  if(d.kind=='switch')f=el('input',{type:'checkbox',checked:v,id,onchange:e=>save(d.key,e.target.checked)});
+  else if(d.kind=='range'){const o=el('span',{},v+' '+d.unit);f=el('span',{},el('input',{type:'range',id,min:d.min,max:d.max,step:d.step,value:v,oninput:e=>o.textContent=e.target.value+' '+d.unit,onchange:e=>save(d.key,+e.target.value)}),' ',o)}
+  else if(d.kind=='choice')f=el('select',{id,onchange:e=>save(d.key,e.target.value)},...d.options.map(o=>el('option',{value:o.Value,selected:o.Value==v},o.Name)));
+  else if(d.kind=='many')f=el('span',{className:'many'},...d.options.map(o=>el('label',{},el('input',{type:'checkbox',checked:v.split(',').includes(o.Value),onchange:e=>{let a=v.split(',').filter(x=>x&&x!=o.Value);if(e.target.checked)a.push(o.Value);save(d.key,a.join(','))}}),' '+o.Name)));
+  else if(d.kind=='time')f=el('input',{type:'time',id,value:String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0'),onchange:e=>{const[h,n]=e.target.value.split(':');save(d.key,h*60+ +n)}});
+  else f=el('input',{id,value:v,onchange:e=>save(d.key,e.target.value)});
+  return el('div',{className:'card row'},el('span',{},el('label',{htmlFor:id},d.name),d.help?el('small',{},d.help):null),f)};
+ const url=el('input',{value:s.house||'http://homeassistant.local:8123','aria-label':'Address of Home Assistant',size:28});
+ const y=scrollY;
+ m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · OpenIgor '+s.version),
+  s.screen?el('img',{src:'/api/screen.png?'+Date.now(),alt:'What the screen shows now'}):null,
+  el('h2',{},'Home Assistant'),el('div',{className:'card'},el('p',{},s.up?'Connected.':'Not connected. Home Assistant finds this device by itself: look under Settings, Devices.'),
+   el('p',{className:'dim'},s.signed?'Signed in, for photos and the weather.':'Sign in to show your photos and the weather.'),
+   el('form',{className:'row',onsubmit:async e=>{e.preventDefault();const r=await post('/api/signin',{url:url.value,here:location.origin});r.ok?location.href=await r.text():alert(await r.text())}},url,el('button',{className:s.signed?'quiet':''},s.signed?'Sign in again':'Sign in'))),
+  ...s.groups.flatMap(g=>[el('h2',{},g.name),...g.settings.map(field)]));scrollTo(0,y)}
+start()</script></html>

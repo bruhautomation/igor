@@ -1,0 +1,8 @@
+chip: msm8916
+maker: Qualcomm
+also_called: [APQ8016, Snapdragon 410]    # the APQ is the same without a phone modem
+cpu: arm64
+kernel: { from: https://github.com/msm8916-mainline/linux, tested: 6.12.1, license: GPL-2.0 }
+bootloader: { name: lk2nd, from: https://github.com/msm8916-mainline/lk2nd, license: BSD-3-Clause }
+emergency_mode: { usb: "05c6:9008", tool: https://github.com/bkerler/edl }
+tested_on: [vizio-xr6m10]

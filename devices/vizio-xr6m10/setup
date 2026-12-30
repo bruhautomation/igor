@@ -1,0 +1,14 @@
+# The sound card comes some seconds after the rest. How it is set up is in device.yaml.
+for i in $(seq 1 20); do [ -c /dev/snd/pcmC0D1c ] && break; mdev -s; sleep 0.5; done
+[ -c /dev/snd/pcmC0D1c ] || say "no sound card"
+# The motion sensor's driver gives up for good after one failed step, which it does at most starts.
+# Starting it again brings it back; kept awake it has no more such steps to fail.
+(
+  B=/sys/bus/i2c/drivers/inv-mpu6050-i2c; P=/sys/bus/i2c/devices/0-0068
+  while on; do
+    for i in 1 2 3 4 5; do
+      cat $P/iio:device*/in_accel_x_raw > /dev/null 2>&1 && { [ "$(cat $P/power/control)" = on ] || echo on > $P/power/control; break; }
+      echo 0-0068 > $B/unbind; sleep 0.3; echo 0-0068 > $B/bind; sleep 0.7
+    done 2>/dev/null; sleep 30
+  done
+) &

@@ -1,0 +1,128 @@
+# Amazon Echo Dot, 2nd generation (2016). Nobody has run OpenIgor on one yet. These facts were gathered
+# by the TECHO5 project (MIT License), which runs on this board: github.com/HuskerMinion/techo5
+format: 1
+id: amazon-biscuit
+name: Echo Dot 2nd generation
+maker: Amazon
+model: RS03QR
+known_as: { file: /proc/idme/device_type_id, is: A3S5BH2HU6VAYF }
+not_the_same_as: [amazon-crumpet]  # the later Dots are other boards altogether
+chip: mt8163
+cpu: arm                           # the kernel is 32-bit, though the processor could do more
+memory_mb: 512
+storage_gb: 4
+
+route: echo
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write back the recovery and misc partitions saved before
+  tested: reported
+  never: go back to Fire OS 5 or an older unlock afterwards, it destroys the device for good
+
+screen: none
+backlight: none
+touch: none
+
+speaker:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D23p
+  buffer_frames: [4096, 4096]
+  period_frames: 1024
+  volume: { card: /dev/snd/controlC0, range_db: 33 }   # the program does the volume
+  before_opening:                  # everything is closed after a bare start, and silent
+    - { name: Ext_Speaker_Amp_Switch, value: "Off" }
+    - { name: Ignore Ramp Up, value: "Off" }
+    - name: biquad coefficients    # the maker's filter for this speaker; it reads as zeros until written
+      if_there_is: true
+      value: [128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              128, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              127, 247, 0, 0, 128, 9, 0, 0, 127, 239, 0, 0, 0, 17, 0, 0,
+              0, 17, 0, 0, 127, 222, 0, 0, 15, 0, 0]
+    - { name: HPL Output Mixer L_DAC Switch, value: 1 }
+    - { name: HPR Output Mixer R_DAC Switch, value: 1 }
+    - { name: Audio_DacMux_Setting, value: "Off" }
+    - { name: Right Channel Only, value: "On" }
+    - { name: HP Driver Gain Volume, value: 6 }        # 0 dB; more than 12 is too much
+  once_playing:
+    - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }   # it clicks, and hisses when idle
+microphone:
+  known_by: reported
+  driver: alsa
+  path: /dev/snd/pcmC0D24c
+  format: s24-packed
+  channels: 9                      # six in a ring, one in the middle, and two that copy the speaker
+  use: [0, 1, 2, 3, 4, 5, 6]       # their average is 1 to 2.5 dB better than the middle one
+  count: 7
+  gain: 16                         # a first value: speech comes at about -45 dB at a meter
+  card: /dev/snd/controlC0
+  before_opening:                  # the chips keep what they were told last, hence twice
+    - { name: ADC_A DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_A DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_A Left Ip Select ADC_A DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_A Right Ip Select ADC_A DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_A Left Mute, value: 0, twice: true }
+    - { name: ADC_A Right Mute, value: 0, twice: true }
+    - { name: ADC_A MICPGA Volume Ctrl, value: 40 }    # 20 dB, the maker's own
+    - { name: ADC_B DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_B DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_B Left Ip Select ADC_B DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_B Right Ip Select ADC_B DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_B Left Mute, value: 0, twice: true }
+    - { name: ADC_B Right Mute, value: 0, twice: true }
+    - { name: ADC_B MICPGA Volume Ctrl, value: 40 }
+    - { name: ADC_C DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_C DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_C Left Ip Select ADC_C DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_C Right Ip Select ADC_C DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_C Left Mute, value: 0, twice: true }
+    - { name: ADC_C Right Mute, value: 0, twice: true }
+    - { name: ADC_C MICPGA Volume Ctrl, value: 40 }
+    - { name: ADC_D DIF1_L Input Gain, value: 0, twice: true }
+    - { name: ADC_D DIF1_R Input Gain, value: 0, twice: true }
+    - { name: ADC_D Left Ip Select ADC_D DIF1_L switch, value: 1, twice: true }
+    - { name: ADC_D Right Ip Select ADC_D DIF1_R switch, value: 1, twice: true }
+    - { name: ADC_D Left Mute, value: 0, twice: true }
+    - { name: ADC_D Right Mute, value: 0, twice: true }
+    - { name: ADC_D MICPGA Volume Ctrl, value: 40 }
+
+lights:
+  known_by: reported
+  driver: strip
+  path: /sys/bus/i2c/devices/0-003f/frame
+  count: 12
+  front: 5                         # number 0 lies between the mute and volume down buttons
+  first_write: { boot_animation: "0", led_current: "0" }   # or the kernel's own show paints over ours
+buttons:
+  known_by: reported
+  names: [keys, mtk-kpd]           # which of them carries the action button is not certain
+  keys: { 115: volume-up, 114: volume-down, 138: action }
+mute:                              # the button cuts the microphones by itself, in the kernel
+  known_by: reported
+  driver: files
+  path: /sys/devices/soc/10010000.keypad/amz_privacy/privacy_state
+  cut: [{ file: /sys/devices/soc/10010000.keypad/amz_privacy/enable, value: "1" }]
+  listen:
+    - { file: /sys/devices/soc/10010000.keypad/amz_privacy/shutdown_dialog_state, value: "1" }
+    - { file: /sys/devices/soc/10010000.keypad/amz_privacy/shutdown_dialog_state, value: "0" }
+never_read:
+  - /sys/devices/soc/10010000.keypad/amz_privacy/power_button_state   # restarts the device
+sensors: {}                        # it has a light sensor, one of two kinds; no driver here for it yet
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # taken from the unit's own Fire OS
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: normal
+badges: []

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Builds what goes on one kind of device: tools/build <device> <out folder>
+# The device's folder says how in its own build file; this makes the parts all of them share.
+#   $IGOR_PARTS/<device>/   what cannot be in this repository: the kernel, firmware, a unit's calibration
+set -euo pipefail
+cd "$(dirname "$0")/.."; REPO=$PWD; D=${1:?device}; OUT=$(mkdir -p "${2:?out folder}" && cd "$2" && pwd)
+[ -f devices/$D/device.yaml ] || { echo "there is no devices/$D"; exit 1; }
+[ -f devices/$D/build ] || { echo "devices/$D describes the hardware, but nobody has made a way to install it yet: see skills/add-a-device"; exit 1; }
+PARTS=${IGOR_PARTS:-$HOME/openigor-parts}/$D; WORK=${IGOR_WORK:-$HOME/openigor-work}/$D; mkdir -p "$WORK"
+. tools/env.sh
+VERSION=${VERSION:-$(cat VERSION)}; CHIP=$(sed -n 's/^chip: *\([a-z0-9]*\).*/\1/p' devices/$D/device.yaml); ARCH=$(sed -n 's/^cpu: *\([a-z0-9]*\).*/\1/p' devices/$D/device.yaml)
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}
+go run ./cmd/igorcheck devices/$D
+# the system: one folder with the program and everything it reads
+S=$WORK/system; sudo rm -rf "$S"; mkdir -p "$S/igor/device"
+GOARCH=$ARCH go build -trimpath -ldflags "-s -w -X main.Version=$VERSION" -o "$S/igor/igord" ./cmd/igord
+cp base/start base/keep "$S/igor/"; cp -r base/models "$S/igor/models"; cp devices/$D/device.yaml "$S/igor/device/"; [ ! -f devices/$D/setup ] || cp devices/$D/setup "$S/igor/device/"
+[ -f "$PARTS/ffmpeg" ] && install -m 755 "$PARTS/ffmpeg" "$S/igor/ffmpeg"   # for live camera video
+cp LICENSE NOTICE "$S/igor/"; echo "$VERSION" > "$S/igor/version"
+mkdir "$S/igor/licenses"; cp internal/paint/fonts/inter/OFL.txt "$S/igor/licenses/inter"; cp internal/surface/fonts/OFL.txt "$S/igor/licenses/barlow"; cp internal/third_party/microwakeword/LICENSE "$S/igor/licenses/microwakeword"; cp internal/third_party/aec/LICENSE* "$S/igor/licenses/"
+GOARCH=$ARCH go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/igord | sort -u | while read -r m dir; do
+  for l in "$dir"/LICENSE* "$dir"/COPYING*; do [ -f "$l" ] && cp "$l" "$S/igor/licenses/${m//\//_}"; done; done || true
+[ -d /usr/share/zoneinfo ] && mkdir "$S/igor/zoneinfo" && (cd /usr/share/zoneinfo && cp -rL --parents $(find . -maxdepth 3 \( -name posix -o -name right \) -prune -o -type f ! -name '*.tab' ! -name '*.zi' ! -name 'leap*' ! -name 'posixrules' ! -name localtime -print) "$S/igor/zoneinfo/")
+chmod -R u=rwX,go=rX "$S"; chmod 755 "$S"/igor/{igord,start,keep}
+sudo chown -R 0:0 "$S"
+. devices/$D/build
+echo "built $D $VERSION in $OUT:"; ls -l "$OUT"

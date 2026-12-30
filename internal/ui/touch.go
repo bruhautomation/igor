@@ -1,0 +1,494 @@
+package ui
+
+import (
+	"math"
+	"time"
+
+	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/voice"
+)
+
+// What a finger turned out to be doing.
+type doing int
+
+const (
+	undecided doing = iota
+	nothing         // it is spent
+	turning         // the pages follow it
+	pulling         // the quick panel follows it
+	leaving         // the quick panel or the settings go away with it
+	rolling         // the settings scroll with it
+	sliding         // a control follows it
+	surfing         // it is on a room's control
+	holding         // it was held
+	pinching        // two fingers set the brightness
+)
+
+type finger struct {
+	x0, y0, x, y int
+	began        time.Time
+	what         doing
+	on           layer
+	part         *part
+	edge         int // -1 the top, 1 the bottom
+	late         bool
+	from         float64
+	vx, vy       float64 // pixels a second, smoothed
+	at           time.Time
+	held         bool
+}
+
+func (s *Shell) topLayer() layer {
+	switch {
+	case s.splash != nil:
+		return onSplash
+	case s.saved.to == 1:
+		return onSaver
+	case s.voiced.to == 1:
+		return onVoice
+	case s.panel.to == 1 || s.panel.v > .02:
+		return onPanel
+	case s.setting.to == 1:
+		return onSettings
+	}
+	return onBase
+}
+
+func (s *Shell) touch(t hw.Touch) {
+	now := s.clock()
+	s.touched = now
+	if s.dev.Boost != nil {
+		s.dev.Boost(t.Phase != hw.Up)
+	}
+	switch t.Phase {
+	case hw.Down:
+		s.down(t, now)
+	case hw.Move:
+		if f := s.fingers[t.ID]; f != nil {
+			s.move(t.ID, f, t, now)
+		}
+	case hw.Up:
+		if f := s.fingers[t.ID]; f != nil {
+			delete(s.fingers, t.ID)
+			s.up(t.ID, f, t, now)
+			s.pressed = ""
+		}
+	}
+}
+
+func (s *Shell) view(l layer) *view {
+	switch l {
+	case onSettings:
+		return &s.sets
+	case onPanel:
+		return &s.sheet
+	case onVoice:
+		return &s.talk
+	case onBase:
+		switch s.at().kind {
+		case "home":
+			return &s.home
+		case "weather":
+			return &s.weather
+		}
+	}
+	return nil
+}
+
+func (s *Shell) down(t hw.Touch, now time.Time) {
+	l := s.topLayer()
+	f := &finger{x0: t.X, y0: t.Y, x: t.X, y: t.Y, began: now, on: l, at: now}
+	if l == onSaver || s.sleeping { // the first touch only wakes it
+		s.Wake()
+		f.what = nothing
+		s.fingers[t.ID] = f
+		return
+	}
+	if l == onSplash {
+		return
+	}
+	if len(s.fingers) == 1 && l == onBase && s.Set.Str("gesture.two") != "nothing" { // a second finger
+		for id, g := range s.fingers {
+			if g.what == undecided || g.what == surfing && now.Sub(g.began) < 250*time.Millisecond {
+				s.surf.Up(id, true)
+				s.pressed = ""
+				g.what, f.what = pinching, nothing
+				g.from = s.pinchLevel()
+				g.y0 = g.y
+				s.fingers[t.ID] = f
+				return
+			}
+		}
+	}
+	s.fingers[t.ID] = f
+	if e := int(26 * s.u); l == onBase || l == onPanel || l == onSettings {
+		if t.Y < e {
+			f.edge = -1
+		} else if t.Y >= s.h-e {
+			f.edge = 1
+		}
+	}
+	if f.edge != 0 {
+		return
+	}
+	s.press(t.ID, f, t)
+}
+
+// press gives a finger what is under it.
+func (s *Shell) press(id int, f *finger, t hw.Touch) {
+	if v := s.view(f.on); v != nil {
+		if p := v.hit(t.X, t.Y, s.u); p != nil {
+			f.part = p
+			s.pressed = p.id
+			s.click(.35)
+			if p.slide != nil && p.tap == nil && !p.roll {
+				f.what = sliding
+				p.slide(hw.Down, float32(t.X), float32(t.Y))
+			}
+		} else if f.on == onSettings {
+			s.fling = 0
+		}
+		return
+	}
+	if s.at().kind == "room" && s.strip.v == s.strip.to {
+		s.surf.Down(id, t.X, t.Y)
+		if held, _ := s.surf.Held(id); held {
+			f.what = surfing
+		}
+	}
+}
+
+func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
+	if dt := now.Sub(f.at).Seconds(); dt > .001 {
+		k := min(dt*25, 1)
+		f.vx += (float64(t.X-f.x)/dt - f.vx) * k
+		f.vy += (float64(t.Y-f.y)/dt - f.vy) * k
+		f.at = now
+	}
+	f.x, f.y = t.X, t.Y
+	dx, dy := t.X-f.x0, t.Y-f.y0
+	far := math.Hypot(float64(dx), float64(dy)) > float64(13*s.u)
+	across := abs(dx) > abs(dy)*5/4
+	switch f.what {
+	case undecided:
+		if far {
+			s.decide(id, f, t, across, dx, dy)
+		}
+	case surfing:
+		if _, moves := s.surf.Held(id); far && !moves && across { // a key does not mind being let go
+			s.surf.Up(id, true)
+			f.what = undecided
+			s.decide(id, f, t, across, dx, dy)
+			return
+		}
+		s.surf.Move(id, t.X, t.Y)
+	case turning:
+		v := f.from - float64(dx)/float64(s.w)
+		if most := float64(len(s.pages) - 1); v < 0 { // past the end it only gives a little
+			v = -.22 * (1 - math.Exp(v*2.4))
+		} else if v > most {
+			v = most + .22*(1-math.Exp((most-v)*2.4))
+		}
+		s.strip.set(v)
+	case pulling, leaving:
+		h := float64(s.sheetHeight())
+		if f.on == onSettings {
+			s.setting.set(min(max(f.from-float64(dy)/float64(s.h), .003), 1))
+			return
+		}
+		s.panel.set(min(max(f.from+float64(dy)/h, .003), 1))
+		if f.what == pulling {
+			s.panel.set(min(max(float64(t.Y)/h, .003), 1))
+		}
+	case rolling:
+		s.roll = f.from - float64(dy)
+		if s.roll < 0 {
+			s.roll *= .35
+		} else if s.roll > s.rollMost {
+			s.roll = s.rollMost + (s.roll-s.rollMost)*.35
+		}
+	case sliding:
+		f.part.slide(hw.Move, float32(t.X), float32(t.Y))
+	case pinching:
+		s.pinch(f.from - float64(dy)/float64(s.h)*1.6)
+	}
+}
+
+func abs(v int) int { return max(v, -v) }
+
+func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
+	s.pressed = ""
+	f.x0, f.y0 = t.X, t.Y // it starts from here, without a jump
+	switch {
+	case f.edge == -1 && dy > 0 && !across:
+		if s.Set.Str("gesture.top") == "panel" && f.on != onPanel {
+			f.what = pulling
+		} else {
+			f.what = nothing
+			s.act(s.Set.Str("gesture.top"))
+		}
+	case f.edge == 1 && dy < 0 && !across:
+		f.what = nothing
+		if f.on != onBase {
+			s.panel.to, s.setting.to = 0, 0
+			return
+		}
+		s.act(s.Set.Str("gesture.bottom"))
+	case f.on == onPanel:
+		if f.part != nil && f.part.slide != nil && across {
+			f.what = sliding
+			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
+		} else if dy < 0 {
+			f.what, f.from = leaving, s.panel.v
+		} else {
+			f.what = nothing
+		}
+	case f.on == onSettings:
+		switch {
+		case f.part != nil && f.part.slide != nil && across:
+			f.what = sliding
+			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
+		case !across && s.rollMost > 0:
+			f.what, f.from = rolling, s.roll
+		case across && dx > 0: // back, as everywhere
+			f.what = nothing
+			s.back()
+		default:
+			f.what = nothing
+		}
+	case f.on == onBase && across && s.Set.Is("gesture.pages") && len(s.pages) > 1:
+		f.what, f.from = turning, s.strip.v
+	default:
+		f.what = nothing
+	}
+}
+
+func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
+	quick := now.Sub(f.at) < 90*time.Millisecond
+	switch f.what {
+	case undecided:
+		if f.held {
+			return
+		}
+		if f.edge != 0 && f.part == nil {
+			s.press(id, f, t)
+			if f.what == surfing {
+				s.surf.Up(id, false)
+				return
+			}
+			if f.what == sliding {
+				f.part.slide(hw.Up, float32(t.X), float32(t.Y))
+				return
+			}
+		}
+		if p := f.part; p != nil {
+			if p.tap != nil {
+				p.tap()
+			} else if p.slide != nil {
+				p.slide(hw.Down, float32(t.X), float32(t.Y))
+				p.slide(hw.Up, float32(t.X), float32(t.Y))
+			}
+			return
+		}
+		switch {
+		case f.on == onVoice:
+			s.hush()
+		case f.on == onPanel:
+			if t.Y > s.sheetHeight() {
+				s.panel.to = 0
+			}
+		case f.on == onBase:
+			if now.Sub(s.lastTap) < 350*time.Millisecond {
+				s.lastTap = time.Time{}
+				s.act(s.Set.Str("gesture.double"))
+				return
+			}
+			s.lastTap = now
+		}
+	case surfing:
+		s.surf.Up(id, false)
+	case turning:
+		to := math.Round(s.strip.v)
+		if quick && math.Abs(f.vx) > 260*float64(s.u) { // a flick turns one page, however short
+			if f.vx < 0 {
+				to = math.Floor(f.from+1e-6) + 1
+			} else {
+				to = math.Ceil(f.from-1e-6) - 1
+			}
+		}
+		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
+		if s.strip.to != f.from {
+			s.click(.4)
+		}
+	case pulling, leaving:
+		g, up := &s.panel, f.vy < 0
+		if f.on == onSettings {
+			g = &s.setting
+		}
+		if quick && math.Abs(f.vy) > 200*float64(s.u) {
+			g.to = 1
+			if up {
+				g.to = 0
+			}
+		} else {
+			g.to = math.Round(g.v)
+		}
+	case rolling:
+		if quick {
+			s.fling = -f.vy
+		}
+	case sliding:
+		f.part.slide(hw.Up, float32(t.X), float32(t.Y))
+	}
+}
+
+// scroll carries on what a finger flung, and brings back what was pulled too far. It also notices a
+// finger that stays where it is.
+func (s *Shell) scroll() {
+	held := false
+	for _, f := range s.fingers {
+		held = held || f.what == rolling
+		if f.what == undecided && !f.held && f.part == nil && f.edge == 0 && f.on == onBase && len(s.fingers) == 1 && s.now.Sub(f.began) > 600*time.Millisecond {
+			f.held, f.what = true, holding
+			s.click(1)
+			s.act(s.Set.Str("gesture.hold"))
+		}
+	}
+	if held {
+		return
+	}
+	if s.fling != 0 {
+		s.roll += s.fling * s.dt
+		s.fling *= math.Exp(-s.dt * 3.2)
+		if math.Abs(s.fling) < 12 {
+			s.fling = 0
+		}
+	}
+	if to := min(max(s.roll, 0), s.rollMost); to != s.roll {
+		s.fling *= math.Exp(-s.dt * 22)
+		if s.roll += (to - s.roll) * min(s.dt*14, 1); math.Abs(to-s.roll) < .5 {
+			s.roll = to
+		}
+	}
+}
+
+// moving says whether the settings still go on their own, or a finger is being waited for.
+func (s *Shell) restless() bool {
+	if s.fling != 0 || s.roll < 0 || s.roll > s.rollMost {
+		return true
+	}
+	return false
+}
+
+func (s *Shell) hush() {
+	if s.Ringing != "" {
+		s.Do.Quiet()
+	}
+	if s.Voice.Phase != voice.Idle {
+		s.Do.Cancel()
+	}
+}
+
+// act does what a gesture is for.
+func (s *Shell) act(what string) {
+	if what != "nothing" {
+		s.click(.5)
+	}
+	s.Act(what)
+}
+
+// Act does what a swipe, a button or a movement was given to do.
+func (s *Shell) Act(what string) {
+	switch what {
+	case "nothing", "ha", "repeat":
+	case "screen":
+		if s.sleeping {
+			s.Wake()
+		} else {
+			s.panel.to, s.setting.to = 0, 0
+			s.Off()
+		}
+	case "wake":
+		s.Wake()
+	case "off":
+		s.Off()
+	case "panel":
+		s.Wake()
+		s.panel.to = 1 - s.panel.to
+	case "home", "weather", "room":
+		s.Show(what)
+	case "next", "previous":
+		s.Wake()
+		to := math.Round(s.strip.to) + map[string]float64{"next": 1, "previous": -1}[what]
+		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
+	case "saver":
+		s.Saver()
+	case "settings":
+		s.OpenSettings("")
+	case "night":
+		_ = s.Set.Set("night.on", !s.Set.Is("night.on"))
+	case "brighter", "darker":
+		s.Wake()
+		v := min(max(s.light.now+map[string]float64{"brighter": .1, "darker": -.1}[what], .02), 1)
+		s.brightness(v)
+		s.hud.bar("sun", v, s.now)
+	case "volume-up":
+		s.VolumeStep(5)
+	case "volume-down":
+		s.VolumeStep(-5)
+	case "mute":
+		s.Do.Act(what)
+		if s.Set.Is("voice.mute") {
+			s.Say("micoff", "Microphone off")
+		} else {
+			s.Say("mic", "Microphone on")
+		}
+	case "talk":
+		s.Wake()
+		s.Do.Act(what)
+	default:
+		s.Do.Act(what)
+	}
+}
+
+func (s *Shell) pinchLevel() float64 {
+	if s.Set.Str("gesture.two") == "volume" {
+		return s.Set.Num("sound.level") / 100
+	}
+	return s.light.now
+}
+
+func (s *Shell) pinch(v float64) {
+	v = min(max(v, 0), 1)
+	if s.Set.Str("gesture.two") == "volume" {
+		s.volume(v)
+		return
+	}
+	s.brightness(v)
+	s.hud.bar("sun", v, s.now)
+}
+
+func (s *Shell) volume(v float64) {
+	_ = s.Set.Set("sound.level", v*100)
+	s.hud.bar("volume", s.Set.Num("sound.level")/100, s.now)
+}
+
+// brightness is a hand on it: in a room whose light is followed, it moves what is made of that light.
+func (s *Shell) brightness(v float64) {
+	key := "bright.level"
+	if s.night {
+		key = "night.bright"
+	} else if k := s.light.share; s.Set.Is("bright.auto") && k > .05 {
+		v = min(v/k, 1)
+	}
+	_ = s.Set.Set(key, v*100)
+}
+
+// VolumeStep is a key on the device.
+func (s *Shell) VolumeStep(by float64) {
+	v := s.Set.Num("sound.level") + by
+	_ = s.Set.Set("sound.level", min(max(v, 0), 100))
+	s.hud.bar("volume", s.Set.Num("sound.level")/100, s.clock())
+	s.touched = s.clock()
+	s.click(.4)
+}

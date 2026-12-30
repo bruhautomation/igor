@@ -1,0 +1,17 @@
+#!/bin/bash
+# Builds this tablet's kernel: devices/vizio-xr6m10/kernel/build <work folder> <parts folder>
+# It fetches msm8916-mainline 6.12.1, applies xr6m10.patch and builds with the options below. Needs git,
+# make, gcc for aarch64, flex, bison, bc and libssl-dev. CONFIG_ONLY=1 stops before compiling.
+# The parts folder gets Image.gz, xr6m10.dtb and modules/, which belongs into root/ there.
+set -euo pipefail
+H=$(cd "$(dirname "$0")" && pwd); W=$(mkdir -p "$1" && cd "$1" && pwd); P=$(mkdir -p "$2" && cd "$2" && pwd)
+FROM=${FROM:-https://github.com/msm8916-mainline/linux.git}; TAG=v6.12.1-msm8916
+export ARCH=arm64 CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-gnu-}
+[ -d "$W/linux" ] || { git -c advice.detachedHead=false clone -q --depth 1 --branch $TAG "$FROM" "$W/linux"; (cd "$W/linux" && git apply "$H/xr6m10.patch"); }
+cd "$W/linux"; make -s O="$W/build" msm8916_defconfig
+while read -r how what; do [ -n "$how" ] && ./scripts/config --file "$W/build/.config" "$how" $what; done < "$H/options"
+make -s O="$W/build" olddefconfig
+[ -z "${CONFIG_ONLY:-}" ] || exit 0
+make -s O="$W/build" -j"$(nproc)" Image.gz qcom/apq8016-vizio-xr6m10.dtb modules
+make -s O="$W/build" INSTALL_MOD_PATH="$P/modules" INSTALL_MOD_STRIP=1 modules_install
+cp "$W/build/arch/arm64/boot/Image.gz" "$P/"; cp "$W/build/arch/arm64/boot/dts/qcom/apq8016-vizio-xr6m10.dtb" "$P/xr6m10.dtb"

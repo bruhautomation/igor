@@ -1,0 +1,499 @@
+package ui
+
+import (
+	"fmt"
+	"image"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/bruhautomation/openigor/internal/ha"
+	"github.com/bruhautomation/openigor/internal/paint"
+)
+
+const (
+	plain = paint.Regular
+	bold  = paint.Bold
+)
+
+func (s *Shell) box(x, y, w, h float32) image.Rectangle { return paint.Box(x, y, w, h) }
+
+func (s *Shell) time() time.Time { return s.now.In(s.Zone) }
+
+// clockText is the time, and AM or PM when that belongs to it.
+func (s *Shell) clockText() (string, string) {
+	t := s.time()
+	if s.Set.Is("clock.24") {
+		return t.Format("15:04"), ""
+	}
+	return t.Format("3:04"), t.Format("PM")
+}
+
+var numbers = strings.Fields("twelve one two three four five six seven eight nine ten eleven twelve")
+
+// inWords says the time as a person would.
+func inWords(t time.Time) [2]string {
+	h, m := t.Hour()%12, (t.Minute()+2)/5
+	if m >= 7 {
+		h++
+	}
+	hour := numbers[h%12]
+	switch m {
+	case 0, 12:
+		return [2]string{hour, "o'clock"}
+	case 3, 9:
+		return [2]string{map[int]string{3: "quarter past", 9: "quarter to"}[m], hour}
+	case 6:
+		return [2]string{"half past", hour}
+	}
+	n := map[int]string{1: "five", 2: "ten", 4: "twenty", 5: "twenty-five"}
+	if m < 6 {
+		return [2]string{n[m] + " past", hour}
+	}
+	return [2]string{n[12-m] + " to", hour}
+}
+
+// clockFace draws the time around a middle, in a box about size wide and .46 of that high; a dial is
+// round and as high as that box is wide.
+func (s *Shell) clockFace(c *paint.Canvas, kind string, cx, cy, size float32, k look) {
+	t := s.time()
+	switch kind {
+	case "dial":
+		r := size / 2
+		c.Disc(cx, cy, r, k.text.At(.045))
+		c.Edge(cx-r, cy-r, 2*r, 2*r, r, size*.006, k.text.At(.22))
+		for i := range 60 {
+			a := float64(i) * math.Pi / 30
+			sn, cs := float32(math.Sin(a)), float32(math.Cos(a))
+			long, wide, col := r*.035, r*.012, k.dim.At(.6)
+			if i%5 == 0 {
+				long, wide, col = r*.10, r*.026, k.text.At(.9)
+			}
+			c.Line(cx+sn*r*.90, cy-cs*r*.90, cx+sn*(r*.90-long), cy-cs*(r*.90-long), wide, col)
+		}
+		hand := func(turn float64, long, back, wide float32, col paint.Ink) {
+			sn, cs := float32(math.Sin(turn*2*math.Pi)), float32(math.Cos(turn*2*math.Pi))
+			c.Line(cx-sn*r*back, cy+cs*r*back, cx+sn*r*long, cy-cs*r*long, r*wide, col)
+		}
+		m := float64(t.Minute()) + float64(t.Second())/60
+		hand((float64(t.Hour()%12)+m/60)/12, .50, .06, .058, k.text)
+		hand(m/60, .76, .08, .040, k.text)
+		hand(float64(t.Second())/60, .82, .16, .014, k.accent)
+		c.Disc(cx, cy, r*.05, k.accent)
+		c.Disc(cx, cy, r*.02, k.low)
+	case "words":
+		w := inWords(t)
+		sz := size * .20
+		for paint.Width(plain, sz, w[0]) > size*1.02 {
+			sz *= .95
+		}
+		c.Text(plain, size*.075, "It is", cx, cy-sz*1.28, .5, k.dim)
+		c.Text(plain, sz, w[0], cx, cy-sz*.36, .5, k.text)
+		c.Text(plain, sz, w[1], cx, cy+sz*.78, .5, k.accent)
+	default:
+		now, half := s.clockText()
+		// as large as five signs fit, so that it does not jump at ten o'clock
+		sz := size * .40
+		room := size * 1.04
+		if half != "" {
+			room = size * .90
+		}
+		sz *= room / paint.Digit(plain, sz, "00:00")
+		x := cx
+		if half != "" {
+			x -= size * .06
+		}
+		wide := c.Digits(plain, sz, now, x, cy, .5, k.text)
+		if half != "" {
+			c.Text(plain, sz*.17, half, x+wide/2+sz*.05, cy-sz*.27, 0, k.accent)
+		}
+	}
+}
+
+func (s *Shell) clockKey(kind string) string {
+	a, b := s.clockText()
+	if kind == "dial" {
+		return s.time().Format("15:04:05")
+	}
+	return kind + a + b
+}
+
+var skies = map[string][2]string{
+	"clear-night": {"moon", "Clear"}, "cloudy": {"cloud", "Cloudy"}, "exceptional": {"wind", "Unusual"}, "fog": {"fog", "Fog"},
+	"hail": {"snow", "Hail"}, "lightning": {"storm", "Lightning"}, "lightning-rainy": {"storm", "Thunderstorm"}, "partlycloudy": {"partly", "Partly cloudy"},
+	"pouring": {"rain", "Pouring"}, "rainy": {"rain", "Rain"}, "snowy": {"snow", "Snow"}, "snowy-rainy": {"snow", "Sleet"},
+	"sunny": {"sun", "Sunny"}, "windy": {"wind", "Windy"}, "windy-variant": {"wind", "Windy"},
+}
+
+func sky(s string) (icon, name string) {
+	if v, ok := skies[s]; ok {
+		return v[0], v[1]
+	}
+	return "cloud", ""
+}
+
+func degrees(v float64) string { return fmt.Sprintf("%.0f°", v) }
+
+// today is the first day of the forecast that is not over.
+func (s *Shell) today(w *ha.Weather) *ha.Day {
+	for i := range w.Days {
+		if d := w.Days[i].At.In(s.Zone); d.YearDay() == s.time().YearDay() {
+			return &w.Days[i]
+		}
+	}
+	return nil
+}
+
+func left(d time.Duration) string {
+	d = max(d, 0).Round(time.Second)
+	h, m, sec := int(d.Hours()), int(d.Minutes())%60, int(d.Seconds())%60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, sec)
+	}
+	return fmt.Sprintf("%d:%02d", m, sec)
+}
+
+func (t Timer) left(now time.Time) time.Duration {
+	if t.Held {
+		return t.Left
+	}
+	return max(t.Ends.Sub(now), 0)
+}
+
+func (s *Shell) drawHome() []image.Rectangle {
+	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
+	face := s.Set.Str("clock.face")
+	var parts []part
+	add := func(p part) { parts = append(parts, p) }
+
+	// where things go: one column, the time first
+	cx, cy, size := w/2, h*.335, 860*u
+	dateY, infoY, cardY := h*.60, h*.70, h-150*u
+	if !s.wide() {
+		cy, size = h*.33, 660*u
+		dateY, infoY, cardY = h*.455, h*.525, h-170*u
+	}
+	switch {
+	case face == "dial" && s.wide():
+		size, cy, dateY, infoY = 380*u, h*.325, h*.655, h*.735
+	case face == "dial":
+		size, cy, dateY, infoY = 480*u, h*.30, h*.535, h*.60
+	case face == "words" && s.wide():
+		size = 700 * u
+		dateY, infoY = h*.635, h*.725
+	}
+	tall := size*.5 + 20*u
+	if face == "dial" {
+		tall = size + 16*u
+	} else if face == "words" {
+		tall = size * .74
+	}
+
+	date := s.time().Format("Monday, January 2")
+	add(part{id: "date", r: s.box(cx-300*u, dateY-30*u, 600*u, 60*u), key: date, draw: func(c *paint.Canvas) {
+		c.Text(plain, 34*u, date, cx, dateY, .5, k.dim)
+	}})
+	var signs []string
+	if s.Set.Is("voice.mute") {
+		signs = append(signs, "micoff")
+	}
+	if s.NoNetwork {
+		signs = append(signs, "wifioff")
+	}
+	low := s.Battery != nil && !s.Battery.Plugged
+	if low {
+		signs = append(signs, "battery")
+	}
+	signKey := fmt.Sprint(signs, low && s.Battery.Percent < 20)
+	add(part{id: "signs", r: s.box(w-300*u, 24*u, 264*u, 54*u), key: signKey, draw: func(c *paint.Canvas) {
+		x := w - 62*u
+		for _, n := range signs {
+			col := k.dim
+			if n == "micoff" || n == "wifioff" || low && s.Battery.Percent < 20 {
+				col = k.hot
+			}
+			c.Icon(n, x, 51*u, 34*u, col)
+			x -= 52 * u
+		}
+	}})
+
+	add(part{id: "clock", r: s.box(cx-size*.56, cy-tall/2, size*1.12, tall), key: s.clockKey(face), draw: func(c *paint.Canvas) { s.clockFace(c, face, cx, cy, size, k) }})
+	// the weather
+	if wt := s.Weather; wt != nil && s.Set.Is("weather.on") && wt.Sky != "" {
+		icon, name := sky(wt.Sky)
+		line := name
+		if d := s.today(wt); d != nil {
+			line += fmt.Sprintf("   %s / %s", degrees(d.High), degrees(d.Low))
+		}
+		temp := degrees(wt.Temp)
+		add(part{id: "weather", r: s.box(cx-300*u, infoY-40*u, 600*u, 80*u), key: icon + temp + line + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+			tw, lw := paint.Width(plain, 40*u, temp), paint.Width(plain, 27*u, line)
+			x := cx - (58*u+tw+22*u+lw)/2
+			c.Icon(icon, x+22*u, infoY, 42*u, k.accent)
+			c.Text(plain, 40*u, temp, x+58*u, infoY, 0, k.text)
+			c.Text(plain, 27*u, line, x+58*u+tw+22*u, infoY, 0, k.dim)
+		}})
+	}
+
+	// the lower edge: what runs and what plays, or a word on what to do
+	type card struct {
+		id, icon, title, line string
+		tap                   func()
+		icon2                 string
+		tap2                  func()
+		done                  float32
+	}
+	var cards []card
+	for i, t := range s.Timers {
+		name := t.Name
+		if name == "" {
+			name = "Timer"
+		}
+		d := t.left(s.now)
+		cards = append(cards, card{id: fmt.Sprint("timer", i), icon: "timer", title: left(d + time.Second - 1), line: name, done: float32(1 - d.Seconds()/max(t.Total.Seconds(), 1))})
+	}
+	if m := s.Media; m.Playing || m.Paused {
+		title := m.Title
+		if title == "" {
+			title = "Playing"
+		}
+		icon, line, to := "pause", "Playing", "pause"
+		if m.Paused {
+			icon, line, to = "play", "Paused", "play"
+		}
+		cards = append(cards, card{id: "media", icon: icon, title: title, line: line, tap: func() { s.Do.Music(to) }, icon2: "stop", tap2: func() { s.Do.Music("stop") }})
+	}
+	most := 3
+	if !s.wide() {
+		most = 2
+	}
+	if len(cards) > most {
+		cards = cards[:most]
+	}
+	if len(cards) == 0 {
+		hint := ""
+		switch {
+		case !s.House && !s.Paired:
+			hint = "Open Home Assistant: it has found “" + s.Set.Str("device.name") + "”. Add it there."
+		case !s.House:
+			hint = "Waiting for Home Assistant"
+		case s.Phrase != "" && !s.Set.Is("voice.mute"):
+			hint = "Say “" + s.Phrase + "”"
+		case s.Set.Is("voice.mute"):
+			hint = "The microphone is off"
+		}
+		add(part{id: "hint", r: s.box(40*u, cardY+12*u, w-80*u, 76*u), key: hint, draw: func(c *paint.Canvas) {
+			lines := paint.Wrap(plain, 27*u, hint, w-120*u, 2)
+			c.Block(plain, 27*u, lines, w/2, cardY+50*u, .5, 36*u, k.dim)
+		}})
+	} else {
+		gap := 18 * u
+		cw := min((w-88*u-gap*float32(len(cards)-1))/float32(len(cards)), 470*u)
+		x := (w - cw*float32(len(cards)) - gap*float32(len(cards)-1)) / 2
+		if !s.wide() { // one above the other
+			cw = w - 88*u
+			x = 44 * u
+			cardY -= 114 * u * float32(len(cards)-1)
+		}
+		nextY := cardY
+		for _, cd := range cards {
+			cd, x0, cardY := cd, x, nextY
+			add(part{id: cd.id, r: s.box(x0, cardY, cw, 96*u), key: cd.icon + cd.title + cd.line + s.lit(cd.id), tap: cd.tap, draw: func(c *paint.Canvas) {
+				c.Round(x0, cardY, cw, 96*u, 26*u, s.press_(k.card, cd.id))
+				c.Edge(x0, cardY, cw, 96*u, 26*u, 1.5*u, k.line)
+				if cd.id != "media" {
+					c.Arc(x0+50*u, cardY+48*u, 28*u, 5*u, 0, 360, k.text.At(.14))
+					c.Arc(x0+50*u, cardY+48*u, 28*u, 5*u, 0, 360*cd.done, k.accent)
+					c.Icon(cd.icon, x0+50*u, cardY+48*u, 30*u, k.text)
+				} else {
+					c.Disc(x0+50*u, cardY+48*u, 30*u, k.accent)
+					c.Icon(cd.icon, x0+50*u, cardY+48*u, 34*u, k.on)
+				}
+				room := cw - 120*u
+				if cd.icon2 != "" {
+					room -= 64 * u
+				}
+				c.Text(bold, 31*u, paint.Fit(bold, 31*u, cd.title, room), x0+96*u, cardY+34*u, 0, k.text)
+				c.Text(plain, 23*u, paint.Fit(plain, 23*u, cd.line, room), x0+96*u, cardY+67*u, 0, k.dim)
+			}})
+			if cd.icon2 != "" {
+				bx := x0 + cw - 76*u
+				add(part{id: cd.id + "2", r: s.box(bx, cardY+16*u, 64*u, 64*u), key: s.lit(cd.id + "2"), tap: cd.tap2, draw: func(c *paint.Canvas) {
+					c.Disc(bx+32*u, cardY+48*u, 28*u, s.press_(k.text.At(.10), cd.id+"2"))
+					c.Icon(cd.icon2, bx+32*u, cardY+48*u, 28*u, k.text)
+				}})
+			}
+			if s.wide() {
+				x += cw + gap
+			} else {
+				nextY += 114 * u
+			}
+		}
+	}
+	parts = append(parts, s.dots())
+	return s.home.show(s.w, s.h, s.lookName, k.backdrop, parts)
+}
+
+// dots say which page this is.
+func (s *Shell) dots() part {
+	n, at, k, u := len(s.pages), int(math.Round(s.strip.v)), s.look, s.u
+	if n < 2 {
+		n = 0
+	}
+	x0, y := float32(s.w)/2-float32(n-1)*13*u, float32(s.h)-24*u
+	return part{id: "dots", r: s.box(x0-20*u, y-10*u, float32(n)*26*u+20*u, 20*u), key: fmt.Sprint(n, at), draw: func(c *paint.Canvas) {
+		for i := range n {
+			x := x0 + float32(i)*26*u
+			if i == at {
+				c.Round(x-10*u, y-4*u, 20*u, 8*u, 4*u, k.accent)
+			} else {
+				c.Disc(x, y, 4*u, k.text.At(.28))
+			}
+		}
+	}}
+}
+
+// lit goes into a part's key: whether a finger is on it.
+func (s *Shell) lit(id string) string {
+	if s.pressed == id {
+		return "+"
+	}
+	return ""
+}
+
+func (s *Shell) press_(k paint.Ink, id string) paint.Ink {
+	if s.pressed == id {
+		k.A = min(k.A*2.4+.04, 1)
+	}
+	return k
+}
+
+func (s *Shell) drawWeather() []image.Rectangle {
+	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
+	wt := s.Weather
+	var parts []part
+	key := fmt.Sprint(s.lookName, s.strip.to)
+	if wt != nil {
+		key += fmt.Sprint(wt.Sky, wt.Temp, len(wt.Days), len(wt.Hours), s.time().Format("0215"))
+	}
+	back := func(c *paint.Canvas) {
+		k.backdrop(c)
+		if wt == nil {
+			return
+		}
+		icon, name := sky(wt.Sky)
+		mx, my := w*.24, h*.30
+		if !s.wide() {
+			mx, my = w*.5, h*.17
+		}
+		c.Icon(icon, mx-105*u, my, 170*u, k.accent)
+		c.Text(plain, 118*u, degrees(wt.Temp), mx+10*u, my-6*u, 0, k.text)
+		c.Text(plain, 38*u, name, mx, my+118*u, .5, k.text)
+		line := fmt.Sprintf("Humidity %.0f%%   Wind %.0f %s", wt.Humidity, wt.Wind, wt.WindUnit)
+		c.Text(plain, 25*u, line, mx, my+166*u, .5, k.dim)
+
+		// the next hours, as a line that goes up and down
+		var hours []ha.Hour
+		for _, x := range wt.Hours {
+			if x.At.After(s.now.Add(-30*time.Minute)) && len(hours) < 13 {
+				hours = append(hours, x)
+			}
+		}
+		x0, x1, y0, tall := w*.50, w-76*u, h*.12, h*.36
+		if !s.wide() {
+			x0, x1, y0, tall = 76*u, w-76*u, h*.36, h*.20
+		}
+		if len(hours) > 2 {
+			lo, hi := 1e9, -1e9
+			for _, x := range hours {
+				lo, hi = min(lo, x.Temp), max(hi, x.Temp)
+			}
+			span := max(hi-lo, 6)
+			var pts [][2]float32
+			for i, x := range hours {
+				px := x0 + (x1-x0)*float32(i)/float32(len(hours)-1)
+				py := y0 + 58*u + (tall-150*u)*float32(1-(x.Temp-lo)/span)
+				pts = append(pts, [2]float32{px, py})
+			}
+			for i, p := range pts {
+				if x := hours[i]; i%3 == 0 {
+					c.Line(p[0], p[1], p[0], y0+tall-72*u, 1.5*u, k.text.At(.10))
+					c.Text(bold, 28*u, degrees(x.Temp), p[0], p[1]-34*u, .5, k.text)
+					f := "3 PM"
+					if s.Set.Is("clock.24") {
+						f = "15:04"
+					}
+					ic, _ := sky(x.Sky)
+					c.Icon(ic, p[0], y0+tall-48*u, 34*u, k.dim)
+					c.Text(plain, 22*u, x.At.In(s.Zone).Format(f), p[0], y0+tall-10*u, .5, k.dim)
+				}
+			}
+			c.Lines(pts, 5*u, k.accent)
+			for i, p := range pts {
+				if i%3 == 0 {
+					c.Disc(p[0], p[1], 8*u, k.accent)
+				}
+			}
+		}
+
+		// the days
+		days := wt.Days
+		for len(days) > 0 && days[0].At.In(s.Zone).Before(s.time().Add(-24*time.Hour)) {
+			days = days[1:]
+		}
+		n := min(len(days), 6)
+		if n == 0 {
+			return
+		}
+		lo, hi := 1e9, -1e9
+		for _, d := range days[:n] {
+			lo, hi = min(lo, d.Low), max(hi, d.High)
+		}
+		if s.wide() {
+			gap := 16 * u
+			cw := (w - 88*u - gap*float32(n-1)) / float32(n)
+			y, ch := h*.60, h*.31
+			for i, d := range days[:n] {
+				x := 44*u + float32(i)*(cw+gap)
+				c.Round(x, y, cw, ch, 26*u, k.card)
+				c.Edge(x, y, cw, ch, 26*u, 1.5*u, k.line)
+				ic, _ := sky(d.Sky)
+				c.Text(bold, 26*u, s.dayName(d.At), x+cw/2, y+32*u, .5, k.text)
+				c.Icon(ic, x+cw/2, y+90*u, 58*u, k.accent)
+				c.Text(bold, 34*u, degrees(d.High), x+cw/2, y+148*u, .5, k.text)
+				if d.Rain < 10 {
+					c.Text(plain, 26*u, degrees(d.Low), x+cw/2, y+188*u, .5, k.dim)
+				} else {
+					c.Text(plain, 26*u, degrees(d.Low), x+cw/2-28*u, y+188*u, .5, k.dim)
+					c.Text(plain, 21*u, fmt.Sprintf("%.0f%%", d.Rain), x+cw/2+34*u, y+188*u, .5, k.accent)
+				}
+			}
+			return
+		}
+		y, rh := h*.635, h*.053
+		for i, d := range days[:n] {
+			ry := y + float32(i)*rh
+			ic, _ := sky(d.Sky)
+			c.Text(bold, 27*u, s.dayName(d.At), 50*u, ry, 0, k.text)
+			c.Icon(ic, 250*u, ry, 42*u, k.accent)
+			if d.Rain >= 10 {
+				c.Text(plain, 22*u, fmt.Sprintf("%.0f%%", d.Rain), 300*u, ry, 0, k.accent)
+			}
+			c.Text(plain, 26*u, degrees(d.Low), 420*u, ry, 1, k.dim)
+			bx, bw := 440*u, w-50*u-440*u-70*u
+			span := float32(max(hi-lo, 1))
+			a, b := bx+bw*float32(d.Low-lo)/span, bx+bw*float32(d.High-lo)/span
+			c.Round(bx, ry-5*u, bw, 10*u, 5*u, k.text.At(.10))
+			c.Round(a, ry-5*u, max(b-a, 10*u), 10*u, 5*u, k.accent)
+			c.Text(bold, 26*u, degrees(d.High), w-50*u, ry, 1, k.text)
+		}
+	}
+	return s.weather.show(s.w, s.h, key, back, append(parts, s.dots()))
+}
+
+func (s *Shell) dayName(t time.Time) string {
+	if t.In(s.Zone).YearDay() == s.time().YearDay() {
+		return "Today"
+	}
+	return t.In(s.Zone).Format("Mon")
+}
