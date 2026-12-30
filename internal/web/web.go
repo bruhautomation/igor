@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/settings"
 )
 
@@ -45,6 +46,7 @@ type Server struct {
 	Family  http.HandlerFunc   // is told who the others are
 	Renew   http.HandlerFunc   // takes a new version
 	Renewal func() Update      // how that goes
+	Senses  func() Senses      // what it measures now
 	Glass   func() (w, h int)  // how large the screen is, the way it is held
 	More    http.Handler       // what only the owner of the key file may use
 
@@ -151,6 +153,10 @@ type Setting struct {
 	Options []settings.Option `json:"options"`
 	When    string            `json:"when,omitempty"`
 	Own     bool              `json:"own,omitempty"`
+	Uses    string            `json:"uses,omitempty"`
+	Tip     string            `json:"tip,omitempty"`   // what it does, in a sentence or two
+	Stops   []float64         `json:"stops,omitempty"` // the only values there are
+	None    string            `json:"none,omitempty"`  // what 0 is called
 }
 
 // Group is a page of them.
@@ -178,6 +184,21 @@ type State struct {
 	Groups  []Group `json:"groups"`
 }
 
+// Senses is what a device measures, and what it makes of that.
+type Senses struct {
+	All   []hw.Sense `json:"all"`
+	Night bool       `json:"night"`          // night mode is on
+	Dark  *Dark      `json:"dark,omitempty"` // with a light sensor
+}
+
+// Dark is whether the room counts as dark.
+type Dark struct {
+	Is    bool    `json:"is"`
+	Below float64 `json:"below"`           // it does below these lux
+	Above float64 `json:"above"`           // and no more above these
+	Turns float64 `json:"turns,omitempty"` // seconds until it changes, if the light stays as it is
+}
+
 // Update is what there is to say about new versions.
 type Update struct {
 	Arch   string `json:"arch,omitempty"`  // the kind of processor its programs are for
@@ -195,7 +216,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		o := Group{ID: g.ID, Name: g.Name}
 		for _, d := range s.Set.Defs() {
 			if d.Group == g.ID && (all || s.Set.Shown(d)) {
-				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own})
+				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own, d.Uses, d.Tip(), d.Stops, d.None})
 			}
 		}
 		if len(o.Settings) > 0 {
@@ -317,6 +338,13 @@ func (s *Server) Handler() http.Handler {
 			s.Here()
 		}
 	}))
+	if s.Senses != nil {
+		mux.HandleFunc("GET /api/sensors", only(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			_ = json.NewEncoder(w).Encode(s.Senses())
+		}))
+	}
 	if s.Family != nil {
 		mux.HandleFunc("POST /api/house", only(s.Family))
 	}

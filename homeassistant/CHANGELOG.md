@@ -1,5 +1,19 @@
 # Changes
 
+## 0.3.3
+
+- **Sensors** is a new page: everything a device measures, live, with the settings that use it.
+- **Night mode when the room is dark** now says what that means. Set how dark is dark, see the light in the room beside it,
+  and how long it must stay so. The **Night** page tells what will change.
+- **Every setting is explained**: point at the small **i** beside it, or tap it. Each page says what it is for.
+- **Previews are much larger**, and a click shows them at full size. **On the screen now** is one of them.
+- Sliders for times go in single minutes to 10, then by 5 to an hour, then by 10 to 3 hours, and say **Never** where
+  that is what 0 means.
+- **Screen rotation** takes the place of *Which way up*: automatic, or fixed in landscape or portrait.
+- **About** has a device's name, room, version and updates in one place. The pencil is gone.
+- A logo.
+- The Wi-Fi strength of an Echo Dot was shown as a wrong number.
+
 ## 0.3.2
 
 - **Two photos together** now looks ahead for a photo that goes with the one on show, so two landscape photos are

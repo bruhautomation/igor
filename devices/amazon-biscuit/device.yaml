@@ -114,7 +114,8 @@ mute:                              # the button cuts the microphones by itself, 
     - { file: /sys/devices/soc/10010000.keypad/amz_privacy/shutdown_dialog_state, value: "0" }
 never_read:
   - /sys/devices/soc/10010000.keypad/amz_privacy/power_button_state   # restarts the device
-sensors: {}                        # it has a light sensor, one of two kinds; no driver here for it yet
+sensors:                           # it has a light sensor, one of two kinds; no driver here for it yet
+  names: { mtktscpu: Processor, mtktswmt: Wi-Fi chip, mtktspmic: Power supply, tmp103: Circuit board, mtkts1: "-", mtkts2: "-", mtkts3: "-", mtkts4: "-", mtkts5: "-" }
 vibration: none
 camera: none
 

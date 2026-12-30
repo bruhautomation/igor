@@ -178,7 +178,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
 		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
-		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state}
+		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
@@ -342,6 +342,12 @@ func (g *igor) hands() ui.Do {
 		}
 	}
 	return ui.Do{
+		Measure: func() {
+			go func() {
+				all := g.senses().All
+				g.post(func(s *ui.Shell) { s.Senses = all })
+			}()
+		},
 		Talk: func() {
 			if g.ears != nil {
 				g.ears.Talk()
@@ -574,13 +580,16 @@ func readNumber(p string) (float64, bool) {
 	return v, err == nil
 }
 
-// signal is how well the Wi-Fi is heard, in dBm.
+// wifi is how well the Wi-Fi is heard, in dBm.
 func wifi() (float64, bool) {
 	b, _ := os.ReadFile("/proc/net/wireless")
 	for _, l := range strings.Split(string(b), "\n") {
 		if f := strings.Fields(l); len(f) > 4 && strings.HasSuffix(f[0], ":") {
 			v, err := strconv.ParseFloat(strings.TrimSuffix(f[3], "."), 64)
-			return v, err == nil
+			if v > 63 { // written without its sign
+				v -= 256
+			}
+			return v, err == nil && v < 0
 		}
 	}
 	return 0, false
@@ -590,7 +599,7 @@ func wifi() (float64, bool) {
 func (g *igor) watch() {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
-	wasNight, gloom, since, tend := false, false, time.Now(), &care{}
+	wasNight, tend := false, &care{}
 	for i := 0; ; i++ {
 		ips := ha.Addresses()
 		at := "http://" + g.id.Node + ".local"
@@ -625,13 +634,8 @@ func (g *igor) watch() {
 			})
 		}
 		if g.dev.Light != nil {
-			if v, err := g.dev.Light.Lux(); err == nil { // it must stay so for a while
-				if near := v < 3 && !gloom || v > 12 && gloom; !near {
-					since = time.Now()
-				} else if time.Since(since) > 45*time.Second {
-					gloom, since = !gloom, time.Now()
-					g.set.Dark(gloom)
-				}
+			if v, err := g.dev.Light.Lux(); err == nil {
+				g.set.Gloom(v, time.Now())
 			}
 		}
 		if is := g.set.Night(time.Now()); is != wasNight {

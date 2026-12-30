@@ -1,4 +1,4 @@
-# OpenIgor
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo/openigor-dark.svg"><img src="docs/logo/openigor.svg" alt="OpenIgor" height="72"></picture>
 
 *Bring your old hardware back to life.*
 

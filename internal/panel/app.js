@@ -7,14 +7,14 @@ const el = (t, a = {}, ...c) => {
   return e;
 };
 const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', d); s.append(p); return s };
-const PEN = 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', SPLIT = 'M4 6h9M4 12h9M4 18h9M17 6h3M17 12h3M17 18h3';
+const DOWN = 'M6 9l6 6 6-6', UP = 'M6 15l6-6 6 6', LARGE = 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v5M12 7.6v.2', CLOSE = 'M6 6l12 12M18 6L6 18', SPLIT = 'M4 6h9M4 12h9M4 18h9M17 6h3M17 12h3M17 18h3';
 const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Igor': '1' }, body: JSON.stringify(b) });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const plural = (n, w) => n + ' ' + w + (n == 1 ? '' : 's');
 const list = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const same = (a, b) => a.length == b.length && a.every(x => b.includes(x));
 
-let devs = [], sets = {}, pages = [], order = [], near = [], rooms = [], version = '';
+let devs = [], sets = {}, pages = [], order = [], lines = {}, near = [], rooms = [], version = '';
 let on = new Set, tab = '', fresh = {}, open = new Set; // chosen devices, the page, what is about to change by device, rows shown device by device
 let said = '', busy = false, first = true, adding = '', word = '', only = '', ups = {}, stamp = Date.now();
 
@@ -44,7 +44,7 @@ async function load() {
   try { r = await fetch('api/devices') } catch { r = null }
   $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
-  const j = await r.json(); sets = j.sets || {}; pages = j.pages || []; order = j.order || []; devs = j.devices; version = j.version;
+  const j = await r.json(); sets = j.sets || {}; pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version;
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
   devs.sort((a, b) => (a.room || '~').localeCompare(b.room || '~') || nameOf(a).localeCompare(nameOf(b)));
   if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
@@ -67,7 +67,13 @@ function merged() {
   }).sort((a, b) => a.at - b.at);
 }
 const clock = v => String(v / 60 | 0).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
-const say = (s, v) => s.kind == 'switch' ? (v ? 'On' : 'Off') : s.kind == 'range' ? v + (s.unit == '%' ? '%' : ' ' + s.unit) : s.kind == 'time' ? clock(v)
+const many_ = (s, v) => { // a number in words, as the devices say it
+  const n = x => String(Math.round(x * 10) / 10), big = { s: 'min', min: 'h' }[s.unit];
+  if (v == 0 && s.none) return s.none; if (s.unit == '%') return n(v) + '%';
+  if (big && v >= 60) return s.unit == 's' && v >= 3600 ? n(v / 3600) + ' h' : v % 60 ? n(Math.floor(v / 60)) + ' ' + big + ' ' + n(v % 60) + ' ' + s.unit : n(v / 60) + ' ' + big;
+  return (n(v) + ' ' + s.unit).trim();
+};
+const say = (s, v) => s.kind == 'switch' ? (v ? 'On' : 'Off') : s.kind == 'range' ? many_(s, v) : s.kind == 'time' ? clock(v)
   : s.kind == 'many' ? (String(v).split(',').map(x => (s.options.find(o => o.Value == x) || {}).Name || x).join(', ') || 'None') : (s.options || []).find(o => o.Value == v)?.Name || (v === '' ? 'Not set' : String(v));
 
 /* one setting */
@@ -75,8 +81,9 @@ function control(s, v, id, to) {
   const mix = v === undefined;
   if (s.kind == 'switch') { const a = el('input', { type: 'checkbox', id, checked: !!v, onchange: e => to(e.target.checked) }); a.indeterminate = mix; return a }
   if (s.kind == 'range') {
-    const o = el('output', {}, mix ? 'Mixed' : say(s, v));
-    return el('span', { className: 'ctl' }, el('input', { type: 'range', id, min: s.min, max: s.max, step: s.step || 1, value: mix ? (+s.min + +s.max) / 2 : v, oninput: e => o.textContent = say(s, +e.target.value), onchange: e => to(+e.target.value) }), o);
+    const o = el('output', {}, mix ? 'Mixed' : say(s, v)), l = s.stops, at = x => l ? l[+x] : +x, a = l ? 0 : +s.min, b = l ? l.length - 1 : +s.max;
+    const now = mix ? (a + b) / 2 : l ? l.reduce((n, x, i) => Math.abs(x - v) < Math.abs(l[n] - v) ? i : n, 0) : v;
+    return el('span', { className: 'ctl' }, el('input', { type: 'range', id, min: a, max: b, step: l ? 1 : s.step || 1, value: now, 'aria-valuetext': mix ? 'Mixed' : say(s, v), oninput: e => { o.textContent = say(s, at(e.target.value)); e.target.setAttribute('aria-valuetext', o.textContent) }, onchange: e => to(at(e.target.value)) }), o);
   }
   if (s.kind == 'color') {
     const known = s.options.some(o => o.Value == v), c = s.options.find(o => o.Value == v)?.Color || (String(v)[0] == '#' ? v : '#ffffff');
@@ -94,6 +101,21 @@ function control(s, v, id, to) {
   if (s.kind == 'time') return el('input', { type: 'time', id, value: mix ? '' : clock(v), onchange: e => { if (!e.target.value) return; const [h, n] = e.target.value.split(':'); to(h * 60 + +n) } });
   return el('input', { type: 'text', id, value: mix ? '' : v, placeholder: mix ? 'Mixed' : '', onchange: e => to(e.target.value.trim()) });
 }
+// What something does, behind a small i: shown while the mouse is on it, or by a tap.
+const info = (name, t) => t ? el('button', { className: 'i', type: 'button', 'aria-label': 'About ' + name, 'data-tip': t }, icon(INFO)) : null;
+let tipOf = null, pinned = false;
+function tip(b, pin) {
+  const p = $('tip'); if (tipOf) tipOf.removeAttribute('aria-describedby'); tipOf = b; pinned = !!(b && pin);
+  if (!b) return p.hidden = true;
+  p.textContent = b.dataset.tip; p.hidden = false; b.setAttribute('aria-describedby', 'tip');
+  const r = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+  p.style.left = x + 'px'; p.style.top = (r.bottom + h + 14 > innerHeight && r.top > h + 14 ? r.top - h - 8 : r.bottom + 8) + 'px';
+}
+const tipAt = e => e.target.closest?.('[data-tip]');
+addEventListener('pointerover', e => { if (e.pointerType != 'mouse' || pinned) return; const b = tipAt(e); if (b != tipOf) tip(b) });
+addEventListener('focusin', e => { const b = tipAt(e); if (b && b.matches(':focus-visible')) tip(b); else if (tipOf && !pinned) tip(null) });
+addEventListener('click', e => { const b = tipAt(e); b?.className == 'i' ? tip(pinned && b == tipOf ? null : b, true) : tip(null) }, true);
+addEventListener('keydown', e => { if (e.key == 'Escape' && tipOf) tip(null) }); addEventListener('scroll', () => tipOf && tip(null), { passive: true, capture: true });
 function row(m) {
   const s = m.def, one = m.on.length == 1, note = [], each = !one && open.has(m.key), id = 'f-' + m.key;
   if (m.value === undefined) {
@@ -102,7 +124,7 @@ function row(m) {
   } else if (m.new) { const was = [...new Set(m.on.map(d => say(d.all.get(m.key), now(d, m.key))))]; note.push('Was ' + list(was)) }
   const pics = THUMBS[m.key] && glassy(m.on)[0];
   return el('div', { className: 'row' + (m.new ? ' new' : '') + (one ? ' one' : '') + (s.kind == 'switch' ? ' flat' : '') },
-    el('div', {}, el('label', { htmlFor: id }, s.name), s.help ? el('small', {}, s.help) : null,
+    el('div', {}, el('span', { className: 'what' }, el('label', { htmlFor: id }, s.name), info(s.name, s.tip)), s.help ? el('small', {}, s.help) : null,
       ...note.map(t => el('small', {}, t)), m.new ? el('small', {}, el('button', { className: 'link', title: 'Leave it as it was', onclick: () => set(m.on, m.key) }, 'Undo')) : null),
     el('div', { className: 'ctl' }, pics ? '' : control(s, m.value, id, v => set(m.on, m.key, v))),
     one ? null : el('button', { className: 'icon', id: 'e-' + m.key, title: 'Set each device by itself', 'aria-label': s.name + ': set each device by itself', 'aria-expanded': String(each), onclick: () => { each ? open.delete(m.key) : open.add(m.key); draw() } }, icon(SPLIT)),
@@ -129,7 +151,10 @@ function parts(rows, sel) {
 
 /* what it will look like: drawn by the very code that runs on the devices */
 const glassy = l => l.filter(d => d.is.screen);
-const shape = d => d.is.glass && d.is.glass[0] ? d.is.glass : [1280, 720];
+const shape = d => { // of its screen, as it will be held
+  const g = d.is.glass && d.is.glass[0] ? d.is.glass : [1280, 720], way = String(val(d, 'look.turn') || ''), lo = Math.min(...g), hi = Math.max(...g);
+  return way.startsWith('landscape') ? [hi, lo] : way.startsWith('portrait') ? [lo, hi] : g;
+};
 const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'clock.face': 'home', 'clock.saver': 'saver' };
 const LOOKS = {
   screensaver: [['saver', 'Screensaver']], display: [['home', 'Home'], ['weather', 'Weather'], ['panel', 'Quick panel'], ['talk', 'Listening']], night: [['nightsaver', 'Screensaver'], ['night', 'In use']],
@@ -157,36 +182,59 @@ function thumbs(m, d) {
   }));
 }
 let look = '', lookAt = '', ringOf = 'listen', seen = null, run = 0;
+const large = () => $('big').open;
+const chip = (on, name, f) => el('button', { 'aria-pressed': String(on), onclick: f }, name);
+const again = () => { seen = null; draw() };
+// The preview stands beside the settings, or fills the window.
 function view(all, sel) {
   const box = $('view'), g = glassy(sel), ring = tab == 'lights', kinds = LOOKS[tab];
-  if (!(ring || kinds && g.length)) { $('all').className = ''; box.replaceChildren(); seen = null; run++; return }
+  if (!(ring || kinds && g.length)) { $('all').className = ''; box.replaceChildren(); seen = null; run++; if (large()) $('big').close(); return }
   $('all').className = 'seen';
   if (ring) { drawRing(all, box); return }
-  if (!kinds.some(k => k[0] == look)) look = kinds[0][0];
-  const d = g.find(x => x.id == lookAt) || g[0], [w, h] = shape(d), q = { set: looks(d), show: look, w, h, wide: 640 }, key = JSON.stringify([d.id, q]);
-  if (seen?.key == key && box.contains(seen.img) && seen.n == g.length && seen.tab == tab) return;
-  const img = seen?.img && seen.tab == tab ? seen.img : el('img', { alt: 'What ' + nameOf(d) + ' will look like' });
-  seen = { key, img, n: g.length, tab };
-  const k = Math.min(1, 300 / w, 260 / h), small = matchMedia('(max-width:1150px)').matches ? .62 : 1;
-  const real = tab == 'display' ? el('figure', {}, el('small', {}, 'On the screen now'), el('img', { src: 'api/screen/' + d.id + '?' + stamp, alt: 'What ' + nameOf(d) + ' shows now', onerror: e => e.target.parentNode.remove() })) : null;
-  box.replaceChildren(el('section', { className: 'card look', 'aria-label': 'Preview' },
-    el('header', {}, el('h2', {}, 'Preview'), g.length > 1 ? el('select', { 'aria-label': 'Preview on', onchange: e => { lookAt = e.target.value; seen = null; draw() } }, ...g.map(x => el('option', { value: x.id, selected: x == d }, nameOf(x)))) : el('small', { style: 'margin:0' }, nameOf(d))),
-    el('div', { className: 'stage' }, el('span', { className: 'glass', style: `width:${Math.round(w * k * small) + 10}px;aspect-ratio:${w}/${h}` }, img)),
-    kinds.length > 1 ? el('div', { className: 'chips' }, ...kinds.map(([v, n]) => el('button', { 'aria-pressed': String(v == look), onclick: () => { look = v; seen = null; draw() } }, n))) : null, real));
-  play(img, q, ++run);
+  const real = tab == 'display', may = [...kinds, ...(real ? [['real', 'On the screen now']] : [])];
+  if (!may.some(k => k[0] == look)) look = kinds[0][0];
+  const d = g.find(x => x.id == lookAt) || g[0], [w, h] = shape(d), q = { set: looks(d), show: look, w, h, wide: large() ? 1280 : 800 }, key = JSON.stringify([d.id, q]);
+  if (seen?.key == key && document.contains(seen.img) && seen.n == g.length && seen.tab == tab) return;
+  const img = seen?.img && seen.tab == tab && seen.at == d.id ? seen.img : el('img', {});
+  img.alt = look == 'real' ? 'What ' + nameOf(d) + ' shows now' : 'What ' + nameOf(d) + ' will look like';
+  seen = { key, img, n: g.length, tab, at: d.id };
+  mount(box, el('span', { className: 'glass', style: `--r:${w / h};aspect-ratio:${w}/${h}` }, img),
+    g.length > 1 ? el('select', { id: 'look-at', 'aria-label': 'Preview on', onchange: e => { lookAt = e.target.value; again() } }, ...g.map(x => el('option', { value: x.id, selected: x == d }, nameOf(x)))) : el('small', {}, nameOf(d)),
+    may.length > 1 ? may.map(([v, n]) => chip(v == look, n, () => { look = v; again() })) : []);
+  look == 'real' ? watch(img, d.id, ++run) : play(img, q, ++run);
+}
+function mount(box, what, who, chips) {
+  const big = large();
+  const card = el('section', { className: 'look' + (big ? '' : ' card'), 'aria-label': 'Preview' },
+    el('header', {}, el('h2', {}, 'Preview'), who, el('button', { className: 'icon', id: 'enlarge', title: big ? 'Close' : 'Full size', 'aria-label': big ? 'Close the full size preview' : 'Show the preview at full size', onclick: big ? shrink : enlarge }, icon(big ? CLOSE : LARGE))),
+    el('div', { className: 'stage', title: big ? '' : 'Click for full size', onclick: big ? null : enlarge }, what), chips.length ? el('div', { className: 'chips' }, ...chips) : null);
+  if (big) $('big').replaceChildren(card); else box.replaceChildren(card);
+}
+function enlarge() { if (!large()) { $('big').showModal(); again() } }
+function shrink() { $('big').close() }
+$('big').onclose = () => { $('big').replaceChildren(); again() };
+$('big').onclick = e => { if (e.target == $('big')) shrink() };
+async function watch(img, id, mine) { // the device's own screen, now and then
+  while (mine == run) {
+    if (!document.hidden) try {
+      const r = await fetch('api/screen/' + id + '?' + Date.now()); if (mine != run) return;
+      if (r.ok) { const u = URL.createObjectURL(await r.blob()), was = img.src; img.src = u; if (was.startsWith('blob:')) URL.revokeObjectURL(was) }
+    } catch { }
+    await wait(2500);
+  }
 }
 async function play(img, q, mine) {
   const id = Math.random().toString(36).slice(2); let url = '';
   while (mine == run) {
-    const t = performance.now();
+    const t = performance.now(); let took = 0;
     if (!document.hidden) {
       try {
         const r = await post('api/preview', { ...q, id });
         if (mine != run) break;
-        if (r.ok) { const u = URL.createObjectURL(await r.blob()); img.src = u; if (url) URL.revokeObjectURL(url); url = u } else await wait(3e3);
+        if (r.ok) { const u = URL.createObjectURL(await r.blob()); img.src = u; if (url) URL.revokeObjectURL(url); url = u; took = performance.now() - t } else await wait(3e3);
       } catch { await wait(3e3) }
     }
-    await wait(Math.max(20, (document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches ? 2e3 : slow[q.show] ? 900 : 80) - (performance.now() - t)));
+    await wait(Math.max(20, took / 2, (document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches ? 2e3 : slow[q.show] ? 900 : 80) - (performance.now() - t)));
   }
 }
 let frames = [], asked = '', timer, live = null;
@@ -196,8 +244,7 @@ function drawRing(all, box) {
   const put = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e };
   put('circle', { cx: 100, cy: 100, r: 96, fill: '#17191a' }); put('circle', { cx: 100, cy: 100, r: 58, fill: '#101213' });
   live = [...Array(12)].map((_, i) => { const a = (i * 30 + 180) * Math.PI / 180; return put('circle', { cx: 100 + 77 * Math.sin(a), cy: 100 - 77 * Math.cos(a), r: 10, fill: '#222526' }) });
-  box.replaceChildren(el('section', { className: 'card look', 'aria-label': 'Preview' }, el('header', {}, el('h2', {}, 'Preview')), el('div', { className: 'stage' }, svg),
-    el('div', { className: 'chips' }, ...RING.map(([k, n]) => el('button', { 'aria-pressed': String(ringOf == k), onclick: () => { ringOf = k; draw() } }, n)))));
+  mount(box, svg, null, RING.map(([k, n]) => chip(ringOf == k, n, () => { ringOf = k; draw() })));
   const v = {}; for (const m of all) if (m.def.group == 'lights') v[m.key] = m.value === undefined ? val(m.on[0], m.key) : m.value;
   const q = JSON.stringify({ set: v, show: ringOf });
   if (q != asked) { asked = q; clearTimeout(timer); timer = setTimeout(async () => { const r = await post('api/ring', { set: v, show: ringOf }); if (r.ok && q == asked) frames = await r.json() }, 60) }
@@ -253,8 +300,7 @@ function side() {
       el('div', { className: 'list' }, ...see.map(d => {
         const c = on.has(d.id), u = ups[d.id];
         return el('label', { className: 'dev' + (c ? ' on' : '') }, el('input', { type: 'checkbox', id: 'd-' + d.id, checked: c, disabled: !d.is, onchange: e => { e.target.checked ? on.add(d.id) : off(d); draw() } }),
-          el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem)),
-          el('button', { className: 'icon', title: 'Name, room and version', 'aria-label': 'Name, room and version of ' + nameOf(d), onclick: e => { e.preventDefault(); about(d) } }, icon(PEN)));
+          el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem)));
       }), see.length || !devs.length ? null : el('p', { className: 'dim', style: 'padding:.6rem .9rem' }, 'None match.'))),
     sel.length ? el('section', { className: 'card tools', 'aria-label': 'Saved sets' }, el('h2', {}, 'Saved sets'), Object.keys(sets).length ? el('div', { className: 'sets' }, ...Object.keys(sets).sort().map(n => el('span', {}, el('button', { title: 'Put these settings on the chosen devices', onclick: () => use(sets[n]) }, n), el('button', { title: 'Forget this set', 'aria-label': 'Forget ' + n, onclick: async () => { sets = await (await post('api/sets', { name: n })).json(); draw() } }, '×')))) : el('small', {}, 'Make some changes, then save them here to use on other devices.')) : null,
   ].filter(Boolean);
@@ -263,26 +309,101 @@ const editing = sel => !sel.length ? 'No device chosen' : sel.length == 1 ? 'Edi
 function off(d) { on.delete(d.id); delete fresh[d.id] }
 function use(s) { for (const d of chosen()) for (const k in s) if (d.all.has(k) && !d.all.get(k).own) { const f = fresh[d.id] ||= {}; s[k] === now(d, k) ? delete f[k] : f[k] = s[k]; if (!Object.keys(f).length) delete fresh[d.id] } said = changes() ? '' : 'They have these settings already.'; draw() }
 
-/* one device: its name, room and version */
-function about(d) {
-  const c = $('card'), bad = el('p', { className: 'bad', role: 'alert' }), fresh_ = el('input', { type: 'text', id: 'newroom', maxLength: 60, placeholder: 'Name of the room', 'aria-label': 'Name of the new room', hidden: true });
-  const name = el('input', { type: 'text', id: 'newname', maxLength: 60, required: true, value: nameOf(d) });
-  const room = el('select', { id: 'inroom', onchange: () => { fresh_.hidden = room.value != '+'; if (!fresh_.hidden) fresh_.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == d.area }, r.name)), el('option', { value: '+' }, 'New room…'));
-  const save = el('button', { className: 'go' }, 'Save'), u = ups[d.id];
-  c.replaceChildren(el('form', {
-    onsubmit: async e => {
-      e.preventDefault(); if (room.value == '+' && !fresh_.value.trim()) { fresh_.focus(); return } save.disabled = true; bad.textContent = ''; let r;
-      try { r = await post('api/name/' + encodeURIComponent(d.id), { name: name.value.trim(), room: room.value == '+' ? '+' + fresh_.value.trim() : room.value }) } catch { r = null }
-      save.disabled = false; if (r && r.ok) { c.close(); said = 'Saved.'; await load(); find() } else bad.textContent = r ? await r.text() : 'The panel does not answer.';
-    }
-  }, el('div', { className: 'line' }, el('h2', {}, d.is ? d.is.model : nameOf(d)), d.is ? el('button', { type: 'button', className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(d.id)); await wait(4e3); e.target.disabled = false } }, 'Show which one') : null),
-    el('label', {}, el('span', {}, 'Name'), name), el('label', {}, el('span', {}, 'Room'), room, fresh_), bad,
-    el('div', { className: 'end' }, el('button', { type: 'button', onclick: () => c.close() }, 'Cancel'), save),
-    ...(d.is ? [el('hr'), el('div', { className: 'line' }, el('span', {}, 'Version ' + d.is.version, d.is.update.system && d.is.update.system != d.is.version ? el('small', {}, ' · system ' + d.is.update.system) : null),
-      d.newer && !u ? el('button', { type: 'button', className: 'soft go', onclick: () => { c.close(); renew(d) } }, 'Update to ' + d.newer) : el('small', { className: u?.bad ? 'bad' : '' }, u ? u.said : d.is.update.can ? 'Up to date' : 'Needs one update over USB first')),
-    d.is.update.can ? el('details', {}, el('summary', {}, 'Install a system file'), el('div', {}, el('small', {}, 'A whole system you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) { c.close(); system(d, f) } } }))) : null] : [])));
-  c.showModal();
+/* the devices themselves: name, room and version */
+const draft = {}, unfolded = new Set; // what is typed and not saved yet
+function about(sel) {
+  return sel.map(d => {
+    const alone = sel.length == 1, is = alone || unfolded.has(d.id), u = ups[d.id], i = d.id, was = { name: nameOf(d), room: d.area || '', other: '' }, w = draft[i] || was;
+    const put = o => { const n = { ...(draft[i] || was), ...o }; n.name == was.name && n.room == was.room ? delete draft[i] : draft[i] = n; bad.textContent = ''; save.disabled = !draft[i]; other.hidden = n.room != '+' };
+    const save = el('button', { className: 'go', disabled: !draft[i] }, 'Save'), bad = el('p', { className: 'bad', role: 'alert' }, w.bad || '');
+    const other = el('input', { type: 'text', id: 'other-' + i, maxLength: 60, placeholder: 'Name of the room', 'aria-label': 'Name of the new room', hidden: w.room != '+', value: w.other || '', oninput: e => put({ other: e.target.value }) });
+    const state = u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.newer ? el('button', { className: 'soft go', onclick: () => renew(d) }, 'Update to ' + d.newer) : el('small', {}, d.is.update.can ? 'Version ' + d.is.version + ', up to date' : 'Needs one update over USB first');
+    const fact = (n, v) => v ? el('div', {}, el('dt', {}, n), el('dd', {}, v)) : null;
+    return el('section', { className: 'card unit', 'aria-label': nameOf(d) },
+      el('header', {}, el('div', {}, el('h2', {}, nameOf(d)), el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · '))), state,
+        alone ? null : el('button', { className: 'icon', id: 'u-' + i, title: is ? 'Less' : 'Name, room and more', 'aria-expanded': String(is), 'aria-label': nameOf(d) + ': name, room and more', onclick: () => { is ? unfolded.delete(i) : unfolded.add(i); draw() } }, icon(is ? UP : DOWN))),
+      is ? el('div', { className: 'body' },
+        el('form', { onsubmit: async e => {
+          e.preventDefault(); const n = draft[i]; if (!n) return; if (n.room == '+' && !n.other.trim()) { other.focus(); return }
+          save.disabled = true; let r; try { r = await post('api/name/' + encodeURIComponent(i), { name: n.name.trim(), room: n.room == '+' ? '+' + n.other.trim() : n.room }) } catch { r = null }
+          if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
+        } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
+          el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
+        el('dl', {}, fact('Device', d.is.model), fact('Version', d.is.version + (d.is.update.system && d.is.update.system != d.is.version ? ' (system ' + d.is.update.system + ')' : '')), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos and weather', d.is.signed ? 'Signed in' : d.is.screen ? 'Not signed in' : '')),
+        el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
+        d.is.update.can ? el('details', {}, el('summary', {}, 'Install a system file'), el('div', {}, el('small', {}, 'A whole system you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
+  });
 }
+
+/* what the devices measure, and what they do with it */
+let senses = {}, lives = [], sensing = 0;
+const dawn = n => Math.max(n * 2, n + 9), lux = n => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' lux';
+const alive = make => { const e = el('div', { className: 'live' }, ...make()); lives.push([e, make]); return e };
+const sense = (d, id) => senses[d.id]?.all?.find(s => s.id == id);
+const byDark = d => d.all.has('night.dark') && val(d, 'night.on') && val(d, 'night.by') == 'dark';
+const SENSES = [
+  ['light', 'Light', s => s.id == 'light', 'How bright the room is, measured beside the screen.'], ['motion', 'Position', s => s.id == 'motion' || s.id.startsWith('turning'), 'How the device is held or stands.'],
+  ['battery', 'Battery', s => s.id == 'battery' || s.id == 'heat.battery'], ['heat', 'Temperature inside', s => s.id.startsWith('heat.') && s.id != 'heat.battery', 'How warm the device itself is, not the room.'],
+  ['sound', 'Sound', s => s.id == 'sound', 'How loud it is at the microphone. Only the loudness is shown here.'], ['more', 'More', s => /^(near|humidity|pressure)/.test(s.id)], ['wifi', 'Wi-Fi', s => s.id == 'wifi'],
+];
+// A bar from pitch dark to full daylight; what the eye calls twice as bright is ten times the light.
+function meter(v, below) {
+  const at = n => Math.min(100, Math.log10(1 + n) / 4 * 100) + '%';
+  return el('span', { className: 'meter', 'aria-hidden': 'true' }, below ? el('i', { className: 'dark', style: 'width:' + at(below) }) : null, el('i', { className: 'now', style: 'left:' + at(v) }));
+}
+async function measure() {
+  const mine = ++sensing;
+  while (mine == sensing && ['sensors', 'night'].includes(tab) && chosen().length) {
+    if (!document.hidden && !$('main').hidden) try {
+      const r = await fetch('api/sensors?of=' + chosen().map(d => encodeURIComponent(d.id)).join()); if (mine != sensing) return;
+      if (r.ok) { senses = { ...senses, ...await r.json() }; const news = heardOf(); if (news != heardWas) { heardWas = news; draw(); return } for (const [e, make] of lives) e.replaceChildren(...make().filter(Boolean)) }
+    } catch { }
+    await wait(2e3);
+  }
+}
+let heardWas = '';
+const heardOf = () => JSON.stringify(chosen().map(d => [d.id, senses[d.id]?.problem || senses[d.id]?.all?.map(s => s.id)])); // which sensors there are
+function sensors(all, sel) {
+  const out = [], old = sel.filter(d => senses[d.id]?.problem), known = sel.filter(d => senses[d.id]?.all);
+  if (!known.length && !old.length) return [el('section', { className: 'card empty' }, el('p', { className: 'dim' }, 'Asking the devices…'))];
+  for (const [id, name, mine, help] of SENSES) {
+    const has = known.filter(d => senses[d.id].all.some(mine)); if (!has.length) continue;
+    const rows = all.filter(m => m.see && m.def.uses == id), no = known.filter(d => !has.includes(d));
+    const lines = () => has.flatMap(d => {
+      const l = (senses[d.id]?.all || []).filter(mine), one = (n, say, more, s) => el('div', { className: 'sense' }, el('span', {}, el('b', {}, n), more ? el('small', {}, more) : null), el('span', {}, say), s?.id == 'light' && s.unit ? meter(s.value, byDark(d) ? val(d, 'night.dark') : 0) : null);
+      if (sel.length == 1) return l.map(s => one(l.length > 1 || s.name != name ? s.name : 'Now', s.say, s.more, s));
+      const top = id == 'heat' ? l.reduce((a, b) => b.value > a.value ? b : a) : l[0]; if (!top) return [];
+      return [one(nameOf(d), top.say, [top.more, ...l.filter(s => s != top || id == 'heat' && l.length > 1).map(s => s.name + ' ' + s.say)].filter(Boolean).join(' · '), top)];
+    });
+    out.push(el('section', { className: 'part' }, el('header', {}, el('h2', {}, name), help ? el('small', {}, help) : null), el('div', { className: 'card' }, alive(lines), ...rows.map(row)),
+      no.length && ['light', 'motion', 'battery'].includes(id) ? el('small', { className: 'foot' }, (no.length < 5 ? list(no.map(nameOf)) : plural(no.length, 'device')) + (no.length == 1 ? ' has' : ' have') + ' none that OpenIgor can read.') : null));
+  }
+  if (old.length) out.push(el('p', { className: 'dim' }, 'No readings from ' + list(old.map(nameOf)) + '. ' + (old.some(d => d.newer) ? 'They come with the update.' : 'Not reached just now.')));
+  return out;
+}
+// what night mode does, and when, in words
+function night(sel) {
+  const has = sel.filter(d => val(d, 'night.on')); if (!has.length) return null;
+  const dark = has.filter(byDark), d = dark[0] || has[0], many = sel.length > 1;
+  const least = d.all.has('night.dark') ? val(d, 'night.dark') : 3, long = val(d, 'night.dark.for') ?? 45, one = dark.every(x => val(x, 'night.dark') == least && val(x, 'night.dark.for') == long);
+  const does = [], v = k => d.all.has(k) ? val(d, k) : undefined;
+  if (v('night.bright') !== undefined) does.push('the screen goes to ' + v('night.bright') + '%' + (v('night.red') ? ' in warm colors' : ''));
+  if (v('night.saver') && v('night.saver') != 'same') does.push(v('night.saver') == 'dark' ? 'the screensaver turns the screen off' : 'the screensaver changes to “' + say(d.all.get('night.saver'), v('night.saver')) + '”');
+  if (v('lights.night') !== undefined) does.push('the lights go to ' + v('lights.night') + '%');
+  if (v('night.volume') < 100) does.push('nothing but alarms is louder than ' + v('night.volume') + '%');
+  if (v('night.quiet')) does.push('clicks and chimes stop'); if (v('night.calls')) does.push('calls and announcements stay out');
+  return el('section', { className: 'card how', 'aria-label': 'How night mode works' },
+    dark.length ? el('section', {}, el('h2', {}, 'When the room is dark'),
+      one ? el('p', {}, 'Night mode turns on once the light has stayed below ', el('b', {}, lux(least)), ' for ' + say(d.all.get('night.dark.for') || { kind: 'range', unit: 's' }, long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), ' for as long.') : el('p', {}, 'Night mode turns on once the light has stayed below the level you set for each device, and off once it is well above it again.'),
+      alive(() => dark.map(x => {
+        const s = sense(x, 'light'), k = senses[x.id]?.dark, n = val(x, 'night.dark'), same_ = k && k.below == n && !(fresh[x.id] && ('night.by' in fresh[x.id] || 'night.on' in fresh[x.id]));
+        const what = !s ? senses[x.id]?.problem ? 'No reading' : 'Asking…' : !same_ ? (s.value < n ? 'That counts as dark' : s.value > dawn(n) ? 'That counts as light' : 'In between: it stays as it is') : k.turns ? (k.is ? 'Light again, off in ' : 'Dark, on in ') + k.turns + ' s' : (k.is ? 'Dark' : 'Not dark') + ', night mode is ' + (senses[x.id].night ? 'on' : 'off');
+        return el('div', { className: 'sense' }, el('span', {}, el('b', {}, many ? nameOf(x) : 'Now'), el('small', {}, what)), el('span', {}, s ? s.say : ''), s?.unit ? meter(s.value, n) : null);
+      })),
+      el('small', {}, 'The dark part of the bar is what counts as dark. '), dark.length == 1 ? el('button', { className: 'link', style: 'justify-self:start', onclick: () => { const s = sense(d, 'light'); if (s?.unit) set([d], 'night.dark', Math.min(50, Math.max(1, Math.ceil(s.value + .5)))) } }, 'Count the light as it is now as dark') : null) : null,
+    el('section', {}, el('h2', {}, 'What changes at night'), el('p', {}, does.length ? (t => t[0].toUpperCase() + t.slice(1))(list(does)) + '.' : 'Nothing yet: choose it below.'), many ? el('small', {}, 'On ' + nameOf(d) + '.') : null));
+}
+
 async function renew(d) { await bring(d, () => post('api/update/' + encodeURIComponent(d.id), {}), d.newer) }
 async function system(d, f) { await bring(d, () => fetch('api/system/' + encodeURIComponent(d.id), { method: 'POST', headers: { 'X-Igor': '1', 'Content-Type': 'application/octet-stream' }, body: f })) }
 async function bring(d, send, to) {
@@ -317,8 +438,9 @@ function waiting() {
 
 /* all of it */
 function draw() {
-  const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
+  tip(null); lives = []; const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
   for (const m of all) if (m.see && !groups.some(g => g.id == m.def.group)) groups.push({ id: m.def.group, name: m.def.page });
+  for (const [id, name] of [['sensors', 'Sensors'], ['about', 'About']]) if (sel.length && !groups.some(g => g.id == id)) groups.push({ id, name });
   groups.sort((a, b) => pages.indexOf(a.id) - pages.indexOf(b.id));
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   $('side').replaceChildren(...side()); if (box) document.querySelector('.list').scrollTop = box;
@@ -329,12 +451,14 @@ function draw() {
     const bar = document.querySelector('nav')?.scrollLeft || 0;
     $('main').replaceChildren(
       el('div', { className: 'who' }, el('b', {}, editing(sel)), sel.length > 1 ? el('span', { className: 'dim' }, sel.length < 7 ? list(sel.map(nameOf)) : '') : null),
-      el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
-      ...(tab == 'intercom' ? [intercom(all, sel)] : []), ...parts(all.filter(m => m.def.group == tab && m.see), sel));
+      el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
+      lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
+      ...(tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
+      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
   }
-  view(all, sel);
+  view(all, sel); measure();
   const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
   $('bar').hidden = !n && !said || !$('panels').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
   for (const b of ['put', 'drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';

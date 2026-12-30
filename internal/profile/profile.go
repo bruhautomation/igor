@@ -114,7 +114,8 @@ type File struct {
 			Right string `yaml:"right"`
 			Up    string `yaml:"up"`
 		} `yaml:"motion"`
-		Light Part `yaml:"light"`
+		Light Part              `yaml:"light"`
+		Names map[string]string `yaml:"names"` // what the kernel's temperatures are, "-" for one that says nothing
 	} `yaml:"sensors"`
 	Buttons struct {
 		Names []string          `yaml:"names"`
@@ -295,6 +296,7 @@ func (f *File) Open() *hw.Device {
 	if f.Sensors.Light.Driver == "iio" {
 		d.Light = linux.OpenLight(f.Sensors.Light.Name)
 	}
+	d.Others = linux.Others("", f.Sensors.Names)
 	if f.Vibration.Driver == "input" {
 		d.Buzzer = linux.OpenBuzzer(f.Vibration.Name, time.Duration(f.Vibration.Least)*time.Millisecond)
 	}

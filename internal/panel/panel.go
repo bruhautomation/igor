@@ -33,7 +33,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js
+//go:embed style.css app.js panels.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -244,14 +244,15 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	sets := maps.Clone(p.kept.Sets)
 	p.mu.Unlock()
 	var tabs []string // in their order
+	lines := map[string]string{}
 	for _, g := range settings.Groups {
-		tabs = append(tabs, g.ID)
+		tabs, lines[g.ID] = append(tabs, g.ID), g.Line
 	}
 	var order []string
 	for _, d := range settings.List {
 		order = append(order, d.Key)
 	}
-	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "order": order, "version": p.Version})
+	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -302,6 +303,40 @@ func (p *Panel) apply(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				a.Problem = err.Error()
 			}
+		})
+	}
+	wg.Wait()
+	answer(w, out)
+}
+
+// sensors asks devices what they measure now: "?of=" and their ids, with commas.
+func (p *Panel) sensors(w http.ResponseWriter, r *http.Request) {
+	type heard struct {
+		*web.Senses
+		Problem string `json:"problem,omitempty"`
+	}
+	ctx, done := context.WithTimeout(r.Context(), 3*time.Second)
+	defer done()
+	out := map[string]*heard{}
+	var wg sync.WaitGroup
+	for _, id := range strings.Split(r.URL.Query().Get("of"), ",") {
+		f, ok := p.device(id)
+		if !ok || out[id] != nil {
+			continue
+		}
+		h := &heard{}
+		out[id] = h
+		wg.Go(func() {
+			var s web.Senses
+			b, err := p.ask(ctx, f, http.MethodGet, "/api/sensors", nil)
+			if err == nil {
+				err = json.Unmarshal(b, &s)
+			}
+			if err != nil {
+				h.Problem = err.Error()
+				return
+			}
+			h.Senses = &s
 		})
 	}
 	wg.Wait()
@@ -379,7 +414,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(page)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -447,6 +482,7 @@ func (p *Panel) manage(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/apply", p.apply)
 	mux.HandleFunc("POST /api/sets", p.sets)
+	mux.HandleFunc("GET /api/sensors", p.sensors)
 	mux.HandleFunc("POST /api/ring", p.ring)
 	mux.HandleFunc("GET /api/screen/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if f, ok := p.device(r.PathValue("id")); ok {

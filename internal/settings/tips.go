@@ -1,0 +1,144 @@
+package settings
+
+import "strings"
+
+// tips explain each setting in a sentence or two: what it does, and what its choices mean. The page of
+// the settings shows them behind the small i beside a name.
+var tips = map[string]string{
+	"saver.on":        "Shows something calm while nobody uses the screen. Off keeps the last page on.",
+	"saver.kind":      "What the screensaver shows. Aurora and Stars move slowly. A mix takes turns between those you choose. Nothing turns the screen off.",
+	"saver.mix":       "Which ones take turns.",
+	"saver.mix_every": "How long each one of the mix shows before the next.",
+	"saver.after":     "How long nobody has to touch the screen before the screensaver starts.",
+	"saver.bright":    "How bright the screensaver is, as a part of the screen's normal brightness. 100% is just as bright.",
+	"saver.info":      "What is written over the photos, the aurora or the stars.",
+	"saver.info_at":   "Which corner the time and weather are in. Moving around keeps them from burning into the screen.",
+	"photos.every":    "How long each photo stays.",
+	"photos.order":    "Shuffled shows them at random. In order goes by file name.",
+	"photos.only":     "Those that match the screen are landscape photos while the screen is wide, and portrait photos while it is upright.",
+	"photos.fit":      "Smart fills the screen unless more than about a third of the photo would be cut off. Whole photo cuts nothing, and puts a blur of the photo around it.",
+	"photos.pair":     "Two upright photos side by side on a wide screen, or two wide ones above each other on an upright screen. When they fit does it for photos that would leave much of the screen empty.",
+	"photos.change":   "How one photo gives way to the next.",
+	"photos.move":     "Photos that fill the screen drift slowly while they show.",
+	"photos.from":     "The folder under Media in Home Assistant that the photos come from. The device has to be signed in to Home Assistant for this.",
+	"clock.saver":     "How the clock looks when it is the screensaver. The one on the home screen is set on the Home screen page.",
+	"saver.off_after": "Turns the screen fully off once the screensaver has shown for this long. A touch wakes it.",
+
+	"bright.auto":  "Uses the light sensor: full brightness in a lit room, less as it gets dark. Off keeps the brightness fixed.",
+	"bright.level": "How bright the screen is. When it follows the room's light, this is the brightest it gets.",
+	"bright.least": "The darkest the screen gets when the room is dark. Raise it if you cannot read the screen in the evening.",
+	"look.color":   "The color of buttons, marks and everything that is on. The last circle lets you choose any color.",
+	"look.ground":  "What is behind everything. Black is darker than Dark, and Light is best in bright rooms.",
+	"look.turn":    "Automatic turns the picture when the device is turned. Landscape keeps it wide and Portrait keeps it upright, however the device is held. The upside down ones are for a device mounted with its top at the bottom.",
+
+	"night.on":       "Makes the device darker and quieter at night. The other settings here say when, and how.",
+	"night.by":       "What starts and ends night mode: a time, the sun where you live, or how dark the room is.",
+	"night.dark":     "When the room's light stays below this, night mode starts. It ends when it is clearly brighter again. The bar above shows the light in the room now.",
+	"night.dark.for": "How long the room has to stay dark, or bright, before night mode changes.",
+	"night.from":     "When night mode starts each evening.",
+	"night.to":       "When night mode ends each morning.",
+	"night.bright":   "The brightest the screen gets at night.",
+	"night.red":      "Turns the screen's colors to warm red and amber at night, which is easier on eyes in the dark.",
+	"night.saver":    "What the screen shows at night while nobody uses it.",
+	"night.touch":    "What a touch does at night while the screensaver shows.",
+	"lights.night":   "The brightest the ring of lights gets at night.",
+	"night.volume":   "The loudest replies and music get at night.",
+	"night.calls":    "At night this device takes no calls, and stays silent when somebody talks to everyone.",
+	"night.quiet":    "Turns off the clicks of the screen and the sound it makes when it hears you, at night only.",
+
+	"clock.face": "How the clock looks on the home screen.",
+	"clock.24":   "Writes 18:30 in place of 6:30.",
+	"weather.on": "Shows the weather on the home screen, and the forecast when you touch it.",
+	"weather.of": "Which weather in Home Assistant to show. Its name there starts with weather.",
+	"home.page":  "Where the screen returns to by itself after somebody has used it.",
+	"home.after": "How long nobody has to touch the screen before it goes back.",
+	"cast.at":    "Only for room pages that still come from the BRUH Cast app. Leave it empty to use the panels made here.",
+
+	"gesture.top":    "What happens when you swipe down from the top edge.",
+	"gesture.bottom": "What happens when you swipe up from the bottom edge.",
+	"gesture.two":    "What two fingers change when they slide up or down.",
+	"gesture.tap":    "What happens when you tap the clock on the home screen.",
+	"gesture.wake":   "What happens when you touch the screen while the screensaver shows. Night has a setting of its own.",
+	"gesture.double": "What happens when you tap twice on an empty place.",
+	"gesture.hold":   "What happens when you press and keep your finger down. It works on the screensaver too, but not on a button or slider.",
+	"gesture.pages":  "Swipe left and right to go from page to page. Turn it off to keep the screen on one.",
+
+	"motion.lift": "What happens when somebody picks the device up.",
+	"motion.down": "What happens when the device is laid with its screen down.",
+
+	"lights.on":           "Lets the ring show what the device does. When off, it still lights for a closed microphone and for alarms.",
+	"lights.bright":       "How bright the ring is when it shows something.",
+	"lights.color":        "The ring's color, wherever a color below says The same.",
+	"lights.speed":        "How fast the ring's patterns move.",
+	"lights.listen":       "What the ring does while it listens to you.",
+	"lights.listen_color": "The color while it listens.",
+	"lights.think":        "What the ring does while Home Assistant works out the answer.",
+	"lights.think_color":  "The color while it thinks.",
+	"lights.reply":        "What the ring does while it speaks.",
+	"lights.reply_color":  "The color while it answers.",
+	"lights.ring":         "What the ring does when an alarm or a timer goes off.",
+	"lights.ring_color":   "The color for alarms and timers.",
+	"lights.mute":         "How the ring shows that the microphone is off.",
+	"lights.mute_color":   "The color while the microphone is off.",
+	"lights.idle":         "What the ring shows the rest of the time, like a small lamp. Home Assistant can change this too.",
+	"lights.idle_color":   "The color the rest of the time.",
+	"lights.idle_bright":  "How bright the ring is the rest of the time.",
+	"lights.lost":         "The ring gives a sign when the device cannot reach Home Assistant.",
+
+	"voice.mute":   "Stops the device from listening, for wake words and everything else, until you turn this off.",
+	"voice.word":   "What you say to get its attention.",
+	"voice.word2":  "Another one that works as well.",
+	"voice.sense":  "More easily hears you from further away, but wakes by mistake more often. Less easily is for rooms with a television.",
+	"voice.one":    "When several devices hear you, they agree on the one that heard you best, and only that one answers.",
+	"voice.sound":  "Plays a short sound when it starts to listen.",
+	"voice.follow": "When the assistant asks you something, you can answer without the wake word.",
+	"voice.words":  "Writes what you said, and the answer, on the screen.",
+	"voice.stay":   "How long an answer stays on the screen after it was spoken.",
+
+	"intercom.answer": "Ringing waits for somebody to accept. Answering by itself opens the call at once, so whoever calls can hear the room.",
+	"intercom.all":    "Lets this device play what somebody says to every device.",
+	"intercom.words":  "Lets you start a call from this device by asking for it.",
+	"intercom.to":     "Which device is called when you press a button, or swipe, that is set to Intercom.",
+
+	"battery.care":  "Up to a limit is easier on a battery that is always plugged in. Always full suits a device you carry around.",
+	"battery.limit": "Charging stops when the battery reaches this.",
+	"battery.again": "Charging starts again when the battery falls to this.",
+	"battery.once":  "Charges to 100% one time.",
+	"battery.warm":  "Charging pauses while the battery is warmer than this. Heat ages a battery faster than anything else.",
+	"battery.save":  "Makes the screen half as bright when the battery is below 20% and nothing charges it.",
+
+	"sound.level":     "How loud replies and music are. The volume buttons change the same.",
+	"sound.click":     "A quiet click when you touch something on the screen.",
+	"sound.buzz":      "How strongly the device shakes when you touch something.",
+	"sound.ring":      "How loud alarms and timers are, whatever the volume is.",
+	"sound.duck":      "How loud music stays while you talk and it answers. 0% makes it silent, and 100% changes nothing.",
+	"music.assistant": "Makes the device a player in Music Assistant, which can play the same music in several rooms at once.",
+	"music.delay":     "Makes this device play a little later. Use it when you hear an echo between rooms and this one is first.",
+
+	"device.name": "What the device is called here, in Home Assistant, and when you call it by voice.",
+	"device.room": "The room the device is in. Home Assistant uses it to know which lights you mean.",
+}
+
+// Tip explains a setting.
+func (d Def) Tip() string {
+	if t := tips[d.Key]; t != "" {
+		return t
+	}
+	if b, ok := strings.CutPrefix(d.Key, "button."); ok {
+		b, how, _ := strings.Cut(b, ".")
+		is := "the " + strings.ToLower(ButtonName(b)) + " button"
+		switch how {
+		case "press":
+			return "What happens when you press " + is + " once."
+		case "double":
+			return "What happens when you press " + is + " twice, quickly. With Nothing here, a single press works faster."
+		case "hold":
+			return "What happens when you keep " + is + " pressed. Repeat does what a press does, again and again."
+		case "saver.press":
+			return "What a press does while the screensaver shows. Photos can be turned this way."
+		case "saver.hold":
+			return "What keeping it pressed does while the screensaver shows."
+		}
+	}
+	return ""
+}

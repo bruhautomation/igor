@@ -51,7 +51,7 @@ func TestStore(t *testing.T) {
 		key      string
 		set, get any
 	}{
-		{"saver.after", 7.4, 7.}, {"saver.after", 900., 60.}, {"saver.kind", "stars", "stars"}, {"saver.mix", "stars,nonsense,photos", "photos,stars"},
+		{"saver.after", 7.4, 7.}, {"saver.after", 900., 180.}, {"saver.kind", "stars", "stars"}, {"saver.mix", "stars,nonsense,photos", "photos,stars"},
 		{"night.from", -30., 1410.}, {"device.name", "  Lab ", "Lab"}, {"saver.on", false, false},
 	} {
 		if err := s.Set(c.key, c.set); err != nil || s.Get(c.key) != c.get {
@@ -77,7 +77,7 @@ func TestStore(t *testing.T) {
 		t.Error("written again with nothing new")
 	}
 	again, err := Open(dir, nil)
-	if err != nil || again.Str("saver.kind") != "stars" || again.Num("saver.after") != 60 {
+	if err != nil || again.Str("saver.kind") != "stars" || again.Num("saver.after") != 180 {
 		t.Error("not kept", err)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{half"), 0o600)
@@ -120,8 +120,21 @@ func TestNight(t *testing.T) {
 	if s.Night(at(23)) {
 		t.Error("the room is light")
 	}
-	if s.Dark(true); !s.Night(at(12)) {
-		t.Error("the room is dark")
+	for sec, c := range []struct {
+		lux  float64
+		dark bool
+	}{0: {2, false}, 30: {2, false}, 40: {8, false}, 50: {2, false}, 80: {2, false}, 96: {2, true}, 100: {8, true}, 110: {13, true}, 144: {13, true}, 146: {13, false}} {
+		if c.lux == 0 {
+			continue
+		}
+		s.Gloom(c.lux, at(12).Add(time.Duration(sec)*time.Second))
+		if s.Night(at(12)) != c.dark {
+			t.Errorf("after %d seconds, at %v lux, dark is %v", sec, c.lux, !c.dark)
+		}
+	}
+	_ = s.Set("night.dark", 20.)
+	if s.Dusk() != 20 || s.Dawn() != 40 {
+		t.Error("the threshold is not the one that was set")
 	}
 	d, err := Open(t.TempDir(), func(w string) bool { return w == "screen" })
 	if err != nil || d.Set("night.by", "dark") == nil {

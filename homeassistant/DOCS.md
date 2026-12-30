@@ -4,7 +4,8 @@ A page in the side bar for all your OpenIgor devices.
 
 ## Adding a device
 
-1. Put OpenIgor on the device and connect it to your Wi-Fi.
+1. Put OpenIgor on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
+   [move over Wi-Fi](https://github.com/bruhautomation/openigor/blob/main/docs/MOVING-FROM-TECHO5.md).
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
 
@@ -15,15 +16,28 @@ Two devices look the same? Press **Find** and the one you mean lights up.
 Choose one device, several, or all of them. Everything you change is collected first and sent when you press
 **Apply**.
 
+- The small **i** beside a setting says what it does.
 - Settings are in sections: those that all the chosen devices have, then those only some have, such as devices with a
   screen or with a light ring.
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
 - **Save as a set** keeps your changes under a name, to use again later.
 
-The preview shows screensavers, clocks, night and the light ring as they will look.
+The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
-The pencil beside a device changes its name and its room, in Home Assistant too.
+**About** has each device's name and room, which change in Home Assistant too, its version, and updates.
+
+## Sensors
+
+**Sensors** shows what each device measures right now: light, how it is held, battery, temperatures inside it, sound, and
+Wi-Fi. Under each sensor are the settings that use it.
+
+## Night mode
+
+Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means below** is the
+light, in lux, under which the room counts as dark. It has to stay that dark for as long as **Wait before changing** says.
+It ends when the light has stayed at least 9 lux above that, or twice as bright if that is more, for as long. The
+**Night** page shows the light in the room now, on a bar with the dark part marked, and says what changes at night.
 
 ## Panels
 
@@ -60,7 +74,7 @@ This app brings its own version to the devices: press **Update** or **Update all
 new version, and goes back to the one before by itself when it does not start properly.
 
 A whole new **system** for a device is built and signed on your own computer, since it holds files that cannot be
-given away. Send it with **Install a system file**, under the pencil beside the device.
+given away. Send it with **Install a system file**, under **About**.
 
 ## Batteries
 

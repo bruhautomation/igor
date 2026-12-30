@@ -32,11 +32,34 @@ type Device struct {
 	Buzzer    Buzzer
 	Ring      Ring
 	Shutter   Shutter
+	Others    func() []Sense            // what else it measures
 	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
 }
 
 // Turn is how far the picture is turned clockwise on the panel: 0, 90, 180 or 270.
 type Turn int
+
+// Ways are how a picture can stand: Way and TurnTo say which turn that is on a panel of a size.
+var ways = []string{"portrait", "landscape", "portrait-flipped", "landscape-flipped"}
+
+// Way is how the picture stands on a panel of that size when it is turned so far.
+func (t Turn) Way(w, h int) string {
+	i := int(t) / 90
+	if w > h { // it lies by itself, so a quarter turn stands it up
+		i = []int{1, 0, 3, 2}[i%4]
+	}
+	return ways[i%4]
+}
+
+// TurnTo is the turn that has the picture stand in a way; ok is false when there is no such way.
+func TurnTo(way string, w, h int) (t Turn, ok bool) {
+	for t = 0; t < 360; t += 90 {
+		if t.Way(w, h) == way {
+			return t, true
+		}
+	}
+	return 0, false
+}
 
 // Screen is a panel. It shows whole frames only, so what is drawn is always the newest.
 type Screen interface {
@@ -115,6 +138,16 @@ type Motion interface {
 
 // Light is how bright the room is.
 type Light interface{ Lux() (float64, error) }
+
+// Sense is one thing a device measures, for somebody to read.
+type Sense struct {
+	ID    string  `json:"id"` // light, motion, battery, sound, wifi, mute, or heat and the like with a name of its own
+	Name  string  `json:"name"`
+	Value float64 `json:"value"`
+	Unit  string  `json:"unit,omitempty"`
+	Say   string  `json:"say"`            // the reading in words
+	More  string  `json:"more,omitempty"` // what else there is to say
+}
 
 // Battery is what a device with one can say.
 type Battery struct {

@@ -1,6 +1,6 @@
 name: OpenIgor
 description: Add and set up OpenIgor voice assistants and wall panels, one at a time or all together
-version: "0.3.2"
+version: "0.3.3"
 slug: openigor
 url: https://github.com/bruhautomation/openigor
 image: ghcr.io/bruhautomation/{arch}-openigor

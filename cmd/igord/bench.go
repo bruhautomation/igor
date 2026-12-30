@@ -154,6 +154,10 @@ func pretend(size string) *hw.Device {
 	h, _ := strconv.Atoi(b)
 	d.Screen, d.Light, d.Motion, d.Buzzer, d.Power = glass{w, h}, calm{}, calm{}, calm{}, calm{}
 	d.Buttons = []string{"power", "volume-up", "volume-down"}
+	d.Others = func() []hw.Sense {
+		return []hw.Sense{{ID: "near.it", Name: "Proximity", Value: 3, Say: "3", More: "Higher when something is close to the glass"},
+			{ID: "heat.cpu", Name: "Processor", Value: 41, Unit: "°C", Say: "41 °C"}, {ID: "heat.supply", Name: "Power supply", Value: 36, Unit: "°C", Say: "36 °C"}}
+	}
 	return d
 }
 
@@ -161,8 +165,8 @@ func pretend(size string) *hw.Device {
 type calm struct{}
 
 func (calm) Lux() (float64, error)   { return 200, nil }
-func (calm) Held() (hw.Turn, bool)   { return 0, false }
-func (calm) Facing() (float64, bool) { return 0, false }
+func (calm) Held() (hw.Turn, bool)   { return 0, true }
+func (calm) Facing() (float64, bool) { return .2, true }
 func (calm) Buzz(time.Duration)      {}
 func (calm) Hold(bool) error         { return nil }
 func (calm) Rests() bool             { return true }

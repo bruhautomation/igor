@@ -60,7 +60,7 @@ func (p *Panel) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The shape is the device's, the size what is wanted here.
-	k := float64(min(max(q.Wide, 160), 800)) / float64(max(q.W, q.H))
+	k := float64(min(max(q.Wide, 160), 1280)) / float64(max(q.W, q.H))
 	q.W, q.H = max(int(float64(q.W)*k), 64)&^1, max(int(float64(q.H)*k), 64)&^1
 	of, _ := json.Marshal([]any{q.Set, q.Show, q.W, q.H})
 	s := p.see(q.ID, string(of), func() (*ui.Preview, context.CancelFunc) {

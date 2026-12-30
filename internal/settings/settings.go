@@ -32,6 +32,8 @@ type Store struct {
 
 	forced     *bool // night or day, as somebody said
 	dark       bool
+	since      time.Time // the light has been on the other side since then
+	turns      time.Time
 	rise, sets float64
 }
 
@@ -67,6 +69,12 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		// A broken file is put aside, not lost, and the device starts anyway.
 		_ = os.Rename(s.path, s.path+".broken")
 		return s, fmt.Errorf("the settings could not be read, so they start afresh: %w", err)
+	}
+	// Which way up was once counted in degrees.
+	if s.def("look.turn") != nil {
+		if v, ok := map[any]string{"0": "portrait", "90": "landscape", "180": "portrait-flipped", "270": "landscape-flipped"}[kept["look.turn"]]; ok {
+			kept["look.turn"] = v
+		}
 	}
 	for k, v := range kept {
 		if d := s.def(k); d == nil {
@@ -122,6 +130,54 @@ func (s *Store) Offer(key string, options []Option) {
 	}
 }
 
+// near is the stop closest to a number.
+func (d *Def) near(n float64) (at int) {
+	for i, v := range d.Stops {
+		if math.Abs(v-n) < math.Abs(d.Stops[at]-n) {
+			at = i
+		}
+	}
+	return at
+}
+
+// Along is where on its slider a number stands, from 0 to 1, and At the number that stands there.
+func (d Def) Along(v float64) float64 {
+	if len(d.Stops) > 1 {
+		return float64(d.near(v)) / float64(len(d.Stops)-1)
+	}
+	return (v - d.Min) / (d.Max - d.Min)
+}
+
+func (d Def) At(part float64) float64 {
+	part = min(max(part, 0), 1)
+	if len(d.Stops) > 1 {
+		return d.Stops[int(math.Round(part*float64(len(d.Stops)-1)))]
+	}
+	return d.Min + part*(d.Max-d.Min)
+}
+
+// Say is a number of it in words: "80%", "Never", "1 h 30 min".
+func (d Def) Say(v float64) string {
+	n := func(v float64) string { return strconv.FormatFloat(math.Round(v*10)/10, 'f', -1, 64) }
+	big := map[string]string{"s": "min", "min": "h"}[d.Unit]
+	switch {
+	case v == 0 && d.None != "":
+		return d.None
+	case v >= 60 && big != "":
+		if d.Unit == "s" && v >= 3600 {
+			return n(v/3600) + " h"
+		}
+		rest := math.Mod(v, 60)
+		if rest == 0 {
+			return n(v/60) + " " + big
+		}
+		return n(math.Floor(v/60)) + " " + big + " " + n(rest) + " " + d.Unit
+	case d.Unit == "%":
+		return n(v) + "%"
+	}
+	return strings.TrimSpace(n(v) + " " + d.Unit)
+}
+
 // clean makes a value one the setting can hold, or says why it cannot.
 func (d *Def) clean(v any) (any, error) {
 	switch d.Kind {
@@ -142,6 +198,9 @@ func (d *Def) clean(v any) (any, error) {
 		}
 		if d.Kind == Time {
 			return math.Mod(math.Mod(math.Round(n), 1440)+1440, 1440), nil
+		}
+		if len(d.Stops) > 0 {
+			return d.Stops[d.near(n)], nil
 		}
 		if d.Step > 0 {
 			n = d.Min + math.Round((n-d.Min)/d.Step)*d.Step
@@ -251,8 +310,37 @@ func (s *Store) Nightfall(on bool) {
 	s.tell("night.now")
 }
 
-// Dark is told whether the room is dark, and Sun when it rises and sets today, in minutes after midnight.
-func (s *Store) Dark(is bool) { s.mu.Lock(); s.dark = is; s.mu.Unlock() }
+// Dusk is the lux below which a room is dark, and Dawn those above which it is light again. They are apart,
+// so that a room in between does not go back and forth.
+func (s *Store) Dusk() float64 { return max(s.Num("night.dark"), 1) }
+func (s *Store) Dawn() float64 { return max(s.Dusk()*2, s.Dusk()+9) }
+
+// Gloom is told how light the room is, again and again, and decides whether it is dark: once it has been
+// so for as long as the settings say.
+func (s *Store) Gloom(lux float64, now time.Time) {
+	least, most, long := s.Dusk(), s.Dawn(), time.Duration(s.Num("night.dark.for"))*time.Second
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	turns := lux < least && !s.dark || lux > most && s.dark
+	if s.since.IsZero() || !turns {
+		s.since = now
+	} else if now.Sub(s.since) >= long {
+		s.dark, s.since = !s.dark, now
+	}
+	s.turns = time.Time{}
+	if turns {
+		s.turns = s.since.Add(long)
+	}
+}
+
+// Dim is whether the room counts as dark, and when that is about to change; the zero time when it is not.
+func (s *Store) Dim() (dark bool, turns time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.dark, s.turns
+}
+
+// Sun is told when it rises and sets today, in minutes after midnight.
 func (s *Store) Sun(rise, set float64) {
 	s.mu.Lock()
 	s.rise, s.sets = rise, set

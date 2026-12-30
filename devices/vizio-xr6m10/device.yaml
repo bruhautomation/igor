@@ -62,6 +62,7 @@ microphone:
 sensors:
   motion: { driver: iio, name: mpu, right: -x, up: y }
   light: { driver: iio, name: apds9930 }
+  names: { cpu0-1: Processor, cpu2-3: "Processor, other half", gpu: Graphics, camera: Next to the camera, modem: Radio, pm8916: Power supply }
 
 buttons:
   known_by: measured

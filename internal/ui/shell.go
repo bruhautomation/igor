@@ -57,26 +57,28 @@ type Model struct {
 	Call      kin.CallState
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
+	Senses    []hw.Sense  // what it measures, while somebody looks at that
 }
 
 // Do is what the screen asks of the rest.
 type Do struct {
-	Talk   func()
-	Cancel func()
-	Quiet  func() // the alarm
-	Music  func(what string)
-	Tick   func(k float64)
-	Sound  func(name string)
-	Level  func() float64
-	Photo  func(w, h int) *Photo // the next one, or nil when there is none yet
-	Warm   func(w, h int) bool   // has one made ahead, and says whether it is ready
-	Turn   func(back bool) bool  // has the one before, or the one after, be the next
-	Cast   func(v any)
-	Live   func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
-	Again  func()                        // starts the device again
-	Awake  func(bool)
-	Call   func(what, who string)
-	Act    func(what string) // what needs no screen: talk, mute, play, stop, restart
+	Talk    func()
+	Cancel  func()
+	Quiet   func() // the alarm
+	Music   func(what string)
+	Tick    func(k float64)
+	Sound   func(name string)
+	Level   func() float64
+	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
+	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
+	Turn    func(back bool) bool  // has the one before, or the one after, be the next
+	Cast    func(v any)
+	Live    func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
+	Again   func()                        // starts the device again
+	Awake   func(bool)
+	Call    func(what, who string)
+	Measure func()            // has Senses made anew
+	Act     func(what string) // what needs no screen: talk, mute, play, stop, restart
 }
 
 // Photo is one ready to be shown.
@@ -172,6 +174,7 @@ type Shell struct {
 	fling    float64
 
 	light     lamp
+	measured  time.Time
 	motionAt  time.Time
 	motionWas hw.Turn
 	level     float64
@@ -244,15 +247,9 @@ func (s *Shell) Splash() { s.Wake(); s.splash = newSplash(s.clock(), false) }
 func (s *Shell) Finger(t hw.Touch) { s.touches <- t }
 
 func (s *Shell) wantTurn() hw.Turn {
-	switch s.Set.Str("look.turn") {
-	case "0":
-		return 0
-	case "90":
-		return 90
-	case "180":
-		return 180
-	case "270":
-		return 270
+	pw, ph := s.dev.Screen.Size()
+	if t, ok := hw.TurnTo(s.Set.Str("look.turn"), pw, ph); ok {
+		return t
 	}
 	if s.dev.Motion != nil {
 		if t, ok := s.dev.Motion.Held(); ok {
@@ -500,6 +497,10 @@ func (s *Shell) beat() {
 			}
 			s.motionWas = t
 		}
+	}
+	if s.group == "sensors" && s.setting.to == 1 && s.Do.Measure != nil && now.Sub(s.measured) > time.Second {
+		s.measured = now
+		s.Do.Measure()
 	}
 	idle := now.Sub(s.touched)
 	busy := s.Voice.Phase != voice.Idle || s.Ringing != "" || s.Call.Phase != kin.Off || len(s.fingers) > 0 || s.splash != nil

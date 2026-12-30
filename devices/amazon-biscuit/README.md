@@ -36,9 +36,7 @@ OpenIgor goes on top of the small Linux that [TECHO5](https://github.com/HuskerM
 4. Connect the Echo by USB and run `python tools/install-echo.py <its serial> out/openigor-amazon-biscuit-....tar.gz`.
    `python tools/usbconsole.py` lists the serials. This takes about four minutes.
 
-An Echo that already runs TECHO5 needs no cable. In Home Assistant, run the action `esphome.<its name>_ssh_keys` with
-your public SSH key and turn on its SSH switch. Then run
-`python tools/install-echo.py wifi:<its address> out/openigor-amazon-biscuit-....tar.gz <your private key>`.
+An Echo that already runs TECHO5 needs no cable: see [Moving from TECHO5](../../docs/MOVING-FROM-TECHO5.md).
 
 Its name, its Wi-Fi and its place in Home Assistant stay. If OpenIgor does not stay up, the Echo goes back to TECHO5
 by itself. To go back yourself, over the console: `slotctl rollback`, then `reboot`. That

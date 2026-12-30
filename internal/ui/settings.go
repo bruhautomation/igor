@@ -42,7 +42,7 @@ func (s *Shell) back() {
 }
 
 func (s *Shell) hasGroup(id string) bool {
-	if id == "about" {
+	if id == "about" || id == "sensors" && s.Do.Measure != nil {
 		return true
 	}
 	return slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Group == id })
@@ -138,8 +138,11 @@ func (s *Shell) drawSettings() []image.Rectangle {
 			}}, 0)
 			y += 102 * u
 		}
+		if s.group == "sensors" {
+			y += s.senseRows(x, y, rw, row)
+		}
 		for _, d := range s.Set.Defs() {
-			if d.Group == s.group && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
+			if (d.Group == s.group || s.group == "sensors" && d.Uses != "" && s.hasSense(d.Uses)) && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
 				y += s.settingRow(d, x, y, rw, row) + 14*u
 			}
 		}
@@ -234,13 +237,10 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		v := s.Set.Num(id)
 		h := 138 * u
 		sx, sw := x+34*u, w-68*u
-		say := strings.TrimSuffix(fmt.Sprintf("%.1f", v), ".0") + map[bool]string{true: "", false: " "}[d.Unit == "%"] + d.Unit
-		if id == "saver.off_after" && v == 0 {
-			say = "Never"
-		}
+		say := d.Say(v)
 		row(part{id: id, r: s.box(x, y, w, h), key: key(v), slide: func(p hw.Phase, px, _ float32) {
 			was := s.Set.Num(id)
-			_ = s.Set.Set(id, d.Min+float64((px-sx)/sw)*(d.Max-d.Min))
+			_ = s.Set.Set(id, d.At(float64((px-sx)/sw)))
 			if is := s.Set.Num(id); is != was {
 				s.click(map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
 			}
@@ -248,7 +248,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			card(c, h)
 			name(c, w-230*u)
 			c.Text(bold, 28*u, say, x+w-28*u, y+44*u, 1, k.accent)
-			t := float32((v - d.Min) / (d.Max - d.Min))
+			t := float32(d.Along(v))
 			ly := y + h - 38*u
 			c.Round(sx, ly-6*u, sw, 12*u, 6*u, k.text.At(.14))
 			c.Round(sx, ly-6*u, max(sw*t, 12*u), 12*u, 6*u, k.accent)
@@ -375,6 +375,38 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		c.Text(plain, 26*u, paint.Fit(plain, 26*u, v, w*.42), x+w-28*u, y+h/2, 1, k.dim)
 	}}, 0)
 	return h
+}
+
+func (s *Shell) hasSense(id string) bool {
+	return slices.ContainsFunc(s.Senses, func(o hw.Sense) bool { return o.ID == id })
+}
+
+// senseRows are what the device measures; what it does with that comes below.
+func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
+	k, u := s.look, s.u
+	from := y
+	for _, o := range s.Senses {
+		y0, h := y, 76*u
+		if o.More != "" {
+			h = 96 * u
+		}
+		row(part{id: "sense" + o.ID, r: s.box(x, y0, w, h), key: fmt.Sprint(o.Say, o.More, y0), draw: func(c *paint.Canvas) {
+			c.Round(x, y0, w, h, 24*u, k.card)
+			mid := y0 + h/2
+			if o.More != "" {
+				mid = y0 + 34*u
+				c.Text(plain, 21*u, paint.Fit(plain, 21*u, o.More, w-56*u), x+28*u, y0+67*u, 0, k.dim)
+			}
+			c.Text(plain, 27*u, paint.Fit(plain, 27*u, o.Name, w*.55), x+28*u, mid, 0, k.text)
+			c.Text(bold, 27*u, paint.Fit(bold, 27*u, o.Say, w*.4), x+w-28*u, mid, 1, k.accent)
+		}}, 0)
+		y += h + 10*u
+	}
+	y0 := y
+	row(part{id: "senses", r: s.box(x, y0, w, 60*u), key: fmt.Sprint(y0), draw: func(c *paint.Canvas) {
+		c.Text(bold, 25*u, "What the device does with it", x+6*u, y0+32*u, 0, k.dim)
+	}}, 0)
+	return y + 64*u - from
 }
 
 func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {

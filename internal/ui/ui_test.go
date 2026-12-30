@@ -176,7 +176,7 @@ func TestScreens(t *testing.T) {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			t.Parallel()
 			b := newBench(t, size[0], size[1], false)
-			b.set("look.turn", "0")
+			b.set("look.turn", hw.Turn(0).Way(size[0], size[1]))
 			w, h := size[0], size[1]
 			for _, at := range []float64{.6, 1.05, 1.3, 2.8} {
 				for b.at.Sub(b.splash.began).Seconds() < at {
@@ -356,7 +356,7 @@ func TestMonkey(t *testing.T) {
 				case 5:
 					b.Voice = voice.State{Phase: voice.Phase(r.IntN(5)), Heard: "yes", Reply: "no"}
 				case 6:
-					b.set("look.turn", []string{"0", "90"}[r.IntN(2)])
+					b.set("look.turn", []string{"portrait", "landscape"}[r.IntN(2)])
 				case 7:
 					d := b.Set.Defs()[r.IntN(len(b.Set.Defs()))]
 					if len(d.Options) > 0 {

@@ -32,6 +32,8 @@ type Def struct {
 	Min, Max   float64
 	Step       float64
 	Unit       string
+	Stops      []float64 // the only values, in order, where even steps would not do
+	None       string    // what 0 is called, where it means none
 	Options    []Option
 	// When hides it unless another setting has one of these values: "key=a|b".
 	When string
@@ -44,12 +46,33 @@ type Def struct {
 	HA bool
 	// Own is one that no two devices share, such as the name.
 	Own bool
+	// Uses is the sensor it goes by: light, motion or battery. The page of the sensors shows it too.
+	Uses string
+}
+
+// spans are the stops of a slider over time, in minutes: every one to 10, every fifth to an hour, every
+// tenth after that.
+func spans(from, to float64) (out []float64) {
+	for m := 0.; m <= to; {
+		if m >= from {
+			out = append(out, m)
+		}
+		switch {
+		case m < 10:
+			m++
+		case m < 60:
+			m += 5
+		default:
+			m += 10
+		}
+	}
+	return out
 }
 
 // Groups are the settings' pages, in order.
 var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"screensaver", "Screensaver", "image", "What shows when nobody is using it"},
-	{"display", "Display", "sun", "Brightness, colors and which way up"},
+	{"display", "Display", "sun", "Brightness, colors and rotation"},
 	{"night", "Night", "moon", "When it is night, and what changes then"},
 	{"home", "Home screen", "home", "Clock, weather and where it returns to"},
 	{"gestures", "Gestures", "hand", "What swipes and taps do"},
@@ -59,6 +82,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"intercom", "Intercom", "call", "Talking from one device to another"},
 	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
+	{"sensors", "Sensors", "gauge", "What the device measures, and what that does"},
 	{"about", "About", "info", "Name, connections and version"},
 }
 
@@ -97,14 +121,14 @@ var List = []Def{
 	{Key: "saver.kind", Group: "screensaver", Name: "Show", Kind: Choice, Default: "photos", HA: true, When: "saver.on=true",
 		Options: append(append([]Option{}, savers...), opts("mix", "A mix", "dark", "Nothing (screen off)")...)},
 	{Key: "saver.mix", Group: "screensaver", Name: "In the mix", Kind: Many, Default: "photos,aurora,stars", Options: savers, When: "saver.kind=mix"},
-	{Key: "saver.mix_every", Group: "screensaver", Name: "Change every", Kind: Range, Default: 10., Min: 1, Max: 60, Step: 1, Unit: "min", When: "saver.kind=mix"},
-	{Key: "saver.after", Group: "screensaver", Name: "Start after", Kind: Range, Default: 5., Min: 1, Max: 60, Step: 1, Unit: "min", HA: true, When: "saver.on=true"},
+	{Key: "saver.mix_every", Group: "screensaver", Name: "Change every", Kind: Range, Default: 10., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", When: "saver.kind=mix"},
+	{Key: "saver.after", Group: "screensaver", Name: "Start after", Kind: Range, Default: 5., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", HA: true, When: "saver.on=true"},
 	{Key: "saver.bright", Group: "screensaver", Name: "Brightness", Help: "Compared to normal", Kind: Range, Default: 70., Min: 5, Max: 100, Step: 5, Unit: "%", When: "saver.on=true"},
 	{Key: "saver.info", Group: "screensaver", Name: "Time and weather on top", Kind: Choice, Default: "corner", When: "saver.on=true",
 		Options: opts("none", "Hide", "time", "Time only", "corner", "Time and weather")},
 	{Key: "saver.info_at", Group: "screensaver", Name: "Where", Kind: Choice, Default: "left", When: "saver.info=time|corner",
 		Options: opts("left", "Bottom left", "right", "Bottom right", "roam", "Moves around")},
-	{Key: "photos.every", Group: "screensaver", Name: "New photo every", Kind: Range, Default: 20., Min: 5, Max: 300, Step: 5, Unit: "s", HA: true, When: "saver.kind=photos|mix"},
+	{Key: "photos.every", Group: "screensaver", Name: "New photo every", Kind: Range, Default: 20., Min: 5, Max: 3600, Step: 5, Stops: []float64{5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 120, 180, 240, 300, 600, 900, 1800, 3600}, Unit: "s", HA: true, When: "saver.kind=photos|mix"},
 	{Key: "photos.order", Group: "screensaver", Name: "Photo order", Kind: Choice, Default: "shuffle", When: "saver.kind=photos|mix",
 		Options: opts("shuffle", "Shuffled", "name", "In order")},
 	{Key: "photos.only", Group: "screensaver", Name: "Which photos", Kind: Choice, Default: "all", When: "saver.kind=photos|mix",
@@ -119,19 +143,21 @@ var List = []Def{
 	{Key: "photos.from", Group: "screensaver", Name: "Photo folder", Help: "A folder in Home Assistant's media", Kind: Text, Default: "photos", When: "saver.kind=photos|mix"},
 	{Key: "clock.saver", Group: "screensaver", Name: "Clock face", Kind: Choice, Default: "big", Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
-	{Key: "saver.off_after", Group: "screensaver", Name: "Screen off after", Help: "0 keeps it on", Kind: Range, Default: 0., Min: 0, Max: 240, Step: 10, Unit: "min", When: "saver.on=true"},
+	{Key: "saver.off_after", Group: "screensaver", Name: "Screen off after", Help: "Once the screensaver has been on for so long", Kind: Range, Default: 0., Min: 0, Max: 180, Step: 1, Stops: spans(0, 180), None: "Never", Unit: "min", When: "saver.on=true"},
 
-	{Key: "bright.auto", Group: "display", Name: "Follow the room's light", Kind: Switch, Default: true, HA: true, Needs: "light"},
+	{Key: "bright.auto", Group: "display", Name: "Follow the room's light", Help: "The screen gets darker as the room does", Kind: Switch, Default: true, HA: true, Needs: "light", Uses: "light"},
 	{Key: "bright.level", Group: "display", Name: "Brightness", Kind: Range, Default: 80., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "screen"},
-	{Key: "bright.least", Group: "display", Name: "Never darker than", Kind: Range, Default: 8., Min: 1, Max: 50, Step: 1, Unit: "%", When: "bright.auto=true", Needs: "light"},
+	{Key: "bright.least", Group: "display", Name: "Never darker than", Kind: Range, Default: 8., Min: 1, Max: 50, Step: 1, Unit: "%", When: "bright.auto=true", Needs: "light", Uses: "light"},
 	{Key: "look.color", Group: "display", Name: "Color", Kind: Color, Default: "green", HA: true, Needs: "screen", Options: tones},
 	{Key: "look.ground", Group: "display", Name: "Background", Kind: Choice, Default: "dark", HA: true, Needs: "screen",
 		Options: opts("dark", "Dark", "black", "Black", "light", "Light")},
-	{Key: "look.turn", Group: "display", Name: "Which way up", Kind: Choice, Default: "auto", Needs: "screen",
-		Options: opts("auto", "Automatic", "0", "Upright", "90", "On its side", "180", "Upside down", "270", "On its other side")},
+	{Key: "look.turn", Group: "display", Name: "Screen rotation", Help: "Automatic turns the picture with the device. Landscape and Portrait keep it fixed.", Kind: Choice, Default: "auto", Needs: "screen", Uses: "motion",
+		Options: opts("auto", "Automatic", "landscape", "Landscape", "portrait", "Portrait", "landscape-flipped", "Landscape, upside down", "portrait-flipped", "Portrait, upside down")},
 	{Key: "night.on", Group: "night", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},
-	{Key: "night.by", Group: "night", Name: "It is night", Kind: Choice, Default: "clock", When: "night.on=true",
+	{Key: "night.by", Group: "night", Name: "Turn night mode on", Kind: Choice, Default: "clock", When: "night.on=true", Uses: "light",
 		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
+	{Key: "night.dark", Group: "night", Name: "Dark means below", Help: "A lit room is 50 lux or more, one lamp in a corner about 10, a dark bedroom under 3", Kind: Range, Default: 3., Min: 1, Max: 50, Step: 1, Unit: "lux", When: "night.by=dark", Needs: "light", Uses: "light"},
+	{Key: "night.dark.for", Group: "night", Name: "Wait before changing", Help: "So that a shadow, or a lamp turned on for a moment, changes nothing", Kind: Range, Default: 45., Min: 5, Max: 600, Step: 5, Stops: []float64{5, 10, 15, 30, 45, 60, 90, 120, 180, 300, 600}, Unit: "s", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.from", Group: "night", Name: "Starts", Kind: Time, Default: 22. * 60, When: "night.by=clock"},
 	{Key: "night.to", Group: "night", Name: "Ends", Kind: Time, Default: 7. * 60, When: "night.by=clock"},
 	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", When: "night.on=true", Needs: "screen"},
@@ -152,7 +178,7 @@ var List = []Def{
 	{Key: "weather.of", Group: "home", Name: "Weather from", Help: "A weather entity in Home Assistant", Kind: Text, Default: "weather.forecast_home", When: "weather.on=true"},
 	{Key: "home.page", Group: "home", Name: "Go back to", Kind: Choice, Default: "clock", Needs: "screen",
 		Options: opts("clock", "The clock", "room", "The room's first page", "stay", "Wherever it was")},
-	{Key: "home.after", Group: "home", Name: "Go back after", Kind: Range, Default: 3., Min: 1, Max: 30, Step: 1, Unit: "min", When: "home.page=clock|room"},
+	{Key: "home.after", Group: "home", Name: "Go back after", Kind: Range, Default: 3., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", When: "home.page=clock|room"},
 	{Key: "cast.at", Group: "home", Name: "Room pages from", Help: "Where BRUH Cast is: address:port", Kind: Text, Default: "", Needs: "screen"},
 
 	{Key: "gesture.top", Group: "gestures", Name: "Swipe down from the top", Kind: Choice, Default: "panel", Acts: true, Needs: "screen"},
@@ -165,8 +191,8 @@ var List = []Def{
 	{Key: "gesture.hold", Group: "gestures", Name: "Touch and hold", Help: "Anywhere but on a control, and on the screensaver too", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
-	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion"},
-	{Key: "motion.down", Group: "buttons", Name: "When laid on its face", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion"},
+	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},
+	{Key: "motion.down", Group: "buttons", Name: "When laid on its face", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},
 
 	{Key: "lights.on", Group: "lights", Name: "Lights", Help: "A closed microphone and an alarm always show", Kind: Switch, Default: true, HA: true, Needs: "ring"},
 	{Key: "lights.bright", Group: "lights", Name: "Brightness", Kind: Range, Default: 70., Min: 10, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "ring"},
@@ -216,8 +242,8 @@ var List = []Def{
 	{Key: "battery.limit", Group: "battery", Name: "Stop at", Kind: Range, Default: 80., Min: 50, Max: 95, Step: 5, Unit: "%", HA: true, Needs: "rest", When: "battery.care=limit"},
 	{Key: "battery.again", Group: "battery", Name: "Charge again below", Kind: Range, Default: 60., Min: 30, Max: 90, Step: 5, Unit: "%", Needs: "rest", When: "battery.care=limit"},
 	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "rest", When: "battery.care=limit"},
-	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge"},
-	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen"},
+	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
+	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
