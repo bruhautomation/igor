@@ -1,6 +1,6 @@
 # MediaTek MT8183 in Amazon's Echo Show 8 (2021)
 
-**Nobody has run OpenIgor on this chip.** These are the TECHO5 project's findings (MIT License,
+One device with this chip runs OpenIgor. These are the TECHO5 project's findings (MIT License,
 github.com/HuskerMinion/techo5). Check each before relying on it.
 
 - TECHO5 has a 6.18 kernel for it. That is the one to use: on Amazon's 4.4 a recording buffer over 48 KB

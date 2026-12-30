@@ -3,7 +3,9 @@ package ha
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -189,7 +191,7 @@ func (d *Device) Run(ctx context.Context) {
 			if now != had && len(ips) > 0 {
 				stopAdv()
 				a, err := mdns.Advertise(mdns.Config{Name: d.Info.Name, FriendlyName: d.Info.FriendlyName, Port: 6053, MACAddress: d.Info.MACAddress, Version: d.Info.Version,
-					Platform: "OpenIgor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired()})
+					Platform: "OpenIgor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired(), IPs: parsed(ips)})
 				if err != nil {
 					slog.Warn("The device could not say its name on the network", "err", err)
 				} else {
@@ -244,13 +246,45 @@ func (d *Device) Run(ctx context.Context) {
 	}
 }
 
-// Addresses are the device's own on its network.
-func Addresses() (out []string) {
-	all, _ := net.InterfaceAddrs()
-	for _, a := range all {
-		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() && !n.IP.IsLinkLocalUnicast() {
-			out = append(out, n.IP.String())
+// Addresses are the device's own on its network. Some devices also have one for the other end of their USB cable,
+// which nobody else can reach and Home Assistant must not be told.
+func Addresses() []string {
+	all, _ := net.Interfaces()
+	b, _ := os.ReadFile("/proc/net/route")
+	have := map[string][]net.Addr{}
+	for _, i := range all {
+		if i.Flags&net.FlagUp != 0 {
+			have[i.Name], _ = i.Addrs()
 		}
+	}
+	return reachable(have, string(b))
+}
+
+// reachable picks the addresses of the interface that leads out of the house. Without one, those of all but USB.
+func reachable(have map[string][]net.Addr, routes string) (out []string) {
+	way := ""
+	for _, l := range strings.Split(routes, "\n") {
+		if f := strings.Fields(l); len(f) > 2 && f[1] == "00000000" && len(have[f[0]]) > 0 {
+			way = f[0]
+			break
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(have)) {
+		if way != "" && name != way || strings.HasPrefix(name, "usb") || strings.HasPrefix(name, "rndis") {
+			continue
+		}
+		for _, a := range have[name] {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() && !n.IP.IsLinkLocalUnicast() {
+				out = append(out, n.IP.String())
+			}
+		}
+	}
+	return out
+}
+
+func parsed(ips []string) (out []net.IP) {
+	for _, s := range ips {
+		out = append(out, net.ParseIP(s))
 	}
 	return out
 }

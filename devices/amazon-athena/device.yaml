@@ -1,4 +1,4 @@
-# Amazon Echo Show 8, 2nd generation (2021). Nobody has run OpenIgor on one yet. These facts were gathered
+# Amazon Echo Show 8, 2nd generation (2021). One runs OpenIgor since December 2026. Most of these facts were gathered
 # by the TECHO5 project (MIT License) and hold for its own 6.18 kernel, not for the maker's:
 # github.com/HuskerMinion/techo5
 format: 1
@@ -14,7 +14,7 @@ memory_mb: 2048
 storage_gb: 8
 
 route: echo
-status: described
+status: experimental
 needs_soldering: false
 erases_everything: true
 way_back:
@@ -24,7 +24,7 @@ way_back:
   never: write tee1, lk or the preloader, it destroys the device for good
 
 screen:
-  known_by: reported
+  known_by: measured
   size: [800, 1280]                # the panel is upright; the device stands on its long side
   stands: landscape
   driver: drm
@@ -38,7 +38,7 @@ touch:
   flip: x                          # to be checked: touch the four corners
 
 speaker:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D0p
   rate: 96000
@@ -50,7 +50,7 @@ speaker:
     - { name: Master Playback Volume, value: 110 }     # 0 dB; it starts at 0, which is silent
   # The amplifier needs the unit's own tuning, which protects the speaker. Without it, leave it off.
 microphone:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D2c
   format: s32

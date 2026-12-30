@@ -7,11 +7,13 @@ cable and stays where it hangs or stands.
 |---|---|---|
 | [Echo Dot, 2nd generation](../devices/amazon-biscuit) | Yes, tested | Yes, tested |
 | [Vizio XR6M10](../devices/vizio-xr6m10) | No | Yes, tested |
-| Echo 2nd generation, Echo Dot 3rd generation, Echo Show 8 | Not yet | Not yet |
+| [Echo Show 8, 2nd generation](../devices/amazon-athena) | Yes, tested | Not tested |
+| Echo 2nd generation, Echo Dot 3rd generation | Not yet | Not yet |
 
 **What stays:** its name, its Wi-Fi, and its place in Home Assistant with the room and the automations that use it.
 **What goes:** settings TECHO5 kept for itself, such as colors and which wake word it listens for. Set those again in the OpenIgor app.
-**If it does not work out:** a device where OpenIgor does not stay up goes back to TECHO5 by itself.
+**If it does not work out:** a device where OpenIgor does not stay up goes back to TECHO5 by itself. On an Echo
+Show that takes up to 45 minutes.
 
 ## What you need
 
@@ -30,7 +32,7 @@ cable and stays where it hangs or stands.
    ```
 
    It copies the image, checks it, puts it into the system that is not running, and starts the device again. That
-   takes about three minutes on an Echo Dot, and about a quarter of an hour on an Echo Show.
+   takes about three minutes on an Echo Dot, and about ten on an Echo Show.
 4. **Look in the Igor page.** The device shows up there under the name it had. From now on it updates from that page.
 
 Entities that only TECHO5 had, such as its SSH switch, stay in Home Assistant as unavailable. Delete them on the device's

@@ -38,9 +38,9 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 |---|---|
 | [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | Experimental: installed and in use |
 | [Echo Dot, 2nd generation](devices/amazon-biscuit) | Experimental: installed and in use |
+| [Echo Show 8, 2nd generation](devices/amazon-athena) | Experimental: installed on one, touch and buttons not checked |
 | [Echo, 2nd generation](devices/amazon-radar) | Described: not run yet |
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
-| [Echo Show 8, 2nd generation](devices/amazon-athena) | Described: not run yet |
 
 *Described* means that the hardware is written down and the drivers for it are built and tested on a PC, and
 that **nobody has started OpenIgor on one**. There is no installer for these yet. There are no ready images to download

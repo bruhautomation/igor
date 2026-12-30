@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.6
+
+- **Echo Show 8, 2nd generation** can be installed, also over Wi-Fi from TECHO5. Touch and buttons were not checked yet.
+- A device tells Home Assistant only the address it can be reached at. The Echo Show also told that of its USB cable, and Home
+  Assistant lost it.
+- The program for the training computer says so when it cannot find the address.
+
 ## 0.3.5
 
 - **Wake words** is a new page: record a phrase of your own on your devices, train it on a PC at home, and every device gets

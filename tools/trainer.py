@@ -11,7 +11,7 @@ The recordings are fetched from the Igor page and stay in ~/.local/share/openigo
 page, which gives it to every device. Nothing leaves the house. Stop it with Ctrl+C: a training that was cut short
 goes on where it can the next time.
 """
-import argparse, base64, io, json, os, pathlib, platform, re, shutil, signal, subprocess, sys, threading, time
+import argparse, base64, io, json, os, pathlib, platform, re, shutil, socket, signal, subprocess, sys, threading, time
 import urllib.error, urllib.parse, urllib.request, zipfile
 
 HOME = pathlib.Path.home()
@@ -149,6 +149,11 @@ def main():
         sys.exit('Run it inside WSL: the training tools need Linux.')
     if not os.path.exists(command()[0]):
         sys.exit('wakesmith is not installed. See the top of this file.')
+    host = urllib.parse.urlsplit(a.address).hostname
+    try:
+        socket.getaddrinfo(host, None)
+    except OSError:
+        sys.exit('This computer cannot find %s. Use the numbers of its address instead, like http://192.168.1.10:8098' % host)
     app, keep, was = App(a.address, a.key), HOME / '.local/share/openigor-trainer', None
     print('Ready. Press Train on the Igor page, under Wake words.')
     while True:
