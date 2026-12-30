@@ -46,7 +46,7 @@ async function load() {
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
   const j = await r.json(); sets = j.sets || {}; pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version;
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
-  devs.sort((a, b) => (a.room || '~').localeCompare(b.room || '~') || nameOf(a).localeCompare(nameOf(b)));
+  arrange();
   if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
   for (const i of [...on]) if (!devs.some(d => d.id == i && d.is)) { on.delete(i); delete fresh[i] }
   $('sub').textContent = devs.length ? plural(devs.length, 'device') : ''; draw(); reshelve();
@@ -281,6 +281,23 @@ function intercom(all, sel) {
 }
 
 /* the side: devices, updates, saved sets */
+// The order of the list. What a device lacks, such as a room, comes last.
+const words = (a, b) => !a - !b || (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' });
+const SORTS = {
+  room: ['By room', (a, b) => words(a.room, b.room)],
+  name: ['By name', () => 0],
+  model: ['By model', (a, b) => words(a.is?.model, b.is?.model)],
+  status: ['By status', (a, b) => state(a) - state(b)],
+};
+const state = d => !d.is ? 0 : d.newer ? 1 : 2; // not reached, a new version waits, all well
+let by = 'room'; try { by = localStorage.getItem('igor.sort') || by } catch { }
+if (!Object.hasOwn(SORTS, by)) by = 'room';
+const arrange = () => devs.sort((a, b) => SORTS[by][1](a, b) || words(nameOf(a), nameOf(b)));
+function sortBy(v) {
+  lookAt ||= seen?.at || ''; // the preview stays with its device
+  by = v; try { localStorage.setItem('igor.sort', v) } catch { }
+  arrange(); draw();
+}
 const kinds = [['screen', 'Screen', d => d.is?.screen], ['ring', 'Light ring', d => d.is && d.all.has('lights.on')]];
 function listed() {
   const w = word.trim().toLowerCase();
@@ -295,7 +312,7 @@ function side() {
     el('button', { id: 'pick', 'aria-expanded': String($('side').classList.contains('open')), onclick: () => { $('side').classList.toggle('open'); draw() } }, el('span', {}, el('b', {}, editing(sel)), el('small', { style: 'display:block' }, sel.length ? sel.length < 4 ? list(sel.map(nameOf)) : sel.slice(0, 2).map(nameOf).join(', ') + ' and ' + (sel.length - 2) + ' more' : '')), el('span', { className: 'dim' }, $('side').classList.contains('open') ? 'Done' : 'Change')),
     waiting(),
     newer.length ? el('section', { className: 'card tools note', 'aria-label': 'Updates' }, el('div', { className: 'line' }, el('span', {}, 'Version ' + version + ' is ready for ' + (newer.length == 1 ? nameOf(newer[0]) : plural(newer.length, 'device'))), el('button', { className: 'go soft', onclick: () => newer.forEach(renew) }, newer.length == 1 ? 'Update' : 'Update all'))) : null,
-    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), up.length > 1 ? el('button', { className: 'link', onclick: () => { for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
+    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), devs.length > 2 ? el('select', { id: 'sort', 'aria-label': 'Sort devices', title: 'By status: not reached first, then those with an update', onchange: e => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([v, [n]]) => el('option', { value: v, selected: v == by }, n))) : null, up.length > 1 ? el('button', { className: 'link', onclick: () => { for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
       lots ? el('div', { className: 'find' }, search, chips.length > 1 ? el('div', { className: 'chips' }, ...chips.map(([v, n]) => el('button', { 'aria-pressed': String(only == v), onclick: () => { only = only == v ? '' : v; draw() } }, n))) : null) : null,
       el('div', { className: 'list' }, ...see.map(d => {
         const c = on.has(d.id), u = ups[d.id];

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.7
+
+- The list of devices can be sorted by room, name, model or status. By status puts those that cannot be reached first, then
+  those with an update waiting. Your browser remembers the choice.
+
 ## 0.3.6
 
 - **Echo Show 8, 2nd generation** can be installed, also over Wi-Fi from TECHO5. Touch and buttons were not checked yet.

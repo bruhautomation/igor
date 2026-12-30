@@ -13,7 +13,8 @@ Two devices look the same? Press **Find** and the one you mean lights up.
 
 ## Changing settings
 
-Choose one device, several, or all of them. Everything you change is collected first and sent when you press
+The list of devices can be sorted by room, name, model or status, which puts those that need attention first. Your browser
+remembers it. Choose one device, several, or all of them. Everything you change is collected first and sent when you press
 **Apply**.
 
 - The small **i** beside a setting says what it does.
