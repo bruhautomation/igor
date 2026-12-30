@@ -14,7 +14,7 @@ go run ./cmd/igorcheck devices/$D
 # the system: one folder with the program and everything it reads
 S=$WORK/system; sudo rm -rf "$S"; mkdir -p "$S/igor/device"
 GOARCH=$ARCH go build -trimpath -ldflags "-s -w -X main.Version=$VERSION" -o "$S/igor/igord" ./cmd/igord
-cp base/start base/keep base/pick base/update "$S/igor/"; cp "${IGOR_UPDATE_KEY:-base/update.pub}" "$S/igor/update.pub"; cp -r base/models "$S/igor/models"; cp devices/$D/device.yaml "$S/igor/device/"; [ ! -f devices/$D/setup ] || cp devices/$D/setup "$S/igor/device/"
+cp base/start base/keep base/pick base/update base/alive "$S/igor/"; cp "${IGOR_UPDATE_KEY:-base/update.pub}" "$S/igor/update.pub"; cp -r base/models "$S/igor/models"; cp devices/$D/device.yaml "$S/igor/device/"; [ ! -f devices/$D/setup ] || cp devices/$D/setup "$S/igor/device/"
 [ ! -f chips/$CHIP/install ] || cp chips/$CHIP/install "$S/igor/device/install"
 [ -f "$PARTS/ffmpeg" ] && install -m 755 "$PARTS/ffmpeg" "$S/igor/ffmpeg"   # for live camera video
 cp LICENSE NOTICE "$S/igor/"; echo "$VERSION" > "$S/igor/version"

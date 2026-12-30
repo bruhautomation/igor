@@ -178,3 +178,79 @@ func TestTurn(t *testing.T) {
 		t.Error("it went", said)
 	}
 }
+
+// Two that lie the same way are shown together, though others come between them; those get their turn.
+func TestTogether(t *testing.T) {
+	wide, tall := picture(320, 180, 0), picture(180, 320, 0)
+	for _, c := range []struct {
+		w, h  int
+		files [][]byte
+		want  string
+	}{
+		{180, 320, [][]byte{wide, tall, tall, wide, tall, wide, wide}, "ad b c e fg"},
+		{320, 180, [][]byte{tall, wide, wide, tall, wide, tall, tall}, "ad b c e fg"},
+		{180, 320, [][]byte{wide, tall}, "a b"},
+	} {
+		a := album(t, "smart", c.files...)
+		_ = a.Set.Set("photos.order", "shuffle")
+		a.pick(context.Background())
+		a.order = nil
+		for i := range c.files {
+			a.order = append(a.order, i)
+		}
+		said := ""
+		for len(said) < len(c.want) {
+			r := a.make(context.Background(), c.w, c.h)
+			if r == nil {
+				t.Fatal("no photo")
+			}
+			if said != "" {
+				said += " "
+			}
+			for _, id := range r.ids {
+				said += id
+			}
+			if len(r.ids) == 2 {
+				// red begins each of the two
+				x, y := 0, c.h/2+4
+				if c.w > c.h {
+					x, y = c.w/2+4, 0
+				}
+				if p, q := r.Image.RGBAAt(2, 2), r.Image.RGBAAt(x+2, y+2); p.R < 128 || q.R < 128 {
+					t.Error("the two are not where they belong", p, q)
+				}
+			}
+		}
+		if said != c.want {
+			t.Errorf("%dx%d: %q, not %q", c.w, c.h, said, c.want)
+		}
+	}
+}
+
+// Only photos of the shape that was asked for are shown, however they were held; a square one always is.
+func TestOnly(t *testing.T) {
+	files := [][]byte{picture(320, 180, 0), picture(180, 320, 0), picture(200, 200, 0), picture(320, 180, 6)}
+	for _, c := range []struct {
+		only string
+		w, h int
+		want string
+	}{{"all", 180, 320, "abcd"}, {"landscape", 180, 320, "ac"}, {"portrait", 320, 180, "bcd"}, {"match", 320, 180, "ac"}, {"match", 180, 320, "bcd"}} {
+		a := album(t, "fill", files...)
+		_ = a.Set.Set("photos.only", c.only)
+		_ = a.Set.Set("photos.pair", "never")
+		said := ""
+		for range c.want {
+			if r := a.make(context.Background(), c.w, c.h); r != nil {
+				said += r.ids[0]
+			}
+		}
+		if said != c.want {
+			t.Errorf("%s on %dx%d: %q, not %q", c.only, c.w, c.h, said, c.want)
+		}
+	}
+	a := album(t, "fill", files[0])
+	_ = a.Set.Set("photos.only", "portrait")
+	if a.make(context.Background(), 320, 180) != nil {
+		t.Error("a photo that was not asked for")
+	}
+}

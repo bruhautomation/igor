@@ -19,6 +19,7 @@ for p in /sys/devices/system/cpu/cpufreq/policy*; do cat $p/cpuinfo_min_freq > $
 P=/proc/sys/net/ipv4/ip_unprivileged_port_start; WEB=80; if [ -e $P ]; then echo 80 > $P; else WEB=8080; fi
 grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
 grep -q ' /data ' /proc/mounts && sh $O/update watch $WEB > /run/igor-update.log 2>&1 &   # new versions over the network
+sh $O/alive $S/alive.log &
 quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)

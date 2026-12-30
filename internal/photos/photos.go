@@ -45,7 +45,8 @@ type Album struct {
 	order []int
 	from  string
 	at    time.Time
-	spare *loaded // one that waits for another of its shape
+	over  []string           // passed over while looking for one of another shape: their turn comes next
+	shape map[string]float64 // how wide each is for its height, as far as known
 
 	// What was shown, to turn back to. The pictures nearest to at are kept, others are made again.
 	trail []*Ready
@@ -220,7 +221,7 @@ func (a *Album) pick(ctx context.Context) string {
 				return ""
 			}
 		} else if !slices.Equal(ids, a.ids) || from != a.from {
-			a.ids, a.order = ids, nil
+			a.ids, a.order, a.over = ids, nil, nil
 			slog.Info("Photos", "count", len(ids))
 		}
 		a.from, a.at = from, time.Now()
@@ -245,49 +246,115 @@ func (a *Album) pick(ctx context.Context) string {
 	return id
 }
 
-func (a *Album) load(ctx context.Context, most int) *loaded {
-	for range 4 { // one bad file must not stop the show
+// wanted says whether photos of this shape are to be shown on such a screen. A square one always is.
+func (a *Album) wanted(shape float64, w, h int) bool {
+	only := a.Set.Str("photos.only")
+	if only == "match" {
+		only = "landscape"
+		if h > w {
+			only = "portrait"
+		}
+	}
+	return only != "landscape" && only != "portrait" || shape > .95 && shape < 1.05 || (shape > 1) == (only == "landscape")
+}
+
+// load is the next photo to show on such a screen. With like it is the next that also has such a shape,
+// among the few that follow: those passed over come right after.
+func (a *Album) load(ctx context.Context, w, h int, like func(shape float64) bool) *loaded {
+	if a.shape == nil {
+		a.shape = map[string]float64{}
+	}
+	var over []string
+	defer func() { a.over = append(over, a.over...) }()
+	take := func(id string) (m *loaded, seen bool) {
+		s, known := a.shape[id]
+		if known && !a.wanted(s, w, h) {
+			return nil, false
+		}
+		if !known || like == nil || like(s) {
+			b, err := a.Fetch(ctx, id)
+			if err == nil && !known {
+				if s, err = shape(b); err == nil {
+					a.shape[id] = s
+				}
+			}
+			if err == nil && !a.wanted(s, w, h) {
+				return nil, true
+			}
+			if err == nil && (like == nil || like(s)) {
+				var p *image.RGBA
+				if p, err = Decode(b, max(w, h)*5/4); err == nil {
+					return &loaded{p, id}, true
+				}
+			}
+			if err != nil {
+				slog.Warn("A photo was passed over", "err", err)
+				return nil, true
+			}
+		}
+		over = append(over, id)
+		return nil, true
+	}
+	for len(a.over) > 0 {
+		id := a.over[0]
+		a.over = a.over[1:]
+		if m, _ := take(id); m != nil {
+			return m
+		}
+	}
+	// The rest of a round is left for later: every photo of a new shape has to be fetched to know it.
+	looks := 40
+	if like != nil {
+		looks = 8
+		if a.Set.Str("photos.order") == "name" {
+			looks = 1
+		}
+		looks -= len(over)
+	}
+	for n := 0; looks > 0 && n <= 2*len(a.ids) && ctx.Err() == nil; n++ {
 		id := a.pick(ctx)
 		if id == "" {
 			return nil
 		}
-		b, err := a.Fetch(ctx, id)
-		if err == nil {
-			var m *image.RGBA
-			if m, err = Decode(b, most); err == nil {
-				return &loaded{m, id}
-			}
+		if slices.Contains(over, id) {
+			continue
 		}
-		slog.Warn("A photo was passed over", "err", err)
+		m, seen := take(id)
+		if m != nil {
+			return m
+		}
+		if seen {
+			looks--
+		}
 	}
 	return nil
 }
 
 func (a *Album) make(ctx context.Context, w, h int) *Ready {
-	most := max(w, h) * 5 / 4
-	m := a.spare
-	a.spare = nil
+	m := a.load(ctx, w, h, nil)
 	if m == nil {
-		if m = a.load(ctx, most); m == nil {
-			return nil
-		}
+		return nil
 	}
-	how := a.Set.Str("photos.fit")
 	pic := m.RGBA
 	hw, hh := w/2, h // what each of two gets
 	if h > w {
 		hw, hh = w, h/2
 	}
-	pair := a.Set.Str("photos.pair")
-	fits := func(m *image.RGBA) bool { return pair == "always" || loss(m, hw, hh) < .3 }
-	if pair == "always" || pair == "auto" && how == "smart" && loss(pic, w, h) > .3 && fits(pic) {
-		// Two that are narrow for the screen go side by side. One that does not match waits.
-		if o := a.load(ctx, most); o != nil {
-			if fits(o.RGBA) {
-				return &Ready{Image: two(w, h, pic, o.RGBA), Whole: true, ids: []string{m.id, o.id}}
-			}
-			a.spare = o
-		}
+	own, half := float64(w)/float64(h), float64(hw)/float64(hh)
+	fits := func(s float64) bool { return lost(s, half) < .4 }
+	s := float64(pic.Rect.Dx()) / float64(pic.Rect.Dy())
+	switch pair := a.Set.Str("photos.pair"); {
+	case pair == "always":
+		fits = nil
+	case pair == "auto" && a.Set.Str("photos.fit") == "smart" && lost(s, own) > .3 && fits(s):
+	default:
+		r := a.one(w, h, pic)
+		r.ids = []string{m.id}
+		return r
+	}
+	// Two that are narrow for the screen go side by side, or above each other on an upright one.
+	if o := a.load(ctx, w, h, fits); o != nil && o.id != m.id {
+		return &Ready{Image: two(w, h, pic, o.RGBA), Whole: true, ids: []string{m.id, o.id}}
 	}
 	r := a.one(w, h, pic)
 	r.ids = []string{m.id}
@@ -355,8 +422,25 @@ func (a *Album) one(w, h int, m *image.RGBA) *Ready {
 
 // loss is the share of a photo that is cut off when it fills a box.
 func loss(m *image.RGBA, w, h int) float64 {
-	a, b := float64(m.Rect.Dx())/float64(m.Rect.Dy()), float64(w)/float64(h)
-	return 1 - min(a/b, b/a)
+	return lost(float64(m.Rect.Dx())/float64(m.Rect.Dy()), float64(w)/float64(h))
+}
+
+// lost is that for two shapes, each the width for a height of one.
+func lost(a, b float64) float64 { return 1 - min(a/b, b/a) }
+
+// shape is how wide a photo is for its height, the right way up. Only the file's beginning is read.
+func shape(b []byte) (float64, error) {
+	c, _, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil {
+		return 0, err
+	}
+	if c.Width < 1 || c.Height < 1 {
+		return 0, image.ErrFormat
+	}
+	if turned(b) >= 5 {
+		c.Width, c.Height = c.Height, c.Width
+	}
+	return float64(c.Width) / float64(c.Height), nil
 }
 
 // fill covers a box. What is cut off comes off the bottom rather than the top, where the heads are.

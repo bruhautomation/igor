@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.2
+
+- **Two photos together** now looks ahead for a photo that goes with the one on show, so two landscape photos are
+  stacked on an upright screen, and two portrait ones stand side by side on a wide one, much more often. Wide 16:9
+  photos count too.
+- **Which photos** is new: all, only those that match the way the screen is turned, only landscape, or only portrait.
+- A device that freezes starts again by itself after a few minutes.
+
 ## 0.3.1
 
 - A charge limit is only offered where the cable can run the device while charging is paused. On the Vizio remote it

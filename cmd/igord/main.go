@@ -246,6 +246,16 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 			g.ears.Run(g.ctx, d.Mic)
 		}()
 	}
+	go func() { // base/alive restarts what stops doing this
+		for {
+			_ = os.WriteFile(filepath.Join(state, "alive.log"), []byte(strconv.FormatInt(int64(time.Since(g.began)/time.Second), 10)+" "+strconv.Itoa(os.Getpid())+"\n"), 0o600)
+			select {
+			case <-g.ctx.Done():
+				return
+			case <-time.After(10 * time.Second):
+			}
+		}
+	}()
 	slog.Info("OpenIgor is up", "version", Version, "device", d.ID, "name", g.set.Str("device.name"), "after", time.Since(g.began).Round(time.Millisecond))
 	if g.shell == nil {
 		<-g.ctx.Done()

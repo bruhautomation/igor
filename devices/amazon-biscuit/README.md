@@ -36,13 +36,17 @@ OpenIgor goes on top of the small Linux that [TECHO5](https://github.com/HuskerM
 4. Connect the Echo by USB and run `python tools/install-echo.py <its serial> out/openigor-amazon-biscuit-....tar.gz`.
    `python tools/usbconsole.py` lists the serials. This takes about four minutes.
 
+An Echo that already runs TECHO5 needs no cable. In Home Assistant, run the action `esphome.<its name>_ssh_keys` with
+your public SSH key and turn on its SSH switch. Then run
+`python tools/install-echo.py wifi:<its address> out/openigor-amazon-biscuit-....tar.gz <your private key>`.
+
 Its name, its Wi-Fi and its place in Home Assistant stay. If OpenIgor does not stay up, the Echo goes back to TECHO5
 by itself. To go back yourself, over the console: `slotctl rollback`, then `reboot`. That
 leads to TECHO5 until OpenIgor has been installed a second time, and then to the OpenIgor before.
 
 An Echo that is not in Home Assistant yet shows up there by itself, and in the OpenIgor app.
 
-`install-echo.py` and `usbconsole.py` are for Windows. On Linux and Mac the console is a serial port: copy the image
+`usbconsole.py`, which `install-echo.py` uses for USB, is for Windows. On Linux and Mac the console is a serial port: copy the image
 to `/data` and run `slotctl install /data/<image>`, then `reboot`.
 
 What the chip needs is in its [notes](../../chips/mt8163).
