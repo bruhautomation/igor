@@ -203,6 +203,7 @@ func (s *Surface) slider(c *control, run, wide float64) *finger {
 	v0, w0, decided, side := c.v, c.w, false, false
 	to := v0
 	return &finger{
+		upright: !(c.Warm && c.v > 0),
 		move: func(dx, dy, _, _ float64) {
 			if !decided {
 				decided, side = true, math.Abs(dx) > math.Abs(dy) && c.Warm && c.v > 0
@@ -324,6 +325,7 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 	level := average(of)
 	prev := level
 	return &finger{
+		upright: true,
 		move: func(_, dy, _, _ float64) {
 			s.lit = ""
 			v := catch(min(max(level-dy/(f.slot.h-f.capH)*100, 0), 100))

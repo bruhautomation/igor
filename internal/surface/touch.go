@@ -10,9 +10,11 @@ import (
 type finger struct {
 	x, y  float64
 	moved bool
-	move  func(dx, dy, x, y float64)
-	tap   func()
-	up    func()
+	// upright is a control that only goes up and down: a finger that sets out sideways means the page.
+	upright bool
+	move    func(dx, dy, x, y float64)
+	tap     func()
+	up      func()
 }
 
 const start = 5 // units a finger goes before it is a drag and not a tap
@@ -43,6 +45,9 @@ func (s *Surface) Move(id, px, py int) {
 	dx, dy := x-f.x, y-f.y
 	if !f.moved {
 		if math.Hypot(dx, dy) < start*s.look.u {
+			return
+		}
+		if f.upright && math.Abs(dx) > math.Abs(dy) {
 			return
 		}
 		f.moved = true
@@ -81,10 +86,10 @@ func (s *Surface) grab(x, y float64) *finger {
 }
 
 // Held says whether a finger is on a control, and whether that control moves with it. One that does not,
-// a key, can be left to turn the page.
+// a key or a slider that a finger has only gone across, can be left to turn the page.
 func (s *Surface) Held(id int) (held, moves bool) {
 	f := s.fingers[id]
-	return f != nil, f != nil && f.move != nil
+	return f != nil, f != nil && f.move != nil && (f.moved || !f.upright)
 }
 
 // At is the page that is up, and Order the pages a swipe comes by. Of a page under another, At is itself
