@@ -80,6 +80,9 @@ func main() {
 			if a.name == "" {
 				continue
 			}
+			if a.times < 0 {
+				os.Exit(1) // said in the log; a silent model must not pass for a careful one
+			}
 			n, times, secs = n+1, times+a.times, secs+a.secs
 			if a.times > 0 {
 				heard++

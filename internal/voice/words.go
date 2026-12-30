@@ -102,11 +102,12 @@ func (e *ear) hear(b []int16) bool {
 	return yes
 }
 
-// Heard says how often a word is heard in a recording, by the same code that listens on a device.
+// Heard says how often a word is heard in a recording, by the same code that listens on a device, or -1
+// when its model cannot be used.
 func (w Word) Heard(sense string, s []int16) (n int) {
 	e := newEar(w, sense)
 	if e == nil {
-		return 0
+		return -1
 	}
 	for ; len(s) >= 320; s = s[320:] {
 		if e.hear(s[:320]) {
