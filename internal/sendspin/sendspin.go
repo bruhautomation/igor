@@ -17,6 +17,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/libp2p/zeroconf/v2"
 
+	"github.com/bruhautomation/openigor/internal/lan"
 	"github.com/bruhautomation/openigor/internal/third_party/sendspin/secure"
 )
 
@@ -139,7 +140,7 @@ func (p *Player) advertise(ctx context.Context, port int) {
 				srv.Shutdown()
 			}
 			var err error
-			if srv, err = zeroconf.RegisterProxy(p.Node, "_sendspin._tcp", "local.", port, p.Node, ips, []string{"path=" + path, "name=" + p.Name()}, nil); err != nil {
+			if srv, err = zeroconf.RegisterProxy(p.Node, "_sendspin._tcp", "local.", port, p.Node, ips, []string{"path=" + path, "name=" + p.Name()}, lan.Links()); err != nil {
 				srv = nil
 				slog.Warn("Music Assistant could not be told of this device", "err", err)
 			} else {

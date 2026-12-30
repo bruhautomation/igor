@@ -12,6 +12,7 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/bruhautomation/openigor/internal/lan"
 	"github.com/bruhautomation/openigor/internal/settings"
 )
 
@@ -35,7 +36,10 @@ func WhoAmI(dir, name string) (*Identity, error) {
 		}
 	}
 	if id.MAC == "" {
-		all, _ := net.Interfaces()
+		var all []net.Interface
+		if !lan.Told() { // what is told has no hardware addresses
+			all, _ = net.Interfaces()
+		}
 		for _, i := range all {
 			if len(i.HardwareAddr) == 6 && i.Flags&net.FlagLoopback == 0 {
 				id.MAC = strings.ToUpper(i.HardwareAddr.String())

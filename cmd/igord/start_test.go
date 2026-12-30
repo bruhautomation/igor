@@ -11,7 +11,7 @@ func TestStart(t *testing.T) {
 	for _, kind := range []string{"1280x720", "ring12"} {
 		end := make(chan error, 1)
 		go func() {
-			end <- run("", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "")
+			end <- run("", "", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "")
 		}()
 		select {
 		case err := <-end:

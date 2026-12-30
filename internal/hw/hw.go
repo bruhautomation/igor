@@ -7,6 +7,7 @@ package hw
 
 import (
 	"image"
+	"math"
 	"time"
 )
 
@@ -33,8 +34,10 @@ type Device struct {
 	Buzzer    Buzzer
 	Ring      Ring
 	Shutter   Shutter
-	Others    func() []Sense            // what else it measures
-	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
+	Host      Host                          // the system that stays on the device, where this program is only a guest
+	Signal    func() (dbm float64, ok bool) // how well the Wi-Fi is heard, where the kernel does not say
+	Others    func() []Sense                // what else it measures
+	Boost     func(why string, on bool)     // the processor at full speed for as long as there is a reason
 }
 
 // Turn is how far the picture is turned clockwise on the panel: 0, 90, 180 or 270.
@@ -180,6 +183,35 @@ type Shutter interface {
 	Muted() (bool, error)
 	// Mute may give errors.ErrUnsupported: some let only the button do one or the other.
 	Mute(on bool) error
+}
+
+// Host is a system that goes on running the device, as Android does under the app. It keeps to itself what
+// this program does elsewhere: when it starts, what is in front, how the battery is charged.
+type Host interface {
+	// Ask passes on one of the settings that are its business, those beginning with "app.".
+	Ask(key string, value any) error
+	// Facts are what it has to say, for people: a name and a value each.
+	Facts() [][2]string
+	// Gone is closed when what this program is a guest of has ended.
+	Gone() <-chan struct{}
+}
+
+// Upright is which edge points up, when one clearly does: tilted more than 30 degrees from flat, and not
+// near a corner. right and top are what pulls to the panel's right and to its top, in g.
+func Upright(right, top float64) (Turn, bool) {
+	x, y := math.Abs(right), math.Abs(top)
+	if hi, lo := max(x, y), min(x, y); hi < .5 || lo*7 > hi*4 {
+		return 0, false
+	}
+	switch {
+	case y > x && top > 0:
+		return 0, true
+	case y > x:
+		return 180, true
+	case right > 0:
+		return 90, true
+	}
+	return 270, true
 }
 
 // Ring is a device's lights: a ring, a bar or a single one. The first is the one at the front, and

@@ -107,30 +107,12 @@ func (m motion) Held() (hw.Turn, bool) {
 	if !ok {
 		return 0, false
 	}
-	return held(x, y)
+	return hw.Upright(x, y)
 }
 
 func (m motion) Facing() (float64, bool) {
 	_, _, z, ok := m.read()
 	return z, ok
-}
-
-// held is which edge points up, when one clearly does: tilted more than 30 degrees from flat, and not
-// near a corner.
-func held(x, y float64) (hw.Turn, bool) {
-	hi, lo := max(math.Abs(x), math.Abs(y)), min(math.Abs(x), math.Abs(y))
-	if hi < .5 || lo*7 > hi*4 {
-		return 0, false
-	}
-	switch {
-	case math.Abs(y) > math.Abs(x) && y > 0:
-		return 0, true
-	case math.Abs(y) > math.Abs(x):
-		return 180, true
-	case x > 0:
-		return 90, true
-	}
-	return 270, true
 }
 
 type light struct{ name string }

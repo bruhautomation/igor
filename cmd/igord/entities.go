@@ -20,8 +20,12 @@ import (
 // entities is what Home Assistant gets besides the settings.
 func (g *igor) entities() error {
 	d, name := g.dev, g.set.Str("device.name")
+	web := 80
+	if g.port != "" {
+		web = portOf(g.port)
+	}
 	g.house.Info = esphome.Info{Name: g.id.Node, FriendlyName: name, MACAddress: g.id.MAC, Manufacturer: "OpenIgor", Model: d.Maker + " " + d.Model,
-		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "OpenIgor." + d.ID, WebserverPort: 80}
+		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "OpenIgor." + d.ID, WebserverPort: uint16(web)}
 	if g.ears != nil {
 		// Replies come as addresses, not as sound over the line: those the mixer fetches itself.
 		g.house.Info.VoiceFeatures = esphome.FeatureVoiceAssistant | esphome.FeatureAPIAudio | esphome.FeatureTimers | esphome.FeatureAnnounce | esphome.FeatureStartConversation

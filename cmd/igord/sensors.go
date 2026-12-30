@@ -82,7 +82,7 @@ func (g *igor) senses() web.Senses {
 			add(s)
 		}
 	}
-	if v, ok := wifi(); ok {
+	if v, ok := g.wifi(); ok {
 		add(hw.Sense{ID: "wifi", Name: "Wi-Fi signal", Value: v, Unit: "dBm", Say: strength(v), More: fmt.Sprintf("%.0f dBm", v)})
 	}
 	return out

@@ -106,6 +106,10 @@ var tips = map[string]string{
 	"battery.again": "Charging starts again when the battery falls to this.",
 	"battery.once":  "Charges to 100% one time.",
 	"battery.warm":  "Charging pauses while the battery is warmer than this. Heat ages a battery faster than anything else.",
+	"battery.plug":  "A battery that is always full and warm ages fast and can swell. Some makers have a charge limit in Android's own settings; use that if this device has one.",
+	"app.boot":      "Opens by itself when the device has started. Android asks for one permission for that, which the app shows on its first page.",
+	"app.front":     "Home and the other apps are out of reach until this is turned off. Android may ask on the device first. The app's page in the documentation says how to make it complete.",
+	"app.off":       "Black keeps the panel on without light, so that a touch works. Off saves more, but then only the power button, a wake word or Home Assistant wakes it.",
 	"battery.save":  "Makes the screen half as bright when the battery is below 20% and nothing charges it.",
 
 	"sound.level":     "How loud replies and music are. The volume buttons change the same.",

@@ -217,6 +217,21 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 	}
 	key := func(more ...any) string { return fmt.Sprint(append(more, y, s.lit(id))...) }
 	switch d.Kind {
+	case settings.Note:
+		title, lines := paint.Wrap(plain, 28*u, d.Name, w-56*u, 3), paint.Wrap(plain, 22*u, d.Help, w-56*u, 9)
+		first, line := 38*u, 31*u
+		at := y + 34*u + float32(len(title))*first
+		h := at + float32(len(lines))*line + 14*u - y
+		row(part{id: id, r: s.box(x, y, w, h), key: fmt.Sprint(y), draw: func(c *paint.Canvas) {
+			c.Round(x, y, w, h, 26*u, k.card)
+			for i, t := range title {
+				c.Text(plain, 28*u, t, x+28*u, y+36*u+float32(i)*first, 0, k.text)
+			}
+			for i, t := range lines {
+				c.Text(plain, 22*u, t, x+28*u, at+float32(i)*line, 0, k.dim)
+			}
+		}}, 0)
+		return h
 	case settings.Switch:
 		on := s.Set.Is(id)
 		h := 88 * u

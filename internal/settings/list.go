@@ -14,6 +14,7 @@ const (
 	Time   Kind = "time"   // minutes after midnight
 	Text   Kind = "text"
 	Color  Kind = "color" // one of Options, or a color of one's own: "#rrggbb"
+	Note   Kind = "note"  // holds nothing: something to know about the page it is on
 )
 
 // Option is one of a choice. Color, "#rrggbb", is for those that are one.
@@ -38,7 +39,7 @@ type Def struct {
 	// When hides it unless another setting has one of these values: "key=a|b".
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
-	// ring. "a|b" is one of them, "a&b" both.
+	// ring, and guest: a system of its own that this program is a guest of. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
 	Acts bool
@@ -82,6 +83,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"intercom", "Intercom", "call", "Talking from one device to another"},
 	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
+	{"app", "This app", "grid", "Starting by itself, and staying in front"},
 	{"sensors", "Sensors", "gauge", "What the device measures, and what that does"},
 	{"about", "About", "info", "Name, connections and version"},
 }
@@ -246,6 +248,13 @@ var List = []Def{
 	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "rest", When: "battery.care=limit"},
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
+
+	{Key: "battery.plug", Group: "battery", Name: "This device charges as its own system decides", Help: "Android lets no app stop the charging. If this device is always plugged in, a smart plug can hold the battery between two levels: open Igor in Home Assistant, Battery.", Kind: Note, Needs: "battery&guest"},
+
+	{Key: "app.boot", Group: "app", Name: "Start after a restart", Kind: Switch, Default: true, Needs: "guest"},
+	{Key: "app.front", Group: "app", Name: "Stay in front", Help: "For a device on the wall that does nothing else", Kind: Switch, Default: false, HA: true, Needs: "guest&screen"},
+	{Key: "app.off", Group: "app", Name: "When the screen goes off", Kind: Choice, Default: "dark", Needs: "guest&screen",
+		Options: opts("dark", "Black, a touch wakes it", "off", "Off, its power button wakes it")},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},

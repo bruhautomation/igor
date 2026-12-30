@@ -2,6 +2,7 @@ package ha
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 	"github.com/ygelfand/go-esphome-device/mdns"
 
+	"github.com/bruhautomation/openigor/internal/lan"
 	"github.com/bruhautomation/openigor/internal/settings"
 )
 
@@ -169,7 +171,7 @@ func (l *door) Accept() (net.Conn, error) {
 
 // Run serves Home Assistant until ctx is done.
 func (d *Device) Run(ctx context.Context) {
-	var adv *mdns.Advertiser
+	var adv io.Closer
 	var had string
 	stopAdv := func() {
 		if adv != nil {
@@ -188,7 +190,7 @@ func (d *Device) Run(ctx context.Context) {
 			}
 			if now != had && len(ips) > 0 {
 				stopAdv()
-				a, err := mdns.Advertise(mdns.Config{Name: d.Info.Name, FriendlyName: d.Info.FriendlyName, Port: 6053, MACAddress: d.Info.MACAddress, Version: d.Info.Version,
+				a, err := advertise(mdns.Config{Name: d.Info.Name, FriendlyName: d.Info.FriendlyName, Port: 6053, MACAddress: d.Info.MACAddress, Version: d.Info.Version,
 					Platform: "OpenIgor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired()})
 				if err != nil {
 					slog.Warn("The device could not say its name on the network", "err", err)
@@ -245,12 +247,4 @@ func (d *Device) Run(ctx context.Context) {
 }
 
 // Addresses are the device's own on its network.
-func Addresses() (out []string) {
-	all, _ := net.InterfaceAddrs()
-	for _, a := range all {
-		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() && !n.IP.IsLinkLocalUnicast() {
-			out = append(out, n.IP.String())
-		}
-	}
-	return out
-}
+func Addresses() []string { return lan.Addresses() }
