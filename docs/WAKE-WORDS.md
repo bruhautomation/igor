@@ -31,7 +31,7 @@ under **Training computer**:
 python3 tools/trainer.py http://<your Home Assistant>:8098 <the key>
 ```
 
-WSL often cannot find names that end in `.local`. Use the numbers of the address then, like `http://192.168.1.10:8098`.
+WSL often cannot find names that end in `.local`. Use the numbers of the address then, `http://<numbers>:8098`.
 
 Press **Train**. The page shows how far it is. With an RTX 2070 SUPER, *Hey Igor* took a little over two hours: 20 minutes
 for the voices, 67 to check them, 35 for the training. The next training of the same phrase skips the first two.

@@ -153,7 +153,7 @@ def main():
     try:
         socket.getaddrinfo(host, None)
     except OSError:
-        sys.exit('This computer cannot find %s. Use the numbers of its address instead, like http://192.168.1.10:8098' % host)
+        sys.exit('This computer cannot find %s. Use the numbers of its address instead: http://<numbers>:8098' % host)
     app, keep, was = App(a.address, a.key), HOME / '.local/share/openigor-trainer', None
     print('Ready. Press Train on the Igor page, under Wake words.')
     while True:
