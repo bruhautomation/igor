@@ -84,3 +84,18 @@ func TestStore(t *testing.T) {
 		t.Error("a broken file must be said, and the defaults used")
 	}
 }
+
+func TestFits(t *testing.T) {
+	s, err := Open(t.TempDir(), func(w string) bool { return w == "ring" || w == "mic" || w == "speaker" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"saver.kind", "photos.every", "weather.of", "voice.stay", "look.color"} {
+		if s.def(k) != nil {
+			t.Errorf("a speaker without a screen has %s", k)
+		}
+	}
+	if s.def("lights.idle_color") == nil || s.def("night.from") == nil {
+		t.Error("a ring lacks its own settings")
+	}
+}

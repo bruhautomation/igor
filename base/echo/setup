@@ -1,0 +1,2 @@
+# Read by start, as root, with the state folder in $S: what an Echo needs before the program runs.
+sh $O/move-in $S; chown -R 1000:1000 $S

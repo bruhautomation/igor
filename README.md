@@ -31,13 +31,14 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 | Device | Status |
 |---|---|
 | [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | Experimental: installed and in use |
-| [Echo Dot, 2nd generation](devices/amazon-biscuit) | Described: not run yet |
+| [Echo Dot, 2nd generation](devices/amazon-biscuit) | Experimental: installed and in use |
 | [Echo, 2nd generation](devices/amazon-radar) | Described: not run yet |
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
 | [Echo Show 8, 2nd generation](devices/amazon-athena) | Described: not run yet |
 
 *Described* means that the hardware is written down and the drivers for it are built and tested on a PC, and
-that **nobody has started OpenIgor on one**. There is no installer for these yet.
+that **nobody has started OpenIgor on one**. There is no installer for these yet. There are no ready images to download
+for any device: each one's page says how to build its own.
 
 ## The Home Assistant app
 
@@ -79,7 +80,7 @@ The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMA
 
 ## Not there yet
 
-Updates over the network, Bluetooth, the Android app, installers for the Echos, and a light sensor driver for
+Updates over the network, Bluetooth, the Android app, installers for the other Echos, and a light sensor driver for
 them.
 
 ## License

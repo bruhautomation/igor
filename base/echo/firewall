@@ -1,0 +1,20 @@
+#!/bin/sh
+# Nothing comes in from the network but what OpenIgor answers: Home Assistant (6053), the settings page (80,
+# handed on to 8080, which an ordinary user may open), being found (5353), and what the network itself needs.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+for T in iptables-legacy ip6tables-legacy; do
+  $T -P INPUT ACCEPT; $T -F INPUT
+  $T -A INPUT -i lo -j ACCEPT
+  $T -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+  $T -A INPUT -p tcp --dport 6053 -j ACCEPT
+  $T -A INPUT -p tcp --dport 8080 -j ACCEPT
+  $T -A INPUT -p udp --dport 5353 -j ACCEPT
+done
+iptables-legacy -A INPUT -p udp --sport 67 --dport 68 -j ACCEPT
+iptables-legacy -A INPUT -p icmp -j ACCEPT
+iptables-legacy -A INPUT -p 2 -j ACCEPT
+ip6tables-legacy -A INPUT -p ipv6-icmp -j ACCEPT
+ip6tables-legacy -A INPUT -p udp --sport 547 --dport 546 -j ACCEPT
+iptables-legacy -t nat -F PREROUTING
+iptables-legacy -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080 || echo "firewall: the settings page is at port 8080 only" >&2
+iptables-legacy -P INPUT DROP; ip6tables-legacy -P INPUT DROP

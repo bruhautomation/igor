@@ -13,8 +13,8 @@ input[type=checkbox]{accent-color:var(--accent);width:1.15rem;height:1.15rem;mar
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .top{display:flex;align-items:center;justify-content:space-between;padding:.75rem .9rem .5rem}.dev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.1rem .7rem;align-items:center;padding:.6rem .9rem;border-top:1px solid var(--line);cursor:pointer}
 .dev.on{background:var(--soft)}.dev b{font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dev small{grid-column:2/-1}.dev .bad{color:var(--bad)}
-nav{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem}nav button{border-radius:999px;padding:.4rem .85rem}nav button[aria-current=true]{background:var(--accent);color:var(--on);font-weight:600}nav i{font-style:normal;margin-left:.35rem;opacity:.8}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:.35rem 1.25rem;align-items:center;padding:.8rem 1rem;border-top:1px solid var(--line);min-height:3.6rem}.row:first-child{border-top:0}
+nav{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem}nav button{border-radius:999px;padding:.4rem .85rem;position:relative}nav button[aria-current=true]{background:var(--accent);color:var(--on);font-weight:600}nav i{position:absolute;top:-.3rem;right:-.15rem;min-width:1.15rem;height:1.15rem;border-radius:1rem;background:var(--text);color:var(--bg);font:600 .7rem/1.15rem system-ui,sans-serif}.row small button.link{padding:0 .1rem;font-size:inherit}
+.row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:.35rem 1.25rem;align-items:center;padding:.8rem 1rem;border-top:1px solid var(--line);min-height:3.6rem}.row:first-child{border-top:0}
 .row.new{box-shadow:inset 3px 0 var(--accent)}.row small{display:block}.ctl{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;flex-wrap:wrap}.ctl output{min-width:3.6rem;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 .dots{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end;align-items:center}.dot{width:1.75rem;height:1.75rem;padding:0;border-radius:50%;border:1px solid var(--line)}.dot.word{width:auto;border-radius:999px;padding:0 .75rem;border:0;font-size:.88rem}
 .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}.own{position:relative;width:1.75rem;height:1.75rem;border-radius:50%;background:conic-gradient(#ff5a5a,#ffd84f,#4fe08a,#4fc8ff,#a06bff,#ff5ab4,#ff5a5a);overflow:hidden}.own.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}.own input{position:absolute;inset:-50%;width:200%;height:200%;opacity:0;cursor:pointer}
@@ -66,8 +66,8 @@ function row(m,common){const s=m.def,n=ups().length,note=[];
   note.push('Now '+[...by].map(([t,l])=>t+' on '+(l.length<3?l.join(' and '):plural(l.length,'device'))).join(', '))}
  else if(m.key in fresh)note.push('Now '+say(s,defOf(m.on[0],m.key).value));
  const w=some(m.on,n);if(w&&w!=common)note.push(w);
- return el('div',{className:'row'+(m.key in fresh?' new':'')},el('div',{},el('label',{htmlFor:'f-'+m.key},s.name),s.help?el('small',{},s.help):null,...note.map(t=>el('small',{},t))),
-  el('div',{className:'ctl'},control(m),m.key in fresh?el('button',{className:'link',title:'Leave it as it was',onclick:()=>{delete fresh[m.key];said='';draw()}},'Undo'):null))}
+ return el('div',{className:'row'+(m.key in fresh?' new':'')},el('div',{},el('label',{htmlFor:'f-'+m.key},s.name),s.help?el('small',{},s.help):null,...note.map((t,i)=>el('small',{},t,i==0&&m.key in fresh?el('span',{},' · ',el('button',{className:'link',title:'Leave it as it was',onclick:()=>{delete fresh[m.key];said='';draw()}},'Undo')):null))),
+  el('div',{className:'ctl'},control(m)))}
 function side(all){const up=devs.filter(d=>d.is),every=up.length&&up.every(d=>on.has(d.id));
  const list=el('section',{className:'card','aria-label':'Devices'},el('div',{className:'top'},el('h2',{},'Devices'),up.length>1?el('button',{className:'link',onclick:()=>{on=new Set(every?[]:up.map(d=>d.id));draw()}},every?'Choose none':'Choose all'):null),
   ...devs.map(d=>{const c=on.has(d.id);return el('label',{className:'dev'+(c?' on':'')},el('input',{type:'checkbox',id:'d-'+d.id,checked:c,disabled:!d.is,onchange:e=>{e.target.checked?on.add(d.id):on.delete(d.id);draw()}}),el('b',{},d.is?d.is.name:d.name),

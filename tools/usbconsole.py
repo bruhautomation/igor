@@ -80,6 +80,17 @@ class Console:
         got = w.ULONG()
         self.u.WinUsb_ControlTransfer(self.h, s, None, 0, c.byref(got), None)
 
+    def close(self):
+        """Lets go of the port: only one can have it at a time."""
+        self.u.WinUsb_Free(self.h)
+        self.k.CloseHandle(c.c_void_p(self.f))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
     def read(self):
         b = c.create_string_buffer(16384)
         n = w.ULONG()

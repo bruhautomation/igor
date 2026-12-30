@@ -1,5 +1,5 @@
-# Amazon Echo Dot, 2nd generation (2016). Nobody has run OpenIgor on one yet. These facts were gathered
-# by the TECHO5 project (MIT License), which runs on this board: github.com/HuskerMinion/techo5
+# Amazon Echo Dot, 2nd generation (2016). Most of these facts were found by the TECHO5 project (MIT License),
+# github.com/HuskerMinion/techo5
 format: 1
 id: amazon-biscuit
 name: Echo Dot 2nd generation
@@ -13,7 +13,7 @@ memory_mb: 512
 storage_gb: 4
 
 route: echo
-status: described
+status: experimental
 needs_soldering: false
 erases_everything: true
 way_back:
@@ -27,7 +27,7 @@ backlight: none
 touch: none
 
 speaker:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D23p
   buffer_frames: [4096, 4096]
@@ -54,7 +54,7 @@ speaker:
   once_playing:
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }   # it clicks, and hisses when idle
 microphone:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D24c
   format: s24-packed
@@ -94,18 +94,18 @@ microphone:
     - { name: ADC_D MICPGA Volume Ctrl, value: 40 }
 
 lights:
-  known_by: reported
+  known_by: measured
   driver: strip
   path: /sys/bus/i2c/devices/0-003f/frame
   count: 12
   front: 5                         # number 0 lies between the mute and volume down buttons
   first_write: { boot_animation: "0", led_current: "0" }   # or the kernel's own show paints over ours
 buttons:
-  known_by: reported
-  names: [keys, mtk-kpd]           # which of them carries the action button is not certain
+  known_by: measured
+  names: [keys, mtk-kpd]           # the volume is on keys, the action button on mtk-kpd
   keys: { 115: volume-up, 114: volume-down, 138: action }
 mute:                              # the button cuts the microphones by itself, in the kernel
-  known_by: reported
+  known_by: measured
   driver: files
   path: /sys/devices/soc/10010000.keypad/amz_privacy/privacy_state
   cut: [{ file: /sys/devices/soc/10010000.keypad/amz_privacy/enable, value: "1" }]
@@ -119,7 +119,7 @@ vibration: none
 camera: none
 
 wifi:
-  known_by: reported
+  known_by: measured
   firmware: per-unit               # taken from the unit's own Fire OS
   power_saving: unknown
   prefer: unknown

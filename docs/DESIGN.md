@@ -144,8 +144,13 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 - dashboards drawn on the server and sent to devices too weak to draw them
 - an overview of all devices: versions, health, battery wear
 
-BRUH Cast already does part of this and is the natural starting point. Everything basic must work without
-the companion: voice, clock, timers, media, sensors and updates.
+The OpenIgor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
+changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
+settings page, with the code the device gives to Home Assistant. BRUH Cast does the room pages.
+
+Everything basic must work without a companion: voice, clock, timers, media, sensors and updates. That is why the
+app does not take the place of ESPHome's connection: an app cannot give Home Assistant a voice satellite, a media
+player or sensors. Only an integration can, and the ESPHome one is there already, encrypted.
 
 ### 4.3 If the protocol changes
 

@@ -55,6 +55,10 @@ tail -f /run/igor.log
 
 Stop what holds the screen and the sound first, and know how to start it again. `fuser /dev/dri/card* /dev/snd/*`
 says what that is; a desktop is usually stopped with `systemctl stop display-manager`, or `rc-service` on Alpine.
+On an Echo with TECHO5: `touch /run/techo5/hold; killall echod`. Its kernel wants the user `igor` in the group
+`inet` (3003), and port 80 handed on to 8080: `base/echo/firewall` shows how. When it all works from memory,
+`devices/amazon-biscuit/build` is the example to follow for an image, and `tools/install-echo.py` puts it on.
+
 Its settings are in `/run/igor`. Its key for the tests is `/run/igor/web-key`.
 
 ## The plan the owner agrees to

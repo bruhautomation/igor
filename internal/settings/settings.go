@@ -43,7 +43,7 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		if d.Acts {
 			d.Options = actionsFor(has)
 		}
-		if has != nil && !met(d.Needs, has) {
+		if has != nil && !fits(d, has) {
 			continue
 		}
 		s.at[d.Key] = len(s.defs)
@@ -74,6 +74,13 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 	}
 	s.saved = s.text()
 	return s, nil
+}
+
+// fits says whether a device has a use for a setting: its own hardware, and that of the setting it depends on.
+func fits(d Def, has func(string) bool) bool {
+	up, _, _ := strings.Cut(d.When, "=")
+	i := slices.IndexFunc(List, func(o Def) bool { return o.Key == up })
+	return met(d.Needs, has) && (i < 0 || fits(List[i], has))
 }
 
 func met(needs string, has func(string) bool) bool {

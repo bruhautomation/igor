@@ -33,5 +33,5 @@ trust. Only administrators see the app.
 ## When a device is not reached
 
 - **It does not answer:** it is off, or on a network Home Assistant cannot reach.
-- **Its OpenIgor is too old for this panel:** update the device to 0.2.0 or newer.
+- **Its OpenIgor is too old for this panel:** put a newer OpenIgor on the device.
 - **Its address is not known:** Home Assistant has no connection to it at the moment.

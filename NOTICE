@@ -6,7 +6,8 @@ devices/vizio-xr6m10/kernel: changes to the Linux kernel and to lk2nd
   made with linux-mdss-dsi-panel-driver-generator.
 
 devices/amazon-*, chips/mt*: facts about Amazon's devices
-  Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License.
+  Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License. The system on an Echo
+  is the one TECHO5 makes, with OpenIgor in the place of its program (base/echo/image.py).
 
 internal/third_party/microwakeword: the wake word engine
   github.com/zserge/microwakeword by Serge Zaitsev, MIT License, with changes made by the TECHO5
