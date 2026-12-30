@@ -13,7 +13,7 @@ program, and a Claude skill walks anyone through adding one.
 **The name:** Igor is the lab assistant who helps bring something to life from spare parts.
 
 **Inspired by [TECHO5](https://github.com/HuskerMinion/techo5)**, the project that first gave old Echos a second
-life with Home Assistant. OpenIgor is its own program and not a fork, but it learned from TECHO5 how these devices
+life with Home Assistant. Igor is its own program and not a fork, but it learned from TECHO5 how these devices
 work, and [NOTICE](NOTICE) lists the parts that come from it.
 
 ## What it does
