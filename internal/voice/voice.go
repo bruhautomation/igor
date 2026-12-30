@@ -44,6 +44,7 @@ type State struct {
 	Heard string // what was said
 	Reply string
 	Note  string // why it failed
+	Say   string // what to say now, for a recording
 }
 
 // Engine is the voice side of the device.
@@ -61,10 +62,12 @@ type Engine struct {
 	Rival func(score float64) <-chan bool // asks the other devices who answers; nil when there is nobody to ask
 	Mine  func(said string) bool          // takes what was said for itself: Home Assistant is told to stop
 
-	words []Word
-	stop  *Word
+	stop *Word
+	dirs []string // where the models are; the last is for the owner's own
 
 	mu     sync.Mutex
+	words  []Word
+	take   *take
 	is     State
 	turn   int
 	since  time.Time
@@ -87,14 +90,8 @@ type Engine struct {
 // Setup finds the wake words and offers them.
 func (e *Engine) Setup(dirs ...string) {
 	e.wake = make(chan string, 1)
-	e.words = Words(dirs...)
-	var o []settings.Option
-	for _, w := range e.words {
-		o = append(o, settings.Option{Value: w.ID, Name: w.Phrase})
-		e.Sat.AvailableWakeWords = append(e.Sat.AvailableWakeWords, esphome.WakeWord{ID: w.ID, Phrase: w.Phrase, TrainedLanguages: []string{"en"}})
-	}
-	e.Set.Offer("voice.word", o)
-	e.Set.Offer("voice.word2", append([]settings.Option{{Value: "", Name: "None"}}, o...))
+	e.dirs = dirs
+	e.know()
 	for _, d := range dirs {
 		if w := (Word{ID: "stop", Phrase: "stop", path: d + "/stop.tflite", cutoff: .5, window: 5, step: 10}); newEar(w, "normal") != nil {
 			e.stop = &w
@@ -103,7 +100,6 @@ func (e *Engine) Setup(dirs ...string) {
 	}
 	e.Sat.MaxActiveWakeWords = 2
 	e.active()
-	e.remake = true
 	e.Set.Watch(func(k string) {
 		if k == "voice.word" || k == "voice.word2" || k == "voice.sense" {
 			e.mu.Lock()
@@ -145,6 +141,8 @@ func (e *Engine) active() {
 
 // Phrase is the first wake word as it is said.
 func (e *Engine) Phrase() string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	for _, w := range e.words {
 		if w.ID == e.Set.Str("voice.word") {
 			return w.Phrase
@@ -259,7 +257,11 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		}
 		phase, late := e.is.Phase, time.Since(e.since)
 		ears, halt := e.ears, e.halt
+		taking := e.taking(in)
 		e.mu.Unlock()
+		if taking {
+			continue
+		}
 
 		for i, v := range in {
 			binary.LittleEndian.PutUint16(bytes[2*i:], uint16(v))
@@ -435,6 +437,10 @@ func (e *Engine) Cancel() {
 	e.turn++
 	e.said = nil
 	tell := e.change(func(s *State) { *s = State{} })
+	if e.take != nil {
+		close(e.take.done)
+		e.take = nil
+	}
 	e.mu.Unlock()
 	if was != Idle {
 		_ = e.Sat.StopTurn()

@@ -14,8 +14,13 @@ func (g *igor) shutter() {
 		return
 	}
 	set := func(on bool) { _ = g.set.Set("voice.mute", on) }
-	set(is)
-	a := agree{button: is, setting: is}
+	// Off stays off over a restart, whichever of the two it was that said so.
+	if is {
+		set(true)
+	} else if g.set.Is("voice.mute") && g.dev.Shutter.Mute(true) == nil {
+		is = true
+	}
+	a := agree{button: is, setting: g.set.Is("voice.mute")}
 	tick := time.NewTicker(150 * time.Millisecond)
 	defer tick.Stop()
 	var calm time.Time // it takes a moment to do as told

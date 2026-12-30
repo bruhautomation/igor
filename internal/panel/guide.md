@@ -33,6 +33,15 @@ A panel is the pages a screen shows for a room. Several screens can share one.
 
 Read a panel's text before you change it, change only what was asked, and keep the rest.
 
+## Wake words
+
+`GET /api/words` lists the owner's own wake words: `takes` (recordings), `model` (there is one), `score` (how many of the
+recordings it hears) and `job` (a training). `POST /api/words {"phrase": "Hey house"}` adds one and answers its `id`.
+`POST /api/words/<id>/record {"device": "<id>"}` has a device chime, show the phrase and record three seconds: only do so while
+somebody stands there and knows. `POST /api/words/<id>/train {}` asks the training computer (`trainer` is its name, or empty
+when none is connected); `{"stop": true}` ends it. `POST /api/words/<id>/delete {}` deletes the recordings too: ask first. A finished
+model is on every device by itself; the settings `voice.word` and `voice.word2` choose it.
+
 ## The layout
 
 ```yaml

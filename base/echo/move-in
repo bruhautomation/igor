@@ -1,7 +1,7 @@
 #!/bin/sh
 # An Echo that ran TECHO5 keeps its name, its place in Home Assistant, its volume and its own wake words.
 #   move-in <state> [the old state]
-S=${1:?state}; O=${2:-/data/misc/echolocal}
+S=${1:?state}; O=$2; [ -n "$O" ] || for O in /data/misc/echolocal /data/misc/techo5; do [ -s $O/psk ] && break; done
 [ -s $S/identity.json ] || [ ! -s $O/psk ] && exit 0
 name=$(head -n 1 $O/name 2>/dev/null | tr -d '"\\' | tr -d '\000-\037'); [ -n "$name" ] || name=Echo
 mac=$(tr a-f A-F < /sys/class/net/wlan0/address)

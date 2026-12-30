@@ -188,6 +188,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	if d.Mic != nil && d.Speaker != nil {
 		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told}
 		g.ears.Setup(models, filepath.Join(state, "models"))
+		g.web.Words = words{g}
 		g.house.Sat.OnTimer = g.timer
 	}
 	g.light()
@@ -296,10 +297,49 @@ func (g *igor) full(u string) string {
 // zone sets the clock's zone: the one kept from last time, until Home Assistant says.
 func (g *igor) zone(state string) {
 	if b, err := os.ReadFile(filepath.Join(state, "zone")); err == nil {
-		if z, err := time.LoadLocation(strings.TrimSpace(string(b))); err == nil {
+		if z := place(strings.TrimSpace(string(b))); z != nil {
 			time.Local = z
 		}
 	}
+}
+
+// zoned is Home Assistant saying which zone it is in: over the signed-in line, or through the panel.
+func (g *igor) zoned(name string) {
+	z := place(name)
+	if z == nil || name == time.Local.String() {
+		return
+	}
+	time.Local = z
+	g.post(func(s *ui.Shell) { s.Zone = z })
+	_ = settings.Write(filepath.Join(g.set.Dir(), "zone"), []byte(name))
+}
+
+// place is a time zone by its name, or by the rule that some systems write instead, such as
+// EST5EDT,M3.2.0,M11.1.0; nil when it is neither.
+func place(name string) *time.Location {
+	if name == "" {
+		return nil
+	}
+	if z, err := time.LoadLocation(name); err == nil {
+		return z
+	}
+	// A zone file with nothing in it but the rule: two headers, the second for 64-bit times.
+	head := func(types, chars byte) []byte {
+		b := make([]byte, 44)
+		copy(b, "TZif2")
+		b[39], b[43] = types, chars
+		return b
+	}
+	body := []byte{0, 0, 0, 0, 0, 0, 'U', 'T', 'C', 0}
+	b := slices.Concat(head(1, 4), body, head(1, 4), body, []byte("\n"+name+"\n"))
+	z, err := time.LoadLocationFromTZData(name, b)
+	if err != nil || !strings.ContainsAny(name, "0123456789") {
+		return nil
+	}
+	if at, _ := time.Now().In(z).Zone(); !strings.HasPrefix(name, at) && !strings.Contains(name, at) { // it did not understand it
+		return nil
+	}
+	return z
 }
 
 // lined is told when the signed-in line comes and goes.
@@ -309,15 +349,7 @@ func (g *igor) lined(up bool) {
 	}
 	ctx, done := context.WithTimeout(g.ctx, time.Minute)
 	defer done()
-	if name := g.line.Zone(ctx); name != "" {
-		if z, err := time.LoadLocation(name); err == nil {
-			g.post(func(s *ui.Shell) { s.Zone = z })
-			p := filepath.Join(g.set.Dir(), "zone")
-			if b, _ := os.ReadFile(p); string(b) != name {
-				_ = settings.Write(p, []byte(name))
-			}
-		}
-	}
+	g.zoned(g.line.Zone(ctx))
 	g.post(func(s *ui.Shell) { s.Signed = true })
 	if of := g.set.Str("weather.of"); g.set.Is("weather.on") && of != "" {
 		err := g.line.Weather(g.ctx, of, func(w ha.Weather) { g.post(func(s *ui.Shell) { s.Weather = &w }) })

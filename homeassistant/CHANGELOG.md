@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.5
+
+- **Wake words** is a new page: record a phrase of your own on your devices, train it on a PC at home, and every device gets
+  it. A finished model from elsewhere can be added too. [How it works](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
+- **Echo Show 8, 2nd generation**: its screen, sound and light sensor work in a first try. Installing it is still being tested.
+- A microphone that was turned off stays off when the device starts again.
+- Every device has the right time zone from Home Assistant, also one that is not signed in for photos.
+
 ## 0.3.4
 
 - **Listening display** on the Voice page: a glowing edge, waves, an orb, or the bars. All of them move with the voice, and

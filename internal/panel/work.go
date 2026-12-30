@@ -31,6 +31,7 @@ type house struct {
 	Latest string    `json:"latest,omitempty"`
 	Rise   time.Time `json:"rise,omitzero"`
 	Set    time.Time `json:"set,omitzero"`
+	Zone   string    `json:"zone,omitempty"`
 	Pages  struct {
 		Port int    `json:"port,omitempty"`
 		Key  string `json:"key,omitempty"`
@@ -79,7 +80,7 @@ func (p *Panel) round(ctx context.Context) {
 	h := house{Latest: p.Version}
 	h.Key = key
 	if p.Sun != nil {
-		h.Rise, h.Set, _ = p.Sun(ctx)
+		h.Rise, h.Set, h.Zone, _ = p.Sun(ctx)
 	}
 	var peers []kin.Peer
 	for i, f := range all {
@@ -106,6 +107,7 @@ func (p *Panel) round(ctx context.Context) {
 		to.Pages.Port, to.Pages.Key = p.paged(s.Node)
 		wg.Go(func() { p.tell(ctx, f, to) })
 		wg.Go(func() { p.agree(ctx, f, s) })
+		wg.Go(func() { p.share(ctx, f, s) })
 		if s.Update.Wants && p.newer(s) {
 			wg.Go(func() {
 				if err := p.bring(ctx, f, s); err != nil {

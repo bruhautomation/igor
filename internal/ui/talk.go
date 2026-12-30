@@ -30,7 +30,9 @@ func (s *Shell) drawVoice() []image.Rectangle {
 	title, line, small := "", "", ""
 	switch v.Phase {
 	case voice.Listening:
-		title = "Listening"
+		if title = "Listening"; v.Say != "" {
+			title, line, small = "", v.Say, "Say this now"
+		}
 	case voice.Thinking:
 		line = v.Heard
 	case voice.Replying:

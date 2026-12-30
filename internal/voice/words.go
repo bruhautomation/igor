@@ -79,7 +79,13 @@ type ear struct {
 // hearing is how much a sensitivity moves the threshold towards certain or towards even odds.
 var hearing = map[string]float64{"low": .5, "normal": 1, "high": 2.2}
 
-func newEar(w Word, sense string) *ear {
+func newEar(w Word, sense string) (r *ear) {
+	defer func() { // a file that is not a model can lead the reader of it astray
+		if e := recover(); e != nil {
+			slog.Error("A wake word could not be used", "word", w.ID, "err", e)
+			r = nil
+		}
+	}()
 	k := hearing[sense]
 	if k == 0 {
 		k = 1

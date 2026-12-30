@@ -136,7 +136,15 @@ func held(x, y float64) (hw.Turn, bool) {
 type light struct{ name string }
 
 // OpenLight reads a light sensor.
-func OpenLight(name string) hw.Light { return light{name} }
+func OpenLight(name string) hw.Light {
+	if len(colorFiles(name)) > 0 {
+		return &colors{name: name}
+	}
+	return light{name}
+}
+
+// LightFiles are what the program writes to on a light sensor.
+func LightFiles(name string) []string { return colorFiles(name) }
 
 func (l light) Lux() (float64, error) {
 	dir := sensor(l.name)

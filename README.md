@@ -17,6 +17,8 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 ## What it does
 
 - **Voice:** wake words on the device, Home Assistant's Assist behind them, hears you over its own music
+- **Wake words of your own:** record a phrase on your devices, [train it](docs/WAKE-WORDS.md) on a PC at home, and all of them
+  listen for it
 - **Panel:** clock, weather, media, timers, and pages for each room with lights, climate, music, calendars and live
   cameras, which you make in an editor by dragging things into place
 - **Intercom:** talk from one device to another, or to all of them; when several hear you, only the closest answers

@@ -187,6 +187,7 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 		Latest string    `json:"latest"` // the newest version there is
 		Rise   time.Time `json:"rise"`
 		Set    time.Time `json:"set"`
+		Zone   string    `json:"zone"`
 		Pages  struct {
 			Port int    `json:"port"`
 			Key  string `json:"key"`
@@ -200,6 +201,7 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	}
 	g.renew.told(h.Latest)
+	g.zoned(h.Zone)
 	if !h.Rise.IsZero() && !h.Set.IsZero() {
 		minute := func(t time.Time) float64 { t = t.In(time.Local); return float64(t.Hour()*60 + t.Minute()) }
 		g.set.Sun(minute(h.Rise), minute(h.Set))

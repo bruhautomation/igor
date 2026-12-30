@@ -26,6 +26,7 @@ type Device struct {
 	Up       func(bool) // Home Assistant came or went
 	peers    atomic.Int32
 	lastPeer atomic.Value
+	serves   atomic.Pointer[esphome.Server]
 	mu       sync.Mutex
 	show     map[string]func()
 }
@@ -124,6 +125,13 @@ func (d *Device) AddSettings() error {
 	return nil
 }
 
+// Again has Home Assistant connect once more, for what it asks only then, such as the wake words there are.
+func (d *Device) Again() {
+	if s := d.serves.Load(); s != nil {
+		s.Reconnect()
+	}
+}
+
 // Peer is the address Home Assistant last came from.
 func (d *Device) Peer() string { s, _ := d.lastPeer.Load().(string); return s }
 
@@ -213,6 +221,7 @@ func (d *Device) Run(ctx context.Context) {
 				return nil
 			}
 		}
+		d.serves.Store(srv)
 		srv.OnSubscribed = func() { d.Up(true) }
 		go func() {
 			select {

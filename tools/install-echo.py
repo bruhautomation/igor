@@ -9,7 +9,7 @@ For Wi-Fi, let this computer in first, in Home Assistant: run the action esphome
 public key, then turn on the Echo's SSH switch.
 
 It goes into the spare one of the two systems, and what runs now stays in the other. If OpenIgor does not
-stay up for a minute and a half in two starts, the Echo goes back to what it had by itself. Its name, its
+stay up for a while (a minute and a half on a Dot, five on a Show) in two or three starts, the Echo goes back to what it had by itself. Its name, its
 place in Home Assistant and its Wi-Fi are kept.
 """
 import hashlib, re, shlex, subprocess, sys, time, urllib.request
@@ -36,7 +36,8 @@ class Wifi:
 
     def run(self, command, seconds=30):
         try:
-            r = subprocess.run(self.ssh + [command], stdin=subprocess.DEVNULL, capture_output=True, timeout=seconds)
+            # Not every Echo lets a command from outside find its own tools.
+            r = subprocess.run(self.ssh + ['PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; ' + command], stdin=subprocess.DEVNULL, capture_output=True, timeout=seconds)
         except subprocess.TimeoutExpired:
             raise TimeoutError
         if r.returncode == 255:
@@ -92,6 +93,9 @@ def main():
     room = int(ask(serial, "df -k /data | awk 'END{print $(NF-2)}'"))
     if room * 1024 < 2 * Path(image).stat().st_size:
         sys.exit('There is not enough room on /data')
+    # How long it has to run before the Echo keeps it: a minute and a half on the Dots, five minutes on the Shows.
+    settle = ask(serial, "sed -n 's/^TRIAL_SETTLE=[^0-9]*\\([0-9]*\\).*/\\1/p' /etc/techo5/boot.sh | tail -n 1")
+    settle = int(settle) if settle.isdigit() else 90
     print('Copying')
     with reach(serial) as c:
         c.put(image, '/data/openigor.tar.gz')
@@ -105,8 +109,8 @@ def main():
         pass
     time.sleep(45)
     if serial.startswith('wifi:'):
-        return watch(serial)
-    end = time.time() + 420
+        return watch(serial, settle)
+    end = time.time() + 330 + settle
     while time.time() < end:
         try:
             with reach(serial) as c:
@@ -124,9 +128,9 @@ def main():
     sys.exit('It did not come back in time. Look with usbconsole.py; power it off and on if it does not answer')
 
 
-def watch(serial):
-    """OpenIgor has no SSH, so what can be seen is its web page. It is here to stay after a minute and a half."""
-    end, since = time.time() + 420, None
+def watch(serial, settle):
+    """OpenIgor has no SSH, so what can be seen is its web page. It is here to stay once it ran for so long."""
+    end, since = time.time() + 330 + settle, None
     while time.time() < end:
         try:
             page = urllib.request.urlopen('http://%s/' % serial[5:], timeout=5).read(20000)
@@ -134,7 +138,7 @@ def watch(serial):
             page = b''
         if b'OpenIgor' in page:
             since = since or time.time()
-            if time.time() - since > 120:
+            if time.time() - since > settle + 30:
                 print('It runs, and is here to stay')
                 return
         else:

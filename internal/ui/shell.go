@@ -256,6 +256,8 @@ func (s *Shell) wantTurn() hw.Turn {
 		if t, ok := s.dev.Motion.Held(); ok {
 			return t
 		}
+	} else if t, ok := hw.TurnTo(s.dev.Stands, pw, ph); ok {
+		return t
 	}
 	return s.turn
 }

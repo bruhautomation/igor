@@ -20,6 +20,7 @@ type Device struct {
 	Model string
 
 	Screen    Screen
+	Stands    string // the way the picture goes when nothing measures it, one of Ways
 	Backlight Backlight
 	Touch     <-chan Touch
 	Keys      <-chan Key

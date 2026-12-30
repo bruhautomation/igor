@@ -47,6 +47,16 @@ voice and a character of its own.
 
 **Listening display** is what a screen shows while it listens, thinks and answers.
 
+## Wake words
+
+Under **Wake words** you make one of your own. Write the phrase, press **Record** and choose a device: it chimes, shows the
+phrase, and records you saying it. Twenty recordings by everybody who will use it, from near and far, are a good start.
+**Train** then hands them to a PC in your house, and the finished wake word goes to every device by itself. Choose it under
+**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
+
+The recordings are kept in this app, so they are part of Home Assistant's backups. **Delete** removes a wake word and its
+recordings, and takes it off the devices.
+
 ## Panels
 
 A panel is the pages a screen shows for a room. Open **Panels** at the top.

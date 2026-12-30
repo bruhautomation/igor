@@ -81,7 +81,10 @@ func main() {
 			go l.Run(context.Background())
 		}
 		go func() {
-			s := &http.Server{Addr: fmt.Sprint(":", panel.PagesPort), Handler: p.Pages.Handler(), ReadHeaderTimeout: 10 * time.Second}
+			door := http.NewServeMux()
+			door.Handle("/", p.Pages.Handler())
+			door.Handle("/train/", p.Trainer())
+			s := &http.Server{Addr: fmt.Sprint(":", panel.PagesPort), Handler: door, ReadHeaderTimeout: 10 * time.Second}
 			slog.Error("The panels ended", "err", s.ListenAndServe())
 		}()
 	}

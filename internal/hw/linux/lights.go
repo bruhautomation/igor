@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unsafe"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/bruhautomation/openigor/internal/hw"
 )
@@ -117,6 +120,33 @@ func OpenShutter(s Shutter) (hw.Shutter, error) {
 	}
 	return shutter{s}, nil
 }
+
+// OpenSwitch watches a mute button that the kernel shows as a switch of an input device. Only the button
+// moves it.
+func OpenSwitch(name string) (hw.Shutter, error) {
+	for _, p := range Inputs(name) {
+		if f, err := os.Open(p); err == nil {
+			s := toggle{f}
+			if _, err := s.Muted(); err == nil {
+				return s, nil
+			}
+			f.Close()
+		}
+	}
+	return nil, os.ErrNotExist
+}
+
+type toggle struct{ f *os.File }
+
+func (s toggle) Muted() (bool, error) {
+	var bits [2]byte // EVIOCGSW: how the switches stand; SW_MUTE_DEVICE is number 14
+	if _, _, no := unix.Syscall(unix.SYS_IOCTL, s.f.Fd(), 2<<30|uintptr(len(bits))<<16|'E'<<8|0x1b, uintptr(unsafe.Pointer(&bits[0]))); no != 0 {
+		return false, no
+	}
+	return bits[1]&(1<<6) != 0, nil
+}
+
+func (toggle) Mute(bool) error { return errors.ErrUnsupported }
 
 func (s shutter) Muted() (bool, error) {
 	b, err := os.ReadFile(s.State)

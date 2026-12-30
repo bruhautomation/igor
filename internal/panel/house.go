@@ -335,15 +335,22 @@ func (h House) Rename(ctx context.Context, id, name, room string) (string, error
 	return is.Name, t.ask("config/device_registry/update", q, false, nil)
 }
 
-// Sun is when it rises and sets next.
-func (h House) Sun(ctx context.Context) (rise, set time.Time, err error) {
+// Sun is when it rises and sets next, and the time zone.
+func (h House) Sun(ctx context.Context) (rise, set time.Time, zone string, err error) {
 	ctx, done := context.WithTimeout(ctx, 15*time.Second)
 	defer done()
 	t, err := h.call(ctx)
 	if err != nil {
-		return rise, set, err
+		return rise, set, zone, err
 	}
 	defer t.c.Close()
+	var config struct {
+		Zone string `json:"time_zone"`
+	}
+	if err = t.ask("get_config", nil, false, &config); err != nil {
+		return rise, set, zone, err
+	}
+	zone = config.Zone
 	var states []struct {
 		EntityID   string `json:"entity_id"`
 		Attributes struct {
@@ -353,14 +360,14 @@ func (h House) Sun(ctx context.Context) (rise, set time.Time, err error) {
 	}
 	if err = t.ask("get_states", nil, false, &states); err != nil {
 		// Something else may have a next_rising of another kind.
-		return rise, set, err
+		return rise, set, zone, err
 	}
 	for _, s := range states {
 		if s.EntityID == "sun.sun" {
-			return s.Attributes.Rise, s.Attributes.Set, nil
+			return s.Attributes.Rise, s.Attributes.Set, zone, nil
 		}
 	}
-	return rise, set, errors.New("there is no sun")
+	return rise, set, zone, errors.New("there is no sun")
 }
 
 // Photos are some of a folder of Home Assistant's media, read, for the previews.

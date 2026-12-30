@@ -48,6 +48,7 @@ type Server struct {
 	Renewal func() Update      // how that goes
 	Senses  func() Senses      // what it measures now
 	Glass   func() (w, h int)  // how large the screen is, the way it is held
+	Words   Words              // wake words of the owner's own; nil without a microphone
 	More    http.Handler       // what only the owner of the key file may use
 
 	dir   string
@@ -168,20 +169,21 @@ type Group struct {
 
 // State is all of a device.
 type State struct {
-	Name    string  `json:"name"`
-	Node    string  `json:"node"`
-	Model   string  `json:"model"`
-	Version string  `json:"version"`
-	Up      bool    `json:"up"`
-	Signed  bool    `json:"signed"`
-	House   string  `json:"house"`
-	Screen  bool    `json:"screen"`
-	Mic     bool    `json:"mic"`
-	Speaker bool    `json:"speaker"`
-	Kin     int     `json:"kin,omitempty"` // the port other devices reach it at
-	Update  Update  `json:"update"`
-	Glass   [2]int  `json:"glass,omitzero"` // the screen's width and height, the way it is held
-	Groups  []Group `json:"groups"`
+	Name    string            `json:"name"`
+	Node    string            `json:"node"`
+	Model   string            `json:"model"`
+	Version string            `json:"version"`
+	Up      bool              `json:"up"`
+	Signed  bool              `json:"signed"`
+	House   string            `json:"house"`
+	Screen  bool              `json:"screen"`
+	Mic     bool              `json:"mic"`
+	Speaker bool              `json:"speaker"`
+	Kin     int               `json:"kin,omitempty"` // the port other devices reach it at
+	Update  Update            `json:"update"`
+	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
+	Groups  []Group           `json:"groups"`
+	Words   map[string]string `json:"words"` // wake words that were taken in, and their versions; null when it takes none
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -232,7 +234,11 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if s.Renewal != nil {
 		u = s.Renewal()
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups})
+	var own map[string]string
+	if s.Words != nil {
+		own = s.Words.Own()
+	}
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, own})
 }
 
 // set changes a setting, or many.
@@ -344,6 +350,9 @@ func (s *Server) Handler() http.Handler {
 			w.Header().Set("Cache-Control", "no-store")
 			_ = json.NewEncoder(w).Encode(s.Senses())
 		}))
+	}
+	if s.Words != nil {
+		s.teaching(mux, only)
 	}
 	if s.Family != nil {
 		mux.HandleFunc("POST /api/house", only(s.Family))

@@ -49,11 +49,11 @@ const ask = async (what, q) => { let r; try { r = await post('api/panels/' + wha
 
 /* which of the two is open */
 function turn(to) {
-  const p = to == 'panels'; $('t-set').setAttribute('aria-selected', String(!p)); $('t-pan').setAttribute('aria-selected', String(p));
-  $('all').hidden = p; $('panels').hidden = !p; $('sub').hidden = p; $('again').hidden = p;
-  if (p) { $('bar').hidden = true; run++; seen = null; shelf() } else draw();
+  const p = to == 'panels', w = to == 'words'; for (const [i, on] of [['t-set', !p && !w], ['t-pan', p], ['t-word', w]]) $(i).setAttribute('aria-selected', String(on));
+  $('all').hidden = p || w; $('panels').hidden = !p; $('words').hidden = !w; $('sub').hidden = p || w; $('again').hidden = p || w;
+  if (p) { $('bar').hidden = true; run++; seen = null; shelf() } else if (w) { $('bar').hidden = true; wordsOpen() } else draw();
 }
-$('t-set').onclick = () => leave() && turn('settings'); $('t-pan').onclick = () => $('panels').hidden && turn('panels');
+$('t-set').onclick = () => leave() && turn('settings'); $('t-pan').onclick = () => $('panels').hidden && turn('panels'); $('t-word').onclick = () => $('words').hidden && leave() && turn('words');
 const dirty = () => ed && ed.at != ed.saved;
 function leave() { if (!dirty() || leave.sure) { leave.sure = false; ed = null; return true } note('This panel has changes that are not saved. Save them, or select it again to leave them behind.', true); leave.sure = true; setTimeout(() => leave.sure = false, 6e3); return false }
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault() });

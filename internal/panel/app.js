@@ -460,7 +460,7 @@ function draw() {
   }
   view(all, sel); measure();
   const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
-  $('bar').hidden = !n && !said || !$('panels').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
+  $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
   for (const b of ['put', 'drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
   if (at && at != document.activeElement?.id) $(at)?.focus({ preventScroll: true }); scrollTo(0, y);
 }

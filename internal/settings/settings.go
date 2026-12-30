@@ -130,6 +130,16 @@ func (s *Store) Offer(key string, options []Option) {
 	}
 }
 
+// Default is what a setting is when nobody changed it.
+func (s *Store) Default(key string) any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d := s.def(key); d != nil {
+		return d.Default
+	}
+	return nil
+}
+
 // near is the stop closest to a number.
 func (d *Def) near(n float64) (at int) {
 	for i, v := range d.Stops {

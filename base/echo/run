@@ -3,7 +3,8 @@
 # To have the microphones and the lights to yourself: touch /run/techo5/hold; echo off > /run/igor.on; killall igord
 # and to go on: rm /run/techo5/hold; killall techo5-run
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin KEEP_DIR=/data/igor
-while [ ! -e /run/techo5/ready ]; do sleep 1; done
+# On the Shows, init starts this only once it is.
+while grep -q techo5/ready /etc/techo5/boot.sh && [ ! -e /run/techo5/ready ]; do sleep 1; done
 while [ -e /run/techo5/hold ]; do sleep 5; done
 echo off > /run/igor.on; killall igord 2>/dev/null && sleep 2
 sh /opt/igor/start

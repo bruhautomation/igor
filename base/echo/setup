@@ -1,2 +1,5 @@
 # Read by start, as root, with the state folder in $S: what an Echo needs before the program runs.
 sh $O/move-in $S; chown -R 1000:1000 $S
+# TECHO5's start script looks for a 5 GHz network every minute. One that turns the Echo down would have it lose
+# its Wi-Fi for a moment each time, for good: after ten minutes it stays where it is.
+(sleep 600; touch /run/techo5/wifi-keep-band) &

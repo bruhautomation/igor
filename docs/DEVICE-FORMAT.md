@@ -56,15 +56,16 @@ Any part may be `none` or `unknown` instead of a description.
 
 | Part | `driver` | Its values |
 |---|---|---|
-| `screen` | `drm` | `size` of the panel itself, `diagonal_in` |
+| `screen` | `drm` | `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
 | `backlight` | `sysfs` | `curve` |
 | `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
 | `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `volume`, `before_opening`, `once_playing` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
-| `sensors.light` | `iio` | `name` |
+| `sensors.light` | `iio` | `name`. It may measure lux, or count red, green and blue |
 | `buttons` | | `names` of the input devices, `keys`: the kernel's numbers and our names |
 | `mute` | `files` | `path` of the state, `cut` and `listen`: what a program writes. Leave out what only the button can do |
+| `mute` | `switch` | `name` of the input device that shows the button as a switch. Only the button moves it |
 | `lights` | `strip` | `path`, `count`, `front`, `counterclockwise`, `order`, `first_write` |
 | `lights` | `leds` | `name` in `/sys/class/leds` |
 | `vibration` | `input` | `name`, `least_ms`: how long until anything is felt |

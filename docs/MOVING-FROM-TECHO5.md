@@ -10,14 +10,13 @@ cable and stays where it hangs or stands.
 | Echo 2nd generation, Echo Dot 3rd generation, Echo Show 8 | Not yet | Not yet |
 
 **What stays:** its name, its Wi-Fi, and its place in Home Assistant with the room and the automations that use it.
-**What goes:** settings TECHO5 kept for itself, such as wake words and colors. Set those again in the OpenIgor app.
+**What goes:** settings TECHO5 kept for itself, such as colors and which wake word it listens for. Set those again in the OpenIgor app.
 **If it does not work out:** a device where OpenIgor does not stay up goes back to TECHO5 by itself.
 
 ## What you need
 
 - A computer on the same network, with Python and an SSH key pair. `ssh-keygen -t ed25519` makes one.
-- The image for the device: `openigor-amazon-biscuit-....tar.gz`. The [device's page](../devices/amazon-biscuit)
-  says how to build it.
+- The image for the device, `openigor-<device>-....tar.gz`. The device's page, linked above, says how to build it.
 
 ## The steps
 
@@ -27,11 +26,11 @@ cable and stays where it hangs or stands.
 3. **Send OpenIgor.**
 
    ```
-   python tools/install-echo.py wifi:<address of the device> openigor-amazon-biscuit-....tar.gz <your private key>
+   python tools/install-echo.py wifi:<address of the device> openigor-<device>-....tar.gz <your private key>
    ```
 
    It copies the image, checks it, puts it into the system that is not running, and starts the device again. That
-   takes about three minutes. The lights go off and on once.
+   takes about three minutes on an Echo Dot, and about a quarter of an hour on an Echo Show.
 4. **Look in the Igor page.** The device shows up there under the name it had. From now on it updates from that page.
 
 Entities that only TECHO5 had, such as its SSH switch, stay in Home Assistant as unavailable. Delete them on the device's

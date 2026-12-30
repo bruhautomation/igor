@@ -33,7 +33,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js icon.svg
+//go:embed style.css app.js panels.js words.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -45,7 +45,7 @@ type Panel struct {
 	From string                                           // the only address it answers, Home Assistant's own; "" is any
 	// Rename gives a device a name and a room, and answers what the room is called.
 	Rename func(ctx context.Context, id, name, room string) (string, error)
-	Sun    func(context.Context) (rise, set time.Time, err error)
+	Sun    func(context.Context) (rise, set time.Time, zone string, err error)
 	Photos func(ctx context.Context, folder string, most int) ([][]byte, error)
 	Choose func(ctx context.Context, entity, option string) error // sets a choice Home Assistant keeps
 	Lists  func(context.Context) (Lists, error)                   // what settings can be chosen from
@@ -66,13 +66,16 @@ type Panel struct {
 	kick    chan struct{} // look after the devices now
 	lists   Lists
 	listsAt time.Time
+	words   words
 }
 
 type kept struct {
-	Keys  map[string]string         `json:"keys"`            // by device
-	Sets  map[string]map[string]any `json:"sets"`            // settings put by, under a name
-	Kin   string                    `json:"kin"`             // the key the devices talk to each other with
-	Brain string                    `json:"brain,omitempty"` // the key another app shows; see brain.go
+	Keys    map[string]string         `json:"keys"`              // by device
+	Sets    map[string]map[string]any `json:"sets"`              // settings put by, under a name
+	Kin     string                    `json:"kin"`               // the key the devices talk to each other with
+	Brain   string                    `json:"brain,omitempty"`   // the key another app shows; see brain.go
+	Trainer string                    `json:"trainer,omitempty"` // the key of the computer that trains wake words
+	Gone    []string                  `json:"gone,omitempty"`    // wake words that were deleted
 }
 
 // Setup reads what was kept.
@@ -103,7 +106,15 @@ func (p *Panel) Setup() error {
 		p.kept.Kin = hex.EncodeToString(k)
 		p.keep()
 	}
-	return err
+	if p.kept.Trainer == "" && err == nil {
+		k, e := secret()
+		if e != nil {
+			return e
+		}
+		p.kept.Trainer = k
+		p.keep()
+	}
+	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")))
 }
 
 func (p *Panel) path() string { return filepath.Join(p.Dir, "panel.json") }
@@ -439,7 +450,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(page)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -459,7 +470,7 @@ func (p *Panel) Handler() http.Handler {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' blob:; media-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'")
 		if r.Method == http.MethodPost && r.Header.Get("X-Igor") == "" {
 			http.Error(w, "no", http.StatusForbidden)
 			return
@@ -477,6 +488,7 @@ func (p *Panel) routes() *http.ServeMux {
 
 func (p *Panel) manage(mux *http.ServeMux) {
 	p.paging(mux)
+	p.wording(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
 	mux.HandleFunc("GET /api/device/{id}", p.look)
 	mux.HandleFunc("POST /api/name/{id}", p.name)

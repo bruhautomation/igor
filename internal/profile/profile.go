@@ -72,9 +72,10 @@ type File struct {
 	Never []string `yaml:"never_read"`
 
 	Screen struct {
-		Part `yaml:",inline"`
-		Size [2]int  `yaml:"size"`
-		Diag float64 `yaml:"diagonal_in"`
+		Part   `yaml:",inline"`
+		Size   [2]int  `yaml:"size"`
+		Diag   float64 `yaml:"diagonal_in"`
+		Stands string  `yaml:"stands"` // landscape and so on, for a screen that is mounted turned
 	} `yaml:"screen"`
 	Backlight struct {
 		Part  `yaml:",inline"`
@@ -202,6 +203,9 @@ func (f *File) Check(folder string) error {
 	}
 	one("screen", f.Screen.Driver, "", "drm")
 	say(f.Screen.Driver == "" || f.Screen.Size[0] > 0 && f.Screen.Size[1] > 0, "screen: its size is needed")
+	if _, ok := hw.TurnTo(f.Screen.Stands, 1, 2); f.Screen.Stands != "" {
+		say(ok, "screen: it cannot stand %q", f.Screen.Stands)
+	}
 	one("backlight", f.Backlight.Driver, "", "sysfs")
 	one("touch", f.Touch.Driver, "", "input")
 	say(f.Touch.Driver == "" || f.Touch.Name != "", "touch: the name the kernel gives it is needed")
@@ -228,8 +232,9 @@ func (f *File) Check(folder string) error {
 		slices.Sort(o)
 		say(len(o) == 0 || string(o) == "bgr", "lights: the order %q is not one of r, g and b", f.Lights.Order)
 	}
-	one("mute", f.Mute.Driver, "", "files")
-	say(f.Mute.Driver == "" || f.Mute.Path != "", "mute: the file that holds its state is needed")
+	one("mute", f.Mute.Driver, "", "files", "switch")
+	say(f.Mute.Driver != "switch" || f.Mute.Name != "", "mute: the name the kernel gives its button is needed")
+	say(f.Mute.Driver != "files" || f.Mute.Path != "", "mute: the file that holds its state is needed")
 	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
 	if m := f.Sensors.Motion; m.Driver != "" {
 		say(unmeasured(m.Right) == unmeasured(m.Up), "motion sensor: one direction is measured and the other is not")
@@ -258,7 +263,7 @@ func (f *File) Open() *hw.Device {
 		if s, err := linux.OpenDRM(f.Screen.Path); err != nil {
 			lack("screen", err)
 		} else {
-			d.Screen = s
+			d.Screen, d.Stands = s, f.Screen.Stands
 		}
 	}
 	if f.Backlight.Driver == "sysfs" {
@@ -321,6 +326,13 @@ func (f *File) Open() *hw.Device {
 			d.Shutter = s
 		}
 	}
+	if f.Mute.Driver == "switch" {
+		if s, err := linux.OpenSwitch(f.Mute.Name); err != nil {
+			lack("mute button", err)
+		} else {
+			d.Shutter = s
+		}
+	}
 	if f.Battery.Present {
 		if d.Power = linux.OpenPower(f.Battery.Volts[0], f.Battery.Volts[1]); f.Battery.Driver == "report" {
 			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1], f.Battery.Rests)
@@ -354,7 +366,10 @@ func (f *File) Needs() (out []string) {
 	for _, s := range slices.Concat(f.Mute.Cut, f.Mute.Listen) {
 		add(s.File)
 	}
-	names := append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name)
+	if f.Sensors.Light.Driver == "iio" {
+		add(linux.LightFiles(f.Sensors.Light.Name)...)
+	}
+	names := append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name)
 	add(linux.Inputs(names...)...)
 	slices.Sort(out)
 	return out
