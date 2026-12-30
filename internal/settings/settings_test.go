@@ -132,6 +132,19 @@ func TestNight(t *testing.T) {
 			t.Errorf("after %d seconds, at %v lux, dark is %v", sec, c.lux, !c.dark)
 		}
 	}
+	// Each way has a wait of its own, and none is none.
+	_ = s.Set("night.dark.for", 0.)
+	_ = s.Set("night.light.for", 120.)
+	for _, c := range []struct {
+		sec  int
+		lux  float64
+		dark bool
+	}{{200, 2, true}, {210, 80, true}, {329, 80, true}, {331, 80, false}} {
+		s.Gloom(c.lux, at(12).Add(time.Duration(c.sec)*time.Second))
+		if s.Night(at(12)) != c.dark {
+			t.Errorf("after %d seconds, at %v lux, dark is %v", c.sec, c.lux, !c.dark)
+		}
+	}
 	_ = s.Set("night.dark", 20.)
 	if s.Dusk() != 20 || s.Dawn() != 40 {
 		t.Error("the threshold is not the one that was set")

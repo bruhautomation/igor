@@ -328,14 +328,20 @@ func (s *Store) Dawn() float64 { return max(s.Dusk()*2, s.Dusk()+9) }
 // Gloom is told how light the room is, again and again, and decides whether it is dark: once it has been
 // so for as long as the settings say.
 func (s *Store) Gloom(lux float64, now time.Time) {
-	least, most, long := s.Dusk(), s.Dawn(), time.Duration(s.Num("night.dark.for"))*time.Second
+	least, most := s.Dusk(), s.Dawn()
+	until := func(key string) time.Duration { return time.Duration(s.Num(key) * float64(time.Second)) }
+	long, bright := until("night.dark.for"), until("night.light.for")
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.dark {
+		long = bright
+	}
 	turns := lux < least && !s.dark || lux > most && s.dark
 	if s.since.IsZero() || !turns {
 		s.since = now
-	} else if now.Sub(s.since) >= long {
-		s.dark, s.since = !s.dark, now
+	}
+	if turns && now.Sub(s.since) >= long {
+		s.dark, s.since, turns = !s.dark, time.Time{}, false
 	}
 	s.turns = time.Time{}
 	if turns {

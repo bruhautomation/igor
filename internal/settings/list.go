@@ -69,6 +69,9 @@ func spans(from, to float64) (out []float64) {
 	return out
 }
 
+// waits are the stops for how long a room has to stay dark or bright, in seconds.
+var waits = []float64{0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800}
+
 // Groups are the settings' pages, in order.
 var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"screensaver", "Screensaver", "image", "What shows when nobody is using it"},
@@ -162,7 +165,8 @@ var List = []Def{
 	{Key: "night.by", Group: "night", Name: "Turn night mode on", Kind: Choice, Default: "clock", When: "night.on=true", Uses: "light",
 		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
 	{Key: "night.dark", Group: "night", Name: "Dark means below", Help: "A lit room is 50 lux or more, one lamp in a corner about 10, a dark bedroom under 3", Kind: Range, Default: 3., Min: 1, Max: 50, Step: 1, Unit: "lux", When: "night.by=dark", Needs: "light", Uses: "light"},
-	{Key: "night.dark.for", Group: "night", Name: "Wait before changing", Help: "So that a shadow, or a lamp turned on for a moment, changes nothing", Kind: Range, Default: 45., Min: 5, Max: 600, Step: 5, Stops: []float64{5, 10, 15, 30, 45, 60, 90, 120, 180, 300, 600}, Unit: "s", When: "night.by=dark", Needs: "light", Uses: "light"},
+	{Key: "night.dark.for", Group: "night", Name: "Turn on after it was dark for", Help: "So that a shadow changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
+	{Key: "night.light.for", Group: "night", Name: "Turn off after it was bright for", Help: "So that a lamp turned on for a moment changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.from", Group: "night", Name: "Starts", Kind: Time, Default: 22. * 60, When: "night.by=clock"},
 	{Key: "night.to", Group: "night", Name: "Ends", Kind: Time, Default: 7. * 60, When: "night.by=clock"},
 	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", When: "night.on=true", Needs: "screen"},
@@ -256,6 +260,8 @@ var List = []Def{
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
+	{Key: "sound.tap", Group: "sound", Name: "Touch sound", Kind: Choice, Default: "click", Needs: "speaker&screen", When: "sound.click=true",
+		Options: opts("click", "Click", "soft", "Soft", "wood", "Wood", "drop", "Drop", "glass", "Glass")},
 	{Key: "sound.buzz", Group: "sound", Name: "Touch vibration", Kind: Choice, Default: "medium", Needs: "buzzer",
 		Options: opts("off", "Off", "light", "Light", "medium", "Medium", "strong", "Strong")},
 	{Key: "sound.ring", Group: "sound", Name: "Alarm volume", Kind: Range, Default: 50., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "speaker"},

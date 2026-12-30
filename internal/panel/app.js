@@ -30,6 +30,7 @@ const shown = (d, k) => { // whether it matters, as the others are set
 };
 const changes = () => Object.values(fresh).reduce((n, s) => n + Object.keys(s).length, 0);
 function set(l, k, v) {
+  if (k == 'sound.tap' && v) new Audio('api/tap/' + v).play().catch(() => { });
   for (const d of l) {
     if (!d.all.has(k)) continue;
     const f = fresh[d.id] ||= {};
@@ -405,7 +406,8 @@ function sensors(all, sel) {
 function night(sel) {
   const has = sel.filter(d => val(d, 'night.on')); if (!has.length) return null;
   const dark = has.filter(byDark), d = dark[0] || has[0], many = sel.length > 1;
-  const least = d.all.has('night.dark') ? val(d, 'night.dark') : 3, long = val(d, 'night.dark.for') ?? 45, one = dark.every(x => val(x, 'night.dark') == least && val(x, 'night.dark.for') == long);
+  const least = d.all.has('night.dark') ? val(d, 'night.dark') : 3, long = val(d, 'night.dark.for') ?? 45, off = val(d, 'night.light.for') ?? long, one = dark.every(x => val(x, 'night.dark') == least && val(x, 'night.dark.for') == long && (val(x, 'night.light.for') ?? long) == off);
+  const span = (k, s) => s ? ' for ' + say(d.all.get(k) || { kind: 'range', unit: 's' }, s) : '';
   const does = [], v = k => d.all.has(k) ? val(d, k) : undefined;
   if (v('night.bright') !== undefined) does.push('the screen goes to ' + v('night.bright') + '%' + (v('night.red') ? ' in warm colors' : ''));
   if (v('night.saver') && v('night.saver') != 'same') does.push(v('night.saver') == 'dark' ? 'the screensaver turns the screen off' : 'the screensaver changes to “' + say(d.all.get('night.saver'), v('night.saver')) + '”');
@@ -414,7 +416,7 @@ function night(sel) {
   if (v('night.quiet')) does.push('clicks and chimes stop'); if (v('night.calls')) does.push('calls and announcements stay out');
   return el('section', { className: 'card how', 'aria-label': 'How night mode works' },
     dark.length ? el('section', {}, el('h2', {}, 'When the room is dark'),
-      one ? el('p', {}, 'Night mode turns on once the light has stayed below ', el('b', {}, lux(least)), ' for ' + say(d.all.get('night.dark.for') || { kind: 'range', unit: 's' }, long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), ' for as long.') : el('p', {}, 'Night mode turns on once the light has stayed below the level you set for each device, and off once it is well above it again.'),
+      one ? el('p', {}, 'Night mode turns on once the light has stayed below ', el('b', {}, lux(least)), span('night.dark.for', long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), span('night.light.for', off) + '.') : el('p', {}, 'Night mode turns on once the light has stayed below the level you set for each device, and off once it is well above it again.'),
       alive(() => dark.map(x => {
         const s = sense(x, 'light'), k = senses[x.id]?.dark, n = val(x, 'night.dark'), same_ = k && k.below == n && !(fresh[x.id] && ('night.by' in fresh[x.id] || 'night.on' in fresh[x.id]));
         const what = !s ? senses[x.id]?.problem ? 'No reading' : 'Asking…' : !same_ ? (s.value < n ? 'That counts as dark' : s.value > dawn(n) ? 'That counts as light' : 'In between: it stays as it is') : k.turns ? (k.is ? 'Light again, off in ' : 'Dark, on in ') + k.turns + ' s' : (k.is ? 'Dark' : 'Not dark') + ', night mode is ' + (senses[x.id].night ? 'on' : 'off');

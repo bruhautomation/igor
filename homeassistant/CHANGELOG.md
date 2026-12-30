@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.10
+
+- **Five sounds for a touch**: Click, Soft, Wood, Drop and Glass, under **Sound and touch**. You hear each one when you choose it.
+- **Night mode when the room is dark**: how long it has to stay dark, and how long bright, are two sliders now, from at once to
+  30 minutes.
+
 ## 0.3.9
 
 - The page that asks for a device's code no longer says null.

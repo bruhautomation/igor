@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/third_party/aec"
 )
 
@@ -226,6 +227,27 @@ func TestEcho(t *testing.T) {
 		}
 		if got := f.ERLE(); got < 14 {
 			t.Errorf("offset %d: only %.1f dB of the echo went", off, got)
+		}
+	}
+}
+
+// Every touch sound that can be chosen is there, short, and about as loud as the others.
+func TestTaps(t *testing.T) {
+	for _, d := range settings.List {
+		if d.Key != "sound.tap" {
+			continue
+		}
+		if len(d.Options) != len(Taps) {
+			t.Errorf("%d can be chosen, %d are made", len(d.Options), len(Taps))
+		}
+		for _, o := range d.Options {
+			tap, top := Taps[o.Value], 0
+			for _, v := range tap {
+				top = max(top, int(v), -int(v))
+			}
+			if n := len(tap) / 2; n == 0 || n > hw.Rate/4 || top < 1200 || top > 9000 {
+				t.Errorf("%s: %d samples, %d at the loudest", o.Name, n, top)
+			}
 		}
 	}
 }

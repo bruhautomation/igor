@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"embed"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -23,6 +24,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/pages"
 	"github.com/bruhautomation/openigor/internal/settings"
@@ -531,6 +534,25 @@ func (p *Panel) manage(mux *http.ServeMux) {
 			}
 		}
 		http.NotFound(w, r)
+	})
+	mux.HandleFunc("GET /api/tap/{name}", func(w http.ResponseWriter, r *http.Request) { // to hear what is chosen
+		tap := audio.Taps[r.PathValue("name")]
+		if tap == nil {
+			http.NotFound(w, r)
+			return
+		}
+		b := []byte("RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x02\x00")
+		le := binary.LittleEndian
+		b = le.AppendUint32(b, hw.Rate)
+		b = le.AppendUint32(b, hw.Rate*4)
+		b = append(b, "\x04\x00\x10\x00data"...)
+		b = le.AppendUint32(b, uint32(2*len(tap)))
+		for _, v := range tap {
+			b = le.AppendUint16(b, uint16(v))
+		}
+		le.PutUint32(b[4:], uint32(len(b)-8))
+		w.Header().Set("Content-Type", "audio/wav")
+		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("GET /api/camera/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := p.device(r.PathValue("id"))

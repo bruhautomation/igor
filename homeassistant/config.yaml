@@ -1,6 +1,6 @@
 name: Igor
 description: Add and set up Igor voice assistants and wall panels, one at a time or all together
-version: "0.3.9"
+version: "0.3.10"
 slug: openigor
 url: https://github.com/bruhautomation/openigor
 image: ghcr.io/bruhautomation/{arch}-openigor
