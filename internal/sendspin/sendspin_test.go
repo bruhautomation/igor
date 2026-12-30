@@ -440,12 +440,12 @@ func TestInStep(t *testing.T) {
 			m := connect(t, r, c.encrypted)
 			m.ready()
 			const secs, n = 12, 1200
-			begin := serverNow(time.Now()) + 500_000
-			m.send("stream/start", start(c.codec))
 			var frames [][]byte
 			if c.codec == "flac" {
-				frames = flacFrames(t, 0, n, secs*48000/n)
+				frames = flacFrames(t, 0, n, secs*48000/n) // takes a while: before the moment is set
 			}
+			begin := serverNow(time.Now()) + 500_000
+			m.send("stream/start", start(c.codec))
 			for k := range secs * 48000 / n {
 				b := bytesOf(numbered(k*n, n))
 				if frames != nil {
