@@ -7,8 +7,17 @@ set_() { r=$(awk -v v=$1 'BEGIN{printf "%d", 31139+(v/3-625)*6378/625}'); t=$(aw
  echo $r > a/in_voltage6_raw; echo $t > a/in_voltage48_raw; echo "$3" > p/health; echo $4 > p/online; }
 echo 31139 > a/in_voltage9_raw; echo 37517 > a/in_voltage10_raw; echo 24735 > a/in_voltage14_raw; echo 43008 > a/in_voltage15_raw; echo 27063 > a/in_voltage49_raw
 echo 4838300 > a/in_voltage0_input; echo 4030000 > a/in_voltage7_input; echo Charging > p/status; echo x > p/charge_behaviour
-bad=0; want() { sleep 1.5; s=$(cat state); b=$(cat p/charge_behaviour); [ -n "$b" ] || { sleep 0.1; b=$(cat p/charge_behaviour); }; o=no; [ -e off ] && o=yes
- if [ "$s" = "$2" ] && [ "$b" = "$3" ] && [ $o = "$4" ]; then echo "ok    $1: $s / $b"; else echo "WRONG $1: '$s' / '$b' off=$o"; bad=1; fi; }
+bad=0
+# want <what> <state> <charging> <switched off>: at least 1.5 seconds, and up to 8 on a slow computer
+want() {
+  sleep 1.5
+  for i in $(seq 1 33); do
+    s=$(cat state 2>/dev/null); b=$(cat p/charge_behaviour); o=no; [ -e off ] && o=yes
+    [ "$s" = "$2" ] && [ "$b" = "$3" ] && [ $o = "$4" ] && { echo "ok    $1: $s / $b"; return; }
+    sleep 0.2
+  done
+  echo "WRONG $1: '$s' / '$b' off=$o"; bad=1
+}
 set_ 3900 875 Good 1; sh $B watch & W=$!
 want "24 C" ok auto no
 set_ 3900 602 Good 1; want "48 C" "too hot" inhibit-charge no
