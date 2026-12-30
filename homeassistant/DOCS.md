@@ -4,8 +4,8 @@ A page in the side bar for all your Igor devices.
 
 ## Adding a device
 
-1. Put [OpenIgor](https://github.com/bruhautomation/openigor) on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
-   [move over Wi-Fi](https://github.com/bruhautomation/openigor/blob/main/docs/MOVING-FROM-TECHO5.md).
+1. Put [Igor](https://github.com/bruhautomation/igor) on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
+   [move over Wi-Fi](https://github.com/bruhautomation/igor/blob/main/docs/MOVING-FROM-TECHO5.md).
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
 
@@ -53,7 +53,7 @@ voice and a character of its own.
 Under **Wake words** you make one of your own. Write the phrase, press **Record** and choose a device: it chimes, shows the
 phrase, and records you saying it. Twenty recordings by everybody who will use it, from near and far, are a good start.
 **Train** then hands them to a PC in your house, and the finished wake word goes to every device by itself. Choose it under
-**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
+**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
 
 The recordings are kept in this app, so they are part of Home Assistant's backups. **Delete** removes a wake word and its
 recordings, and takes it off the devices.
