@@ -11,7 +11,7 @@ The 6-inch Android tablet that came with Vizio's SmartCast televisions. OpenIgor
 | Power and volume buttons | Yes | Each can be given other jobs |
 | Vibration, motion, light sensor | Yes | |
 | Wi-Fi | Yes | 2.4 GHz is steadier than 5 GHz |
-| Battery and charging | Yes | A charge limit you set, and 10 to 45 °C only. Switching off when empty is not tested |
+| Battery and charging | Yes | Held at about 80% while plugged in, and charged at 10 to 45 °C only. Switching off when empty is not tested |
 | Updates over Wi-Fi | Yes | A version that does not start goes back to the one before |
 | Live cameras | Up to 1920x1080 | A 4K camera shows single pictures |
 | Bluetooth | No | |

@@ -209,11 +209,11 @@ var List = []Def{
 	{Key: "intercom.words", Group: "intercom", Name: "Start a call by voice", Help: "After the wake word: “call the kitchen” or “talk to everyone”", Kind: Switch, Default: true, Needs: "mic&speaker"},
 	{Key: "intercom.to", Group: "intercom", Name: "A button for the intercom calls", Kind: Choice, Default: "everyone", Own: true, Needs: "mic&speaker"},
 
-	{Key: "battery.care", Group: "battery", Name: "Charge", Help: "A battery that stays plugged in lasts longer when it is not kept full", Kind: Choice, Default: "limit", HA: true, Needs: "charge",
+	{Key: "battery.care", Group: "battery", Name: "Charge", Help: "A battery that stays plugged in lasts longer when it is not kept full", Kind: Choice, Default: "limit", HA: true, Needs: "rest",
 		Options: opts("limit", "Up to a limit", "full", "Always full")},
-	{Key: "battery.limit", Group: "battery", Name: "Stop at", Kind: Range, Default: 80., Min: 50, Max: 95, Step: 5, Unit: "%", HA: true, Needs: "charge", When: "battery.care=limit"},
-	{Key: "battery.again", Group: "battery", Name: "Charge again below", Kind: Range, Default: 60., Min: 30, Max: 90, Step: 5, Unit: "%", Needs: "charge", When: "battery.care=limit"},
-	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "charge", When: "battery.care=limit"},
+	{Key: "battery.limit", Group: "battery", Name: "Stop at", Kind: Range, Default: 80., Min: 50, Max: 95, Step: 5, Unit: "%", HA: true, Needs: "rest", When: "battery.care=limit"},
+	{Key: "battery.again", Group: "battery", Name: "Charge again below", Kind: Range, Default: 60., Min: 30, Max: 90, Step: 5, Unit: "%", Needs: "rest", When: "battery.care=limit"},
+	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "rest", When: "battery.care=limit"},
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen"},
 

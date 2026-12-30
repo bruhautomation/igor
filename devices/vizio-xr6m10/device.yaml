@@ -82,6 +82,7 @@ battery:
   driver: report                 # the kernel only knows the charger; the base measures the rest
   path: /run/battery.report
   volts: [3.4, 4.05]             # empty and full, for a rough percentage
+  rests: false                   # with charging paused it runs from the battery, so it is held at 4.05 V instead
   charge_between_c: [10, 45]
   charge_current_ma: 720         # the maker allows 1440
   switch_off_below_mv: 3400

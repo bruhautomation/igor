@@ -154,7 +154,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	}
 	d := g.dev
 	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil}
-	_, has["charge"] = d.Power.(hw.Keeper)
+	if k, ok := d.Power.(hw.Keeper); ok {
+		has["charge"], has["rest"] = true, k.Rests()
+	}
 	var err error
 	if g.set, err = settings.Open(state, func(w string) bool { return has[w] }, d.Buttons...); err != nil {
 		return err

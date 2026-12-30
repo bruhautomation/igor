@@ -222,7 +222,9 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 		known[f.ID] = f
 		out[i] = one{ID: f.ID, Name: f.Name, Room: f.Room, Area: f.Area, Address: f.Address}
 		wg.Go(func() {
-			b, err := p.ask(r.Context(), f, http.MethodGet, "/api/state?all=1", nil)
+			ctx, done := context.WithTimeout(r.Context(), 3*time.Second) // the page waits for the slowest
+			defer done()
+			b, err := p.ask(ctx, f, http.MethodGet, "/api/state?all=1", nil)
 			if err == nil {
 				err = json.Unmarshal(b, &out[i].Is)
 			}

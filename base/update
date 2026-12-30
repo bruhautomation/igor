@@ -51,6 +51,9 @@ watch() {
   WEB=$1; last=; since=0; begun=
   # A system on trial, where the device keeps track of that itself through its install.
   trial=; [ -f $O/device/install ] && sh $O/device/install trial && trial=1
+  # One that was given up: say so, until something newer runs.
+  F=$(cat /data/igor-os/failed 2>/dev/null)
+  [ -n "$trial" ] || [ -z "$F" ] || [ "$(printf '%s\n%s\n' "$F" "$builtin" | sort -V | tail -1)" = "$builtin" ] || tell "failed $F did not run here, so the version before is back"
   while sleep 2; do
     now=$(cut -d. -f1 /proc/uptime)
     p=$(pidof igord); [ "$p" = "$last" ] || { last=$p; since=$now; }

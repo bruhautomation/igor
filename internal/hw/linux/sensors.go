@@ -250,13 +250,14 @@ func boost(set func(bool), after time.Duration) func(string, bool) {
 
 // OpenPowerReport reads a battery that something else on the device measures: a file of lines like
 // "volts 3.91", "celsius 27.5", "charging 1" and "plugged 1". A report older than two minutes is none.
-func OpenPowerReport(path string, low, full float64) hw.Power {
-	return &report{path: path, low: low, full: full}
+func OpenPowerReport(path string, low, full float64, rests bool) hw.Power {
+	return &report{path: path, low: low, full: full, rests: rests}
 }
 
 type report struct {
 	path      string
 	low, full float64
+	rests     bool
 	tends     atomic.Bool // what writes the report also hears what is asked of it
 }
 
@@ -281,6 +282,8 @@ func (p *report) Hold(pause bool) error {
 	}
 	return os.Rename(at+".new", at)
 }
+
+func (p *report) Rests() bool { return p.rests }
 
 func (p *report) Battery() (b hw.Battery, err error) {
 	b.Percent = -1

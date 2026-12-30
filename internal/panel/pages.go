@@ -56,6 +56,9 @@ func (p *Panel) paging(mux *http.ServeMux) {
 			} else if len(q.Doc) == 0 && q.ID != "" {
 				if i := slices.IndexFunc(p.Pages.Panels(), func(o pages.Panel) bool { return o.ID == q.ID }); i >= 0 {
 					q.Doc = p.Pages.Panels()[i].Doc
+					if q.Name == "" {
+						q.Name = p.Pages.Panels()[i].Name
+					}
 				}
 			}
 			if err != nil {
@@ -103,7 +106,7 @@ func (p *Panel) paging(mux *http.ServeMux) {
 	on("give", func(q asked) (any, error) { defer p.again(); return true, p.Pages.Give(q.Node, q.ID) })
 	on("text", func(q asked) (any, error) { return p.Pages.Text(q.Doc) })
 	on("read", func(q asked) (any, error) { return p.Pages.Read(q.Text) })
-	on("uses", func(q asked) (any, error) { return p.Pages.Uses(q.Doc) })
+	on("uses", func(q asked) (any, error) { return p.Pages.Uses(q.Name, q.Doc) })
 	on("before", func(q asked) (any, error) { return p.Pages.Before(q.ID) })
 	on("starter", func(q asked) (any, error) { return p.Pages.Starter(q.Room) })
 	on("picture", func(q asked) (any, error) { return p.Pages.Picture(q.Doc, q.Page, q.W, q.H) })

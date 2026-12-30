@@ -30,8 +30,8 @@
 - Push and hold the screen to talk, also during the screensaver. You can give it another job.
 - Buttons can do something else during the screensaver, such as turning the pictures.
 - Two upright photos side by side on a wide screen.
-- Battery care for tablets that stay plugged in: a charge limit, a pause while the battery is warm, and
-  *Fill it up once*.
+- Battery care for tablets that stay plugged in: a pause while the battery is warm, and a charge limit where the
+  device can run from the cable meanwhile. The Vizio remote cannot, and is held at about 80% by its charger instead.
 
 **For other apps**
 

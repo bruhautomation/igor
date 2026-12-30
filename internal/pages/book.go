@@ -381,14 +381,17 @@ func (b *Book) Check(doc json.RawMessage) error {
 }
 
 // Uses is every thing a layout shows or works, at any time of day, in order.
-func (b *Book) Uses(doc json.RawMessage) ([]string, error) {
+func (b *Book) Uses(name string, doc json.RawMessage) ([]string, error) {
 	d, err := fromJSON(doc)
 	if err != nil {
 		return nil, err
 	}
 	v, all := b.l.view(), map[string]bool{}
+	if !v.learnt {
+		return nil, errors.New("Home Assistant has not told us about its rooms yet. Try again in a moment.")
+	}
 	for _, part := range []string{"morning", "day", "evening", "night"} {
-		m, err := build(&v, d, asks{when: "day", part: part, icons: b.paths(), kept: true})
+		m, err := build(&v, d, asks{name: name, when: "day", part: part, icons: b.paths(), kept: true})
 		if err != nil {
 			return nil, err
 		}
@@ -407,7 +410,7 @@ func (b *Book) Uses(doc json.RawMessage) ([]string, error) {
 			}
 		}
 	}
-	return slices.Sorted(maps.Keys(all)), nil
+	return append([]string{}, slices.Sorted(maps.Keys(all))...), nil
 }
 
 // good says whether a layout can be used; with all, also whether everything in it is there.

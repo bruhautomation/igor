@@ -38,10 +38,11 @@ function set(l, k, v) {
   }
   said = ''; draw();
 }
+let looked = false;
 async function load() {
   $('again').disabled = true; let r;
   try { r = await fetch('api/devices') } catch { r = null }
-  $('again').disabled = false;
+  $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
   const j = await r.json(); sets = j.sets || {}; pages = j.pages || []; order = j.order || []; devs = j.devices; version = j.version;
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
@@ -254,7 +255,7 @@ function side() {
         return el('label', { className: 'dev' + (c ? ' on' : '') }, el('input', { type: 'checkbox', id: 'd-' + d.id, checked: c, disabled: !d.is, onchange: e => { e.target.checked ? on.add(d.id) : off(d); draw() } }),
           el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem)),
           el('button', { className: 'icon', title: 'Name, room and version', 'aria-label': 'Name, room and version of ' + nameOf(d), onclick: e => { e.preventDefault(); about(d) } }, icon(PEN)));
-      }), see.length ? null : el('p', { className: 'dim', style: 'padding:.6rem .9rem' }, 'None match.'))),
+      }), see.length || !devs.length ? null : el('p', { className: 'dim', style: 'padding:.6rem .9rem' }, 'None match.'))),
     sel.length ? el('section', { className: 'card tools', 'aria-label': 'Saved sets' }, el('h2', {}, 'Saved sets'), Object.keys(sets).length ? el('div', { className: 'sets' }, ...Object.keys(sets).sort().map(n => el('span', {}, el('button', { title: 'Put these settings on the chosen devices', onclick: () => use(sets[n]) }, n), el('button', { title: 'Forget this set', 'aria-label': 'Forget ' + n, onclick: async () => { sets = await (await post('api/sets', { name: n })).json(); draw() } }, '×')))) : el('small', {}, 'Make some changes, then save them here to use on other devices.')) : null,
   ].filter(Boolean);
 }
@@ -321,7 +322,8 @@ function draw() {
   groups.sort((a, b) => pages.indexOf(a.id) - pages.indexOf(b.id));
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   $('side').replaceChildren(...side()); if (box) document.querySelector('.list').scrollTop = box;
-  if (!devs.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'No devices yet'), el('p', { className: 'dim' }, 'Put OpenIgor on a device and connect it to your Wi-Fi. It then shows up here by itself, ready to be added.')));
+  if (!devs.length && !looked) $('main').replaceChildren();
+  else if (!devs.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'No devices yet'), el('p', { className: 'dim' }, 'Put OpenIgor on a device and connect it to your Wi-Fi. It then shows up here by itself, ready to be added.')));
   else if (!sel.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'Choose one or more devices'), el('p', { className: 'dim' }, 'What you change is set on every device you choose.')));
   else {
     const bar = document.querySelector('nav')?.scrollLeft || 0;

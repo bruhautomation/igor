@@ -134,6 +134,7 @@ type File struct {
 		Part    `yaml:",inline"`
 		Present bool       `yaml:"present"`
 		Volts   [2]float64 `yaml:"volts"`
+		Rests   bool       `yaml:"rests"` // the cable runs the device while charging is paused
 	} `yaml:"battery"`
 }
 
@@ -320,7 +321,7 @@ func (f *File) Open() *hw.Device {
 	}
 	if f.Battery.Present {
 		if d.Power = linux.OpenPower(f.Battery.Volts[0], f.Battery.Volts[1]); f.Battery.Driver == "report" {
-			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1])
+			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1], f.Battery.Rests)
 		}
 	}
 	return d

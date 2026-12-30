@@ -84,7 +84,13 @@ func (g *igor) keep(c *care, b hw.Battery) {
 	if math.IsNaN(b.Celsius) || w.warm == 0 {
 		return
 	}
+	if !k.Rests() { // its charger holds the battery at a gentle level by itself, and the cable runs the device
+		w.full, w.once = true, false
+	}
 	pause, done, line := c.decide(b, w, time.Now())
+	if !k.Rests() && line == "Charging" && b.Percent >= 97 {
+		line = "Held at its limit, runs from the cable"
+	}
 	if done {
 		_ = g.set.Set("battery.once", false)
 	}

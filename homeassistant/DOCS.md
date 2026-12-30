@@ -64,8 +64,9 @@ given away. Send it with **Install a system file**, under the pencil beside the 
 
 ## Batteries
 
-A tablet on the wall is always plugged in, and a battery that is kept full ages fast. The **Battery** page sets where
-charging stops and starts again, and pauses it while the battery is warm. The device's own safety limits always hold,
+A tablet on the wall is always plugged in, and a battery that is kept full ages fast. The **Battery** page
+pauses charging while the battery is warm. On a device that can run from the cable meanwhile, it also sets where
+charging stops and starts again. The Vizio remote cannot, so its charger holds the battery at about 80% instead. The device's own safety limits always hold,
 whatever is set here, and a battery that is low is always charged.
 
 ## brAIn

@@ -34,6 +34,9 @@ What holds for every device with this chip. All of it was measured on two tablet
 
 - **The charger needs its "startup done" bit** (register 0x1642). lk2nd's fastboot sets it, so charging works
   after `fastboot boot` and fails after a normal start. **Always test charging after a normal start.**
+- **With charging paused the device runs from its battery**, cable or not. A pause at 80% therefore wears the battery
+  up and down all day. Hold it at a lower voltage instead (`voltage-max-design-microvolt`, 4.0 V at least): there the
+  charger carries the device.
 - The current limit covers the running device as well. At 360 mA nothing was left for the battery.
 - The driver knows nothing of temperature. `battery` in this folder watches it from outside, and stops
   outside the limits in the device's `device.env`.

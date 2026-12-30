@@ -165,6 +165,7 @@ func (calm) Held() (hw.Turn, bool)   { return 0, false }
 func (calm) Facing() (float64, bool) { return 0, false }
 func (calm) Buzz(time.Duration)      {}
 func (calm) Hold(bool) error         { return nil }
+func (calm) Rests() bool             { return true }
 func (calm) Battery() (hw.Battery, error) {
 	return hw.Battery{Volts: 3.9, Percent: 76, Celsius: 26, Plugged: true}, nil
 }
