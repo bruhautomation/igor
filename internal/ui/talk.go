@@ -8,7 +8,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
-// drawVoice is the conversation: the bars, and the words. A timer that rings has the same screen.
+// drawVoice is the conversation: light or bars that move with it, and the words. A timer that rings has the same screen.
 func (s *Shell) drawVoice() []image.Rectangle {
 	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
 	if s.night && s.Set.Is("night.red") {
@@ -21,9 +21,11 @@ func (s *Shell) drawVoice() []image.Rectangle {
 	if !s.wide() {
 		by, words = h*.36, h*.56
 	}
-	var parts []part
-	b := s.bars
-	parts = append(parts, part{id: "bars", r: s.box(bx-size*.6, by-size*.55, size*1.2, size*1.1), key: b.key(), draw: func(c *paint.Canvas) { b.draw(c, bx, by, size, k.accent) }})
+	how, dark := s.Set.Str("voice.look"), float32(.95)
+	if how == "edge" { // what was on the screen stays to be seen, and the words are in its middle
+		words, dark = h*.5, .93
+	}
+	parts := s.talking(k, how, bx, by, size)
 
 	title, line, small := "", "", ""
 	switch v.Phase {
@@ -75,11 +77,11 @@ func (s *Shell) drawVoice() []image.Rectangle {
 			c.Text(bold, 38*u, "Stop", w/2, sy+50*u, .5, k.on)
 		}})
 	}
-	return s.talk.show(s.w, s.h, fmt.Sprint(s.lookName, s.underNo), func(c *paint.Canvas) {
+	return s.talk.show(s.w, s.h, fmt.Sprint(s.lookName, s.underNo, how), func(c *paint.Canvas) {
 		if k.light {
 			k.backdrop(c)
 			return
 		}
-		s.darkened(onVoice, c, .95)
+		s.darkened(onVoice, c, dark)
 	}, parts)
 }

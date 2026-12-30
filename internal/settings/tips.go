@@ -93,6 +93,7 @@ var tips = map[string]string{
 	"voice.sound":  "Plays a short sound when it starts to listen.",
 	"voice.follow": "When the assistant asks you something, you can answer without the wake word.",
 	"voice.words":  "Writes what you said, and the answer, on the screen.",
+	"voice.look":   "What the screen shows while it listens, thinks and answers, and during intercom calls. All of them move with the voice.",
 	"voice.stay":   "How long an answer stays on the screen after it was spoken.",
 
 	"intercom.answer": "Ringing waits for somebody to accept. Answering by itself opens the call at once, so whoever calls can hear the room.",

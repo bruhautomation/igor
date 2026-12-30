@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
@@ -27,7 +28,7 @@ func main() {
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Version: Version, Programs: *programs,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Version: Version, Programs: *programs,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
@@ -38,7 +39,12 @@ func main() {
 				slog.Error("The pretend house could not be read", "err", err)
 			}
 		}
-		names := map[string][2]string{}
+		names, chosen := map[string][2]string{}, map[string]string{}
+		p.Choose = func(_ context.Context, entity, option string) error { chosen[entity] = option; return nil }
+		p.Lists = func(context.Context) (panel.Lists, error) {
+			return panel.Lists{"weather.of": {{Value: "weather.forecast_home", Name: "Home"}, {Value: "weather.cabin", Name: "The cabin"}},
+				"photos.from": {{Value: "photos", Name: "photos"}, {Value: "photos/summer", Name: "photos / summer"}}}, nil
+		}
 		p.Rename = func(_ context.Context, id, name, room string) (string, error) {
 			room = strings.TrimPrefix(room, "+")
 			names[id] = [2]string{name, room}
@@ -50,7 +56,14 @@ func main() {
 		p.Find = func(context.Context) (out []panel.Found, err error) {
 			for _, d := range strings.Split(*pretend, ",") {
 				if v := strings.Split(d, "="); len(v) == 3 {
-					f := panel.Found{ID: v[0], Name: v[0], Address: v[1], Code: v[2]}
+					f := panel.Found{ID: v[0], Name: v[0], Address: v[1], Code: v[2], Picks: map[string]panel.Pick{}}
+					for k, was := range map[string]string{"house.agent": "Igor", "house.agent2": "Butler", "house.pause": "default"} {
+						o := []string{"preferred", "Igor", "Butler", "Story teller"}
+						if k == "house.pause" {
+							o = []string{"default", "relaxed", "aggressive"}
+						}
+						f.Picks[k] = panel.Pick{Entity: v[0] + "/" + k, Value: cmp.Or(chosen[v[0]+"/"+k], was), Options: o}
+					}
 					if n, ok := names[v[0]]; ok {
 						f.Name, f.Room, f.Area = n[0], n[1], n[1]
 					}

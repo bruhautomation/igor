@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -106,15 +107,15 @@ func TestPanel(t *testing.T) {
 func TestFind(t *testing.T) {
 	answers := map[string]string{
 		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up"},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"}]`,
-		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"}]`,
+		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"},{"entity_id":"select.hall_assistant_2","unique_id":"AA-pipeline_2","device_id":"1"}]`,
 		"config/area_registry/list":   `[{"area_id":"up","name":"Upstairs"}]`,
-		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"}]`,
+		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"},{"entity_id":"select.hall_assistant_2","state":"Butler","attributes":{"options":["preferred","Butler"]}}]`,
 	}
 	h := httptest.NewServer(homeAssistant(answers))
 	defer h.Close()
 	u := "ws" + strings.TrimPrefix(h.URL, "http")
 	got, err := House{URL: u, Token: "good"}.Find(context.Background())
-	if err != nil || len(got) != 1 || got[0] != (Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345", "up"}) {
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345", "up", map[string]Pick{agent2: {"select.hall_assistant_2", "Butler", []string{"preferred", "Butler"}}}}) {
 		t.Errorf("%+v %v", got, err)
 	}
 	if _, err := (House{URL: u, Token: "bad"}).Find(context.Background()); err == nil {

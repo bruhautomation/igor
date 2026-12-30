@@ -22,7 +22,7 @@ type Preview struct {
 }
 
 // Shows are what a preview can be of.
-var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "weather"}
+var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "think", "reply", "weather"}
 
 type sheetGlass struct{ w, h int }
 
@@ -65,6 +65,10 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		s.panel.set(1)
 	case "talk":
 		s.Voice = voice.State{Phase: voice.Listening}
+	case "think":
+		s.Voice = voice.State{Phase: voice.Thinking, Heard: "Turn on the lights in the kitchen"}
+	case "reply":
+		s.Voice = voice.State{Phase: voice.Replying, Heard: "Turn on the lights in the kitchen", Reply: "The kitchen lights are on."}
 	case "weather":
 		s.Show("weather")
 		s.strip.set(s.strip.to)

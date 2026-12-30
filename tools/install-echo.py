@@ -25,7 +25,7 @@ class Wifi:
     def __init__(self, address):
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.:-]*', address):
             sys.exit('%s is not an address' % address)
-        self.ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=accept-new']
+        self.ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'LogLevel=ERROR', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=accept-new']
         self.ssh += (['-i', self.key, '-o', 'IdentitiesOnly=yes'] if self.key else []) + ['root@' + address]
 
     def __enter__(self):

@@ -105,6 +105,7 @@ func (p *Panel) round(ctx context.Context) {
 		}
 		to.Pages.Port, to.Pages.Key = p.paged(s.Node)
 		wg.Go(func() { p.tell(ctx, f, to) })
+		wg.Go(func() { p.agree(ctx, f, s) })
 		if s.Update.Wants && p.newer(s) {
 			wg.Go(func() {
 				if err := p.bring(ctx, f, s); err != nil {

@@ -21,9 +21,10 @@ type Found struct {
 	ID      string // the same for as long as the device is in Home Assistant
 	Name    string
 	Room    string
-	Address string // its IP address
-	Code    string // what lets one in
-	Area    string // the room as Home Assistant names it to itself
+	Address string          // its IP address
+	Code    string          // what lets one in
+	Area    string          // the room as Home Assistant names it to itself
+	Picks   map[string]Pick // what Home Assistant keeps for it: the assistants that answer
 }
 
 // House asks Home Assistant for the devices there are, over the line an app is given.
@@ -138,8 +139,11 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 		Name string `json:"name"`
 	}
 	var states []struct {
-		EntityID string `json:"entity_id"`
-		State    string `json:"state"`
+		EntityID   string `json:"entity_id"`
+		State      string `json:"state"`
+		Attributes struct {
+			Options []string `json:"options"`
+		} `json:"attributes"`
 	}
 	for _, q := range []struct {
 		what string
@@ -149,12 +153,12 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 			return nil, err
 		}
 	}
-	room, state := map[string]string{}, map[string]string{}
+	room, state, options := map[string]string{}, map[string]string{}, map[string][]string{}
 	for _, a := range areas {
 		room[a.ID] = a.Name
 	}
 	for _, s := range states {
-		state[s.EntityID] = s.State
+		state[s.EntityID], options[s.EntityID] = s.State, s.Attributes.Options
 	}
 	out := []Found{}
 	for _, d := range devices {
@@ -177,6 +181,11 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 				f.Code = v
 			} else if is("ip_address") {
 				f.Address = v
+			} else if k := pickOf(e.UniqueID); k != "" && strings.HasPrefix(e.EntityID, "select.") {
+				if f.Picks == nil {
+					f.Picks = map[string]Pick{}
+				}
+				f.Picks[k] = Pick{e.EntityID, v, options[e.EntityID]}
 			}
 		}
 		out = append(out, f)

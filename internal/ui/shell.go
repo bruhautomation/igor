@@ -155,6 +155,7 @@ type Shell struct {
 	splash                                *splash
 
 	bars     bars
+	glow     light
 	spare    *paint.Canvas
 	warm     int    // how much has been drawn ahead
 	warmed   string // in which colors
@@ -784,6 +785,9 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 	s.scroll()
 	s.level = s.Do.Level()
 	s.bars.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
+	if s.Call.Phase == kin.Off {
+		s.glow.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
+	}
 	s.lively = false
 
 	// The highest layer that hides everything below it is where drawing begins.

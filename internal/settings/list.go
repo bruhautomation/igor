@@ -229,6 +229,8 @@ var List = []Def{
 	{Key: "voice.sound", Group: "voice", Name: "Sound when it hears you", Kind: Switch, Default: true, HA: true, Needs: "mic"},
 	{Key: "voice.follow", Group: "voice", Name: "Keep listening after a question", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.words", Group: "voice", Name: "Show what was said", Kind: Switch, Default: true, Needs: "mic&screen"},
+	{Key: "voice.look", Group: "voice", Name: "Listening display", Kind: Choice, Default: "edge", Needs: "mic&screen",
+		Options: opts("edge", "Glowing edge", "wave", "Waves", "orb", "Orb", "bars", "Bars")},
 	{Key: "voice.stay", Group: "voice", Name: "Replies stay for", Kind: Range, Default: 5., Min: 1, Max: 30, Step: 1, Unit: "s", When: "voice.words=true"},
 
 	{Key: "intercom.answer", Group: "intercom", Name: "When another device calls", Kind: Choice, Default: "ask", HA: true, Needs: "mic&speaker",

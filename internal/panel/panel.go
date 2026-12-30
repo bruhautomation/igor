@@ -47,21 +47,25 @@ type Panel struct {
 	Rename func(ctx context.Context, id, name, room string) (string, error)
 	Sun    func(context.Context) (rise, set time.Time, err error)
 	Photos func(ctx context.Context, folder string, most int) ([][]byte, error)
+	Choose func(ctx context.Context, entity, option string) error // sets a choice Home Assistant keeps
+	Lists  func(context.Context) (Lists, error)                   // what settings can be chosen from
 
 	Version  string      // of the app, and so of the programs it brings
 	Programs string      // the folder they are in
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
-	mu    sync.Mutex
-	kept  kept
-	known map[string]Found
-	http  *http.Client
-	slow  *http.Client      // for what takes long: a new version
-	told  map[string]string // what a device was told of the house last
-	when  map[string]time.Time
-	going map[string]string // devices a new version is on its way to
-	seen  previews
-	kick  chan struct{} // look after the devices now
+	mu      sync.Mutex
+	kept    kept
+	known   map[string]Found
+	http    *http.Client
+	slow    *http.Client      // for what takes long: a new version
+	told    map[string]string // what a device was told of the house last
+	when    map[string]time.Time
+	going   map[string]string // devices a new version is on its way to
+	seen    previews
+	kick    chan struct{} // look after the devices now
+	lists   Lists
+	listsAt time.Time
 }
 
 type kept struct {
@@ -218,6 +222,8 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	out := make([]one, len(all))
 	known := map[string]Found{}
 	var wg sync.WaitGroup
+	var lists Lists
+	wg.Go(func() { lists = p.listed(r.Context()) })
 	for i, f := range all {
 		known[f.ID] = f
 		out[i] = one{ID: f.ID, Name: f.Name, Room: f.Room, Area: f.Area, Address: f.Address}
@@ -239,6 +245,9 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	wg.Wait()
+	for i, f := range all {
+		dress(out[i].Is, f, lists)
+	}
 	p.mu.Lock()
 	p.known = known
 	sets := maps.Clone(p.kept.Sets)
@@ -251,6 +260,9 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	var order []string
 	for _, d := range settings.List {
 		order = append(order, d.Key)
+		if k := map[string]string{"voice.word": agent, "voice.word2": agent2, "voice.follow": pause}[d.Key]; k != "" {
+			order = append(order, k)
+		}
 	}
 	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
 }
@@ -296,16 +308,29 @@ func (p *Panel) apply(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		wg.Go(func() {
-			b, err := p.ask(r.Context(), f, http.MethodPost, "/api/set", map[string]any{"set": set})
-			if err == nil {
-				err = json.Unmarshal(b, &a.Bad)
+			set, bad := p.split(r.Context(), f, set)
+			if len(set) > 0 {
+				b, err := p.ask(r.Context(), f, http.MethodPost, "/api/set", map[string]any{"set": set})
+				if err == nil {
+					err = json.Unmarshal(b, &a.Bad)
+				}
+				if err != nil {
+					a.Problem = err.Error()
+				}
 			}
-			if err != nil {
-				a.Problem = err.Error()
+			if len(bad) > 0 {
+				if a.Bad == nil {
+					a.Bad = map[string]string{}
+				}
+				maps.Copy(a.Bad, bad)
 			}
 		})
 	}
 	wg.Wait()
+	select {
+	case p.kick <- struct{}{}: // wake words may have changed: Home Assistant is to know
+	default:
+	}
 	answer(w, out)
 }
 

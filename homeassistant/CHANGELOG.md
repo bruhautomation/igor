@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.4
+
+- **Listening display** on the Voice page: a glowing edge, waves, an orb, or the bars. All of them move with the voice, and
+  the preview shows them listening, thinking and answering.
+- **Voice agent** for each wake word, chosen from the assistants that Home Assistant has. **When you stop talking** says how
+  long it waits before it answers.
+- The weather and the photo folder are chosen from what Home Assistant has, and no longer typed.
+
 ## 0.3.3
 
 - **Sensors** is a new page: everything a device measures, live, with the settings that use it.

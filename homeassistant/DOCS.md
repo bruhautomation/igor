@@ -39,6 +39,14 @@ light, in lux, under which the room counts as dark. It has to stay that dark for
 It ends when the light has stayed at least 9 lux above that, or twice as bright if that is more, for as long. The
 **Night** page shows the light in the room now, on a bar with the dark part marked, and says what changes at night.
 
+## Voice
+
+A device can listen for two wake words. Each has a **voice agent** of its own: one of the assistants you made in Home
+Assistant under Settings, Voice assistants. With *"Hey Igor"* for one and *"Hey Jarvis"* for the other, each can answer with a
+voice and a character of its own.
+
+**Listening display** is what a screen shows while it listens, thinks and answers.
+
 ## Panels
 
 A panel is the pages a screen shows for a room. Open **Panels** at the top.

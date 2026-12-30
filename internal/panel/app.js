@@ -155,14 +155,14 @@ const shape = d => { // of its screen, as it will be held
   const g = d.is.glass && d.is.glass[0] ? d.is.glass : [1280, 720], way = String(val(d, 'look.turn') || ''), lo = Math.min(...g), hi = Math.max(...g);
   return way.startsWith('landscape') ? [hi, lo] : way.startsWith('portrait') ? [lo, hi] : g;
 };
-const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'clock.face': 'home', 'clock.saver': 'saver' };
+const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'clock.face': 'home', 'clock.saver': 'saver', 'voice.look': 'talk' };
 const LOOKS = {
   screensaver: [['saver', 'Screensaver']], display: [['home', 'Home'], ['weather', 'Weather'], ['panel', 'Quick panel'], ['talk', 'Listening']], night: [['nightsaver', 'Screensaver'], ['night', 'In use']],
-  home: [['home', 'Home'], ['weather', 'Weather']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening']],
+  home: [['home', 'Home'], ['weather', 'Weather']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering']],
 };
 const RING = [['listen', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering'], ['ring', 'Alarm'], ['mute', 'Microphone off'], ['idle', 'Nothing happens']];
 const slow = { home: 1, night: 1, weather: 1, panel: 1 };
-const looks = d => { const o = {}; for (const [k, s] of d.all) if (['screensaver', 'display', 'night', 'home'].includes(s.group)) o[k] = val(d, k); return o };
+const looks = d => { const o = {}; for (const [k, s] of d.all) if (['screensaver', 'display', 'night', 'home'].includes(s.group) || k.startsWith('voice.look') || k == 'voice.words') o[k] = val(d, k); return o };
 const pics = new Map;
 async function still(q) { // one picture, kept
   const k = JSON.stringify(q);
