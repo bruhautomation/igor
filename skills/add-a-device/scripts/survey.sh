@@ -30,16 +30,19 @@ r /sys/class/graphics/fb0/virtual_size; r /sys/class/graphics/fb0/modes
 for b in /sys/class/backlight/*; do [ -e "$b" ] && r "$b/max_brightness"; done
 command -v wm > /dev/null 2>&1 && wm size
 s "Touch and buttons"
-for i in /sys/class/input/event*/device/name; do r "$i"; done
+for i in /sys/class/input/event*/device; do r "$i/name"; k=$(cat "$i/capabilities/key" 2>/dev/null); [ "${k:-0}" != 0 ] && echo "   its keys, as bits: $k"; done
 s "Sound"
 r /proc/asound/cards; [ -r /proc/asound/pcm ] && cat /proc/asound/pcm
+command -v amixer > /dev/null 2>&1 && amixer -c0 controls 2>/dev/null | sed 's/.*iface=\([A-Z]*\),name=/\1 /' | sort -u
+s "Camera"
+for c in /sys/class/video4linux/*/name; do [ -e "$c" ] && r "$c"; done
 s "Sensors"
 for i in /sys/bus/iio/devices/*/name; do [ -e "$i" ] && r "$i"; done
 s "Lights"
 ls /sys/class/leds 2>/dev/null
 s "Battery and power"
 for p in /sys/class/power_supply/*; do [ -e "$p" ] || continue; echo "${p##*/}"
-  for f in type present status health capacity voltage_now temp technology cycle_count; do r "$p/$f"; done; done
+  for f in type present status health capacity voltage_now voltage_max_design temp technology cycle_count charge_behaviour constant_charge_current_max; do r "$p/$f"; done; done
 s "Radio"
 for n in /sys/class/net/*; do [ -e "$n/wireless" ] || [ -e "$n/phy80211" ] || continue; echo "${n##*/}: $(readlink "$n/device/driver" 2>/dev/null)"; done
 s "How long it has been on"

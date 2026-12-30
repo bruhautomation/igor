@@ -2,7 +2,9 @@
 
 A Claude skill that takes someone from "I have this old tablet" to a working, tested and shared device. This
 is its specification. The skill is in [skills/add-a-device](../skills/add-a-device/SKILL.md), written from the
-port of the Vizio XR6M10. **It has not been tried by a fresh session yet** (section 8).
+port of the Vizio XR6M10. On 2026-12-30 a fresh session that had
+never seen the project was given the skill and a tablet's survey. It wrote a device file that passed the check, and
+found 15 faults in the documents, which were mended. **Nobody has ported a second device with it yet** (section 8).
 
 ## 1. Who it's for
 

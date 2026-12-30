@@ -61,3 +61,30 @@ func TestNoDeviceInSharedCode(t *testing.T) {
 		})
 	}
 }
+
+// A sensor that is there and was never measured is described and left alone; half an answer is an error.
+func TestUnmeasuredMotion(t *testing.T) {
+	src, err := os.ReadFile("../../devices/vizio-xr6m10/device.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	try := func(to string) (*File, error) {
+		d := filepath.Join(t.TempDir(), "vizio-xr6m10")
+		_ = os.Mkdir(d, 0o755)
+		s := strings.Replace(string(src), "right: -x, up: y", to, 1)
+		if s == string(src) {
+			t.Fatal("the line to change is gone")
+		}
+		_ = os.WriteFile(filepath.Join(d, "device.yaml"), []byte(s), 0o644)
+		return Read(d)
+	}
+	if _, err := try("right: unknown, up: unknown"); err != nil {
+		t.Error(err)
+	}
+	if _, err := try("right: unknown, up: y"); err == nil {
+		t.Error("half an answer passed")
+	}
+	if _, err := try("right: left, up: y"); err == nil {
+		t.Error("a direction that is none passed")
+	}
+}

@@ -22,4 +22,5 @@ jobs:
           for a in arm64 arm amd64; do GOARM=7 GOARCH=$a CGO_ENABLED=0 go build -o /dev/null ./cmd/igord; done
       - run: |
           for f in base/init base/start base/keep skills/add-a-device/scripts/survey.sh; do sh -n $f; done
-          for f in tools/build chips/*/image.sh; do bash -n $f; done
+          for f in tools/build chips/*/image.sh devices/*/build devices/*/kernel/build; do bash -n $f; done
+      - run: for t in chips/*/battery-test; do bash $t ${t%-test}; done

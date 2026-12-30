@@ -102,6 +102,7 @@ func (g *igor) bench() http.Handler {
 		_ = json.NewEncoder(w).Encode(out)
 	})
 	mux.HandleFunc("GET /bench/profile", pprof.Profile)
+	mux.Handle("GET /bench/heap", pprof.Handler("heap"))
 	return mux
 }
 

@@ -43,6 +43,9 @@ What holds for every device with this chip. All of it was measured on two tablet
 - It goes straight to the chip's own sound block. No modem firmware is needed.
 - Without `qcom,micbias1-ext-cap` a 5.3 kHz whistle covers the microphone.
 - The sound card appears some seconds after the rest.
+- **The way out:** `RX1 MIX1 INP1` = RX1 and `RX2 MIX1 INP1` = RX2, then `HPHL` and `HPHR` = Switch for the
+  headphone outputs. Whether the speaker hangs on those or on the chip's own `SPK` output differs by device.
+- **The way in:** `DEC1 MUX` = ADC1, `ADC1 Volume`, `TX1 Digital Volume` = 84, which is 0 dB.
 - More than 6 on `ADC1 Volume` distorts when the device's own speaker plays.
 
 ## USB

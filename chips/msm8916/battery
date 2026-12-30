@@ -4,7 +4,10 @@
 #   battery watch    runs all the time: allows charging only while the battery looks right, and writes
 #                    /run/battery.report for OpenIgor
 # The charger chip enforces voltage, current, time and hot/cold limits by itself; this only adds
-# checks on top, so nothing here can raise a limit.
+# checks on top, so nothing here can raise a limit. The device's own limits are in its device.env.
+[ -r "${BAT_ENV:-/etc/igor/device.env}" ] && . "${BAT_ENV:-/etc/igor/device.env}"
+COLD=${BAT_COLD:-10} HOT=${BAT_HOT:-45}          # degrees; warm again at 3 below hot
+EMPTY=${BAT_EMPTY:-3400} LEAST=2800 MOST=${BAT_MOST:-4300}   # millivolts
 P=${BAT_P:-/sys/class/power_supply/pm8916-lbc-chgr}
 for d in ${BAT_A:-/sys/bus/iio/devices/iio:device*}; do [ -e $d/in_voltage48_raw ] && A=$d; done
 adc() { cat $A/$1 2>/dev/null; }
@@ -32,12 +35,12 @@ watch)
   was=; low=0; while :; do
     readall; why=
     # Unplugged and down to the maker's own cutoff, three readings in a row: switch off before the battery is harmed.
-    if [ "$ON" = 0 ] && [ $V -gt 2500 ] && [ $V -lt 3400 ]; then low=$((low+1)); else low=0; fi
+    if [ "$ON" = 0 ] && [ $V -gt 2500 ] && [ $V -lt $EMPTY ]; then low=$((low+1)); else low=0; fi
     [ $low -ge 3 ] && { say "empty ($V mV), switching off"; sync; ${BAT_OFF:-poweroff -f}; }
     case "$T" in x|'') why="no believable temperature";; *)
-      if [ $T -gt 450 ] || { [ "$was" = "too hot" ] && [ $T -gt 420 ]; }; then why="too hot"
-      elif [ $T -lt 100 ]; then why="too cold"; fi;; esac
-    [ "$V" -ge 2800 ] && [ "$V" -le 4300 ] || why="voltage out of range ($V mV)"
+      if [ $T -gt $((HOT*10)) ] || { [ "$was" = "too hot" ] && [ $T -gt $((HOT*10-30)) ]; }; then why="too hot"
+      elif [ $T -lt $((COLD*10)) ]; then why="too cold"; fi;; esac
+    [ "$V" -ge $LEAST ] && [ "$V" -le $MOST ] || why="voltage out of range ($V mV)"
     # Six hours without filling up points to a bad battery; after filling up it is just the timer.
     [ "$HE" = "Safety timer expire" ] && { [ $V -ge 3950 ] && allow auto || why="six hours without filling up"; }
     [ "$was" = "six hours without filling up" ] && why=$was

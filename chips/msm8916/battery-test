@@ -1,0 +1,36 @@
+#!/bin/bash
+# battery-test chips/msm8916/battery
+# Runs the battery watcher against made-up sensor readings and checks what it decides.
+B=$(realpath "$1"); D=$(mktemp -d); cd $D; mkdir p a; export BAT_ENV=$D/env BAT_REPORT=$D/report BAT_P=$D/p BAT_A=$D/a BAT_LOG=$D/log BAT_STATE=$D/state BAT_EVERY=0.2 BAT_OFF="touch $D/off"
+# set <battery mV> <thermistor mV> <health> <online>
+set_() { r=$(awk -v v=$1 'BEGIN{printf "%d", 31139+(v/3-625)*6378/625}'); t=$(awk -v m=$2 'BEGIN{printf "%d", 24735+m*18273/1800}')
+ echo $r > a/in_voltage6_raw; echo $t > a/in_voltage48_raw; echo "$3" > p/health; echo $4 > p/online; }
+echo 31139 > a/in_voltage9_raw; echo 37517 > a/in_voltage10_raw; echo 24735 > a/in_voltage14_raw; echo 43008 > a/in_voltage15_raw; echo 27063 > a/in_voltage49_raw
+echo 4838300 > a/in_voltage0_input; echo 4030000 > a/in_voltage7_input; echo Charging > p/status; echo x > p/charge_behaviour
+bad=0; want() { sleep 1.5; s=$(cat state); b=$(cat p/charge_behaviour); [ -n "$b" ] || { sleep 0.1; b=$(cat p/charge_behaviour); }; o=no; [ -e off ] && o=yes
+ if [ "$s" = "$2" ] && [ "$b" = "$3" ] && [ $o = "$4" ]; then echo "ok    $1: $s / $b"; else echo "WRONG $1: '$s' / '$b' off=$o"; bad=1; fi; }
+set_ 3900 875 Good 1; sh $B watch & W=$!
+want "24 C" ok auto no
+set_ 3900 602 Good 1; want "48 C" "too hot" inhibit-charge no
+set_ 3900 645 Good 1; want "43.5 C after hot" "too hot" inhibit-charge no
+set_ 3900 703 Good 1; want "38 C" ok auto no
+set_ 3900 1228 Good 1; want "2 C" "too cold" inhibit-charge no
+set_ 3900 1131 Good 1; want "8 C" "too cold" inhibit-charge no
+set_ 3900 1034 Good 1; want "14 C" ok auto no
+set_ 3900 1700 Good 1; want "sensor unplugged" "no believable temperature" inhibit-charge no
+set_ 3900 100 Good 1; want "sensor shorted" "no believable temperature" inhibit-charge no
+set_ 4400 875 Good 1; want "4.40 V" "voltage out of range (4399 mV)" inhibit-charge no
+set_ 3300 875 Good 1; want "3.3 V plugged in" ok auto no
+# The voltage first, then the timer: changed together, one reading could mix the old voltage with the new timer.
+set_ 4000 875 Good 1; want "4.0 V" ok auto no
+set_ 4000 875 "Safety timer expire" 1; want "timer ran out, full" ok auto no
+set_ 3700 875 "Safety timer expire" 1; want "timer ran out, not full" "six hours without filling up" inhibit-charge no
+set_ 3700 875 Good 1; want "stays off after that" "six hours without filling up" inhibit-charge no
+set_ 3300 875 Good 0; want "3.3 V unplugged" "six hours without filling up" inhibit-charge yes
+kill $W; rm -f off
+# a device's own limits
+printf 'BAT_COLD=15\nBAT_HOT=40\n' > env; set_ 3900 875 Good 1; sh $B watch & W=$!
+want "24 C, stricter limits" ok auto no
+set_ 3900 1034 Good 1; want "14 C is too cold now" "too cold" inhibit-charge no
+set_ 3900 664 Good 1; want "41.8 C is too hot now" "too hot" inhibit-charge no
+kill $W; cd /; rm -r "$D"; [ $bad = 0 ] && echo "ALL OK"

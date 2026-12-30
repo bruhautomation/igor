@@ -196,7 +196,7 @@ func (f *File) Check(folder string) error {
 	say(f.Status != "described" || len(f.Badges) == 0, "badges are earned on a device, and nobody has run this one")
 	say(slices.Contains([]string{"linux", "android", "pc", "echo"}, f.Route), "route: %q is not linux, android, pc or echo", f.Route)
 	for what, by := range map[string]string{"screen": f.Screen.KnownBy, "touch": f.Touch.KnownBy, "speaker": f.Speaker.KnownBy, "microphone": f.Mic.KnownBy} {
-		say(slices.Contains([]string{"", "measured", "vendor", "reported", "unknown"}, by), "%s: known_by %q is not measured, vendor, reported or unknown", what, by)
+		say(slices.Contains([]string{"", "measured", "listed", "vendor", "reported", "unknown"}, by), "%s: known_by %q is not measured, listed, vendor, reported or unknown", what, by)
 	}
 	one("screen", f.Screen.Driver, "", "drm")
 	say(f.Screen.Driver == "" || f.Screen.Size[0] > 0 && f.Screen.Size[1] > 0, "screen: its size is needed")
@@ -229,9 +229,12 @@ func (f *File) Check(folder string) error {
 	one("mute", f.Mute.Driver, "", "files")
 	say(f.Mute.Driver == "" || f.Mute.Path != "", "mute: the file that holds its state is needed")
 	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
+	if m := f.Sensors.Motion; m.Driver != "" {
+		say(unmeasured(m.Right) == unmeasured(m.Up), "motion sensor: one direction is measured and the other is not")
+	}
 	for _, a := range []string{f.Sensors.Motion.Right, f.Sensors.Motion.Up} {
 		switch a {
-		case "x", "-x", "y", "-y", "z", "-z":
+		case "", "unknown", "x", "-x", "y", "-y", "z", "-z":
 		default:
 			say(f.Sensors.Motion.Driver == "", "motion sensor: %q is not an axis", a)
 		}
@@ -285,7 +288,7 @@ func (f *File) Open() *hw.Device {
 			d.Mic = m
 		}
 	}
-	if m := f.Sensors.Motion; m.Driver == "iio" {
+	if m := f.Sensors.Motion; m.Driver == "iio" && !unmeasured(m.Right) {
 		d.Motion = linux.OpenMotion(m.Name, m.Right, m.Up)
 	}
 	if f.Sensors.Light.Driver == "iio" {
@@ -322,6 +325,9 @@ func (f *File) Open() *hw.Device {
 	}
 	return d
 }
+
+// unmeasured says that nobody has found out yet which way a sensor points. It is left alone until then.
+func unmeasured(axis string) bool { return axis == "" || axis == "unknown" }
 
 // Needs are the files the program must be allowed to use, so that it can run as an ordinary user.
 func (f *File) Needs() (out []string) {

@@ -52,7 +52,7 @@ failures included: it is worth more than the port.
 Before stage 1, look for the device in `devices/` and its chip in `chips/`. A chip that is there saves days:
 read its `notes.md` first. Nothing has to be found twice.
 
-**Order of the hardware:** console, storage, Wi-Fi, [screen and backlight](references/screen.md),
+**Order of the hardware:** [console, storage, Wi-Fi](references/wifi.md), [screen and backlight](references/screen.md),
 [touch and buttons](references/touch.md), [speaker and microphone](references/sound.md),
 [charging](references/charging.md), [sensors, lights and mute](references/sensors.md), camera. Early ones make
 later ones easier. On a battery, charging moves up as soon as it runs down.
@@ -65,18 +65,20 @@ devices/<maker>-<model>/
   README.md     for people: a photo, what works, what does not, how to install
   notes.md      what was learned, and what did not work
   setup         optional: what must run before the program does, kept short
-  build         optional: how its install files are made from shared parts
+  build         what an install is made of. Until it is there, the device can only be tried from memory
+  device.env    with build: the names of its partitions, and the battery's limits
+  hooks         with build: what has to run early and late in the start
   tests/        a file for each test run
 ```
 
-Start from the nearest one there is and change it. Then, after every change:
+Start from the nearest one there is and change it: the same chip first, then the same route. Then, after every change:
 
 ```
 go run ./cmd/igorcheck devices/<id>
 ```
 
-**Facts, not guesses.** What nobody checked is `unknown`. `known_by` says `measured`, `vendor`, `reported` or
-`unknown`. A folder that only collects facts has `status: described` and no badges; it becomes `experimental`
+**Facts, not guesses.** What nobody checked is `unknown`. `known_by` says `measured` (tried on a
+real one), `listed` (the kernel names it, nobody tried it), `vendor`, `reported` or `unknown`. A folder that only collects facts has `status: described` and no badges; it becomes `experimental`
 when OpenIgor runs on a real one.
 
 ## When to say no

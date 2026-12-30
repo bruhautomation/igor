@@ -7,8 +7,9 @@ amplifier needs tuning data that protects the speaker, do not play without it.
 
 `cat /proc/asound/pcm` lists the devices: `00-01` is `/dev/snd/pcmC0D1`, `c` for capture and `p` for playback.
 A sound chip starts with everything closed, so silence is normal at first and means nothing. What opens it is
-in the maker's `mixer_paths.xml` or `audio_device.xml` on the device itself. Write those settings into
-`before_opening`, by name and in order. A setting that must wait until sound runs goes in `once_playing`.
+in the maker's `mixer_paths.xml` or `audio_device.xml` on the device itself. **A newer kernel may name the same
+switches differently:** list what there is with `amixer -c0 contents`, and look in `chips/` and `devices/` for one
+with the same sound chip. Write the settings into `before_opening`, by name and in order. A setting that must wait until sound runs goes in `once_playing`.
 
 A word is looked up in the control's own list, a number is written as it is. `twice: true` writes the other
 value first, for drivers that skip a value they believe is there already.

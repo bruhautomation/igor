@@ -34,13 +34,28 @@ published way to start our software, and is there a way back?
 Prefer whatever leaves storage alone: `fastboot boot`, a USB stick, or a folder in memory. If something already
 runs Linux on it with a root console, OpenIgor itself can be tried without installing anything:
 
+On the PC, with Go 1.27 (`GOARCH` is the device's `cpu`):
+
 ```
-mkdir -p /run/try/igor            # memory: a restart forgets it
-# copy there: igord, models/, start, keep, device/device.yaml (and device/setup if there is one)
-sh /run/try/igor/start /run/try/igor
+mkdir -p try/igor/device
+CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o try/igor/igord ./cmd/igord
+cp -r base/start base/keep base/models try/igor/
+cp devices/<id>/device.yaml try/igor/device/       # and setup, if there is one
+tar czf try.tgz -C try igor
 ```
 
-Stop whatever else holds the screen and the sound first, and know how to start it again.
+Bring `try.tgz` over: `scp` if there is a network, `adb push`, or `python -m http.server` on the PC and `wget` on
+the device. Then on the device, as root:
+
+```
+mkdir -p /run/try && tar xzf try.tgz -C /run/try   # memory: a restart forgets it
+sh /run/try/igor/start /run/try/igor
+tail -f /run/igor.log
+```
+
+Stop what holds the screen and the sound first, and know how to start it again. `fuser /dev/dri/card* /dev/snd/*`
+says what that is; a desktop is usually stopped with `systemctl stop display-manager`, or `rc-service` on Alpine.
+Its settings are in `/run/igor`. Its key for the tests is `/run/igor/web-key`.
 
 ## The plan the owner agrees to
 

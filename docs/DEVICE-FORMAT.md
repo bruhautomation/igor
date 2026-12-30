@@ -10,7 +10,9 @@ devices/<maker>-<model>/
   README.md     the page people read: what works, problems, how to install
   notes.md      what was learned, including what did not work
   setup         optional: a short script that runs before the program, for what no driver covers
-  build         optional: how its install files are made from shared parts
+  build         how its install files are made from shared parts; needs the next two
+  device.env    the names of its partitions, and the battery's limits
+  hooks         what must run early (before the drivers) and late (once storage is there)
   tests/        results, one file per test run
 
 chips/<chip>/
@@ -24,7 +26,7 @@ chip, it goes there and not in the device's folder.
 ## 2. Rules
 
 1. **Facts, not guesses.** Anything nobody checked is `unknown`.
-2. **Say how it is known.** `measured` on a real unit, `vendor` from the maker, `reported` by others, `unknown`.
+2. **Say how it is known.** `measured` on a real unit, `listed` by its kernel and not tried, `vendor` from the maker, `reported` by others, `unknown`.
 3. **No instructions in `device.yaml`.** It holds values. If a device needs steps, they go in `setup`.
 4. **Nothing private.** No serial numbers, network names, addresses, passwords or calibration files.
 5. **No maker's software.** Say where the owner gets it, or how to take it from their own unit.
@@ -42,6 +44,13 @@ is, never what.
 | `status` | `described`: only facts so far, nobody has run OpenIgor on one. Then `experimental`, `supported`, `unmaintained` |
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
+| `not_the_same_as` | Models that look alike and are not |
+| `memory_mb`, `storage_gb` | As sold |
+| `needs_soldering`, `erases_everything` | `true`, `false` or `unknown` |
+| `way_back` | `possible`, `how`, `tested`, each `unknown` until it is known |
+| `camera` | `none`, or a description. No driver yet |
+| `wifi` | For people: `known_by`, `calibration` (`per-unit`), `power_saving`, `prefer` (`2.4GHz`, `5GHz`) |
+| `storage_care` | `high` for worn or raw flash |
 
 Any part may be `none` or `unknown` instead of a description.
 
@@ -49,10 +58,10 @@ Any part may be `none` or `unknown` instead of a description.
 |---|---|---|
 | `screen` | `drm` | `size` of the panel itself, `diagonal_in` |
 | `backlight` | `sysfs` | `curve` |
-| `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max` |
+| `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
 | `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `volume`, `before_opening`, `once_playing` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
-| `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are |
+| `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
 | `sensors.light` | `iio` | `name` |
 | `buttons` | | `names` of the input devices, `keys`: the kernel's numbers and our names |
 | `mute` | `files` | `path` of the state, `cut` and `listen`: what a program writes. Leave out what only the button can do |

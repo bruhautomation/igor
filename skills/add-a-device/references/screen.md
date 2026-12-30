@@ -1,6 +1,6 @@
 # Screen and backlight
 
-`driver: drm` is the kernel's own way to a screen (`/dev/dri/card0`). `size` is the panel's own, before any
+`driver: drm` is the kernel's own way to a screen (`/dev/dri/card*`; the number does not matter). `size` is the panel's own, before any
 turning: many "landscape" devices have an upright panel.
 
 1. Does the kernel know it? `cat /sys/class/drm/card*-*/{status,modes}`.

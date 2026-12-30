@@ -69,7 +69,7 @@ buttons:
   keys: { 116: power, 115: volume-up, 114: volume-down }
 vibration: { driver: input, name: vib, least_ms: 42 }   # under 40 ms nothing is felt
 lights: none
-camera: unknown
+camera: none
 
 wifi:
   known_by: measured

@@ -1,5 +1,11 @@
 # Sensors, lights and the mute button
 
+## Which sensors are there
+
+The survey lists what the kernel found. **Nothing listed does not mean nothing there:** the maker's own kernel or
+device tree may name a chip that ours has no driver for. Until a part is measured, write its `driver` and `name`
+and leave the rest `unknown`; the program then leaves it alone.
+
 ## Motion and light
 
 `driver: iio`, with part of the name from `cat /sys/bus/iio/devices/*/name`.
@@ -10,6 +16,11 @@
 - **Light:** cover it and shine a lamp at it. `lux` in `/bench/health` must follow.
 - A sensor that answers once and then never again often has a driver that gave up at the start. Letting go of it
   and taking it again (`unbind`, `bind`) helps.
+
+## Vibration
+
+`driver: input` and part of its name. Try 20, 40, 60 and 80 ms while the person holds the device: `least_ms` is
+the shortest that is felt.
 
 ## Lights
 
