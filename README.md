@@ -5,6 +5,8 @@
 A Home Assistant voice assistant and wall panel system for hardware people already own: Echos, old tablets,
 old PCs and smart displays.
 
+<img src="docs/pictures/openigor.webp" alt="Three screens running OpenIgor: a kitchen panel with scenes, a light slider, a fan and music, a clock over northern lights, and an upright home screen with a timer and music" width="100%">
+
 **What makes it different:** adding a new device is the main feature. A device is a folder, not a change to the
 program, and a Claude skill walks anyone through adding one.
 
@@ -32,6 +34,17 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
   changes colors, lights and everything else on as many of them as you like
 - **Gentle on old flash:** the system runs from memory and writes only when a setting changes
 
+## What it looks like
+
+| | |
+|:---:|:---:|
+| <img src="docs/pictures/screen-home.webp" alt="The home screen: a large clock, the weather, a pasta timer and what is playing"><br>**Home screen** with the clock, timers and music | <img src="docs/pictures/screen-room.webp" alt="A living room panel with four scenes, a light slider, a blind and the TV"><br>**Room panels** you arrange yourself |
+| <img src="docs/pictures/screen-lights.webp" alt="A kitchen's lights as five sliders, with four shades of white below"><br>**Lights**, all together or one by one | <img src="docs/pictures/screen-day.webp" alt="The weather for five days above the calendar for the next four"><br>**Weather and calendars** from Home Assistant |
+| <img src="docs/pictures/screen-voice.webp" alt="A spoken question about the weather and its answer, inside a glowing green edge"><br>**Voice** through Home Assistant's Assist | <img src="docs/pictures/screen-intercom.webp" alt="A list of rooms to talk to, and one button for everyone"><br>**Intercom** to one room or all of them |
+| <img src="docs/pictures/screen-stars.webp" alt="A night sky with the time and the weather in a corner"><br>**Screensavers**, from photos to a night sky | <img src="docs/pictures/screen-controls.webp" alt="Brightness, volume, microphone, night mode and other quick controls"><br>**Quick controls**, one swipe away |
+
+OpenIgor drew these screens itself, with a made-up home.
+
 ## Devices
 
 | Device | Status |
@@ -48,11 +61,17 @@ for any device: each one's page says how to build its own.
 
 ## The Home Assistant app
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/settings-dark.webp"><img src="docs/pictures/settings-light.webp" alt="The app's page in Home Assistant: a list of devices with three chosen, a preview of their light ring in violet, and one change ready to apply" width="100%"></picture>
+
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Fopenigor)
 
 Add this repository to Home Assistant's app store and install **OpenIgor**. It puts a page in the side bar where new
 devices show up by themselves, and where you change one device or all of them together. More in
 [its documentation](homeassistant/DOCS.md).
+
+The panels for your rooms are made there too, by dragging things into place:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/editor-dark.webp"><img src="docs/pictures/editor-light.webp" alt="The panel editor: a kitchen panel with one button selected, and its action, name, icon and color beside it" width="100%"></picture>
 
 Devices still talk to Home Assistant through its own ESPHome integration, encrypted, so voice and every control keep
 working when the app is stopped or not installed.
