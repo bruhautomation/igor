@@ -1,0 +1,37 @@
+name: app
+# Publishes the Home Assistant app. The version in homeassistant/config.yaml names it.
+on:
+  push:
+    branches: [main]
+    paths: [homeassistant/**, cmd/igorpanel/**, internal/**, go.mod, .github/workflows/app.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go test ./internal/panel ./internal/web ./internal/settings
+      - name: Build and publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"/\1/p' homeassistant/config.yaml)
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          cp LICENSE NOTICE homeassistant/
+          for a in amd64:amd64 arm64:aarch64; do
+            go=${a%:*} ha=${a#*:}; image=ghcr.io/bruhautomation/$ha-openigor
+            # A version that is out stays as it is: Home Assistant would not notice another one behind it.
+            if docker manifest inspect "$image:$version" > /dev/null 2>&1; then echo "$image:$version is there already"; continue; fi
+            CGO_ENABLED=0 GOARCH=$go go build -trimpath -ldflags "-s -w" -o homeassistant/igorpanel-$go ./cmd/igorpanel
+            docker buildx build --platform linux/$go --provenance=false --push -t "$image:$version" -t "$image:latest" \
+              --label io.hass.version="$version" --label io.hass.type=app --label io.hass.arch=$ha \
+              --label org.opencontainers.image.source=https://github.com/bruhautomation/openigor \
+              --label org.opencontainers.image.licenses=MIT homeassistant
+          done
