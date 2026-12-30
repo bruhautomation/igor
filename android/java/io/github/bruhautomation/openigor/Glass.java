@@ -61,7 +61,12 @@ final class Glass extends GLSurfaceView implements GLSurfaceView.Renderer {
         GLES20.glAttachShader(program, s);
     }
 
-    @Override public void onSurfaceChanged(GL10 gl, int w, int h) { GLES20.glViewport(0, 0, w, h); }
+    @Override public void onSurfaceChanged(GL10 gl, int w, int h) {
+        GLES20.glViewport(0, 0, w, h);
+        // The first picture on a new surface can arrive with its lower part missing (seen on Android 16, in the
+        // emulator), and on a clock the next one may be a minute away.
+        for (int ms : new int[] {100, 400, 1500}) postDelayed(this::requestRender, ms);
+    }
 
     @Override public void onDrawFrame(GL10 gl) {
         Core c = IgorService.core;

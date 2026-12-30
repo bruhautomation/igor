@@ -75,6 +75,7 @@ public final class IgorService extends Service {
         if (StartReceiver.may(this)) startActivity(PanelActivity.open(this)); else invite(this);
     }
 
+    @SuppressWarnings("deprecation")
     private void locks() {
         PowerManager p = (PowerManager) getSystemService(POWER_SERVICE);
         awake = p.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "openigor:runs");

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app for Android tablets and phones: tools/apk <out folder>
-# It needs Go, a JDK (17 or newer) and three parts of the Android SDK: a platform, build-tools and nothing
+# It needs Go, a JDK (17 or newer) and two parts of the Android SDK: a platform, build-tools and nothing
 # else. No Gradle, no NDK. See android/README.md for where to get them.
 #   $ANDROID_HOME   the Android SDK
 #   $JAVA_HOME      the JDK, when java is not on the path
@@ -38,7 +38,7 @@ GOOS=linux GOARCH=arm64 go list -deps -f '{{with .Module}}{{if .Version}}{{.Path
 "$TOOLS/aapt2" compile --dir android/res -o "$W/res.zip"
 "$TOOLS/aapt2" link -I "$PLATFORM" --manifest android/AndroidManifest.xml -A "$W/assets" --java "$W/gen" \
   --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "$VERSION" -o "$W/app.apk" "$W/res.zip"
-javac -Xlint:all,-options,-serial -Werror -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$W/classes" $(find android/java "$W/gen" -name '*.java')
+javac -Xlint:all,-options,-serial -Werror -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM:$TOOLS/core-lambda-stubs.jar" -d "$W/classes" $(find android/java "$W/gen" -name '*.java')
 "$TOOLS/d8" --release --min-api 24 --lib "$PLATFORM" --output "$W/dex" $(find "$W/classes" -name '*.class')
 jar ufM "$W/app.apk" -C "$W/dex" classes.dex -C "$W/more" lib
 "$TOOLS/zipalign" -f -P 16 4 "$W/app.apk" "$W/aligned.apk"

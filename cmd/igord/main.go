@@ -709,7 +709,7 @@ func (g *igor) watch() {
 				g.num["battery_voltage"].Set(float32(bat.Volts))
 				g.num["battery_temperature"].Set(float32(bat.Celsius))
 			}
-			if v, ok := readNumber("/sys/class/thermal/thermal_zone0/temp"); ok {
+			if v, ok := readNumber("/sys/class/thermal/thermal_zone0/temp"); ok && g.dev.Host == nil {
 				if v > 1000 {
 					v /= 1000
 				}

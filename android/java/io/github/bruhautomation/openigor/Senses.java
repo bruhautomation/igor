@@ -115,6 +115,7 @@ final class Senses implements SensorEventListener {
         core.say(key, v);
     }
 
+    @SuppressWarnings("deprecation")
     void buzz(long ms) {
         ms = Math.min(ms, 3000);
         if (Build.VERSION.SDK_INT >= 26) vibrator().vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)); else vibrator().vibrate(ms);
@@ -181,6 +182,12 @@ final class Senses implements SensorEventListener {
     /* the network: Android 11 and later tell a program nothing of it, so the app does */
 
     private final class Watch extends ConnectivityManager.NetworkCallback {
+        /** Android 7 says no more than this of a network that was there before. */
+        @Override public void onAvailable(Network n) {
+            LinkProperties p = links.getLinkProperties(n);
+            if (p != null) onLinkPropertiesChanged(n, p);
+        }
+
         @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) {
             synchronized (nets) { nets.put(n, p); }
             say("net", net());

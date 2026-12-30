@@ -39,7 +39,7 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 | [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | Experimental: installed and in use |
 | [Echo Dot, 2nd generation](devices/amazon-biscuit) | Experimental: installed and in use |
 | [Echo, 2nd generation](devices/amazon-radar) | Described: not run yet |
-| [Android tablets and phones](android), Android 7 and later | An app, written and not run yet |
+| [Android tablets and phones](android), Android 7 and later | An app. Runs in emulators, not tried on a real device yet |
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
 | [Echo Show 8, 2nd generation](devices/amazon-athena) | Described: not run yet |
 

@@ -21,6 +21,7 @@ public final class PanelActivity extends Activity {
     private static final int DOWN = 0, MOVE = 1, UP = 2, LOST = 3;
 
     Glass glass;
+    private final Runnable joins = this::join;
     private boolean asked; // to stay in front; Android asks the person, and once is enough
     private int waits;
 
@@ -59,7 +60,7 @@ public final class PanelActivity extends Activity {
     private void join() {
         Core c = IgorService.core;
         if (c == null) {
-            if (waits++ < 100) glass.postDelayed(this::join, 50);
+            if (waits++ < 100) glass.postDelayed(joins, 50);
             return;
         }
         if (isDestroyed()) return;
@@ -70,7 +71,7 @@ public final class PanelActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        glass.removeCallbacks(null);
+        glass.removeCallbacks(joins);
         glass.onPause();
         super.onPause();
     }
@@ -193,8 +194,7 @@ public final class PanelActivity extends Activity {
         switch (e.getKeyCode()) {
             case KeyEvent.KEYCODE_VOLUME_UP: name = "volume-up"; break;
             case KeyEvent.KEYCODE_VOLUME_DOWN: name = "volume-down"; break;
-            case KeyEvent.KEYCODE_BACK: if (Prefs.front(this)) return true;
-            default: return super.dispatchKeyEvent(e);
+            default: return e.getKeyCode() == KeyEvent.KEYCODE_BACK && Prefs.front(this) || super.dispatchKeyEvent(e);
         }
         Core c = IgorService.core;
         if (c != null && e.getRepeatCount() == 0) c.say("{\"key\":\"" + name + "\",\"down\":" + (e.getAction() == KeyEvent.ACTION_DOWN) + "}");
