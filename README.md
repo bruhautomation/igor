@@ -5,6 +5,8 @@
 A Home Assistant voice assistant and wall panel system for hardware people already own: Echos, old tablets,
 old PCs and smart displays.
 
+**[Read the documentation](https://www.bruhautomation.com/openigor/)** · [Quick Start](https://www.bruhautomation.com/openigor/quickstart/) · [Devices and installing](https://www.bruhautomation.com/openigor/devices/)
+
 <img src="docs/pictures/openigor.webp" alt="Three screens running OpenIgor: a kitchen panel with scenes, a light slider, a fan and music, a clock over northern lights, and an upright home screen with a timer and music" width="100%">
 
 **What makes it different:** adding a new device is the main feature. A device is a folder, not a change to the
@@ -65,9 +67,9 @@ for any device: each one's page says how to build its own.
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Fopenigor)
 
-Add this repository to Home Assistant's app store and install **OpenIgor**. It puts a page in the side bar where new
+Add this repository to Home Assistant's app store and install **Igor**. It puts a page in the side bar where new
 devices show up by themselves, and where you change one device or all of them together. More in
-[its documentation](homeassistant/DOCS.md).
+[its documentation](https://www.bruhautomation.com/openigor/).
 
 The panels for your rooms are made there too, by dragging things into place:
 
