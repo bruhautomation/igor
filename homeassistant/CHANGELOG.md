@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.12
+
+- **Gestures with more fingers**: tap with two, three or four, and swipe three up, down, left or right. They do nothing until
+  you choose what, under **Gestures**.
+
 ## 0.3.11
 
 - **Name and room can be changed on the device itself**: tap them under **About** and a keyboard comes up. Rooms Home Assistant

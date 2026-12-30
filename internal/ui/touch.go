@@ -2,6 +2,7 @@ package ui
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
@@ -77,6 +78,9 @@ func (s *Shell) touch(t hw.Touch) {
 			delete(s.fingers, t.ID)
 			s.up(t.ID, f, t, now)
 			s.pressed = ""
+			if len(s.fingers) == 0 {
+				s.parted(now)
+			}
 		}
 	}
 }
@@ -117,18 +121,11 @@ func (s *Shell) down(t hw.Touch, now time.Time) {
 	if l == onSplash {
 		return
 	}
-	if len(s.fingers) == 1 && l == onBase && s.Set.Str("gesture.two") != "nothing" { // a second finger
-		for id, g := range s.fingers {
-			if g.what == undecided || g.what == surfing && now.Sub(g.began) < 250*time.Millisecond {
-				s.surf.Up(id, true)
-				s.pressed = ""
-				g.what, f.what = pinching, nothing
-				g.from = s.pinchLevel()
-				g.y0 = g.y
-				s.fingers[t.ID] = f
-				return
-			}
-		}
+	if len(s.fingers) == 0 {
+		s.many = many{}
+	} else if l == onBase && s.joins(f, now) {
+		s.fingers[t.ID] = f
+		return
 	}
 	s.fingers[t.ID] = f
 	if e := int(26 * s.u); l == onBase || l == onPanel || l == onSettings {
@@ -142,6 +139,72 @@ func (s *Shell) down(t hw.Touch, now time.Time) {
 		return
 	}
 	s.press(t.ID, f, t)
+}
+
+// many is what several fingers do together.
+type many struct {
+	most  int // how many there were at once; 0 while they are not together
+	began time.Time
+	moved bool // it is no tap any more
+	done  bool // it did what it is for
+}
+
+// joins has one more finger belong to those that are on the screen, if together they can mean something.
+func (s *Shell) joins(f *finger, now time.Time) bool {
+	if s.many.most == 0 {
+		if len(s.fingers) != 1 || !slices.ContainsFunc(together, func(k string) bool { return s.Set.Str(k) != "nothing" }) {
+			return false
+		}
+		for id, g := range s.fingers {
+			if g.what != undecided && (g.what != surfing || now.Sub(g.began) >= 250*time.Millisecond) {
+				return false
+			}
+			s.surf.Up(id, true)
+			g.what = nothing
+			if s.Set.Str("gesture.two") != "nothing" {
+				g.what = pinching
+			}
+			s.many.began = g.began
+		}
+		s.pressed = ""
+	} else if !s.many.moved {
+		for _, g := range s.fingers { // more than two do not set the brightness
+			g.what = nothing
+		}
+	}
+	f.what = nothing
+	for _, g := range s.fingers {
+		g.x0, g.y0 = g.x, g.y
+	}
+	if s.many.most = max(s.many.most, len(s.fingers)+1); s.many.moved && !s.many.done && s.many.most > 2 {
+		s.many.done = true // it came while two were sliding
+	}
+	return true
+}
+
+// together are the settings for what several fingers do.
+var together = []string{"gesture.two", "gesture.two.tap", "gesture.three.tap", "gesture.four.tap",
+	"gesture.three.up", "gesture.three.down", "gesture.three.left", "gesture.three.right"}
+
+// swept looks whether three fingers went far enough one way.
+func (s *Shell) swept(dx, dy int, across bool) {
+	way := map[bool]string{true: "left", false: "right"}[dx < 0]
+	if !across {
+		way = map[bool]string{true: "up", false: "down"}[dy < 0]
+	}
+	if float32(max(abs(dx), abs(dy))) > 70*s.u {
+		s.many.done = true
+		s.act(s.Set.Str("gesture.three." + way))
+	}
+}
+
+// parted is when the last of them is gone.
+func (s *Shell) parted(now time.Time) {
+	m := s.many
+	s.many = many{}
+	if m.most > 1 && !m.moved && !m.done && now.Sub(m.began) < 600*time.Millisecond {
+		s.act(s.Set.Str("gesture." + []string{"two", "three", "four"}[min(m.most, 4)-2] + ".tap"))
+	}
 }
 
 // press gives a finger what is under it.
@@ -179,6 +242,13 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 	dx, dy := t.X-f.x0, t.Y-f.y0
 	far := math.Hypot(float64(dx), float64(dy)) > float64(13*s.u)
 	across := abs(dx) > abs(dy)*5/4
+	if s.many.most > 1 && f.what == nothing && far {
+		s.many.moved = true
+		if s.many.most > 2 && !s.many.done {
+			s.swept(dx, dy, across)
+		}
+		return
+	}
 	switch f.what {
 	case undecided:
 		if far {
@@ -225,6 +295,13 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 	case sliding:
 		f.part.slide(hw.Move, float32(t.X), float32(t.Y))
 	case pinching:
+		if !f.late {
+			if far { // from here on, without a jump
+				f.late, s.many.moved = true, true
+				f.from, f.y0 = s.pinchLevel(), t.Y
+			}
+			return
+		}
 		s.pinch(f.from - float64(dy)/float64(s.h)*1.6)
 	}
 }

@@ -148,6 +148,7 @@ type Shell struct {
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
 	typing                                *writing
+	many                                  many // fingers that are down together
 	sleeping                              bool // the screen is off
 	touched                               time.Time
 	forced                                bool // the screensaver was asked for

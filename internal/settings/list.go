@@ -198,6 +198,13 @@ var List = []Def{
 	{Key: "gesture.wake", Group: "gestures", Name: "Touch the screensaver", Kind: Choice, Default: "wake", Needs: "screen", Options: wakes},
 	{Key: "gesture.double", Group: "gestures", Name: "Tap twice", Kind: Choice, Default: "saver", Acts: true, Needs: "screen"},
 	{Key: "gesture.hold", Group: "gestures", Name: "Touch and hold", Help: "Anywhere but on a control, and on the screensaver too", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
+	{Key: "gesture.two.tap", Group: "gestures", Name: "Tap with two fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three.tap", Group: "gestures", Name: "Tap with three fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.four.tap", Group: "gestures", Name: "Tap with four fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three.up", Group: "gestures", Name: "Swipe three fingers up", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three.down", Group: "gestures", Name: "Swipe three fingers down", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three.left", Group: "gestures", Name: "Swipe three fingers left", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three.right", Group: "gestures", Name: "Swipe three fingers right", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
 	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},
