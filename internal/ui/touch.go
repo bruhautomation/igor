@@ -63,7 +63,7 @@ func (s *Shell) touch(t hw.Touch) {
 	now := s.clock()
 	s.touched = now
 	if s.dev.Boost != nil {
-		s.dev.Boost("finger", t.Phase != hw.Up)
+		s.dev.Boost("finger", t.Phase < hw.Up)
 	}
 	switch t.Phase {
 	case hw.Down:
@@ -71,6 +71,15 @@ func (s *Shell) touch(t hw.Touch) {
 	case hw.Move:
 		if f := s.fingers[t.ID]; f != nil {
 			s.move(t.ID, f, t, now)
+		}
+	case hw.Lost:
+		if f := s.fingers[t.ID]; f != nil {
+			delete(s.fingers, t.ID)
+			if s.pressed = ""; f.what == surfing {
+				s.surf.Up(t.ID, true)
+			} else if f.what != undecided {
+				s.up(t.ID, f, t, now)
+			}
 		}
 	case hw.Up:
 		if f := s.fingers[t.ID]; f != nil {

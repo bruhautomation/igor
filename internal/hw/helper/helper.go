@@ -201,7 +201,7 @@ func (l *Link) listen(r *bufio.Reader, first chan struct{}) {
 }
 
 func (l *Link) take(n news) {
-	if t := n.Touch; t != nil && t[1] >= int64(hw.Down) && t[1] <= int64(hw.Up) {
+	if t := n.Touch; t != nil && t[1] >= int64(hw.Down) && t[1] <= int64(hw.Lost) {
 		f := hw.Touch{ID: int(t[0]), Phase: hw.Phase(t[1]), X: int(t[2]), Y: int(t[3]), At: when(t[4])}
 		if f.Phase == hw.Move { // the next one says the same and more
 			select {

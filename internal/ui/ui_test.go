@@ -530,3 +530,47 @@ func TestHold(t *testing.T) {
 		}
 	}
 }
+
+// A finger that the system took for something of its own did nothing, wherever it was.
+func TestLost(t *testing.T) {
+	b := newBench(t, 1280, 720, false)
+	b.OpenSettings("display")
+	b.run(700 * time.Millisecond)
+	before, tapped := map[string]any{}, 0
+	for _, d := range b.Set.Defs() {
+		before[d.Key] = b.Set.Get(d.Key)
+	}
+	for _, p := range b.sets.parts {
+		if tap := p.tap; tap != nil {
+			p.tap = func() { tapped++; tap() }
+		}
+	}
+	for y := 60; y < 700; y += 40 {
+		for x := 60; x < 1240; x += 60 {
+			if p := b.sets.hit(x, y, b.u); p == nil || p.slide != nil { // a slider goes to the finger at once
+				continue
+			}
+			b.finger(hw.Down, x, y)
+			b.finger(hw.Lost, x, y)
+			if len(b.fingers) != 0 || b.pressed != "" {
+				t.Fatal("the finger is still there")
+			}
+		}
+	}
+	b.run(400 * time.Millisecond)
+	if tapped != 0 {
+		t.Errorf("%d taps came of it", tapped)
+	}
+	for k, v := range before {
+		if b.Set.Get(k) != v {
+			t.Errorf("%s changed", k)
+		}
+	}
+	b.Off()
+	b.finger(hw.Down, -1, -1) // how the app says that the power button lit the screen
+	b.finger(hw.Up, -1, -1)
+	b.run(300 * time.Millisecond)
+	if b.Asleep() {
+		t.Error("the screen did not come on")
+	}
+}

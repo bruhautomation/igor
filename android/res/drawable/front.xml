@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the logo, in the middle two thirds that every shape of icon shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="300" android:viewportHeight="300">
+    <group android:translateX="50" android:translateY="50">
+        <path android:pathData="M90,160C66,124 66,90 101,70" android:strokeColor="#f4f7f5" android:strokeWidth="27" android:strokeLineCap="round" />
+        <path android:fillColor="#4fd6a0" android:pathData="M113,43a18,18 0 1,0 36,0a18,18 0 1,0 -36,0" />
+    </group>
+</vector>

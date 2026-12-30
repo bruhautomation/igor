@@ -1,0 +1,53 @@
+#!/bin/bash
+# Builds the app for Android tablets and phones: tools/apk <out folder>
+# It needs Go, a JDK (17 or newer) and three parts of the Android SDK: a platform, build-tools and nothing
+# else. No Gradle, no NDK. See android/README.md for where to get them.
+#   $ANDROID_HOME   the Android SDK
+#   $JAVA_HOME      the JDK, when java is not on the path
+#   $IGOR_APK_KEY   the keystore to sign with, and $IGOR_APK_PASS its password. Without one, a key for testing
+#                   is made in ~/.android, as Android's own tools do. A device takes an update only when it
+#                   is signed with the same key as what is on it.
+#   $ABIS           which processors, all three when empty: "arm64-v8a armeabi-v7a x86_64"
+set -euo pipefail
+cd "$(dirname "$0")/.."; REPO=$PWD; OUT=$(mkdir -p "${1:?out folder}" && cd "$1" && pwd)
+. tools/env.sh
+[ -z "${JAVA_HOME:-}" ] || export PATH="$JAVA_HOME/bin:$PATH"
+command -v javac >/dev/null || { echo "a JDK is needed, 17 or newer: set JAVA_HOME"; exit 1; }
+SDK=${ANDROID_HOME:?where the Android SDK is}
+newest() { ls -d "$1"/*/ 2>/dev/null | sort -V | tail -n 1 | sed 's:/$::'; }
+PLATFORM=$(newest "$SDK/platforms")/android.jar; TOOLS=$(newest "$SDK/build-tools")
+[ -f "$PLATFORM" ] && [ -x "$TOOLS/aapt2" ] || { echo "$SDK has no platform or no build-tools"; exit 1; }
+VERSION=${VERSION:-$(cat VERSION)}; IFS=. read -r a b c <<< "$VERSION"; CODE=$((a * 10000 + b * 100 + ${c%%[!0-9]*}))
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; mkdir -p "$W"/{gen,classes,dex,more,assets/licenses}
+
+# The program, the same as elsewhere. It is built for Linux and not for Android: it needs nothing of Android's,
+# and Go then asks for no NDK. Its name must look like a library's, or Android does not unpack it.
+pids=()
+for abi in ${ABIS:-arm64-v8a armeabi-v7a x86_64}; do
+  case $abi in arm64-v8a) arch=arm64;; armeabi-v7a) arch=arm;; x86_64) arch=amd64;; *) echo "no $abi"; exit 1;; esac
+  GOOS=linux GOARCH=$arch go build -trimpath -tags timetzdata -ldflags "-s -w -X main.Version=$VERSION" -o "$W/more/lib/$abi/libigord.so" ./cmd/igord & pids+=($!)
+done
+for p in "${pids[@]}"; do wait "$p"; done
+
+cp -r base/models "$W/assets/models"
+L=$W/assets/licenses; cp LICENSE "$L/openigor"; cp NOTICE "$L/notice"; cp internal/paint/fonts/inter/OFL.txt "$L/inter"; cp internal/surface/fonts/OFL.txt "$L/barlow"
+cp internal/third_party/microwakeword/LICENSE "$L/microwakeword"; cp internal/third_party/aec/LICENSE* "$L/"; cp internal/third_party/sendspin/LICENSE "$L/sendspin-secure"
+GOOS=linux GOARCH=arm64 go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/igord | sort -u | while read -r m dir; do
+  for l in "$dir"/LICENSE* "$dir"/COPYING*; do [ -f "$l" ] && cp "$l" "$L/${m//\//_}"; done; done || true
+
+"$TOOLS/aapt2" compile --dir android/res -o "$W/res.zip"
+"$TOOLS/aapt2" link -I "$PLATFORM" --manifest android/AndroidManifest.xml -A "$W/assets" --java "$W/gen" \
+  --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "$VERSION" -o "$W/app.apk" "$W/res.zip"
+javac -Xlint:all,-options,-serial -Werror -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$W/classes" $(find android/java "$W/gen" -name '*.java')
+"$TOOLS/d8" --release --min-api 24 --lib "$PLATFORM" --output "$W/dex" $(find "$W/classes" -name '*.class')
+jar ufM "$W/app.apk" -C "$W/dex" classes.dex -C "$W/more" lib
+"$TOOLS/zipalign" -f -P 16 4 "$W/app.apk" "$W/aligned.apk"
+KEY=${IGOR_APK_KEY:-$HOME/.android/debug.keystore}; export IGOR_APK_PASS=${IGOR_APK_PASS:-android}
+if [ ! -f "$KEY" ]; then
+  [ -z "${IGOR_APK_KEY:-}" ] || { echo "there is no $KEY"; exit 1; }
+  mkdir -p "$(dirname "$KEY")"; keytool -genkeypair -keystore "$KEY" -storepass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+fi
+"$TOOLS/apksigner" sign --ks "$KEY" --ks-pass env:IGOR_APK_PASS --min-sdk-version 24 --out "$OUT/openigor-$VERSION.apk" "$W/aligned.apk"
+rm -f "$OUT/openigor-$VERSION.apk.idsig"
+"$TOOLS/apksigner" verify --min-sdk-version 24 "$OUT/openigor-$VERSION.apk"
+ls -l "$OUT/openigor-$VERSION.apk"

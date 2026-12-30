@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the logo, small and in one color, for the notification -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:pathData="M90,160C66,124 66,90 101,70" android:strokeColor="#ffffff" android:strokeWidth="27" android:strokeLineCap="round" />
+    <path android:fillColor="#ffffff" android:pathData="M113,43a18,18 0 1,0 36,0a18,18 0 1,0 -36,0" />
+</vector>

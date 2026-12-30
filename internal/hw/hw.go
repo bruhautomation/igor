@@ -97,6 +97,7 @@ const (
 	Down Phase = iota
 	Move
 	Up
+	Lost // the system took the finger for something of its own: it is up, and meant nothing
 )
 
 // Key is a button on the device.
