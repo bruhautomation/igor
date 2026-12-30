@@ -75,7 +75,7 @@ Live camera video needs a program that is not part of the app. Cameras show stil
 | There too: after a restart, with *Start after a restart* allowed and not; staying in front, pinned and as the device's owner; the program started again after it was ended by force | Tested |
 | There too: being the home screen | Tested with Android 16. With Android 7 only that the right page of Android's settings opens |
 | There too: an answer to the question Home Assistant and Music Assistant ask on the network to find devices | Tested |
-| The versions for ARM, which nearly every tablet and phone needs | **Built, never run.** The emulators run the one for Intel |
+| The two versions for ARM, which nearly every tablet and phone needs: the programs out of the finished app, on an emulated processor on Linux with a pretend app, start, draw the same picture to the last pixel, play and listen | Tested. Inside Android itself only the version for Intel has run |
 | A real tablet or phone: its microphone and speaker, echo, wake words, a battery over weeks, makers that stop apps in the background | **Not yet** |
 | Adding it to a real Home Assistant, voice, intercom, Music Assistant, and the automation for the plug | **Not yet** |
 
