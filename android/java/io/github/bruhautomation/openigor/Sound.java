@@ -123,6 +123,8 @@ final class Sound {
         }
     }
 
+    private static final int NONE = 20 * 50; // steps, 20 seconds of them
+
     /** Hears without end. While it may not or shall not, it hears nothing, at the same pace. */
     void hear(OutputStream out) throws IOException {
         AudioRecord r = null;
@@ -130,6 +132,7 @@ final class Sound {
         short[] b = new short[STEP];
         byte[] p = new byte[8 + 2 * STEP];
         long had = 0, next = System.nanoTime(), again = 0;
+        int none = 0, most = NONE; // the steps without any sound, and how many of them are too many
         allowed();
         try {
             while (true) {
@@ -156,6 +159,22 @@ final class Sound {
                         r.release();
                         r = null;
                         again = SystemClock.elapsedRealtime() + 1000;
+                        next = System.nanoTime();
+                        continue;
+                    }
+                    int any = 0;
+                    for (short v : b) any |= v;
+                    if (any != 0) {
+                        none = 0;
+                        most = NONE;
+                    } else if (++none >= most) {
+                        // No room is as silent as this. A recording can get stuck so, for good; a new one hears
+                        // again. Where it does not, somebody turned the microphone off: try less and less often.
+                        Log.i(TAG, "The microphone gives nothing but silence, so it is opened anew");
+                        r.release();
+                        r = null;
+                        none = 0;
+                        most = Math.min(most * 2, 32 * NONE);
                         next = System.nanoTime();
                         continue;
                     }

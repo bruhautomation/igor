@@ -60,7 +60,8 @@ A battery that has swollen, or gets hot, does not belong on a wall. No setting h
   signed with the same key.
 - **The microphone after a restart** until the panel has been in front once. That is why the panel opens and not
   only the part that listens.
-- **To know another app has the microphone.** It hears nothing until that app gives it back.
+- **To know another app has the microphone.** It hears nothing until that app gives it back. When nothing at all
+  comes in for 20 seconds, the app opens the microphone anew, in case it is only stuck.
 
 Live camera video needs a program that is not part of the app. Cameras show still pictures.
 
