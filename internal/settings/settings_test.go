@@ -158,3 +158,26 @@ func TestButtonsRest(t *testing.T) {
 		t.Error("the screensaver's own choice does not count", err)
 	}
 }
+
+// Each system that the program is a guest of has settings of its own, and no other device has any of them.
+func TestGuests(t *testing.T) {
+	for system, want := range map[string]string{"android": "app.boot app.front app.off", "ios": "app.guided", "": ""} {
+		s, err := Open(t.TempDir(), func(w string) bool {
+			return w == "screen" || w == "battery" || system != "" && (w == "guest" || w == system)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var is []string
+		plug := false
+		for _, d := range s.Defs() {
+			if d.Group == "app" {
+				is = append(is, d.Key)
+			}
+			plug = plug || d.Key == "battery.plug"
+		}
+		if got := strings.Join(is, " "); got != want || plug != (system != "") {
+			t.Errorf("%q: %s, and the plug %v", system, got, plug)
+		}
+	}
+}

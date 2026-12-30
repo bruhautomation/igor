@@ -17,8 +17,8 @@ There is no app to download. Build it as described at the end, then install the 
 2. Press **Open the panel**.
 3. Add the device in Home Assistant, on OpenIgor's own page or under Settings, Devices & services.
 
-Everything else is in the panel's settings, as on other devices. The page **This app** is there only on
-Android.
+Everything else is in the panel's settings, as on other devices. The page **This app** is there only where
+OpenIgor is an app.
 
 ## On a wall
 

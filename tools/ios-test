@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Tries what of the app for iPad and iPhone needs no Mac, on Linux: its lines to the program, the program as a
+# library, and that all of its Swift can be read. Needs Go, a C compiler and Swift (https://www.swift.org/install).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+swiftc -frontend -parse ios/App/*.swift ios/Core/*.swift & P=$!
+CGO_ENABLED=1 go build -trimpath -tags "library timetzdata" -buildmode=c-archive -ldflags "-X main.Version=$(cat VERSION)" -o "$W/libopenigor.a" ./cmd/igord
+wait $P
+swiftc -swift-version 5 -import-objc-header ios/Core/Igor.h ios/Core/*.swift ios/test/main.swift "$W/libopenigor.a" -lresolv -o "$W/try"
+"$W/try" "$PWD/base/models" "$W" 2> "$W/said" || { cat "$W/said"; exit 1; }
+[ -z "${KEEP:-}" ] || cp "$W"/*.rgba "$W/said" "$KEEP/"

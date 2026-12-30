@@ -101,7 +101,7 @@ pauses charging while the battery is warm. On a device that can run from the cab
 charging stops and starts again. The Vizio remote cannot, so its charger holds the battery at about 80% instead. The device's own safety limits always hold,
 whatever is set here, and a battery that is low is always charged.
 
-An Android tablet or phone with OpenIgor's app decides about its charging by itself, and no app can change that. For
+An Android tablet or phone, or an iPad or iPhone, with OpenIgor's app decides about its charging by itself, and no app can change that. For
 those, the page offers a **smart plug** instead: choose the plug the charger is in and two levels, and it makes an automation
 in Home Assistant that turns the plug on below the one and off above the other. If the device says nothing for ten
 minutes, the plug is turned on. You find the automation in Home Assistant's own list, and **Remove** takes it away.

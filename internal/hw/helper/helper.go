@@ -90,6 +90,10 @@ type Link struct {
 	muted         atomic.Bool
 	senses        atomic.Pointer[[]hw.Sense]
 	facts         atomic.Pointer[[][2]string]
+	there         struct { // the services the app says are here: their names by their types
+		sync.Mutex
+		all map[string]string
+	}
 }
 
 // lines are the connections that are open.
@@ -140,9 +144,25 @@ func (l *Link) drop(c net.Conn) error {
 
 // Close ends every connection to the app, for a program that begins anew without ending.
 func (l *Link) Close() error {
+	l.there.Lock()
+	for kind, name := range l.there.all {
+		_ = l.say("announce", service{Type: kind, Name: name})
+	}
+	l.there.all = nil
+	l.there.Unlock()
+	l.open.Lock()
+	l.open.over = true
+	l.open.Unlock()
+	// What was said last gets lost if the line closes while there is something on it that was not read. So the
+	// app hangs up first.
+	if t, ok := l.talk.(*net.UnixConn); ok && t.CloseWrite() == nil {
+		select {
+		case <-l.gone:
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 	l.open.Lock()
 	defer l.open.Unlock()
-	l.open.over = true
 	for c := range l.open.all {
 		_ = c.Close()
 	}
@@ -234,7 +254,10 @@ func (l *Link) listen(r *bufio.Reader, first chan struct{}) {
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
-			if !errors.Is(err, net.ErrClosed) {
+			l.open.Lock()
+			over := l.open.over
+			l.open.Unlock()
+			if !over {
 				slog.Error("The app is gone", "err", err)
 			}
 			return
@@ -326,15 +349,29 @@ type service struct {
 }
 
 func (l *Link) announce(kind, name string, port int, text []string) (io.Closer, error) {
-	return silence{l, service{Type: kind, Name: name}}, l.say("announce", service{kind, name, port, text})
+	l.there.Lock()
+	defer l.there.Unlock()
+	if l.there.all == nil {
+		l.there.all = map[string]string{}
+	}
+	l.there.all[kind] = name
+	return silence{l, kind, name}, l.say("announce", service{kind, name, port, text})
 }
 
 type silence struct {
-	l *Link
-	s service
+	l          *Link
+	kind, name string
 }
 
-func (s silence) Close() error { return s.l.say("announce", s.s) }
+func (s silence) Close() error {
+	s.l.there.Lock()
+	defer s.l.there.Unlock()
+	if s.l.there.all[s.kind] != s.name {
+		return nil
+	}
+	delete(s.l.there.all, s.kind)
+	return s.l.say("announce", service{Type: s.kind, Name: s.name})
+}
 
 // Facts are what the app has to say of itself, for people.
 func (l *Link) Facts() [][2]string {

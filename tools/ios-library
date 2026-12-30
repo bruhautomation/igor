@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# What Xcode needs of this repository to build the app for iPad and iPhone. It calls this itself, on a Mac:
+# the program as a library, for the chips it builds for; and with "files" what else goes into the app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+VERSION=$(cat VERSION)
+if [ "${1:-}" = files ]; then
+  to=$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH
+  rm -rf "$to/models" "$to/licenses"; mkdir -p "$to/licenses"; cp -R base/models "$to/models"
+  cp LICENSE "$to/licenses/openigor"; cp NOTICE "$to/licenses/notice"; cp internal/paint/fonts/inter/OFL.txt "$to/licenses/inter"; cp internal/surface/fonts/OFL.txt "$to/licenses/barlow"
+  IFS=. read -r a b c <<< "$VERSION"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $((a * 10000 + b * 100 + ${c%%[!0-9]*}))" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+  exit
+fi
+export PATH="$PATH:/usr/local/go/bin:/opt/homebrew/bin:/usr/local/bin"
+command -v go > /dev/null || { echo "error: Go is missing. Get it from https://go.dev/dl"; exit 1; }
+W=$TARGET_TEMP_DIR/library; mkdir -p "$W"
+[ "$PLATFORM_NAME" = iphonesimulator ] && sim=-simulator || sim=
+made=()
+for arch in $ARCHS; do
+  case $arch in arm64) go=arm64;; x86_64) go=amd64;; *) echo "error: no $arch"; exit 1;; esac
+  how="-isysroot $SDKROOT -target $arch-apple-ios$IPHONEOS_DEPLOYMENT_TARGET$sim"
+  # Xcode's own variables would have Go build its tools for the iPad too.
+  env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOOS=ios GOARCH=$go CGO_ENABLED=1 CC="$(xcrun --sdk "$PLATFORM_NAME" --find clang)" CGO_CFLAGS="$how" CGO_LDFLAGS="$how" \
+    go build -trimpath -tags "library timetzdata" -buildmode=c-archive -ldflags "-s -w -X main.Version=$VERSION" -o "$W/$arch.a" ./cmd/igord
+  made+=("$W/$arch.a")
+done
+lipo -create "${made[@]}" -output "$W/libopenigor.a"
