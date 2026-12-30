@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.2
+
+- The app no longer lists itself among the devices.
+
 ## 0.2.1
 
 - The page no longer moves about while you change things.

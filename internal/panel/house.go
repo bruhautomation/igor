@@ -39,6 +39,7 @@ type registered struct {
 	NameByUser   string  `json:"name_by_user"`
 	Area         string  `json:"area_id"`
 	Disabled     *string `json:"disabled_by"`
+	Kind         *string `json:"entry_type"` // "service" is this app itself, as Home Assistant lists it
 }
 
 // talk is a line to Home Assistant for as long as a question takes.
@@ -155,7 +156,7 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 	}
 	out := []Found{}
 	for _, d := range devices {
-		if d.Manufacturer != "OpenIgor" || d.Disabled != nil {
+		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil {
 			continue
 		}
 		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area]}
