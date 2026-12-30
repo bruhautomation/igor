@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"image"
+	"io"
 	"net/http"
 	"net/http/pprof"
 	"os"
@@ -85,6 +88,9 @@ func (g *igor) bench() http.Handler {
 			out["mic_level"] = g.ears.Level()
 			out["voice"] = g.ears.State()
 		}
+		g.mu.Lock()
+		out["timers"], out["ringing"] = len(g.timers), g.ringing.Load()
+		g.mu.Unlock()
 		if g.shell != nil {
 			out["screen"] = g.shell.Pace()
 		}
@@ -100,6 +106,28 @@ func (g *igor) bench() http.Handler {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(out)
+	})
+	// The body is a WAV file, or bare samples: 16 bits, 16000 a second, one channel.
+	mux.HandleFunc("POST /bench/hear", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 40<<20)) // twenty minutes
+		if err != nil || g.ears == nil {
+			http.Error(w, "too long, or there is no microphone", http.StatusBadRequest)
+			return
+		}
+		if len(b) > 44 && string(b[:4]) == "RIFF" {
+			if binary.LittleEndian.Uint32(b[24:]) != hw.MicRate || binary.LittleEndian.Uint16(b[22:]) != 1 || binary.LittleEndian.Uint16(b[34:]) != 16 {
+				http.Error(w, "16 bits, 16000 a second, one channel", http.StatusBadRequest)
+				return
+			}
+			if i := bytes.Index(b, []byte("data")); i > 0 && len(b) >= i+8 {
+				b = b[i+8:]
+			}
+		}
+		s := make([]int16, len(b)/2)
+		for i := range s {
+			s[i] = int16(binary.LittleEndian.Uint16(b[2*i:]))
+		}
+		g.ears.Feed(s)
 	})
 	mux.HandleFunc("GET /bench/profile", pprof.Profile)
 	mux.Handle("GET /bench/heap", pprof.Handler("heap"))

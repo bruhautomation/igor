@@ -30,6 +30,9 @@ const (
 	Failed
 )
 
+// Busy says that somebody speaks or waits for the answer.
+func (p Phase) Busy() bool { return p == Listening || p == Thinking }
+
 func (p Phase) String() string {
 	return [...]string{"idle", "listening", "thinking", "replying", "failed"}[p]
 }
@@ -72,6 +75,7 @@ type Engine struct {
 	last   string
 	busy   float64 // the share of the time that listening takes
 	wake   chan string
+	fed    []int16 // what a test lets it hear
 }
 
 // Setup finds the wake words and offers them.
@@ -186,6 +190,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 			continue
 		}
 		began := time.Now()
+		e.feed(b)
 		// The sound card's clock is steady and the reading of it is not.
 		if d := end.Sub(next); d > -12*time.Millisecond && d < 12*time.Millisecond {
 			end = next.Add(d / 32)
@@ -281,6 +286,30 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 			e.mu.Unlock()
 			worked, blocks = 0, 0
 		}
+	}
+}
+
+// Feed lets it hear something besides the room, for tests that nobody has to be there for: 16-bit
+// samples at the microphone's rate. An empty one ends what was fed before.
+func (e *Engine) Feed(s []int16) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if len(s) == 0 {
+		e.fed = nil
+		return
+	}
+	e.fed = append(e.fed, s...)
+}
+
+func (e *Engine) feed(b []int16) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := min(len(b), len(e.fed))
+	for i, v := range e.fed[:n] {
+		b[i] = int16(max(min(int(b[i])+int(v), math.MaxInt16), math.MinInt16))
+	}
+	if e.fed = e.fed[n:]; len(e.fed) == 0 {
+		e.fed = nil
 	}
 }
 

@@ -452,7 +452,16 @@ func (g *igor) timer(e esphome.TimerEvent) {
 		if name == "" {
 			name = "Timer"
 		}
-		g.ring(name)
+		go func() {
+			// Not over somebody who is speaking: Home Assistant would hear the bell too.
+			for range 60 {
+				if g.ears == nil || !g.ears.State().Phase.Busy() {
+					break
+				}
+				time.Sleep(500 * time.Millisecond)
+			}
+			g.ring(name)
+		}()
 	}
 }
 
