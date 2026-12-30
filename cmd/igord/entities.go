@@ -63,6 +63,12 @@ func (g *igor) entities() error {
 	if d.Light != nil {
 		num("lux", "Lux", "mdi:brightness-5", "lx", "illuminance", 0)
 	}
+	if d.Near != nil {
+		num("proximity", "Proximity", "mdi:hand-wave-outline", "", "", 0)
+		g.near = &esphome.BinarySensor{Base: base("something_close", "Something close", "mdi:hand-wave"), DeviceClass: "occupancy"}
+		g.near.Set(false)
+		ents = append(ents, g.near)
+	}
 	if d.Power != nil {
 		num("battery", "Battery", "", "%", "battery", 0, diag)
 		num("battery_voltage", "Battery voltage", "", "V", "voltage", 2, diag)

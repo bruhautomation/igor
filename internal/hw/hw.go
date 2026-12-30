@@ -36,6 +36,7 @@ type Device struct {
 	Shutter   Shutter
 	Camera    Camera
 	Others    func() []Sense            // what else it measures
+	Near      func() (float64, bool)    // higher the closer something is to the screen
 	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
 }
 

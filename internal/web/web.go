@@ -270,6 +270,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	var q struct {
 		URL  string
 		Name bool // the browser reaches this device by its .local name
+		Back bool // somebody began this on another page, which waits
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
 		http.Error(w, "That could not be read.", http.StatusBadRequest)
@@ -282,6 +283,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	}
 	st := random(12)
 	s.mu.Lock()
+	r.Host = strings.TrimSuffix(r.Host, ":80")
 	here := "http://" + r.Host
 	// Home Assistant takes a bare address only from the private ranges, and a name from any. The device's
 	// own name is known on its own network alone. From another one nip.io helps: 192.0.2.7.nip.io is
@@ -295,7 +297,11 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 			here += ":" + port
 		}
 	}
-	s.asked = map[string]asking{st: {u.String(), here + "/", "http://" + r.Host + "/"}}
+	back := "http://" + r.Host + "/"
+	if q.Back {
+		back = ""
+	}
+	s.asked = map[string]asking{st: {u.String(), here + "/", back}}
 	s.mu.Unlock()
 	fmt.Fprint(w, u.String()+"/auth/authorize?"+url.Values{"client_id": {here + "/"}, "redirect_uri": {here + "/signed-in"}, "state": {st}, "response_type": {"code"}}.Encode())
 }
@@ -311,6 +317,11 @@ func (s *Server) signed(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.SignIn(q.base, q.client, r.URL.Query().Get("code")); err != nil {
 		http.Error(w, "Home Assistant did not sign in: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	if q.back == "" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Igor</title><body style="background:#0f1111;color:#f3f5f4;font:1.1rem/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:1rem"><p>Signed in. You can close this page.</p></body></html>`)
 		return
 	}
 	http.Redirect(w, r, q.back, http.StatusSeeOther)

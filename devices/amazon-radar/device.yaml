@@ -1,5 +1,5 @@
-# Amazon Echo, 2nd generation (2017). Nobody has run OpenIgor on one yet. These facts were gathered
-# by the TECHO5 project (MIT License), which runs on this board: github.com/HuskerMinion/techo5
+# Amazon Echo, 2nd generation (2017). Most of these facts were found by the TECHO5 project (MIT License),
+# github.com/HuskerMinion/techo5
 format: 1
 id: amazon-radar
 name: Echo 2nd generation
@@ -12,7 +12,7 @@ memory_mb: 512
 storage_gb: 4
 
 route: echo
-status: described
+status: experimental
 needs_soldering: true              # or probes held to three pads inside; five volts must never be connected
 erases_everything: true
 way_back:
@@ -38,6 +38,7 @@ speaker:
     - { name: HPL Output Mixer L_DAC Switch, value: 1 }
     - { name: HPR Output Mixer R_DAC Switch, value: 1 }
     - { name: Audio_DacMux_Setting, value: "Off" }
+    - { name: biquad coefficients, from: /run/speaker-filter }   # the unit's own; with zeros it is silent
     - { name: Ignore Ramp Up, value: "Off" }
     - { name: Right Channel Only, value: "Off" }
     - { name: DRC Control, value: Disabled, if_there_is: true }
@@ -45,8 +46,6 @@ speaker:
   once_playing:
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
     - { name: MFP Gpio Mute, value: "Off", wait_ms: 75 }
-  # Still to do: its filter, "biquad coefficients", must be taken from the unit's own
-  # /system/etc/audio_device.xml (ext_speaker_output). With all zeros there it is silent.
 microphone:
   known_by: reported
   driver: alsa
@@ -88,18 +87,18 @@ microphone:
     - { name: ADC_D MICPGA Volume Ctrl, value: 40 }
 
 lights:
-  known_by: reported
+  known_by: measured
   driver: strip
   path: /sys/bus/i2c/devices/0-003f/frame
   count: 12
   front: 5                         # number 0 lies between the mute and volume down buttons
   first_write: { boot_animation: "0", led_current: "0" }   # or the kernel's own show paints over ours
 buttons:
-  known_by: reported
+  known_by: measured
   names: [keys, mtk-kpd]
   keys: { 115: volume-up, 114: volume-down, 138: action }
 mute:                              # the button cuts the microphones by itself, in the kernel
-  known_by: reported
+  known_by: measured
   driver: files
   path: /sys/devices/soc/10010000.keypad/amz_privacy/privacy_state
   cut: [{ file: /sys/devices/soc/10010000.keypad/amz_privacy/enable, value: "1" }]
@@ -108,7 +107,9 @@ mute:                              # the button cuts the microphones by itself, 
     - { file: /sys/devices/soc/10010000.keypad/amz_privacy/shutdown_dialog_state, value: "0" }
 never_read:
   - /sys/devices/soc/10010000.keypad/amz_privacy/power_button_state   # restarts the device
-sensors: {}                        # it has a light sensor; no driver here for it yet
+sensors:
+  light: { driver: file, path: /sys/bus/i2c/devices/0-0039/als_lux }
+  names: { mtktscpu: Processor, mtktswmt: Wi-Fi chip, mtktspmic: Power supply, tmp103: Circuit board, mtkts1: "-", mtkts2: "-", mtkts3: "-", mtkts4: "-", mtkts5: "-" }
 vibration: none
 camera: none
 

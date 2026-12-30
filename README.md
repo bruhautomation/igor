@@ -54,7 +54,7 @@ Igor drew these screens itself, with a made-up home.
 | [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | Experimental: installed and in use |
 | [Echo Dot, 2nd generation](devices/amazon-biscuit) | Experimental: installed and in use |
 | [Echo Show 8, 2nd generation](devices/amazon-athena) | Experimental: installed on one, touch and buttons not checked |
-| [Echo, 2nd generation](devices/amazon-radar) | Described: not run yet |
+| [Echo, 2nd generation](devices/amazon-radar) | Experimental: installed on one, microphones not checked |
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
 
 *Described* means that the hardware is written down and the drivers for it are built and tested on a PC, and
@@ -108,8 +108,8 @@ The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMA
 
 ## Not there yet
 
-Bluetooth, the Android and iPad apps, ready images to download, installers for the other Echos, and a light sensor driver for
-them.
+Bluetooth, the Android and iPad apps, ready images to download, an installer for the Echo Dot of the 3rd generation, and the light
+sensor of the Echo Dots.
 
 ## License
 

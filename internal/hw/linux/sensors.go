@@ -154,6 +154,13 @@ func (l light) Lux() (float64, error) {
 	return number(dir + "/in_illuminance0_input")
 }
 
+type lightFile string
+
+// OpenLightFile reads a light sensor whose driver gives the lux in a file of its own.
+func OpenLightFile(path string) hw.Light { return lightFile(path) }
+
+func (l lightFile) Lux() (float64, error) { return number(string(l)) }
+
 type power struct {
 	mu   sync.Mutex
 	low  float64

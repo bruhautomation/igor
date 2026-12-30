@@ -88,6 +88,14 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		s.is["look.ground"] = "light"
 	}
 	s.saved = s.text()
+	// These were the same by day and by night once.
+	for _, k := range []string{"aurora.speed", "aurora.strength", "stars.speed", "stars.strength"} {
+		if d := s.def(k); d != nil && kept["night."+k] == nil && s.def("night."+k) != nil {
+			if s.is["night."+k] = d.Default; s.is[k] != nil {
+				s.is["night."+k] = s.is[k]
+			}
+		}
+	}
 	return s, nil
 }
 
@@ -320,10 +328,10 @@ func (s *Store) Nightfall(on bool) {
 	s.tell("night.now")
 }
 
-// Dusk is the lux below which a room is dark, and Dawn those above which it is light again. They are apart,
+// Dusk is the lux up to which a room is dark, and Dawn those above which it is light again. They are apart,
 // so that a room in between does not go back and forth.
-func (s *Store) Dusk() float64 { return max(s.Num("night.dark"), 1) }
-func (s *Store) Dawn() float64 { return max(s.Dusk()*2, s.Dusk()+9) }
+func (s *Store) Dusk() float64 { return s.Num("night.dark") }
+func (s *Store) Dawn() float64 { d := s.Dusk(); return d + max(d, min(9, 2+4*d)) }
 
 // Gloom is told how light the room is, again and again, and decides whether it is dark: once it has been
 // so for as long as the settings say.
@@ -336,7 +344,8 @@ func (s *Store) Gloom(lux float64, now time.Time) {
 	if s.dark {
 		long = bright
 	}
-	turns := lux < least && !s.dark || lux > most && s.dark
+	lux = math.Round(lux*10) / 10 // as it is shown
+	turns := lux <= least && !s.dark || lux > most && s.dark
 	if s.since.IsZero() || !turns {
 		s.since = now
 	}

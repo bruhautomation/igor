@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.15
+
+- **Echo, 2nd generation (2017)**: Igor runs on it, and one that has TECHO5 moves over Wi-Fi.
+- **Compare and match** shows where a device is set differently from the others, or from one of them, and takes over what you
+  tick. A new device gets the settings of your other ones this way.
+- **Signing in from this page**: a screen that has no photos and no weather yet has a **Sign in** button here. The device's code is
+  not needed for it any more.
+- **When something comes close**, for tablets that can tell: wake the screen, listen, or show the clock, the room page or the quick
+  panel. It is under **Screensaver**, does nothing until you choose, and Home Assistant gets it as a sensor.
+- **Aurora and Stars at night** have a speed and an intensity of their own, under **Night**.
+- **Night mode when the room is dark** can wait for 0 lux, no light at all. The slider now says “at most”.
+- The box for saved sets is gone.
+
 ## 0.3.13
 
 - Installing a system file on an Echo says when it is done, where it went on saying “Starting the new version…”.

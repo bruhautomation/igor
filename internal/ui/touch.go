@@ -529,6 +529,22 @@ func (s *Shell) rouse(f *finger) {
 	}
 }
 
+// Near is something that came close to the screen.
+func (s *Shell) Near() {
+	what := s.Set.Str("near.wake")
+	switch {
+	case what == "nothing" || what == "":
+	case !s.sleeping && s.saved.to == 0: // in use
+		s.touched = s.clock()
+	case s.sleeping && !s.Set.Is("near.off"), s.night && !s.Set.Is("near.night"):
+	default:
+		s.Wake()
+		if what != "wake" {
+			s.Act(what)
+		}
+	}
+}
+
 func (s *Shell) waken(f *finger) {
 	if f.wakes != "" {
 		s.Act(f.wakes)

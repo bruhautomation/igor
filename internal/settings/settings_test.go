@@ -145,6 +145,19 @@ func TestNight(t *testing.T) {
 			t.Errorf("after %d seconds, at %v lux, dark is %v", c.sec, c.lux, !c.dark)
 		}
 	}
+	// 0 is no light at all, and a little light ends it.
+	_ = s.Set("night.dark", 0.)
+	for i, c := range []struct {
+		lux  float64
+		dark bool
+	}{{.2, false}, {0, true}, {.04, true}, {1.5, true}, {2.5, false}, {.5, false}} {
+		if s.Gloom(c.lux, at(13).Add(time.Duration(i)*5*time.Minute)); c.lux > 2 {
+			s.Gloom(c.lux, at(13).Add(time.Duration(i)*5*time.Minute+150*time.Second))
+		}
+		if s.Night(at(13)) != c.dark {
+			t.Errorf("0 lux wanted: at %v lux dark is %v", c.lux, !c.dark)
+		}
+	}
 	_ = s.Set("night.dark", 20.)
 	if s.Dusk() != 20 || s.Dawn() != 40 {
 		t.Error("the threshold is not the one that was set")
@@ -169,5 +182,26 @@ func TestButtonsRest(t *testing.T) {
 	}
 	if err := s.Set("button.power.saver.press", "home"); err != nil || s.ButtonDoes("power", "press", "stars") != "home" {
 		t.Error("the screensaver's own choice does not count", err)
+	}
+}
+
+// The aurora and the stars keep at night how they were by day, until night gets its own.
+func TestNightPace(t *testing.T) {
+	dir := t.TempDir()
+	all := func(string) bool { return true }
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"stars.speed":30,"stars.strength":50}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir, all)
+	if err != nil || s.Num("night.stars.speed") != 30 || s.Num("night.stars.strength") != 50 || s.Num("night.aurora.speed") != 100 {
+		t.Fatal(s.Num("night.stars.speed"), s.Num("night.stars.strength"), s.Num("night.aurora.speed"), err)
+	}
+	_ = s.Set("stars.speed", 200.)
+	_ = s.Set("night.stars.strength", 20.)
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if s, err = Open(dir, all); err != nil || s.Num("night.stars.speed") != 30 || s.Num("night.stars.strength") != 20 || s.Num("stars.speed") != 200 {
+		t.Error(s.Num("night.stars.speed"), s.Num("night.stars.strength"), err)
 	}
 }

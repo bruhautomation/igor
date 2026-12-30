@@ -82,20 +82,25 @@ func TestPanel(t *testing.T) {
 	if got["b"].Problem != "" || len(got["b"].Bad) != 0 || len(got["a"].Bad) != 1 || got["z"].Problem == "" {
 		t.Errorf("%+v", got)
 	}
+	// Signing in begins here, and goes on at Home Assistant's own page.
+	r := httptest.NewRequest("POST", "http://ha/api/signin/b", strings.NewReader(`{"url":"http://ha.local:8123"}`))
+	r.RemoteAddr = ha + ":5"
+	r.Header.Set("X-Igor", "1")
+	w := httptest.NewRecorder()
+	p.Handler().ServeHTTP(w, r)
+	if w.Code != http.StatusOK || !strings.HasPrefix(w.Body.String(), "http://ha.local:8123/auth/authorize?") {
+		t.Errorf("%d: %s", w.Code, w.Body)
+	}
+	if c := ask(ha, "POST", "/api/signin/z", `{"url":"http://ha.local:8123"}`, nil); c != http.StatusNotFound {
+		t.Errorf("a device there is not: %d", c)
+	}
 	// It is let in once, and stays so when the device starts again with another code.
 	if err := rs.Setup(rs.Set.Dir()); err != nil {
 		t.Fatal(err)
 	}
-	var sets map[string]map[string]any
-	ask(ha, "POST", "/api/sets", `{"name":" Evening ","set":{"lights.color":"amber"}}`, &sets)
 	again := &Panel{Dir: p.Dir}
-	if err := again.Setup(); err != nil || again.kept.Sets["Evening"]["lights.color"] != "amber" || again.kept.Keys["a"] == "" {
+	if err := again.Setup(); err != nil || again.kept.Keys["a"] == "" {
 		t.Errorf("not kept: %+v %v", again.kept, err)
-	}
-	sets = nil
-	ask(ha, "POST", "/api/sets", `{"name":"Evening"}`, &sets)
-	if len(sets) != 0 {
-		t.Error("a set that was forgotten is still there")
 	}
 	var frames [][12][3]uint8
 	ask(ha, "POST", "/api/ring", `{"set":{"lights.color":"#ff0000","lights.think":"steady","lights.bright":100},"show":"think"}`, &frames)

@@ -43,6 +43,11 @@ func (g *igor) senses() web.Senses {
 		}
 		add(s)
 	}
+	if d.Near != nil {
+		if v, ok := d.Near(); ok {
+			add(hw.Sense{ID: "near", Name: "Proximity", Value: v, Say: map[bool]string{true: "Something is close", false: "Nothing close"}[g.close.Load()], More: fmt.Sprintf("Reads %.0f. It goes up as something comes closer to the glass", v)})
+		}
+	}
 	if d.Power != nil {
 		s := hw.Sense{ID: "battery", Name: "Battery", Say: "No reading"}
 		var warm *hw.Sense

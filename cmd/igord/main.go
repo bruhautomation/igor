@@ -82,6 +82,8 @@ type igor struct {
 	say    map[string]*esphome.TextSensor
 	num    map[string]*esphome.Sensor
 	screen *esphome.Switch
+	near   *esphome.BinarySensor
+	close  atomic.Bool // something is in front of the screen
 	night  *esphome.Switch
 	events map[string]*esphome.Event
 	lights *lights.Lights
@@ -154,7 +156,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.dev = f.Open()
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "near": d.Near != nil && d.Screen != nil}
 	if k, ok := d.Power.(hw.Keeper); ok {
 		has["charge"], has["rest"] = true, k.Rests()
 	}
@@ -229,6 +231,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	go g.kin.Run(g.ctx)
 	go g.watch()
 	go g.dusk()
+	if g.dev.Near != nil {
+		go g.nearby()
+	}
 	go func() {
 		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
 		for g.ctx.Err() == nil {
@@ -727,6 +732,11 @@ func (g *igor) watch() {
 			if g.dev.Light != nil {
 				if v, err := g.dev.Light.Lux(); err == nil {
 					g.num["lux"].Set(float32(v))
+				}
+			}
+			if g.dev.Near != nil {
+				if v, ok := g.dev.Near(); ok {
+					g.num["proximity"].Set(float32(v))
 				}
 			}
 			if bat != nil {

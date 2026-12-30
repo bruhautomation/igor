@@ -22,7 +22,11 @@ remembers it. Choose one device, several, or all of them. Everything you change 
   screen or with a light ring.
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
-- **Save as a set** keeps your changes under a name, to use again later.
+- **Compare and match** shows where a device is set differently from another one, or from most of them, and takes over what you
+  leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
+  place, such as the volume or a microphone that is off, is not ticked beforehand.
+- **Sign in** shows up for a screen that is not signed in to Home Assistant. It opens Home Assistant's own page, and gives the
+  device your photos and the weather.
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
@@ -35,9 +39,9 @@ Wi-Fi. Under each sensor are the settings that use it.
 
 ## Night mode
 
-Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means below** is the
-light, in lux, under which the room counts as dark. It has to stay that dark for as long as **Wait before changing** says.
-It ends when the light has stayed at least 9 lux above that, or twice as bright if that is more, for as long. The
+Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means at most** is
+the light, in lux, up to which the room counts as dark. 0 is no light at all. How long it has to stay dark, and then bright again,
+are two settings of their own. It ends when it is clearly brighter than that; the page says from how much. The
 **Night** page shows the light in the room now, on a bar with the dark part marked, and says what changes at night.
 
 ## Voice

@@ -262,7 +262,8 @@ func (f *File) Check(folder string) error {
 			say(f.Sensors.Motion.Driver == "", "motion sensor: %q is not an axis", a)
 		}
 	}
-	one("light sensor", f.Sensors.Light.Driver, "", "iio")
+	one("light sensor", f.Sensors.Light.Driver, "", "iio", "file")
+	say(f.Sensors.Light.Driver != "file" || f.Sensors.Light.Path != "", "light sensor: its file is needed")
 	one("vibration", f.Vibration.Driver, "", "input")
 	if one("camera", f.Camera.Driver, "", "raw"); f.Camera.Driver == "raw" {
 		if err := f.camera().Check(); err != nil {
@@ -321,8 +322,14 @@ func (f *File) Open() *hw.Device {
 	}
 	if f.Sensors.Light.Driver == "iio" {
 		d.Light = linux.OpenLight(f.Sensors.Light.Name)
+	} else if f.Sensors.Light.Driver == "file" {
+		if _, err := os.Stat(f.Sensors.Light.Path); err != nil {
+			lack("light sensor", err)
+		} else {
+			d.Light = linux.OpenLightFile(f.Sensors.Light.Path)
+		}
 	}
-	d.Others = linux.Others("", f.Sensors.Names)
+	d.Others, d.Near = linux.Others("", f.Sensors.Names), linux.OpenNear("")
 	if f.Vibration.Driver == "input" {
 		d.Buzzer = linux.OpenBuzzer(f.Vibration.Name, time.Duration(f.Vibration.Least)*time.Millisecond)
 	}

@@ -43,28 +43,7 @@ func Others(root string, names map[string]string) func() []hw.Sense {
 		for _, d := range all {
 			b, _ := os.ReadFile(d + "/name")
 			id := "." + strings.TrimSpace(string(b))
-			raw := func(what string) (float64, bool) { // in the kernel's unit
-				if v, err := number(d + "/in_" + what + "_input"); err == nil {
-					return v, true
-				}
-				v, err := number(d + "/in_" + what + "_raw")
-				if err != nil {
-					return 0, false
-				}
-				if o, err := number(d + "/in_" + what + "_offset"); err == nil {
-					v += o
-				}
-				if s, err := number(d + "/in_" + what + "_scale"); err == nil {
-					v *= s
-				}
-				return v, true
-			}
-			for _, p := range []string{"proximity", "proximity0"} {
-				if v, ok := raw(p); ok {
-					out = append(out, hw.Sense{ID: "near" + id, Name: "Proximity", Value: v, Say: fmt.Sprintf("%.0f", v), More: "Higher when something is close to the glass"})
-					break
-				}
-			}
+			raw := func(what string) (float64, bool) { return reading(d, what) }
 			if v, ok := raw("temp"); ok {
 				name := "Temperature"
 				if _, err := os.Stat(d + "/in_accel_scale"); err == nil {
@@ -88,6 +67,38 @@ func Others(root string, names map[string]string) func() []hw.Sense {
 		}
 		return out
 	}
+}
+
+// reading is one of a sensor's values in the kernel's unit.
+func reading(dir, what string) (float64, bool) {
+	if v, err := number(dir + "/in_" + what + "_input"); err == nil {
+		return v, true
+	}
+	v, err := number(dir + "/in_" + what + "_raw")
+	if err != nil {
+		return 0, false
+	}
+	if o, err := number(dir + "/in_" + what + "_offset"); err == nil {
+		v += o
+	}
+	if s, err := number(dir + "/in_" + what + "_scale"); err == nil {
+		v *= s
+	}
+	return v, true
+}
+
+// OpenNear reads the first sensor that notices something in front of it, or is nil when there is none. The
+// number has no unit: it is higher the closer something is.
+func OpenNear(root string) func() (float64, bool) {
+	all, _ := filepath.Glob(root + "/sys/bus/iio/devices/iio:device*")
+	for _, d := range all {
+		for _, p := range []string{"proximity", "proximity0"} {
+			if _, ok := reading(d, p); ok {
+				return func() (float64, bool) { return reading(d, p) }
+			}
+		}
+	}
+	return nil
 }
 
 func heat(id, name string, c float64) hw.Sense {

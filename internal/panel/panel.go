@@ -41,7 +41,7 @@ var files embed.FS
 
 // Panel is it.
 type Panel struct {
-	Dir  string // where it keeps what lets it in, and the saved sets
+	Dir  string // where it keeps what lets it in
 	Find func(context.Context) ([]Found, error)
 	New  func(context.Context) ([]New, []Room, error)     // what could be added; nil when nothing can
 	Add  func(ctx context.Context, id, room string) error // adds it
@@ -73,12 +73,11 @@ type Panel struct {
 }
 
 type kept struct {
-	Keys    map[string]string         `json:"keys"`              // by device
-	Sets    map[string]map[string]any `json:"sets"`              // settings put by, under a name
-	Kin     string                    `json:"kin"`               // the key the devices talk to each other with
-	Brain   string                    `json:"brain,omitempty"`   // the key another app shows; see brain.go
-	Trainer string                    `json:"trainer,omitempty"` // the key of the computer that trains wake words
-	Gone    []string                  `json:"gone,omitempty"`    // wake words that were deleted
+	Keys    map[string]string `json:"keys"`              // by device
+	Kin     string            `json:"kin"`               // the key the devices talk to each other with
+	Brain   string            `json:"brain,omitempty"`   // the key another app shows; see brain.go
+	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
+	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
 }
 
 // Setup reads what was kept.
@@ -97,9 +96,6 @@ func (p *Panel) Setup() error {
 	}
 	if p.kept.Keys == nil {
 		p.kept.Keys = map[string]string{}
-	}
-	if p.kept.Sets == nil {
-		p.kept.Sets = map[string]map[string]any{}
 	}
 	if len(p.kept.Kin) != 64 && err == nil {
 		k := make([]byte, 32)
@@ -264,7 +260,6 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	}
 	p.mu.Lock()
 	p.known = known
-	sets := maps.Clone(p.kept.Sets)
 	p.mu.Unlock()
 	var tabs []string // in their order
 	lines := map[string]string{}
@@ -278,7 +273,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			order = append(order, k)
 		}
 	}
-	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
+	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -380,32 +375,6 @@ func (p *Panel) sensors(w http.ResponseWriter, r *http.Request) {
 	}
 	wg.Wait()
 	answer(w, out)
-}
-
-// sets puts settings by under a name, or with none of them forgets the name.
-func (p *Panel) sets(w http.ResponseWriter, r *http.Request) {
-	var q struct {
-		Name string
-		Set  map[string]any
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	q.Name = strings.TrimSpace(q.Name)
-	if q.Name == "" || len(q.Name) > 60 {
-		http.Error(w, "A name of up to 60 letters is needed.", http.StatusBadRequest)
-		return
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if len(q.Set) == 0 {
-		delete(p.kept.Sets, q.Name)
-	} else if len(p.kept.Sets) < 100 {
-		p.kept.Sets[q.Name] = q.Set
-	}
-	p.keep()
-	answer(w, p.kept.Sets)
 }
 
 // ring answers with what a ring would show, picture by picture, 30 a second: made by the very code
@@ -521,7 +490,6 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("POST /api/apply", p.apply)
-	mux.HandleFunc("POST /api/sets", p.sets)
 	mux.HandleFunc("GET /api/sensors", p.sensors)
 	mux.HandleFunc("POST /api/ring", p.ring)
 	mux.HandleFunc("GET /api/screen/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -567,6 +535,26 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(b)
+	})
+	// Where to sign a device in to Home Assistant: the page is Home Assistant's own.
+	mux.HandleFunc("POST /api/signin/{id}", func(w http.ResponseWriter, r *http.Request) {
+		f, ok := p.device(r.PathValue("id"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		var q struct{ URL string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
+			http.Error(w, "That could not be read.", http.StatusBadRequest)
+			return
+		}
+		b, err := p.ask(r.Context(), f, http.MethodPost, "/api/signin", map[string]any{"url": q.URL, "back": true})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("POST /api/find/{id}", func(w http.ResponseWriter, r *http.Request) {

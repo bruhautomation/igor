@@ -76,8 +76,9 @@ Any part may be `none` or `unknown` instead of a description.
 for the speaker, 16000 with one for the microphone.
 
 **`before_opening` and `once_playing`** set a sound chip's controls in order. Each has a `name` and a `value`: a
-number, a word from the control's own list, or bytes. `wait_ms` waits first, `twice` writes the other value
-first, `if_there_is` says that not every kernel has it.
+number, a word from the control's own list, or bytes. `from` instead of `value` names a file with the bytes, for
+what may not be published or differs from unit to unit; `setup` writes it. `wait_ms` waits first, `twice` writes the
+other value first, `if_there_is` says that not every kernel has it.
 
 Every button can be given a job in the settings, for a press, a double press and a hold. A device's file only
 names them.

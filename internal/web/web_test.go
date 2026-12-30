@@ -132,6 +132,12 @@ func TestWayBack(t *testing.T) {
 			t.Errorf("%s: %d to %s as %s", q.host, w.Code, w.Header().Get("Location"), client)
 		}
 	}
+	// Begun on another page, there is nothing to go back to.
+	w := ask(s, "POST", "/api/signin", `{"url":"http://ha.local:8123","back":true}`, func(r *http.Request) { r.Host = "192.168.1.9:80"; r.AddCookie(c) })
+	u, _ := url.Parse(w.Body.String())
+	if w = ask(s, "GET", "/signed-in?code=x&state="+u.Query().Get("state"), "", nil); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Signed in") || client != "http://192.168.1.9/" {
+		t.Errorf("%d as %s: %s", w.Code, client, w.Body)
+	}
 	if w := ask(s, "GET", "/", "", func(r *http.Request) { r.Host = "bad.nip.io" }); w.Code < 400 {
 		t.Error("it answers to any name there")
 	}

@@ -38,7 +38,7 @@ type Def struct {
 	// When hides it unless another setting has one of these values: "key=a|b".
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
-	// ring, camera. "a|b" is one of them, "a&b" both.
+	// ring, camera, near. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
 	Acts bool
@@ -46,7 +46,7 @@ type Def struct {
 	HA bool
 	// Own is one that no two devices share, such as the name.
 	Own bool
-	// Uses is the sensor it goes by: light, motion or battery. The page of the sensors shows it too.
+	// Uses is the sensor it goes by: light, motion, near or battery. The page of the sensors shows it too.
 	Uses string
 }
 
@@ -71,6 +71,15 @@ func spans(from, to float64) (out []float64) {
 
 // waits are the stops for how long a room has to stay dark or bright, in seconds.
 var waits = []float64{0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800}
+
+// lows are the stops for how dark is dark, in lux.
+var lows = func() []float64 {
+	out := []float64{0, .5}
+	for l := 1.; l <= 50; l++ {
+		out = append(out, l)
+	}
+	return out
+}()
 
 // Groups are the settings' pages, in order.
 var Groups = []struct{ ID, Name, Icon, Line string }{
@@ -152,6 +161,12 @@ var List = []Def{
 	{Key: "clock.saver", Group: "screensaver", Name: "Clock face", Kind: Choice, Default: "big", Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
 	{Key: "saver.off_after", Group: "screensaver", Name: "Screen off after", Help: "Once the screensaver has been on for so long", Kind: Range, Default: 0., Min: 0, Max: 180, Step: 1, Stops: spans(0, 180), None: "Never", Unit: "min", When: "saver.on=true"},
+	{Key: "near.wake", Group: "screensaver", Name: "When something comes close", Help: "To the glass, without touching it", Kind: Choice, Default: "nothing", HA: true, Needs: "near", Uses: "near",
+		Options: append(opts("nothing", "Nothing"), wakes...)},
+	{Key: "near.how", Group: "screensaver", Name: "How close", Kind: Choice, Default: "close", When: "near.wake=wake|talk|home|room|panel", Needs: "near", Uses: "near",
+		Options: opts("very", "Almost touching", "close", "Close", "far", "From further away")},
+	{Key: "near.off", Group: "screensaver", Name: "Also when the screen is off", Kind: Switch, Default: true, When: "near.wake=wake|talk|home|room|panel", Needs: "near", Uses: "near"},
+	{Key: "near.night", Group: "screensaver", Name: "Also in night mode", Kind: Switch, Default: true, When: "near.wake=wake|talk|home|room|panel", Needs: "near", Uses: "near"},
 
 	{Key: "bright.auto", Group: "display", Name: "Follow the room's light", Help: "The screen gets darker as the room does", Kind: Switch, Default: true, HA: true, Needs: "light", Uses: "light"},
 	{Key: "bright.level", Group: "display", Name: "Brightness", Kind: Range, Default: 80., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "screen"},
@@ -164,7 +179,7 @@ var List = []Def{
 	{Key: "night.on", Group: "night", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},
 	{Key: "night.by", Group: "night", Name: "Turn night mode on", Kind: Choice, Default: "clock", When: "night.on=true", Uses: "light",
 		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
-	{Key: "night.dark", Group: "night", Name: "Dark means below", Help: "A lit room is 50 lux or more, one lamp in a corner about 10, a dark bedroom under 3", Kind: Range, Default: 3., Min: 1, Max: 50, Step: 1, Unit: "lux", When: "night.by=dark", Needs: "light", Uses: "light"},
+	{Key: "night.dark", Group: "night", Name: "Dark means at most", Help: "0 lux is no light at all, a dark bedroom 3 or less, one lamp in a corner about 10, a lit room 50 or more", Kind: Range, Default: 3., Min: 0, Max: 50, Step: 1, Stops: lows, Unit: "lux", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.dark.for", Group: "night", Name: "Turn on after it was dark for", Help: "So that a shadow changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.light.for", Group: "night", Name: "Turn off after it was bright for", Help: "So that a lamp turned on for a moment changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.from", Group: "night", Name: "Starts", Kind: Time, Default: 22. * 60, When: "night.by=clock"},
@@ -173,6 +188,10 @@ var List = []Def{
 	{Key: "night.red", Group: "night", Name: "Warm colors", Kind: Switch, Default: true, When: "night.on=true", Needs: "screen"},
 	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Default: "clock", When: "night.on=true", Needs: "screen",
 		Options: append(append(opts("same", "The same as by day"), savers...), opts("dark", "Nothing (screen off)")...)},
+	{Key: "night.aurora.speed", Group: "night", Name: "Aurora speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=aurora"},
+	{Key: "night.aurora.strength", Group: "night", Name: "Aurora intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=aurora"},
+	{Key: "night.stars.speed", Group: "night", Name: "Stars speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=stars"},
+	{Key: "night.stars.strength", Group: "night", Name: "Stars intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=stars"},
 	{Key: "night.touch", Group: "night", Name: "Touch the screensaver", Kind: Choice, Default: "same", When: "night.on=true", Needs: "screen",
 		Options: append(opts("same", "The same as by day"), wakes...)},
 	{Key: "lights.night", Group: "night", Name: "Brightness of the lights", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring", When: "night.on=true"},

@@ -14,7 +14,7 @@ const plural = (n, w) => n + ' ' + w + (n == 1 ? '' : 's');
 const list = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const same = (a, b) => a.length == b.length && a.every(x => b.includes(x));
 
-let devs = [], sets = {}, pages = [], order = [], lines = {}, near = [], rooms = [], version = '';
+let devs = [], pages = [], order = [], lines = {}, near = [], rooms = [], version = '';
 let on = new Set, tab = '', fresh = {}, open = new Set; // chosen devices, the page, what is about to change by device, rows shown device by device
 let said = '', busy = false, first = true, adding = '', word = '', only = '', ups = {}, stamp = Date.now();
 
@@ -45,7 +45,7 @@ async function load() {
   try { r = await fetch('api/devices') } catch { r = null }
   $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
-  const j = await r.json(); sets = j.sets || {}; pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version;
+  const j = await r.json(); pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version;
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
   arrange();
   if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
@@ -284,7 +284,7 @@ function intercom(all, sel) {
     el('section', {}, el('h2', {}, 'Devices that can be called'), el('p', { className: can.length > 1 ? '' : 'dim' }, can.length > 1 ? list(can.map(d => nameOf(d) + (d.room && d.room != nameOf(d) ? ' (' + d.room + ')' : ''))) : 'At least two devices with a microphone and a speaker are needed.')));
 }
 
-/* the side: devices, updates, saved sets */
+/* the side: devices and updates */
 // The order of the list. What a device lacks, such as a room, comes last.
 const words = (a, b) => !a - !b || (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' });
 const SORTS = {
@@ -323,12 +323,10 @@ function side() {
         return el('label', { className: 'dev' + (c ? ' on' : '') }, el('input', { type: 'checkbox', id: 'd-' + d.id, checked: c, disabled: !d.is, onchange: e => { e.target.checked ? on.add(d.id) : off(d); draw() } }),
           el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem)));
       }), see.length || !devs.length ? null : el('p', { className: 'dim', style: 'padding:.6rem .9rem' }, 'None match.'))),
-    sel.length ? el('section', { className: 'card tools', 'aria-label': 'Saved sets' }, el('h2', {}, 'Saved sets'), Object.keys(sets).length ? el('div', { className: 'sets' }, ...Object.keys(sets).sort().map(n => el('span', {}, el('button', { title: 'Put these settings on the chosen devices', onclick: () => use(sets[n]) }, n), el('button', { title: 'Forget this set', 'aria-label': 'Forget ' + n, onclick: async () => { sets = await (await post('api/sets', { name: n })).json(); draw() } }, '×')))) : el('small', {}, 'Make some changes, then save them here to use on other devices.')) : null,
   ].filter(Boolean);
 }
 const editing = sel => !sel.length ? 'No device chosen' : sel.length == 1 ? 'Editing ' + nameOf(sel[0]) : sel.length == devs.length ? 'Editing all ' + sel.length + ' devices' : 'Editing ' + sel.length + ' devices';
 function off(d) { on.delete(d.id); delete fresh[d.id] }
-function use(s) { for (const d of chosen()) for (const k in s) if (d.all.has(k) && !d.all.get(k).own) { const f = fresh[d.id] ||= {}; s[k] === now(d, k) ? delete f[k] : f[k] = s[k]; if (!Object.keys(f).length) delete fresh[d.id] } said = changes() ? '' : 'They have these settings already.'; draw() }
 
 /* the devices themselves: name, room and version */
 const draft = {}, unfolded = new Set; // what is typed and not saved yet
@@ -358,14 +356,14 @@ function about(sel) {
 
 /* what the devices measure, and what they do with it */
 let senses = {}, lives = [], sensing = 0;
-const dawn = n => Math.max(n * 2, n + 9), lux = n => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' lux';
+const dawn = n => n + Math.max(n, Math.min(9, 2 + 4 * n)), lux = n => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' lux';
 const alive = make => { const e = el('div', { className: 'live' }, ...make()); lives.push([e, make]); return e };
 const sense = (d, id) => senses[d.id]?.all?.find(s => s.id == id);
 const byDark = d => d.all.has('night.dark') && val(d, 'night.on') && val(d, 'night.by') == 'dark';
 const SENSES = [
   ['light', 'Light', s => s.id == 'light', 'How bright the room is, measured beside the screen.'], ['motion', 'Position', s => s.id == 'motion' || s.id.startsWith('turning'), 'How the device is held or stands.'],
-  ['battery', 'Battery', s => s.id == 'battery' || s.id == 'heat.battery'], ['heat', 'Temperature inside', s => s.id.startsWith('heat.') && s.id != 'heat.battery', 'How warm the device itself is, not the room.'],
-  ['sound', 'Sound', s => s.id == 'sound', 'How loud it is at the microphone. Only the loudness is shown here.'], ['more', 'More', s => /^(near|humidity|pressure)/.test(s.id)], ['wifi', 'Wi-Fi', s => s.id == 'wifi'],
+  ['near', 'Proximity', s => s.id == 'near', 'Whether something is in front of the screen.'], ['battery', 'Battery', s => s.id == 'battery' || s.id == 'heat.battery'], ['heat', 'Temperature inside', s => s.id.startsWith('heat.') && s.id != 'heat.battery', 'How warm the device itself is, not the room.'],
+  ['sound', 'Sound', s => s.id == 'sound', 'How loud it is at the microphone. Only the loudness is shown here.'], ['more', 'More', s => /^(near\.|humidity|pressure)/.test(s.id)], ['wifi', 'Wi-Fi', s => s.id == 'wifi'],
 ];
 // A bar from pitch dark to full daylight; what the eye calls twice as bright is ten times the light.
 function meter(v, below) {
@@ -417,13 +415,13 @@ function night(sel) {
   if (v('night.quiet')) does.push('clicks and chimes stop'); if (v('night.calls')) does.push('calls and announcements stay out');
   return el('section', { className: 'card how', 'aria-label': 'How night mode works' },
     dark.length ? el('section', {}, el('h2', {}, 'When the room is dark'),
-      one ? el('p', {}, 'Night mode turns on once the light has stayed below ', el('b', {}, lux(least)), span('night.dark.for', long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), span('night.light.for', off) + '.') : el('p', {}, 'Night mode turns on once the light has stayed below the level you set for each device, and off once it is well above it again.'),
+      one ? el('p', {}, 'Night mode turns on once the light has stayed at ', el('b', {}, lux(least) + (least ? ' or less' : ' (no light at all)')), span('night.dark.for', long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), span('night.light.for', off) + '.') : el('p', {}, 'Night mode turns on once the light has stayed at or below the level you set for each device, and off once it is well above it again.'),
       alive(() => dark.map(x => {
         const s = sense(x, 'light'), k = senses[x.id]?.dark, n = val(x, 'night.dark'), same_ = k && k.below == n && !(fresh[x.id] && ('night.by' in fresh[x.id] || 'night.on' in fresh[x.id]));
-        const what = !s ? senses[x.id]?.problem ? 'No reading' : 'Asking…' : !same_ ? (s.value < n ? 'That counts as dark' : s.value > dawn(n) ? 'That counts as light' : 'In between: it stays as it is') : k.turns ? (k.is ? 'Light again, off in ' : 'Dark, on in ') + k.turns + ' s' : (k.is ? 'Dark' : 'Not dark') + ', night mode is ' + (senses[x.id].night ? 'on' : 'off');
+        const what = !s ? senses[x.id]?.problem ? 'No reading' : 'Asking…' : !same_ ? (Math.round(s.value * 10) / 10 <= n ? 'That counts as dark' : s.value > dawn(n) ? 'That counts as light' : 'In between: it stays as it is') : k.turns ? (k.is ? 'Light again, off in ' : 'Dark, on in ') + k.turns + ' s' : (k.is ? 'Dark' : 'Not dark') + ', night mode is ' + (senses[x.id].night ? 'on' : 'off');
         return el('div', { className: 'sense' }, el('span', {}, el('b', {}, many ? nameOf(x) : 'Now'), el('small', {}, what)), el('span', {}, s ? s.say : ''), s?.unit ? meter(s.value, n) : null);
       })),
-      el('small', {}, 'The dark part of the bar is what counts as dark. '), dark.length == 1 ? el('button', { className: 'link', style: 'justify-self:start', onclick: () => { const s = sense(d, 'light'); if (s?.unit) set([d], 'night.dark', Math.min(50, Math.max(1, Math.ceil(s.value + .5)))) } }, 'Count the light as it is now as dark') : null) : null,
+      el('small', {}, 'The dark part of the bar is what counts as dark. '), dark.length == 1 ? el('button', { className: 'link', style: 'justify-self:start', onclick: () => { const s = sense(d, 'light'); if (s?.unit) set([d], 'night.dark', s.value < .05 ? 0 : s.value < .4 ? .5 : Math.min(50, Math.ceil(s.value + .3))) } }, 'Count the light as it is now as dark') : null) : null,
     el('section', {}, el('h2', {}, 'What changes at night'), el('p', {}, does.length ? (t => t[0].toUpperCase() + t.slice(1))(list(does)) + '.' : 'Nothing yet: choose it below.'), many ? el('small', {}, 'On ' + nameOf(d) + '.') : null));
 }
 
@@ -454,11 +452,86 @@ function waiting() {
     const at = el('select', { id: 'room-' + n.id, 'aria-label': 'Room for ' + n.name }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id }, r.name)));
     return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), el('div', { className: 'addto' }, at, el('button', {
       className: 'go', disabled: !!adding, onclick: async () => {
-        const room = at.value; adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room }) } catch { r = null }
-        adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x != n); draw(); if (r && r.ok) { await wait(4e3); await load(); find() }
+        const room = at.value, had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room }) } catch { r = null }
+        adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x != n); draw(); if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare and match” gives it the settings of your other devices.'; draw() } find() }
       }
     }, adding == n.id ? 'Adding…' : 'Add')));
   })) : null;
+}
+
+/* photos and the weather come over a line of the device's own, for which somebody signs it in once */
+let signing = '';
+async function signIn(d) {
+  const w = window.open('', '_blank'), i = d.id; // at once, or the browser takes it for an advertisement
+  const house = devs.find(x => x.is?.signed && x.is.house)?.is.house || (location.pathname.includes('/api/hassio_ingress/') ? location.origin : 'http://homeassistant.local:8123');
+  signing = i; said = ''; draw(); let r; try { r = await post('api/signin/' + encodeURIComponent(i), { url: house }) } catch { r = null }
+  const to = r && r.ok ? await r.text() : '';
+  if (!w || !/^https?:/.test(to)) { w?.close(); signing = ''; said = !w ? 'The browser did not open the page to sign in. Allow this page to open windows, and try again.' : r ? 'Not signed in: ' + await r.text().catch(() => 'try again') : 'The panel does not answer.'; draw(); return }
+  w.opener = null; w.location.href = to;
+  for (let n = 0; n < 100 && signing == i; n++) {
+    await wait(3e3); let j = null; try { const q = await fetch('api/device/' + encodeURIComponent(i)); if (q.ok) j = await q.json() } catch { }
+    if (j?.is.signed) { signing = ''; said = nameOf(d) + ' is signed in.'; await load(); return }
+  }
+  if (signing == i) { signing = ''; draw() }
+}
+const unsigned = sel => sel.filter(d => d.is.screen && !d.is.signed).map(d => el('div', { className: 'card note signin' }, el('div', {}, el('b', {}, nameOf(d) + ' is not signed in to Home Assistant'), el('small', {}, signing == d.id ? 'Sign in on the page that opened. This one notices by itself.' : 'It shows your photos and the weather once somebody signs it in.')), el('button', { className: 'go', id: 'sign-' + d.id, onclick: () => signIn(d) }, 'Sign in')));
+
+/* bringing a device into line with the others */
+// What belongs to a place, or lets it hear and see: offered, but not chosen beforehand.
+const PLACE = ['voice.mute', 'camera.on', 'sound.level', 'look.turn'];
+const HOLDERS = [['screen', 'most with a screen', d => d.is.screen], ['ring', 'most with a light ring', d => d.all.has('lights.on')]];
+// What devices would get from others: as most of those have it, or as the only one does. split counts what they do not agree on.
+function differences(to, from) {
+  const by = new Map; let split = 0;
+  for (const k of new Set(to.flatMap(d => [...d.all.keys()]))) {
+    const have = from.filter(d => d.all.has(k)), n = new Map; if (!have.length || have[0].all.get(k).own) continue;
+    for (const d of have) n.set(val(d, k), (n.get(val(d, k)) || 0) + 1);
+    const [want, times] = [...n].sort((a, b) => b[1] - a[1])[0], ref = have.find(d => val(d, k) === want && shown(d, k));
+    const can = d => { const s = d.all.get(k); return s && s.kind == ref.all.get(k).kind && val(d, k) !== want && (!['choice', 'many'].includes(s.kind) || String(want).split(s.kind == 'many' ? ',' : '\0').every(v => v === '' || (s.options || []).some(o => o.Value == v))) };
+    if (!ref) continue;
+    const l = to.filter(can); if (!l.length) continue;
+    if (times * 2 <= have.length && have.length > 1) { split++; continue }
+    by.set(k, { key: k, def: ref.all.get(k), want, on: l });
+  }
+  const at = k => { const i = order.indexOf(k); return i < 0 ? 1e3 : i };
+  return { list: [...by.values()].sort((a, b) => pages.indexOf(a.def.group) - pages.indexOf(b.def.group) || at(a.key) - at(b.key)), split };
+}
+function compare() {
+  const all = devs.filter(d => d.is), sel = chosen(), some = sel.length && sel.length < all.length, not = new Set(PLACE);
+  const rest = l => all.filter(d => !l.includes(d));
+  // With every device chosen, begin with the one that is the odd one out.
+  let to = some ? sel : [all.map(d => [d, differences([d], rest([d])).list.length]).sort((a, b) => b[1] - a[1])[0][0]], as = 'most';
+  const box = el('div', { className: 'diff' }), go = el('button', { className: 'go' }), whom = el('select', { id: 'match-to', 'aria-label': 'Which device to change', onchange: e => { to = e.target.value ? all.filter(d => d.id == e.target.value) : sel; not.clear(); PLACE.forEach(k => not.add(k)); show() } },
+    some && sel.length > 1 ? el('option', { value: '', selected: true }, 'The ' + sel.length + ' chosen devices') : null, ...all.map(d => el('option', { value: d.id, selected: to.length == 1 && to[0] == d }, nameOf(d))));
+  const like = el('select', { id: 'match-as', 'aria-label': 'Which devices to go by', onchange: e => { as = e.target.value; show() } });
+  let now_ = [];
+  const count = () => { const n = now_.filter(x => !not.has(x.key)).length; go.disabled = !n; go.textContent = n ? 'Take over ' + plural(n, 'setting') : 'Take over' };
+  function show() {
+    const others = rest(to), kinds = HOLDERS.filter(k => to.every(k[2]) && others.filter(k[2]).length > 1 && !others.every(k[2]));
+    if (as != 'most' && !kinds.some(k => k[0] == as) && !others.some(d => d.id == as)) as = 'most';
+    like.replaceChildren(...(others.length > 1 ? [['most', 'most of the others'], ...kinds] : []).map(([v, n]) => el('option', { value: v, selected: v == as }, n)), ...others.map(d => el('option', { value: d.id, selected: d.id == as || others.length == 1 }, nameOf(d))));
+    const from = as == 'most' ? others : kinds.find(k => k[0] == as) ? others.filter(kinds.find(k => k[0] == as)[2]) : others.filter(d => d.id == as), { list: l, split } = differences(to, from);
+    now_ = l; const out = []; let page = '';
+    for (const x of l) {
+      if (x.def.page != page) out.push(el('h3', {}, page = x.def.page));
+      const was = [...new Set(x.on.map(d => say(d.all.get(x.key), val(d, x.key))))];
+      out.push(el('label', {}, el('input', { type: 'checkbox', id: 'm-' + x.key, checked: !not.has(x.key), onchange: e => { e.target.checked ? not.delete(x.key) : not.add(x.key); count() } }),
+        el('b', {}, x.def.name), el('span', { className: 'was' }, was.join(', ')), el('span', { 'aria-label': 'becomes' }, '→'), el('span', {}, say(x.def, x.want))));
+    }
+    if (!l.length) out.push(el('p', { className: 'dim' }, (to.length == 1 ? nameOf(to[0]) + ' has' : 'They have') + ' the same settings already, as far as the hardware is the same.'));
+    if (split) out.push(el('small', {}, 'The others do not agree on ' + plural(split, 'more setting') + '. Choose one device above to see how it has them.'));
+    if (l.some(x => PLACE.includes(x.key))) out.push(el('small', {}, 'What depends on the place, such as the volume or a microphone that is off, is not ticked beforehand.'));
+    box.replaceChildren(...out); count();
+  }
+  show();
+  const d = dialog(true, el('form', {
+    onsubmit: e => {
+      e.preventDefault(); on = new Set(to.map(t => t.id)); let page = '';
+      for (const x of now_) if (!not.has(x.key)) for (const t of x.on) { const f = fresh[t.id] ||= {}; x.want === now(t, x.key) ? delete f[x.key] : f[x.key] = x.want; if (!Object.keys(f).length) delete fresh[t.id]; page ||= x.def.group }
+      if (page) tab = page; said = ''; d.close(); draw();
+    }
+  }, el('h2', {}, 'Compare and match'), el('p', { className: 'line match' }, 'Make', whom, 'like', like), box,
+    el('div', { className: 'end' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), go)));
 }
 
 /* all of it */
@@ -475,9 +548,10 @@ function draw() {
   else {
     const bar = document.querySelector('nav')?.scrollLeft || 0;
     $('main').replaceChildren(
-      el('div', { className: 'who' }, el('b', {}, editing(sel)), sel.length > 1 ? el('span', { className: 'dim' }, sel.length < 7 ? list(sel.map(nameOf)) : '') : null),
+      el('div', { className: 'who' }, el('b', {}, editing(sel)), sel.length > 1 ? el('span', { className: 'dim' }, sel.length < 7 ? list(sel.map(nameOf)) : '') : null, devs.filter(d => d.is).length > 1 ? el('button', { className: 'link', id: 'compare', title: 'See where devices are set differently, and bring one into line', onclick: compare }, 'Compare and match…') : null),
       el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
       lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
+      ...(['screensaver', 'home', 'about'].includes(tab) ? unsigned(sel) : []),
       ...(tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
       ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
@@ -486,17 +560,11 @@ function draw() {
   view(all, sel); measure();
   const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
   $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
-  for (const b of ['put', 'drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
+  for (const b of ['drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
   if (at && at != document.activeElement?.id) $(at)?.focus({ preventScroll: true }); scrollTo(0, y);
 }
 $('drop').onclick = () => { fresh = {}; said = ''; draw() };
 $('again').onclick = () => { said = ''; stamp = Date.now(); seen = null; load(); find() };
-$('put').onclick = () => { $('named').hidden = false; $('name').value = ''; $('name').focus() };
-$('named').onsubmit = async e => {
-  e.preventDefault(); const n = $('name').value.trim(); if (!n) return;
-  const s = {}; for (const m of merged()) if (m.new && !m.def.own) s[m.key] = m.value === undefined ? val(m.on.find(d => fresh[d.id] && m.key in fresh[d.id]), m.key) : m.value;
-  const r = await post('api/sets', { name: n, set: s }); if (r.ok) { sets = await r.json(); $('named').hidden = true; said = '' } else said = await r.text(); draw();
-};
 $('go').onclick = async () => {
   busy = true; draw(); const sent = structuredClone(fresh); let r;
   try { r = await post('api/apply', { devices: sent }) } catch { r = null } busy = false;

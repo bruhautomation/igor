@@ -87,6 +87,18 @@ func TestSaverSpeed(t *testing.T) {
 	if one, four, none := far(100), far(400), far(0); none > 1e-6 || one <= 0 || math.Abs(four/one-4) > .01 {
 		t.Errorf("stars: %v as usual, %v four times as fast, %v still", one, four, none)
 	}
+	// At night they go at a speed of their own, unless night shows what the day does.
+	b.night = true
+	b.set("night.stars.speed", 0.)
+	b.set("night.saver", "stars")
+	if v := far(400); v > 1e-6 {
+		t.Errorf("stars that stand still at night went %v", v)
+	}
+	b.set("night.saver", "same")
+	if v := far(400); v <= 0 {
+		t.Error("the day's speed does not count at night")
+	}
+	b.night = false
 	f, at := flow{}, time.Unix(1000, 0)
 	was := f.at(at, 1)
 	if now := f.at(at.Add(100*time.Millisecond), 4); math.Abs(now-was-.4) > 1e-6 {

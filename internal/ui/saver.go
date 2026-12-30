@@ -311,6 +311,14 @@ func (p *clockSaver) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectan
 // share is a setting in percent, 1 for 100.
 func (s *Shell) share(key string) float64 { return s.Set.Num(key) / 100 }
 
+// mood is how fast or strong the aurora or the stars are: at night their own, where night has one of its own.
+func (s *Shell) mood(key string) float64 {
+	if s.night && s.Set.Str("night.saver") != "same" {
+		key = "night." + key
+	}
+	return s.share(key)
+}
+
 // flow is time that runs faster or slower: a new speed goes on from where it was.
 type flow struct {
 	t    float64
@@ -341,7 +349,7 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 	if p.small == nil {
 		p.small = paint.New(sw, sh)
 	}
-	t, strong := p.flow.at(s.now, s.share("aurora.speed")), s.share("aurora.strength")
+	t, strong := p.flow.at(s.now, s.mood("aurora.speed")), s.mood("aurora.strength")
 	a, b := s.look.accent, looks["blue"].accent
 	warm := s.night && s.Set.Is("night.red")
 	if s.look.light {
@@ -424,7 +432,7 @@ func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, 
 			p.back.Glow(w*.75, h*.65, w*.5, ink(0x6a4a9e).At(.10))
 		}
 	}
-	strong := s.share("stars.strength")
+	strong := s.mood("stars.strength")
 	for many := int(210 * strong); len(p.at) != many; {
 		if len(p.at) > many {
 			p.at = p.at[:many]
@@ -433,7 +441,7 @@ func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, 
 		p.at = append(p.at, [3]float32{rand.Float32()*2 - 1, rand.Float32()*2 - 1, rand.Float32()*.95 + .05})
 	}
 	c.Copy(p.back.RGBA, 0, 0)
-	step, tw := float32(max(s.dt, .04)*.035*s.share("stars.speed")), float64(s.now.UnixMilli()%3600000)/1000
+	step, tw := float32(max(s.dt, .04)*.035*s.mood("stars.speed")), float64(s.now.UnixMilli()%3600000)/1000
 	warm := s.night && s.Set.Is("night.red")
 	for i := range p.at {
 		q := &p.at[i]
