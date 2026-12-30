@@ -48,7 +48,6 @@ is, never what.
 | `memory_mb`, `storage_gb` | As sold |
 | `needs_soldering`, `erases_everything` | `true`, `false` or `unknown` |
 | `way_back` | `possible`, `how`, `tested`, each `unknown` until it is known |
-| `camera` | `none`, or a description. No driver yet |
 | `wifi` | For people: `known_by`, `calibration` (`per-unit`), `power_saving`, `prefer` (`2.4GHz`, `5GHz`) |
 | `storage_care` | `high` for worn or raw flash |
 
@@ -70,6 +69,7 @@ Any part may be `none` or `unknown` instead of a description.
 | `lights` | `leds` | `name` in `/sys/class/leds` |
 | `vibration` | `input` | `name`, `least_ms`: how long until anything is felt |
 | `battery` | `sysfs`, `report` | `present`, `volts` empty and full, `path` |
+| `camera` | `raw` | `sensor` and `behind_it`: how the V4L2 names of the sensor and of what receives it begin and end. `size`, `first_colors` (`bggr`, `rggb`), `longest_exposure` in lines, `gain_of_one`, `most_gain`, `black` |
 
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels

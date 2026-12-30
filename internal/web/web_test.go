@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -104,5 +105,34 @@ func TestOtherSites(t *testing.T) {
 	w := ask(s, "POST", "/api/set", `{"key":"voice.mute","value":true}`, func(r *http.Request) { r.AddCookie(c); r.Header.Del("X-Igor") })
 	if w.Code < 400 || s.Set.Is("voice.mute") {
 		t.Error("it takes orders from another site:", w.Code)
+	}
+}
+
+// The way back from Home Assistant is one that it accepts and that the browser finds.
+func TestWayBack(t *testing.T) {
+	s := server(t)
+	s.Node = "hall-1"
+	var client string
+	s.SignIn = func(_, c, _ string) error { client = c; return nil }
+	c := ask(s, "POST", "/api/enter", `{"code":"`+s.Code()+`"}`, nil).Result().Cookies()[0]
+	for _, q := range []struct{ host, name, want string }{
+		{"192.168.1.9", "false", "http://192.168.1.9/"},
+		{"192.0.2.7", "true", "http://hall-1.local/"},
+		{"192.0.2.7", "false", "http://192.0.2.7.nip.io/"},
+		{"192.0.2.7:8080", "false", "http://192.0.2.7.nip.io:8080/"},
+	} {
+		w := ask(s, "POST", "/api/signin", `{"url":"http://ha.local:8123","name":`+q.name+`}`, func(r *http.Request) { r.Host = q.host; r.AddCookie(c) })
+		u, err := url.Parse(w.Body.String())
+		if err != nil || u.Query().Get("client_id") != q.want || u.Query().Get("redirect_uri") != q.want+"signed-in" {
+			t.Fatalf("%s: %s", q.host, w.Body)
+		}
+		back, _ := url.Parse(q.want)
+		w = ask(s, "GET", "/signed-in?code=x&state="+u.Query().Get("state"), "", func(r *http.Request) { r.Host = back.Host })
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "http://"+q.host+"/" || client != q.want {
+			t.Errorf("%s: %d to %s as %s", q.host, w.Code, w.Header().Get("Location"), client)
+		}
+	}
+	if w := ask(s, "GET", "/", "", func(r *http.Request) { r.Host = "bad.nip.io" }); w.Code < 400 {
+		t.Error("it answers to any name there")
 	}
 }

@@ -438,7 +438,7 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	for _, f := range s.Facts {
 		line(f[0], f[1])
 	}
-	line("OpenIgor", s.Version)
+	line("Igor", s.Version)
 	y0, h := y, 88*u
 	row(part{id: "restart", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, s.lit("restart")), tap: func() { s.Say("restart", "Restarting"); s.Do.Again() }, draw: func(c *paint.Canvas) {
 		c.Round(x, y0, w, h, 24*u, s.press_(k.card, "restart"))

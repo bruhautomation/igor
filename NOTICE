@@ -5,6 +5,9 @@ devices/vizio-xr6m10/kernel: changes to the Linux kernel and to lk2nd
   GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. The panel's driver was
   made with linux-mdss-dsi-panel-driver-generator.
 
+internal/hw/linux/camera.go, develop.go: how a camera without a picture processor is driven
+  Follows what the TECHO5 project found out, https://github.com/HuskerMinion/techo5, MIT License.
+
 devices/amazon-*, chips/mt*: facts about Amazon's devices
   Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License. The system on an Echo
   is the one TECHO5 makes, with OpenIgor in the place of its program (base/echo/image.py).

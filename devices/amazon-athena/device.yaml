@@ -84,7 +84,16 @@ sensors:
   light: { driver: iio, name: tcs3400 }   # it counts colors; the lux are not calibrated
   names: { cpu-thermal: Processor }
 vibration: none
-camera: present                    # not used here
+camera:                            # its parts are V4L2 nodes of their own; the numbers are the ov13855's
+  driver: raw
+  sensor: ov13855
+  behind_it: [.seninf, .camsv]
+  size: [2112, 1568]
+  first_colors: bggr
+  longest_exposure: 3200           # lines, a tenth of a second at the most
+  gain_of_one: 128
+  most_gain: 15.5
+  black: 64
 
 wifi:
   known_by: reported

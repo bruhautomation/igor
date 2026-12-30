@@ -38,4 +38,5 @@ calibration file read four bytes off.
 
 ## Camera
 
-There is no driver for cameras in OpenIgor yet. Write down whether there is one, and go on.
+There is a driver for sensors whose raw picture comes through V4L2 on a mainline kernel, see `camera` in
+docs/DEVICE-FORMAT.md. For any other, write down whether there is one, and go on.

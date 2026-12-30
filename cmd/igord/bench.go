@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"image"
@@ -12,9 +13,11 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/ui"
 )
 
@@ -149,6 +152,10 @@ func pretend(size string) *hw.Device {
 		d.Ring, d.Model, d.Buttons = dark(max(k, 1)), "pretend speaker", []string{"volume-up", "volume-down", "action"}
 		return d
 	}
+	size, sees := strings.CutSuffix(size, "+camera")
+	if sees {
+		d.Camera = &still{}
+	}
 	a, b, _ := strings.Cut(size, "x")
 	w, _ := strconv.Atoi(a)
 	h, _ := strconv.Atoi(b)
@@ -160,6 +167,20 @@ func pretend(size string) *hw.Device {
 	}
 	return d
 }
+
+// still is a pretend camera, which sees a wall in the evening sun.
+type still struct{ on atomic.Bool }
+
+func (s *still) Picture(context.Context) (*image.RGBA, error) {
+	s.on.Store(true)
+	c := paint.New(1056, 784)
+	c.Fade(c.Rect, paint.Ink{R: 226, G: 188, B: 150, A: 255}, paint.Ink{R: 120, G: 86, B: 80, A: 255})
+	c.Round(560, 120, 300, 380, 6, paint.Ink{R: 255, G: 226, B: 176, A: 90})
+	c.Round(0, 640, 1056, 144, 0, paint.Ink{R: 84, G: 60, B: 56, A: 255})
+	return c.RGBA, nil
+}
+func (s *still) On() bool { return s.on.Load() }
+func (s *still) Stop()    { s.on.Store(false) }
 
 // calm is what else a pretend tablet has: an evenly lit room, a full enough battery, nothing that moves.
 type calm struct{}

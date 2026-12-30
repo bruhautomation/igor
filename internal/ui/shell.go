@@ -54,6 +54,7 @@ type Model struct {
 	Voice     voice.State
 	Battery   *hw.Battery
 	NoNetwork bool
+	Watched   bool // the device's own camera is on
 	Call      kin.CallState
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page

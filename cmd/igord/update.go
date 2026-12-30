@@ -100,7 +100,7 @@ func (r *renewal) told(latest string) {
 	if !update.Newer(latest, Version) || r.in == "" {
 		latest = Version
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "OpenIgor", InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
+	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "Igor", InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
 }
 
 func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
@@ -116,7 +116,7 @@ func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
 		r.mu.Unlock()
 		r.told(l)
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "OpenIgor"})
+	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "Igor"})
 	return r.show
 }
 

@@ -308,8 +308,28 @@ func (p *clockSaver) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectan
 	return []image.Rectangle{r}, 50 * time.Millisecond
 }
 
+// share is a setting in percent, 1 for 100.
+func (s *Shell) share(key string) float64 { return s.Set.Num(key) / 100 }
+
+// flow is time that runs faster or slower: a new speed goes on from where it was.
+type flow struct {
+	t    float64
+	last time.Time
+}
+
+func (p *flow) at(now time.Time, speed float64) float64 {
+	if p.last.IsZero() {
+		p.t = float64(now.UnixMilli()) / 1000 * speed
+	} else {
+		p.t += min(max(now.Sub(p.last).Seconds(), 0), .25) * speed
+	}
+	p.last = now
+	return p.t
+}
+
 // aurora is slow curtains of light, made small and drawn large.
 type aurora struct {
+	flow  flow
 	small *paint.Canvas
 	rows  *paint.Canvas
 	sky   *paint.Canvas
@@ -321,7 +341,7 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 	if p.small == nil {
 		p.small = paint.New(sw, sh)
 	}
-	t := float64(s.now.UnixMilli()) / 1000
+	t, strong := p.flow.at(s.now, s.share("aurora.speed")), s.share("aurora.strength")
 	a, b := s.look.accent, looks["blue"].accent
 	warm := s.night && s.Set.Is("night.red")
 	if s.look.light {
@@ -346,7 +366,7 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 		for i, q := range cs {
 			foot[x*n+i] = q.base + .10*math.Sin(fx*q.freq+t*q.sp+q.off) + .05*math.Sin(fx*2.7*q.freq-t*q.sp*1.7+q.off)
 			ray := .62 + .22*math.Sin(fx*7*q.freq+t*q.sp*5+q.off) + .16*math.Sin(fx*13*q.freq-t*q.sp*7)
-			lit[x*n+i] = q.bright * max(ray, 0) * (.72 + .28*math.Sin(t*.23+q.off))
+			lit[x*n+i] = strong * q.bright * max(ray, 0) * (.72 + .28*math.Sin(t*.23+q.off))
 		}
 	}
 	var fall [256]float64
@@ -393,10 +413,7 @@ type stars struct {
 func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, time.Duration) {
 	w, h, u := float32(s.w), float32(s.h), s.u
 	if warm := s.night && s.Set.Is("night.red"); p.at == nil || warm != p.warm {
-		p.at, p.warm = nil, warm
-		for range 210 {
-			p.at = append(p.at, [3]float32{rand.Float32()*2 - 1, rand.Float32()*2 - 1, rand.Float32()*.95 + .05})
-		}
+		p.at, p.warm = make([][3]float32, 0, 420), warm
 		p.back = paint.New(s.w, s.h)
 		if warm {
 			p.back.Fade(p.back.Rect, ink(0x0a0403), ink(0x040101))
@@ -407,8 +424,16 @@ func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, 
 			p.back.Glow(w*.75, h*.65, w*.5, ink(0x6a4a9e).At(.10))
 		}
 	}
+	strong := s.share("stars.strength")
+	for many := int(210 * strong); len(p.at) != many; {
+		if len(p.at) > many {
+			p.at = p.at[:many]
+			break
+		}
+		p.at = append(p.at, [3]float32{rand.Float32()*2 - 1, rand.Float32()*2 - 1, rand.Float32()*.95 + .05})
+	}
 	c.Copy(p.back.RGBA, 0, 0)
-	step, tw := float32(max(s.dt, .04))*.035, float64(s.now.UnixMilli()%3600000)/1000
+	step, tw := float32(max(s.dt, .04)*.035*s.share("stars.speed")), float64(s.now.UnixMilli()%3600000)/1000
 	warm := s.night && s.Set.Is("night.red")
 	for i := range p.at {
 		q := &p.at[i]
@@ -423,14 +448,14 @@ func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, 
 		near := 1 - q[2]
 		a := min((1-q[2])*3, 1) * (.5 + .5*near)
 		// Each twinkles a little, at its own pace.
-		a *= .78 + .22*float32(math.Sin(tw*(1.1+float64(i%9)*.31)+float64(i)*2.4))
+		a = min(a*float32(.55+.45*strong), 1) * (.78 + .22*float32(math.Sin(tw*(1.1+float64(i%9)*.31)+float64(i)*2.4)))
 		r := (1.5 + 3.2*near*near) * u
 		if near > .72 {
 			glow := ink(0xaac8ff)
 			if warm {
 				glow = ink(0xff9a6a)
 			}
-			c.Glow(x, y, r*6, glow.At(a*.35))
+			c.Glow(x, y, r*6, glow.At(a*.35*float32(min(strong, 1.6))))
 		}
 		col := ink(0xffffff)
 		if i%7 == 0 {

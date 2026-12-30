@@ -17,7 +17,7 @@ func TestLook(t *testing.T) {
 	for i, n := range names {
 		c.Icon(n, 40+float32(i%20)*62, 120+float32(i/20)*62, 40, Hex(0xe8f2ec))
 	}
-	c.Text(Regular, 64, "OpenIgor", 40, 665, 0, iris)
+	c.Text(Regular, 64, "Igor", 40, 665, 0, iris)
 	c.Arc(1200, 650, 40, 10, -130, 60, iris)
 	if dir := os.Getenv("OPENIGOR_SHOTS"); dir != "" {
 		f, err := os.Create(dir + "/icons.png")

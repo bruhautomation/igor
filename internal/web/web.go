@@ -39,17 +39,18 @@ type Server struct {
 	Up      func() bool   // Home Assistant is there
 	House   func() string // the address signed in to, or ""
 	SignIn  func(base, clientID, code string) error
-	Shot    func() *image.RGBA // nil without a screen
-	Here    func()             // makes itself seen, for whoever has several
-	Kin     int                // the port for the other devices
-	Can     map[string]bool    // which hardware there is
-	Family  http.HandlerFunc   // is told who the others are
-	Renew   http.HandlerFunc   // takes a new version
-	Renewal func() Update      // how that goes
-	Senses  func() Senses      // what it measures now
-	Glass   func() (w, h int)  // how large the screen is, the way it is held
-	Words   Words              // wake words of the owner's own; nil without a microphone
-	More    http.Handler       // what only the owner of the key file may use
+	Shot    func() *image.RGBA     // nil without a screen
+	Eye     func() ([]byte, error) // a JPEG from the device's own camera; nil without one
+	Here    func()                 // makes itself seen, for whoever has several
+	Kin     int                    // the port for the other devices
+	Can     map[string]bool        // which hardware there is
+	Family  http.HandlerFunc       // is told who the others are
+	Renew   http.HandlerFunc       // takes a new version
+	Renewal func() Update          // how that goes
+	Senses  func() Senses          // what it measures now
+	Glass   func() (w, h int)      // how large the screen is, the way it is held
+	Words   Words                  // wake words of the owner's own; nil without a microphone
+	More    http.Handler           // what only the owner of the key file may use
 
 	dir   string
 	key   string // lets in what comes with it, from another program of the owner's
@@ -262,8 +263,14 @@ func (s *Server) set(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// anywhere makes a name of an address, for which every name server gives that address again.
+const anywhere = ".nip.io"
+
 func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
-	var q struct{ URL, Here string }
+	var q struct {
+		URL  string
+		Name bool // the browser reaches this device by its .local name
+	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
 		http.Error(w, "That could not be read.", http.StatusBadRequest)
 		return
@@ -276,9 +283,14 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	st := random(12)
 	s.mu.Lock()
 	here := "http://" + r.Host
-	// Home Assistant takes a bare address only from the private ranges. The name works from any.
+	// Home Assistant takes a bare address only from the private ranges, and a name from any. The device's
+	// own name is known on its own network alone. From another one nip.io helps: 192.0.2.7.nip.io is
+	// a name anywhere, and leads to 192.0.2.7.
 	if ip := net.ParseIP(strings.Split(r.Host, ":")[0]); ip != nil && !ip.IsPrivate() && !ip.IsLoopback() {
 		here = "http://" + s.Node + ".local"
+		if !q.Name && ip.To4() != nil {
+			here = "http://" + ip.String() + anywhere
+		}
 		if _, port, err := net.SplitHostPort(r.Host); err == nil {
 			here += ":" + port
 		}
@@ -317,6 +329,21 @@ func (s *Server) shot(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, m)
+}
+
+func (s *Server) eye(w http.ResponseWriter, r *http.Request) {
+	if s.Eye == nil {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.Eye()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b)
 }
 
 // Handler is the page and all it needs.
@@ -362,6 +389,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /signed-in", s.signed)
 	mux.HandleFunc("GET /api/screen.png", only(s.shot))
+	mux.HandleFunc("GET /api/camera.jpg", only(s.eye))
 	mux.HandleFunc("/bench/", func(w http.ResponseWriter, r *http.Request) {
 		if s.More == nil || r.Header.Get("X-Igor-Key") == "" || !s.known(r) {
 			http.NotFound(w, r)
@@ -380,7 +408,8 @@ func (s *Server) Handler() http.Handler {
 		if n, _, err := net.SplitHostPort(host); err == nil {
 			host = n
 		}
-		if net.ParseIP(strings.Trim(host, "[]")) == nil && !strings.HasSuffix(host, ".local") && host != "localhost" {
+		// Such a name cannot lead anywhere but to the address in it.
+		if net.ParseIP(strings.TrimSuffix(strings.Trim(host, "[]"), anywhere)) == nil && !strings.HasSuffix(host, ".local") && host != "localhost" {
 			http.Error(w, "Open this page by the device's address.", http.StatusMisdirectedRequest)
 			return
 		}

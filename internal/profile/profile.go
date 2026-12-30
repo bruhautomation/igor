@@ -138,6 +138,22 @@ type File struct {
 		Volts   [2]float64 `yaml:"volts"`
 		Rests   bool       `yaml:"rests"` // the cable runs the device while charging is paused
 	} `yaml:"battery"`
+	Camera struct {
+		Part   `yaml:",inline"`
+		Sensor string   `yaml:"sensor"`
+		Chain  []string `yaml:"behind_it"`
+		Size   [2]int   `yaml:"size"`
+		First  string   `yaml:"first_colors"`
+		Lines  int      `yaml:"longest_exposure"`
+		Gain   int      `yaml:"gain_of_one"`
+		Most   float64  `yaml:"most_gain"`
+		Black  int      `yaml:"black"`
+	} `yaml:"camera"`
+}
+
+func (f *File) camera() linux.Camera {
+	c := f.Camera
+	return linux.Camera{Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
 }
 
 // Read reads and checks a device's folder.
@@ -158,7 +174,7 @@ func Read(dir string) (*File, error) {
 }
 
 // parts are what may be just a word, "none" or "unknown", instead of a description.
-var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery"}
+var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera"}
 
 // plain leaves out the parts that are just a word.
 func plain(doc *yaml.Node) *yaml.Node {
@@ -248,6 +264,11 @@ func (f *File) Check(folder string) error {
 	}
 	one("light sensor", f.Sensors.Light.Driver, "", "iio")
 	one("vibration", f.Vibration.Driver, "", "input")
+	if one("camera", f.Camera.Driver, "", "raw"); f.Camera.Driver == "raw" {
+		if err := f.camera().Check(); err != nil {
+			say(false, "camera: %v", err)
+		}
+	}
 	one("battery", f.Battery.Driver, "", "sysfs", "report")
 	say(f.Battery.Driver != "report" || f.Battery.Path != "", "battery: the report's path is needed")
 	say(!f.Battery.Present || f.Battery.Driver != "", "battery: a device with one needs a driver for it")
@@ -333,6 +354,9 @@ func (f *File) Open() *hw.Device {
 			d.Shutter = s
 		}
 	}
+	if f.Camera.Driver == "raw" {
+		d.Camera = linux.OpenCamera(f.camera())
+	}
 	if f.Battery.Present {
 		if d.Power = linux.OpenPower(f.Battery.Volts[0], f.Battery.Volts[1]); f.Battery.Driver == "report" {
 			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1], f.Battery.Rests)
@@ -368,6 +392,9 @@ func (f *File) Needs() (out []string) {
 	}
 	if f.Sensors.Light.Driver == "iio" {
 		add(linux.LightFiles(f.Sensors.Light.Name)...)
+	}
+	if f.Camera.Driver == "raw" {
+		add(f.camera().Files()...)
 	}
 	names := append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name)
 	add(linux.Inputs(names...)...)

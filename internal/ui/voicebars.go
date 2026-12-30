@@ -58,15 +58,3 @@ func (b *bars) draw(c *paint.Canvas, cx, cy, size float32, k paint.Ink) {
 		c.Round(x-w/2, cy-h/2, w, h, w/2, k.At(k.A*float32(b.lit[i])))
 	}
 }
-
-// mark is the logo: a ring that is open at the top, and a dot in the opening. on is how much of the ring
-// is there, from the bottom up.
-func mark(c *paint.Canvas, cx, cy, size, on float32, ring, dot paint.Ink) {
-	r, w := size*.42, size*.105
-	if half := 148 * on; half > .5 {
-		c.Arc(cx, cy, r, w, 180-half, 180+half, ring)
-	}
-	if dot.A > .003 {
-		c.Disc(cx, cy-r, w*.78, dot)
-	}
-}

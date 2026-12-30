@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenIgor</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Igor</title>
 <style>
 :root{--bg:#0f1111;--card:#191c1b;--line:#2a2e2d;--text:#f3f5f4;--dim:#98a09d;--accent:#4fd6a0;--on:#05140e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
@@ -13,7 +13,7 @@ const m=document.getElementById('m'),el=(t,a={},...c)=>{const e=document.createE
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify(b)});
 async function door(msg){const i=el('input',{inputMode:'numeric',autocomplete:'off',maxLength:7,placeholder:'123 456','aria-label':'Code'});
  const go=async e=>{e.preventDefault();const r=await post('/api/enter',{code:i.value.replace(/\D/g,'')});r.ok?start():door(await r.text())};
- m.replaceChildren(el('h1',{},'OpenIgor'),el('p',{className:'dim'},'Type the device\'s code. It is on its screen under Settings, About, and in Home Assistant on the device\'s page, as Settings code.'),el('form',{className:'card row',onsubmit:go},i,el('button',{},'Open')),msg?el('p',{role:'alert'},msg):null);i.focus()}
+ m.replaceChildren(el('h1',{},'Igor'),el('p',{className:'dim'},'Type the device\'s code. It is on its screen under Settings, About, and in Home Assistant on the device\'s page, as Settings code.'),el('form',{className:'card row',onsubmit:go},i,el('button',{},'Open')),msg?el('p',{role:'alert'},msg):null);i.focus()}
 const say=(s, v) => {
   const n = x => String(Math.round(x * 10) / 10), big = { s: 'min', min: 'h' }[s.unit];
   if (v == 0 && s.none) return s.none; if (s.unit == '%') return n(v) + '%';
@@ -35,11 +35,11 @@ async function start(){const r=await fetch('/api/state');if(r.status==401)return
  const url=el('input',{value:s.house||'http://homeassistant.local:8123','aria-label':'Address of Home Assistant',size:28});
  const y=scrollY,sensors=el('div',{className:'card'});
  const look=async()=>{if(!sensors.isConnected&&sensors.childNodes.length)return;try{const r=await fetch('/api/sensors');if(r.ok){const j=await r.json();sensors.replaceChildren(...j.all.map(x=>el('div',{className:'row'},el('span',{},x.name,x.more?el('small',{},x.more):null),el('b',{},x.say))),j.night?el('p',{className:'dim'},'Night mode is on now.'):'')}}catch{}setTimeout(look,2000)};look();
- m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · OpenIgor '+s.version),
+ m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · Igor '+s.version),
   s.screen?el('img',{src:'/api/screen.png?'+Date.now(),alt:'What the screen shows now'}):null,
   el('h2',{},'Home Assistant'),el('div',{className:'card'},el('p',{},s.up?'Connected.':'Not connected. Home Assistant finds this device by itself: look under Settings, Devices.'),
    el('p',{className:'dim'},s.signed?'Signed in, for photos and the weather.':'Sign in to show your photos and the weather.'),
-   el('form',{className:'row',onsubmit:async e=>{e.preventDefault();const r=await post('/api/signin',{url:url.value,here:location.origin});r.ok?location.href=await r.text():alert(await r.text())}},url,el('button',{className:s.signed?'quiet':''},s.signed?'Sign in again':'Sign in'))),
+   el('form',{className:'row',onsubmit:async e=>{e.preventDefault();const name=await fetch('http://'+s.node+'.local'+(location.port?':'+location.port:'')+'/',{mode:'no-cors',signal:AbortSignal.timeout(2000)}).then(()=>true,()=>false);const r=await post('/api/signin',{url:url.value,name});r.ok?location.href=await r.text():alert(await r.text())}},url,el('button',{className:s.signed?'quiet':''},s.signed?'Sign in again':'Sign in'))),
   el('h2',{},'Sensors'),sensors,
   ...s.groups.flatMap(g=>[el('h2',{},g.name),...g.settings.map(field)]));scrollTo(0,y)}
 start()</script></html>

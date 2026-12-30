@@ -1,0 +1,43 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"image/jpeg"
+	"testing"
+
+	"github.com/bruhautomation/openigor/internal/settings"
+)
+
+// The camera gives nothing until it is turned on, nothing while the microphone is off, and stops at once.
+func TestCamera(t *testing.T) {
+	g := &igor{ctx: context.Background(), dev: pretend("640x400+camera")}
+	var err error
+	if g.set, err = settings.Open(t.TempDir(), func(w string) bool { return w == "camera" || w == "mic" }); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := g.picture(); err == nil || b != nil || g.dev.Camera.On() {
+		t.Fatal("it sees although nobody turned it on")
+	}
+	_ = g.set.Set("camera.on", true)
+	b, err := g.picture()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := jpeg.Decode(bytes.NewReader(b)); err != nil || m.Bounds().Dx() < 100 {
+		t.Fatal(m, err)
+	}
+	_ = g.set.Set("voice.mute", true)
+	if b, err := g.picture(); err == nil || b != nil {
+		t.Fatal("it sees although the microphone is off")
+	}
+	_ = g.set.Set("voice.mute", false)
+	_ = g.set.Set("camera.on", false)
+	g.changed("camera.on")
+	if g.dev.Camera.On() {
+		t.Fatal("it is still on")
+	}
+	if g := (&igor{dev: pretend("640x400")}); g.dev.Camera != nil || g.sees() == nil {
+		t.Fatal("a device without one has one")
+	}
+}

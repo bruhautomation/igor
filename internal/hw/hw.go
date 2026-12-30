@@ -6,6 +6,7 @@
 package hw
 
 import (
+	"context"
 	"image"
 	"time"
 )
@@ -33,6 +34,7 @@ type Device struct {
 	Buzzer    Buzzer
 	Ring      Ring
 	Shutter   Shutter
+	Camera    Camera
 	Others    func() []Sense            // what else it measures
 	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
 }
@@ -170,6 +172,14 @@ type Keeper interface {
 	// Rests is whether the cable runs the device while charging is paused. Where it does not, pausing at a
 	// level would have the battery go up and down all day, which wears it faster than being full.
 	Rests() bool
+}
+
+// Camera takes pictures. It is on only while somebody asks for them, and a few seconds longer.
+type Camera interface {
+	Picture(ctx context.Context) (*image.RGBA, error)
+	On() bool
+	// Stop turns it off at once.
+	Stop()
 }
 
 // Buzzer shakes the device.

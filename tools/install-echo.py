@@ -136,7 +136,7 @@ def watch(serial, settle):
             page = urllib.request.urlopen('http://%s/' % serial[5:], timeout=5).read(20000)
         except OSError:
             page = b''
-        if b'OpenIgor' in page:
+        if b'Igor' in page:
             since = since or time.time()
             if time.time() - since > settle + 30:
                 print('It runs, and is here to stay')

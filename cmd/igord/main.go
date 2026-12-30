@@ -66,6 +66,7 @@ type igor struct {
 	timers   []ui.Timer
 	dry      atomic.Int64 // until when what a finger does stays on the glass
 	ringing  atomic.Bool
+	signs    atomic.Bool // the screen says that the camera is on
 	hushed   atomic.Bool // the speaker is muted
 	farAgain chan struct{}
 	away     atomic.Bool // Home Assistant is not there
@@ -153,7 +154,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.dev = f.Open()
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil}
 	if k, ok := d.Power.(hw.Keeper); ok {
 		has["charge"], has["rest"] = true, k.Rests()
 	}
@@ -202,6 +203,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		}
 		g.shell.Zone = time.Local
 		g.web.Shot, g.web.Glass = g.shell.Shot, g.shell.Glass
+	}
+	if d.Camera != nil {
+		g.web.Eye = g.picture
 	}
 	g.family(state, near)
 	if err := g.entities(); err != nil {
@@ -463,6 +467,10 @@ func (g *igor) changed(k string) {
 	}
 	g.speakerSet(k)
 	switch k {
+	case "camera.on", "voice.mute":
+		if g.dev.Camera != nil && g.sees() != nil {
+			g.dev.Camera.Stop()
+		}
 	case "sound.level":
 		if g.mix != nil {
 			g.mute(false)

@@ -46,7 +46,7 @@ input[type=range]{accent-color:var(--accent);width:11rem;max-width:100%}
 nav{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem}
 nav button{border-radius:999px;padding:.4rem .85rem;position:relative;flex:none}nav button[aria-current=true]{background:var(--accent);color:var(--on);font-weight:600}
 nav i{position:absolute;top:-.3rem;right:-.15rem;min-width:1.15rem;height:1.15rem;border-radius:1rem;background:var(--text);color:var(--bg);font:600 .7rem/1.15rem system-ui,sans-serif}
-.part{margin-bottom:1rem}.part>header{display:flex;gap:.15rem .6rem;align-items:baseline;flex-wrap:wrap;margin:0 0 .4rem .2rem}
+.part{margin-bottom:1rem;container-type:inline-size}.part>header{display:flex;gap:.15rem .6rem;align-items:baseline;flex-wrap:wrap;margin:0 0 .4rem .2rem}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 2.1rem;gap:.35rem 1rem;align-items:center;padding:.7rem .6rem .7rem 1rem;border-top:1px solid var(--line);min-height:3.6rem}
 .row.one{grid-template-columns:minmax(0,1fr) minmax(0,auto);padding-right:1rem}
 .row:first-child{border-top:0}.row.new{box-shadow:inset 3px 0 var(--accent)}.row small{display:block}.row small button.link{padding:0 .1rem;font-size:inherit}
@@ -116,6 +116,9 @@ dialog form{display:grid;gap:.9rem}dialog label{display:grid;gap:.25rem}dialog .
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:.8rem 1.25rem;z-index:3}
 #bar>div{max-width:117.5rem;margin:0 auto;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}#bar p{flex:1 1 14rem}
 
+/* colors and sliders go below their name where both do not fit side by side */
+@container(max-width:43rem){.row:has(>.ctl .dots)>.ctl{grid-column:1/-1;grid-row:2}.row:has(>.ctl .dots)>.each{grid-row:3}.row:has(>.ctl .dots)>.ctl,.row:has(>.ctl .dots)>.ctl>*,.each>div:has(.dots) .ctl,.each>div:has(.dots) .dots{justify-content:flex-start}.each>div:has(.dots){grid-template-columns:minmax(0,1fr)}}
+@container(max-width:28rem){.row:has(>.ctl [type=range])>.ctl{grid-column:1/-1;grid-row:2}.row:has(>.ctl [type=range])>.each{grid-row:3}.row:has(>.ctl [type=range])>.ctl,.row:has(>.ctl [type=range])>.ctl>*,.each>div:has([type=range]) .ctl,.each>div:has([type=range]) .dots{justify-content:flex-start}.each>div:has([type=range]){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}.ed-side{position:static;max-height:none}}
 @media(max-width:1150px){#all.seen{grid-template-columns:17.5rem minmax(0,1fr)}.seen #view{grid-column:2;grid-row:1;position:static}.seen aside{grid-row:1/3}.seen main{grid-column:2}#view .glass{width:min(100%,calc(46vh*var(--r)))}#view .stage>svg{width:14rem}}
 @media(max-width:760px){#head,#all{padding-left:.8rem;padding-right:.8rem}#all,#all.seen{grid-template-columns:minmax(0,1fr);gap:.8rem}

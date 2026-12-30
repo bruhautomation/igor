@@ -11,7 +11,7 @@ The Echo with an 8 inch screen. OpenIgor replaces Amazon's software. The first g
 | Wi-Fi | Yes | |
 | Touch | Not checked | Nobody has touched it in a test yet |
 | Volume buttons, microphone button | Not checked | |
-| Camera | No | |
+| Camera | Not checked | Still pictures, 1056x784. Off until you turn it on. The microphone button cuts it too |
 | Bluetooth | No | |
 
 One unit runs it, since December 2026. Nobody has run it for days.

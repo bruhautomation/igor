@@ -76,7 +76,7 @@ else
   sleep 6
   while :; do
     A=$(ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p')
-    printf '\033[?25l\033[2J\033[H\n   OpenIgor\n\n   The system is not on this device.\n   Address: %s\n' "${A:-none}" > /dev/tty0
+    printf '\033[?25l\033[2J\033[H\n   Igor\n\n   The system is not on this device.\n   Address: %s\n' "${A:-none}" > /dev/tty0
     sleep 15
   done
 fi

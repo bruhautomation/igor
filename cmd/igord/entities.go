@@ -111,7 +111,13 @@ func (g *igor) entities() error {
 			})
 		}}
 		g.screen.Set(true)
-		ents = append(ents, g.screen, &esphome.Camera{Base: esphome.Base{ObjectID: "screen", Name: "Screen", Icon: "mdi:monitor", DisabledByDefault: true, Category: diag}, Image: func() ([]byte, error) {
+		ents = append(ents, g.screen)
+	}
+	// Home Assistant knows one camera for a device: its own when it has one, or else its screen.
+	if g.dev.Camera != nil {
+		ents = append(ents, &esphome.Camera{Base: base("camera", "Camera", "mdi:camera"), Image: g.picture})
+	} else if g.shell != nil {
+		ents = append(ents, &esphome.Camera{Base: esphome.Base{ObjectID: "screen", Name: "Screen", Icon: "mdi:monitor", DisabledByDefault: true, Category: diag}, Image: func() ([]byte, error) {
 			m := g.shell.Shot()
 			if m == nil {
 				return nil, errors.New("no picture")
@@ -120,6 +126,8 @@ func (g *igor) entities() error {
 			err := jpeg.Encode(&b, m, &jpeg.Options{Quality: 85})
 			return b.Bytes(), err
 		}})
+	}
+	if g.shell != nil {
 		button("slideshow_screensaver_show", "Show screensaver", "mdi:play-box", func() { g.post((*ui.Shell).Saver) })
 		button("slideshow_screensaver_hide", "Hide screensaver", "mdi:close-box", func() { g.post((*ui.Shell).Wake) })
 		err := g.house.Ents.AddActions(

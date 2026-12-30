@@ -248,7 +248,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				out[i].Problem, out[i].Is = err.Error(), nil
 				if errors.Is(err, errClosed) && f.Code == "" {
-					out[i].Problem = "its OpenIgor is too old for this panel"
+					out[i].Problem = "its Igor is too old for this panel"
 				}
 				return
 			}
@@ -531,6 +531,21 @@ func (p *Panel) manage(mux *http.ServeMux) {
 			}
 		}
 		http.NotFound(w, r)
+	})
+	mux.HandleFunc("GET /api/camera/{id}", func(w http.ResponseWriter, r *http.Request) {
+		f, ok := p.device(r.PathValue("id"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		b, err := p.ask(r.Context(), f, http.MethodGet, "/api/camera.jpg", nil)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("POST /api/find/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := p.device(r.PathValue("id"))

@@ -1,10 +1,10 @@
-# OpenIgor
+# Igor
 
-A page in the side bar for all your OpenIgor devices.
+A page in the side bar for all your Igor devices.
 
 ## Adding a device
 
-1. Put OpenIgor on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
+1. Put [OpenIgor](https://github.com/bruhautomation/openigor) on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
    [move over Wi-Fi](https://github.com/bruhautomation/openigor/blob/main/docs/MOVING-FROM-TECHO5.md).
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
@@ -119,5 +119,5 @@ The screens get their panels from this app at port 8098, each with a key of its 
 ## When a device is not reached
 
 - **It does not answer:** it is off, or on a network Home Assistant cannot reach.
-- **Its OpenIgor is too old for this panel:** put a newer OpenIgor on the device.
+- **Its Igor is too old for this panel:** put a newer one on the device.
 - **Its address is not known:** Home Assistant has no connection to it at the moment.

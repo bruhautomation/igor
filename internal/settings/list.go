@@ -38,7 +38,7 @@ type Def struct {
 	// When hides it unless another setting has one of these values: "key=a|b".
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
-	// ring. "a|b" is one of them, "a&b" both.
+	// ring, camera. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
 	Acts bool
@@ -80,6 +80,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"lights", "Lights", "sun", "The ring that shows it is listening"},
 	{"voice", "Voice", "mic", "Wake words and replies"},
 	{"intercom", "Intercom", "call", "Talking from one device to another"},
+	{"camera", "Camera", "camera", "The device's own camera, off until you turn it on"},
 	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
 	{"sensors", "Sensors", "gauge", "What the device measures, and what that does"},
@@ -128,6 +129,10 @@ var List = []Def{
 		Options: opts("none", "Hide", "time", "Time only", "corner", "Time and weather")},
 	{Key: "saver.info_at", Group: "screensaver", Name: "Where", Kind: Choice, Default: "left", When: "saver.info=time|corner",
 		Options: opts("left", "Bottom left", "right", "Bottom right", "roam", "Moves around")},
+	{Key: "aurora.speed", Group: "screensaver", Name: "Aurora speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "saver.kind=aurora|mix"},
+	{Key: "aurora.strength", Group: "screensaver", Name: "Aurora intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "saver.kind=aurora|mix"},
+	{Key: "stars.speed", Group: "screensaver", Name: "Stars speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "saver.kind=stars|mix"},
+	{Key: "stars.strength", Group: "screensaver", Name: "Stars intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "saver.kind=stars|mix"},
 	{Key: "photos.every", Group: "screensaver", Name: "New photo every", Kind: Range, Default: 20., Min: 5, Max: 3600, Step: 5, Stops: []float64{5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 120, 180, 240, 300, 600, 900, 1800, 3600}, Unit: "s", HA: true, When: "saver.kind=photos|mix"},
 	{Key: "photos.order", Group: "screensaver", Name: "Photo order", Kind: Choice, Default: "shuffle", When: "saver.kind=photos|mix",
 		Options: opts("shuffle", "Shuffled", "name", "In order")},
@@ -247,6 +252,8 @@ var List = []Def{
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
 
+	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
+
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
 	{Key: "sound.buzz", Group: "sound", Name: "Touch vibration", Kind: Choice, Default: "medium", Needs: "buzzer",
@@ -256,6 +263,6 @@ var List = []Def{
 	{Key: "music.assistant", Group: "sound", Name: "Play for Music Assistant", Help: "It finds this device by itself; allow it there once", Kind: Switch, Default: true, Needs: "speaker"},
 	{Key: "music.delay", Group: "sound", Name: "Play later by", Help: "When other speakers of the group are behind this one", Kind: Range, Default: 0., Min: 0, Max: 500, Step: 5, Unit: "ms", Needs: "speaker", When: "music.assistant=true"},
 
-	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "OpenIgor", Own: true},
+	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "Igor", Own: true},
 	{Key: "device.room", Group: "about", Name: "Room", Kind: Text, Default: "", Own: true},
 }

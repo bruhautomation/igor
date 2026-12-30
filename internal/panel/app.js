@@ -160,6 +160,7 @@ const LOOKS = {
   screensaver: [['saver', 'Screensaver']], display: [['home', 'Home'], ['weather', 'Weather'], ['panel', 'Quick panel'], ['talk', 'Listening']], night: [['nightsaver', 'Screensaver'], ['night', 'In use']],
   home: [['home', 'Home'], ['weather', 'Weather']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering']],
 };
+const eye = () => tab == 'camera';
 const RING = [['listen', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering'], ['ring', 'Alarm'], ['mute', 'Microphone off'], ['idle', 'Nothing happens']];
 const slow = { home: 1, night: 1, weather: 1, panel: 1 };
 const looks = d => { const o = {}; for (const [k, s] of d.all) if (['screensaver', 'display', 'night', 'home'].includes(s.group) || k.startsWith('voice.look') || k == 'voice.words') o[k] = val(d, k); return o };
@@ -187,21 +188,21 @@ const chip = (on, name, f) => el('button', { 'aria-pressed': String(on), onclick
 const again = () => { seen = null; draw() };
 // The preview stands beside the settings, or fills the window.
 function view(all, sel) {
-  const box = $('view'), g = glassy(sel), ring = tab == 'lights', kinds = LOOKS[tab];
+  const box = $('view'), g = eye() ? sel.filter(d => now(d, 'camera.on')) : glassy(sel), ring = tab == 'lights', kinds = eye() ? [['camera', 'Now']] : LOOKS[tab];
   if (!(ring || kinds && g.length)) { $('all').className = ''; box.replaceChildren(); seen = null; run++; if (large()) $('big').close(); return }
   $('all').className = 'seen';
   if (ring) { drawRing(all, box); return }
   const real = tab == 'display', may = [...kinds, ...(real ? [['real', 'On the screen now']] : [])];
   if (!may.some(k => k[0] == look)) look = kinds[0][0];
-  const d = g.find(x => x.id == lookAt) || g[0], [w, h] = shape(d), q = { set: looks(d), show: look, w, h, wide: large() ? 1280 : 800 }, key = JSON.stringify([d.id, q]);
+  const d = g.find(x => x.id == lookAt) || g[0], [w, h] = eye() ? [4, 3] : shape(d), q = { set: looks(d), show: look, w, h, wide: large() ? 1280 : 800 }, key = JSON.stringify([d.id, q]);
   if (seen?.key == key && document.contains(seen.img) && seen.n == g.length && seen.tab == tab) return;
   const img = seen?.img && seen.tab == tab && seen.at == d.id ? seen.img : el('img', {});
-  img.alt = look == 'real' ? 'What ' + nameOf(d) + ' shows now' : 'What ' + nameOf(d) + ' will look like';
+  img.alt = eye() ? 'What the camera of ' + nameOf(d) + ' sees' : look == 'real' ? 'What ' + nameOf(d) + ' shows now' : 'What ' + nameOf(d) + ' will look like';
   seen = { key, img, n: g.length, tab, at: d.id };
   mount(box, el('span', { className: 'glass', style: `--r:${w / h};aspect-ratio:${w}/${h}` }, img),
     g.length > 1 ? el('select', { id: 'look-at', 'aria-label': 'Preview on', onchange: e => { lookAt = e.target.value; again() } }, ...g.map(x => el('option', { value: x.id, selected: x == d }, nameOf(x)))) : el('small', {}, nameOf(d)),
-    may.length > 1 ? may.map(([v, n]) => chip(v == look, n, () => { look = v; again() })) : []);
-  look == 'real' ? watch(img, d.id, ++run) : play(img, q, ++run);
+    eye() ? [el('small', { className: 'dim', id: 'eye-said', role: 'status' }, 'The camera is on while you look at this.')] : may.length > 1 ? may.map(([v, n]) => chip(v == look, n, () => { look = v; again() })) : []);
+  eye() || look == 'real' ? watch(img, d.id, ++run) : play(img, q, ++run);
 }
 function mount(box, what, who, chips) {
   const big = large();
@@ -214,13 +215,15 @@ function enlarge() { if (!large()) { $('big').showModal(); again() } }
 function shrink() { $('big').close() }
 $('big').onclose = () => { $('big').replaceChildren(); again() };
 $('big').onclick = e => { if (e.target == $('big')) shrink() };
-async function watch(img, id, mine) { // the device's own screen, now and then
+async function watch(img, id, mine) { // the device's own screen or camera, now and then
+  const from = eye() ? 'api/camera/' : 'api/screen/', every = eye() ? 700 : 2500;
   while (mine == run) {
     if (!document.hidden) try {
-      const r = await fetch('api/screen/' + id + '?' + Date.now()); if (mine != run) return;
+      const r = await fetch(from + id + '?' + Date.now()); if (mine != run) return;
       if (r.ok) { const u = URL.createObjectURL(await r.blob()), was = img.src; img.src = u; if (was.startsWith('blob:')) URL.revokeObjectURL(was) }
+      const s = $('eye-said'); if (s) s.textContent = r.ok ? 'The camera is on while you look at this.' : 'No picture: ' + (await r.text()).trim();
     } catch { }
-    await wait(2500);
+    await wait(every);
   }
 }
 async function play(img, q, mine) {
@@ -462,7 +465,7 @@ function draw() {
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   $('side').replaceChildren(...side()); if (box) document.querySelector('.list').scrollTop = box;
   if (!devs.length && !looked) $('main').replaceChildren();
-  else if (!devs.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'No devices yet'), el('p', { className: 'dim' }, 'Put OpenIgor on a device and connect it to your Wi-Fi. It then shows up here by itself, ready to be added.')));
+  else if (!devs.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'No devices yet'), el('p', { className: 'dim' }, 'Put Igor on a device and connect it to your Wi-Fi. It then shows up here by itself, ready to be added.')));
   else if (!sel.length) $('main').replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'Choose one or more devices'), el('p', { className: 'dim' }, 'What you change is set on every device you choose.')));
   else {
     const bar = document.querySelector('nav')?.scrollLeft || 0;

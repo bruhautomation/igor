@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.8
+
+- **The Echo Show 8's camera** can be used: turn it on under **Camera**, and see its picture there or in Home Assistant. It is
+  off until you do, on only while somebody looks, and the screen shows a small camera then. Turning the microphone off
+  turns the camera off too. The Echo needs a new system for it, not only a new program.
+- **Sliders for the speed and the intensity** of the aurora and the stars. Still keeps them where they are.
+- A new startup screen: the i of the logo walks in.
+- The logo and the names say Igor. OpenIgor is still the name of the project.
+- **Signing a device in to Home Assistant works from another network too**, also where addresses are not from the private
+  ranges. The page then uses the device's address as a nip.io name for the way back.
+- Buttons, colors and sliders no longer cover the names of the settings in narrow windows.
+
 ## 0.3.7
 
 - The list of devices can be sorted by room, name, model or status. By status puts those that cannot be reached first, then

@@ -11,6 +11,10 @@ var tips = map[string]string{
 	"saver.mix_every": "How long each one of the mix shows before the next.",
 	"saver.after":     "How long nobody has to touch the screen before the screensaver starts.",
 	"saver.bright":    "How bright the screensaver is, as a part of the screen's normal brightness. 100% is just as bright.",
+	"aurora.speed":    "How fast the northern lights move. Still keeps them where they are.",
+	"aurora.strength": "How bright the northern lights are. The time and the weather on top stay as they are.",
+	"stars.speed":     "How fast the stars come towards you. Still leaves them where they are, and they only twinkle.",
+	"stars.strength":  "How many stars there are, and how bright they shine.",
 	"saver.info":      "What is written over the photos, the aurora or the stars.",
 	"saver.info_at":   "Which corner the time and weather are in. Moving around keeps them from burning into the screen.",
 	"photos.every":    "How long each photo stays.",
@@ -65,6 +69,8 @@ var tips = map[string]string{
 
 	"motion.lift": "What happens when somebody picks the device up.",
 	"motion.down": "What happens when the device is laid with its screen down.",
+
+	"camera.on": "Lets Home Assistant and the Igor page ask for pictures. It is on only while somebody looks, and a small camera shows on the screen then. Turning the microphone off turns the camera off too.",
 
 	"lights.on":           "Lets the ring show what the device does. When off, it still lights for a closed microphone and for alarms.",
 	"lights.bright":       "How bright the ring is when it shows something.",

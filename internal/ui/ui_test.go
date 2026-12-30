@@ -178,7 +178,7 @@ func TestScreens(t *testing.T) {
 			b := newBench(t, size[0], size[1], false)
 			b.set("look.turn", hw.Turn(0).Way(size[0], size[1]))
 			w, h := size[0], size[1]
-			for _, at := range []float64{.6, 1.05, 1.3, 2.8} {
+			for _, at := range []float64{.6, 1.1, 1.9, 3.6} {
 				for b.at.Sub(b.splash.began).Seconds() < at {
 					b.run(time.Second / 31)
 				}
@@ -505,7 +505,7 @@ func TestHold(t *testing.T) {
 		{"held to go back to the screensaver", "wake", "saver", true, true, ""},
 	} {
 		b := newBench(t, 1280, 720, false)
-		b.run(4 * time.Second)
+		b.run(5 * time.Second)
 		b.set("gesture.wake", c.wake)
 		b.set("gesture.hold", c.hold)
 		if c.saver {

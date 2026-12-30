@@ -10,7 +10,6 @@ sh $O/keep load $S; chown -R 1000:1000 $S
 [ -r $O/device/setup ] && . $O/device/setup       # this device's sound, sensors and the like
 # The text console must not draw over the screen.
 for v in /sys/class/vtconsole/vtcon*; do grep -q 'frame buffer' $v/name && echo 0 > $v/bind; done 2>/dev/null
-for f in $($O/igord -device $O/device -needs); do [ -e "$f" ] && chown 1000 "$f"; done   # sound, buttons, lights
 for d in /dev/fb0 /dev/dri/card*; do [ -e $d ] && chown 1000 $d; done
 for b in /sys/class/backlight/*; do chown 1000 $b/brightness $b/bl_power; done 2>/dev/null
 # The processor's speed is raised while somebody touches the screen.
@@ -24,6 +23,10 @@ quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)
   P=$(sh $O/update program); D=$P/devices/$(sed -n 's/^id: *\([a-z0-9-]*\).*/\1/p' $O/device/device.yaml); [ -f $D/device.yaml ] || D=$O/device
+  # Sound, buttons, lights: what this version of the program and its description of the device ask for. Never a disk.
+  for f in $(su $U -s /bin/sh -c "exec $P/igord -device $D -needs"); do
+    case $f in *..*) ;; /dev/*|/sys/*|/proc/*) [ -e "$f" ] && [ ! -b "$f" ] && chown 1000 "$f";; esac
+  done
   (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $P/igord -device $D -state $S -models $P/models -base $O -in $IN -web :$WEB") > /run/igor.log 2>&1
   e=$?; cp /run/igor.log /run/igor.last
   on || break

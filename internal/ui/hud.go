@@ -15,7 +15,7 @@ type hud struct {
 	level      float64
 	till       time.Time
 	t          glide
-	on         bool
+	on, sign   bool
 	was        image.Rectangle
 	lastKey    string
 }
@@ -32,7 +32,9 @@ func (s *Shell) Say(icon, text string) {
 func (h *hud) lay(s *Shell, img *image.RGBA, dirty []image.Rectangle, moving *bool) (*image.RGBA, []image.Rectangle) {
 	h.t.to = 0
 	if s.now.Before(h.till) {
-		h.t.to = 1
+		h.t.to, h.sign = 1, false
+	} else if s.Watched { // a small sign, for as long as the camera is on
+		h.t.to, h.sign, h.icon, h.text = 1, true, "camera", ""
 	}
 	if h.t.v == 0 && h.t.to == 0 {
 		h.on = false
@@ -50,9 +52,12 @@ func (h *hud) lay(s *Shell, img *image.RGBA, dirty []image.Rectangle, moving *bo
 	if h.text != "" {
 		wide = min(paint.Width(paint.Regular, 28*u, h.text)+130*u, float32(s.w)-40*u)
 	}
+	if h.sign {
+		wide, tall = 52*u, 52*u
+	}
 	x, y := (float32(s.w)-wide)/2, -tall+(tall+34*u)*float32(h.t.v)
 	r := paint.Box(x-24*u, y-24*u, wide+48*u, tall+60*u).Intersect(image.Rect(0, 0, s.w, s.h))
-	key := fmt.Sprint(h.icon, h.text, math.Round(h.level*200), r)
+	key := fmt.Sprint(h.icon, h.text, math.Round(h.level*200), h.sign, r)
 	if h.on && key == h.lastKey && len(dirty) == 0 && s.shown == s.mixed.RGBA {
 		return s.mixed.RGBA, nil
 	}
@@ -73,6 +78,10 @@ func (h *hud) lay(s *Shell, img *image.RGBA, dirty []image.Rectangle, moving *bo
 	c.Shadow(x, y+8*u, wide, tall, tall/2, 22*u, ink(0).At(.5))
 	c.Round(x, y, wide, tall, tall/2, paint.Mix(k.top, k.text, .10))
 	c.Edge(x, y, wide, tall, tall/2, 1.5*u, k.text.At(.16))
+	if h.sign {
+		c.Icon(h.icon, x+tall/2, y+tall/2, 28*u, k.accent)
+		return c.RGBA, dirty
+	}
 	c.Icon(h.icon, x+44*u, y+tall/2, 36*u, k.accent)
 	if h.text != "" {
 		c.Text(paint.Regular, 28*u, paint.Fit(paint.Regular, 28*u, h.text, wide-120*u), x+78*u, y+tall/2, 0, k.text)
