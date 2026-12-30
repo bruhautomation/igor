@@ -430,7 +430,7 @@ function night(sel) {
 async function renew(d) { await bring(d, () => post('api/update/' + encodeURIComponent(d.id), {}), d.newer) }
 async function system(d, f) { await bring(d, () => fetch('api/system/' + encodeURIComponent(d.id), { method: 'POST', headers: { 'X-Igor': '1', 'Content-Type': 'application/octet-stream' }, body: f })) }
 async function bring(d, send, to) {
-  const tell = (t, bad) => { ups[d.id] = { said: t, bad }; draw() }, was = d.is.version;
+  const tell = (t, bad) => { ups[d.id] = { said: t, bad }; draw() }, was = d.is.version, sys = d.is.update.system; let steady = 0;
   tell('Sending the new version…'); let r; try { r = await send() } catch { r = null }
   if (!r || !r.ok) { tell(r ? 'Not updated: ' + (await r.text()).trim() : 'The panel does not answer.', true); return }
   tell('Starting the new version…');
@@ -440,6 +440,8 @@ async function bring(d, send, to) {
     const s = j.is.update.said || '';
     if (s.startsWith('failed')) { tell('Not updated: ' + (s.replace(/^failed\s*/, '') || 'it went back to the version before'), true); await load(); return }
     if (s.startsWith('done') && (to ? j.is.version == to : j.is.version != was || i > 10)) { delete ups[d.id]; said = nameOf(d) + ' now runs ' + j.is.version + '.'; await load(); return }
+    // Some devices settle a new system by themselves, and what was said before is gone with the restart.
+    if (!to && !s && j.is.update.system != sys && ++steady >= 10) { delete ups[d.id]; said = nameOf(d) + ' now has system ' + j.is.update.system + '.'; await load(); return }
     if (j.is.version != was) tell('Running ' + j.is.version + ', checking that it stays up…');
   }
   tell('It has not said how the update went.', true);

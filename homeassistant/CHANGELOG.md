@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.13
+
+- Installing a system file on an Echo says when it is done, where it went on saying “Starting the new version…”.
+
 ## 0.3.12
 
 - **Gestures with more fingers**: tap with two, three or four, and swipe three up, down, left or right. They do nothing until
