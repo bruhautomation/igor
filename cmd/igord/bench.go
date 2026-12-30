@@ -22,7 +22,8 @@ import (
 // only what comes with the device's own key.
 func (g *igor) bench() http.Handler {
 	mux := http.NewServeMux()
-	// drag=x0,y0,x1,y1,ms in the picture's pixels; the same place twice is a tap.
+	// drag=x0,y0,x1,y1,ms in the picture's pixels; the same place twice is a tap. What such a finger moves
+	// stays on the glass: a test that swipes over an alarm must not turn it off. real=1 lets it through.
 	mux.HandleFunc("POST /bench/touch", func(w http.ResponseWriter, r *http.Request) {
 		if g.shell == nil {
 			http.NotFound(w, r)
@@ -40,6 +41,10 @@ func (g *igor) bench() http.Handler {
 		if len(v) != 5 || v[4] > 10000 {
 			http.Error(w, "x0,y0,x1,y1,ms", http.StatusBadRequest)
 			return
+		}
+		g.dry.Store(time.Now().Add(time.Minute).UnixNano()) // some keys count down before they do a thing
+		if r.URL.Query().Get("real") == "1" {
+			g.dry.Store(0)
 		}
 		g.shell.Finger(hw.Touch{ID: 9, Phase: hw.Down, X: v[0], Y: v[1], At: time.Now()})
 		n := max(v[4]/12, 1)

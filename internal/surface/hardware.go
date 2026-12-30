@@ -613,8 +613,8 @@ func (b *blind) grab(s *Surface, x, y float64) *finger {
 
 // -------------------------------------------------------------------- bolt
 
-// slide is a lock's bolt. A door is not unlocked by a brush of the glass: it slides nearly all the way, or
-// springs back.
+// slide is a lock's bolt. A door is not unlocked by a brush of the glass: a finger has to take the bolt
+// itself and slide it nearly all the way, or it springs back. Beside the bolt a swipe turns the page.
 type slide struct {
 	still
 	e     Elem
@@ -686,6 +686,9 @@ func (b *slide) draw(s *Surface, on *image.RGBA) {
 func (b *slide) grab(s *Surface, x, y float64) *finger {
 	c := s.thing(b.e.Of[0])
 	if !b.at.has(x, y) || c.gone || c.slide >= 0 {
+		return nil
+	}
+	if at, _, _ := b.state(s); x < float64(at)-8*s.look.u || x > float64(at)+b.gripW+8*s.look.u {
 		return nil
 	}
 	s.Click(.35)

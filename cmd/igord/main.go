@@ -32,6 +32,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/photos"
 	"github.com/bruhautomation/openigor/internal/profile"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/ui"
 	"github.com/bruhautomation/openigor/internal/voice"
 	"github.com/bruhautomation/openigor/internal/web"
@@ -58,6 +59,7 @@ type igor struct {
 	mu    sync.Mutex
 
 	timers  []ui.Timer
+	dry     atomic.Int64 // until when what a finger does stays on the glass
 	ringing atomic.Bool
 	rang    time.Time
 	music   struct {
@@ -320,6 +322,10 @@ func (g *igor) hands() ui.Do {
 			return nil
 		},
 		Cast: func(v any) {
+			if c, is := v.(surface.Command); is && time.Now().UnixNano() < g.dry.Load() {
+				slog.Info("A test's finger moved something; the house was not told", "id", c.ID)
+				return
+			}
 			if g.cast != nil {
 				g.cast.Send(v)
 			}
