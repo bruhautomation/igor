@@ -47,6 +47,13 @@ The **Intercom** page of the settings says how each device starts a call, and le
 By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
 device, encrypted.
 
+## Music
+
+With Music Assistant, each device shows up there as a player by itself, and keeps time with the other players of a
+group. If Music Assistant asks, allow it once. Whatever Music Assistant can play or receive reaches the devices this
+way. An Echo Dot needs the 0.3.0 **system** for this. If a device is behind or ahead of other speakers, set **Play later
+by** on the **Sound** page, or turn the player off there.
+
 ## Updates
 
 This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the

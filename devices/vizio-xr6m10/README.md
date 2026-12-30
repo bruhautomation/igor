@@ -43,6 +43,7 @@ There are no ready files to download yet. Somebody comfortable with a terminal c
 
 After that, updates come over Wi-Fi: the program from the Home Assistant app, and a whole system as the `.igor` file
 that `tools/build` makes, signed with your own key (`IGOR_SIGN`), whose public half goes in `base/update.pub`.
+Over USB it is one step as well, and settings are kept: `python devices/vizio-xr6m10/flash.py <serial> out`.
 
 lk2nd is built with [kernel/lk2nd.dts](kernel/lk2nd.dts) as one of its devices
 (`LK2ND_ADTBS=apq8016-vizio-xr6m10.dtb`, the same for `LK2ND_QCDTBS`).

@@ -20,6 +20,7 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 - **Panel:** clock, weather, media, timers, and pages for each room with lights, climate, music, calendars and live
   cameras, which you make in an editor by dragging things into place
 - **Intercom:** talk from one device to another, or to all of them; when several hear you, only the closest answers
+- **Music:** a Music Assistant player that keeps time with the others, on every device with a speaker
 - **Night and battery care:** dim, warm and quiet after dark; a charge limit for tablets that stay plugged in
 - **Screensavers:** photos from Home Assistant, clocks, or dark, with every detail in the settings
 - **Hardware is yours to assign:** each button has a job for a press, a double press and a hold, and Home

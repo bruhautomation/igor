@@ -24,7 +24,10 @@
 - When several devices hear you, only the closest answers.
 - Intercom: talk to one device or to all of them, by a button, a swipe, or by voice.
 - Night: from sunset, by the clock or by the light in the room, with its own brightness, colors and clock.
+- Music Assistant finds each device by itself as a player that keeps time with others. An Echo Dot needs the
+  0.3.0 system for this, not only the program.
 - What a touch does while the screen rests is yours to choose, for example wake it and listen.
+- Push and hold the screen to talk, also during the screensaver. You can give it another job.
 - Buttons can do something else during the screensaver, such as turning the pictures.
 - Two upright photos side by side on a wide screen.
 - Battery care for tablets that stay plugged in: a charge limit, a pause while the battery is warm, and
