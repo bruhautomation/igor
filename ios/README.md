@@ -3,8 +3,8 @@
 One app for both. It makes the device an OpenIgor device for as long as the app is in front, and leaves the device
 as it is. The program is the same as everywhere else, and Apple's system does the hardware for it.
 
-> **A beginning. It has never been compiled by Xcode, and has not run on an iPad, an iPhone or a simulator.** It was
-> written on a PC, and only a Mac can build it. What was tested without one is in the table below.
+> **A beginning. Xcode builds it, and its panel opens in the simulators of an iPad and an iPhone. It has not run on a real
+> one yet.** What was tested, and what was not, is in the table below.
 
 ## What it is made of
 
@@ -67,7 +67,8 @@ button three times. After a restart of the device, both have to be done again.
 |---|---|
 | The program as a library: starts, begins anew after the line is lost, stops, starts again, and leaves nothing open | Tested on Linux |
 | `Core` with the program: the picture, a swipe, sound with its times, the pace of the microphone, its names on the network | Tested on Linux |
-| The program for Apple's processors | Compiles without the parts that need Apple's tools |
-| `App`: screen, touch, sound, sensors, Bonjour, the first page | **Only read by the Swift compiler for its form.** Not compiled, never run |
-| The Xcode project and the scripts for it | **Never used** |
+| The app for a device and for the simulator, with Xcode 26.6 | Builds, unsigned for a device |
+| The first page and the clock, in the simulators of an iPad Pro 13" and an iPhone | Opens, looks right, and its web page answers |
+| Touch, sound, microphone, sensors and Bonjour in `App` | **Compiled, not tested** |
+| A real iPad or iPhone, and a real Home Assistant | **Not tested** |
 | Echo, how well it hears, memory and battery over days | Not tested |

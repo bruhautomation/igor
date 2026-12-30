@@ -1,6 +1,6 @@
 # iPhone and iPad: the plan
 
-What Apple's systems allow, what the app is because of it, and what is left to do. The app is begun and has never run:
+What Apple's systems allow, what the app is because of it, and what is left to do. The app is begun and has run in simulators only:
 [ios](../ios/README.md) says where it stands. The Android app came first because Android allows more.
 
 **In short:** an iPad on the wall, with OpenIgor always in front, can do nearly everything. An app in the
@@ -53,7 +53,7 @@ the store needs another wake word, or one that the owner trains.
 Written: the program as a library, the hardware in Swift over the same four lines as on Android, Bonjour by the system,
 the first page, and the text about Guided Access and the battery in the settings.
 
-1. **Compile it** on a Mac, or on one of GitHub's, and see the panel in the simulators of an iPad and an iPhone.
+1. **Done: compile it.** GitHub's Macs build it, and show the panel in the simulators of an iPad and an iPhone.
 2. **The hard part,** on one iPad: sound in and out for a day. Measure the echo, the memory, and what the picture costs. It
    goes through a line, 11 MB for a whole page on a large iPad, where Android shares the memory.
 3. **When the microphone is taken away** by a call or another app: it is tried again by itself. See whether that is enough.
