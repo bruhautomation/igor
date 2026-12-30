@@ -79,13 +79,17 @@ share = (health().get('cpu_s', 0) - c0) / (time.time() - t0)
 note('Work while idle', share < .6, f'{share:.0%} of one processor core')
 
 if has('screen'):
-    w, ht = 1000, 400
-    act('home'); time.sleep(1.5); health()
-    for _ in range(4):
-        drag(w, ht, 200, ht); time.sleep(.7)
-    s = health().get('screen') or {}
-    ms = float(re.sub(r'[^0-9.]', '', s.get('Mean', '0')) or 0)
-    note('Swipes are smooth', 0 < ms < 17 and s.get('Mean', '').endswith('ms'), f"{s.get('Frames')} frames, {s.get('Mean')} each, the slowest {s.get('Slowest')}")
+    # Such a finger moves nothing in the house: the device keeps what it does to itself.
+    def swipes():
+        act('home'); time.sleep(1.5); health()
+        for _ in range(4):
+            drag(650, 300, 150, 300); time.sleep(.7)
+        s = health().get('screen') or {}
+        said = f"{s.get('Frames')} frames, {s.get('Mean')} each, the slowest {s.get('Slowest')}"
+        return float(re.sub(r'[^0-9.]', '', s.get('Mean', '0')) or 0) if s.get('Mean', '').endswith('ms') else 0, said
+    _, first = swipes()
+    ms, said = swipes()
+    note('Swipes are smooth', 0 < ms < 17, f"{said}. The first time round: {first}")
     act('home')
     person('The picture', 'Are the colors right, is it the right way up, and was the swiping free of tearing?')
     act('off'); time.sleep(1.5)
