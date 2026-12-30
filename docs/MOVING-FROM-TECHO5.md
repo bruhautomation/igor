@@ -1,7 +1,8 @@
-# Moving a device from TECHO5 to OpenIgor
+# Moving a device from TECHO5 to Igor
 
 A device that already runs [TECHO5](https://github.com/HuskerMinion/techo5) can move over your Wi-Fi. It needs no
-cable and stays where it hangs or stands.
+cable and stays where it hangs or stands. [The same with more detail](https://www.bruhautomation.com/igor/devices/#move-an-echo-over-wi-fi) is
+in the documentation.
 
 | Device | Over Wi-Fi | Over USB |
 |---|---|---|
@@ -11,8 +12,8 @@ cable and stays where it hangs or stands.
 | Echo 2nd generation, Echo Dot 3rd generation | Not yet | Not yet |
 
 **What stays:** its name, its Wi-Fi, and its place in Home Assistant with the room and the automations that use it.
-**What goes:** settings TECHO5 kept for itself, such as colors and which wake word it listens for. Set those again in the OpenIgor app.
-**If it does not work out:** a device where OpenIgor does not stay up goes back to TECHO5 by itself. On an Echo
+**What goes:** settings TECHO5 kept for itself, such as colors and which wake word it listens for. Set those again in the Igor app.
+**If it does not work out:** a device where Igor does not stay up goes back to TECHO5 by itself. On an Echo
 Show that takes up to 45 minutes.
 
 ## What you need
@@ -25,7 +26,7 @@ Show that takes up to 45 minutes.
 1. **Let your key in.** In Home Assistant, open Developer tools, Actions, choose `esphome.<device>_ssh_keys`, paste your
    *public* key (the `.pub` file) and run it.
 2. **Turn on SSH.** On the device's page in Home Assistant, turn on its SSH switch.
-3. **Send OpenIgor.**
+3. **Send Igor.**
 
    ```
    python tools/install-echo.py wifi:<address of the device> openigor-<device>-....tar.gz <your private key>
@@ -40,5 +41,5 @@ page.
 
 ## Going back
 
-Over the USB console: `slotctl rollback`, then `reboot`. That leads to TECHO5 until OpenIgor has been updated as a whole
-system once, and then to the OpenIgor before.
+Over the USB console: `slotctl rollback`, then `reboot`. That leads to TECHO5 until Igor has been updated as a whole
+system once, and then to the Igor before.

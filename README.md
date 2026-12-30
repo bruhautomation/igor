@@ -5,7 +5,9 @@
 A Home Assistant voice assistant and wall panel system for hardware people already own: Echos, old tablets,
 old PCs and smart displays.
 
-<img src="docs/pictures/openigor.webp" alt="Three screens running OpenIgor: a kitchen panel with scenes, a light slider, a fan and music, a clock over northern lights, and an upright home screen with a timer and music" width="100%">
+**[Read the documentation](https://www.bruhautomation.com/igor/)** · [Quick Start](https://www.bruhautomation.com/igor/quickstart/) · [Devices and installing](https://www.bruhautomation.com/igor/devices/)
+
+<img src="docs/pictures/igor.webp" alt="Three screens running Igor: a kitchen panel with scenes, a light slider, a fan and music, a clock over northern lights, and an upright home screen with a timer and music" width="100%">
 
 **What makes it different:** adding a new device is the main feature. A device is a folder, not a change to the
 program, and a Claude skill walks anyone through adding one.
@@ -43,7 +45,7 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 | <img src="docs/pictures/screen-voice.webp" alt="A spoken question about the weather and its answer, inside a glowing green edge"><br>**Voice** through Home Assistant's Assist | <img src="docs/pictures/screen-intercom.webp" alt="A list of rooms to talk to, and one button for everyone"><br>**Intercom** to one room or all of them |
 | <img src="docs/pictures/screen-stars.webp" alt="A night sky with the time and the weather in a corner"><br>**Screensavers**, from photos to a night sky | <img src="docs/pictures/screen-controls.webp" alt="Brightness, volume, microphone, night mode and other quick controls"><br>**Quick controls**, one swipe away |
 
-OpenIgor drew these screens itself, with a made-up home.
+Igor drew these screens itself, with a made-up home.
 
 ## Devices
 
@@ -56,18 +58,18 @@ OpenIgor drew these screens itself, with a made-up home.
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
 
 *Described* means that the hardware is written down and the drivers for it are built and tested on a PC, and
-that **nobody has started OpenIgor on one**. There is no installer for these yet. There are no ready images to download
+that **nobody has started Igor on one**. There is no installer for these yet. There are no ready images to download
 for any device: each one's page says how to build its own.
 
 ## The Home Assistant app
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/settings-dark.webp"><img src="docs/pictures/settings-light.webp" alt="The app's page in Home Assistant: a list of devices with three chosen, a preview of their light ring in violet, and one change ready to apply" width="100%"></picture>
 
-[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Fopenigor)
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Figor)
 
-Add this repository to Home Assistant's app store and install **OpenIgor**. It puts a page in the side bar where new
+Add this repository to Home Assistant's app store and install **Igor**. It puts a page in the side bar where new
 devices show up by themselves, and where you change one device or all of them together. More in
-[its documentation](homeassistant/DOCS.md).
+[its documentation](https://www.bruhautomation.com/igor/).
 
 The panels for your rooms are made there too, by dragging things into place:
 
