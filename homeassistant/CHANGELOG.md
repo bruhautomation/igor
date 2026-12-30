@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.11
+
+- **Name and room can be changed on the device itself**: tap them under **About** and a keyboard comes up. Rooms Home Assistant
+  has are there to choose. Home Assistant gets both when the device is signed in to it.
+- **Sensors shows only what is measured.** The settings that go by it are where they belong: under Night, Display, Buttons and
+  Battery, and Sensors says which.
+- **Night mode when the room is dark** reacts at once when both waits are at their lowest, where it took up to 5 seconds, and
+  the waits have 1, 2 and 3 seconds too.
+
 ## 0.3.10
 
 - **Five sounds for a touch**: Click, Soft, Wood, Drop and Glass, under **Sound and touch**. You hear each one when you choose it.

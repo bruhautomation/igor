@@ -59,6 +59,7 @@ type Model struct {
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
 	Senses    []hw.Sense  // what it measures, while somebody looks at that
+	Rooms     []string    // Home Assistant's, while somebody chooses one
 }
 
 // Do is what the screen asks of the rest.
@@ -79,6 +80,8 @@ type Do struct {
 	Awake   func(bool)
 	Call    func(what, who string)
 	Measure func()            // has Senses made anew
+	Rooms   func()            // has Rooms made anew
+	Named   func()            // tells Home Assistant the name and the room, which were changed here
 	Act     func(what string) // what needs no screen: talk, mute, play, stop, restart
 }
 
@@ -144,6 +147,7 @@ type Shell struct {
 
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
+	typing                                *writing
 	sleeping                              bool // the screen is off
 	touched                               time.Time
 	forced                                bool // the screensaver was asked for

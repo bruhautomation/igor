@@ -79,7 +79,7 @@ nav i{position:absolute;top:-.3rem;right:-.15rem;min-width:1.15rem;height:1.15re
 .sense{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem 1rem;align-items:center;padding:.65rem 1rem;border-top:1px solid var(--line)}.sense:first-child{border-top:0}.sense b{font-weight:500}.sense small{display:block}.sense>span:nth-child(2){font-weight:600;font-variant-numeric:tabular-nums}
 .live+.row{border-top:1px solid var(--line)}.meter{grid-column:1/-1;position:relative;height:.5rem;border-radius:1rem;background:linear-gradient(90deg,#8a8f8d55,#f2c14e);margin:.1rem 0 .2rem}
 .meter .dark{position:absolute;inset:0 auto 0 0;background:#3c4a7a;border-radius:1rem 0 0 1rem}.meter .now{position:absolute;top:-.25rem;width:.3rem;height:1rem;margin-left:-.15rem;border-radius:1rem;background:var(--text);box-shadow:0 0 0 2px var(--card);transition:left .4s}
-.foot{display:block;margin:.4rem .2rem 0}.how .sense{padding:.5rem 0}
+.by{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .3rem;padding:.5rem 1rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--dim)}.foot{display:block;margin:.4rem .2rem 0}.how .sense{padding:.5rem 0}
 
 /* the devices themselves */
 .unit{margin-bottom:.8rem}.unit>header{display:flex;gap:.4rem .8rem;align-items:center;flex-wrap:wrap;padding:.8rem 1rem}.unit>header>div{flex:1 1 10rem;min-width:0}.unit>header small{display:block}

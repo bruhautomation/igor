@@ -70,7 +70,7 @@ func spans(from, to float64) (out []float64) {
 }
 
 // waits are the stops for how long a room has to stay dark or bright, in seconds.
-var waits = []float64{0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800}
+var waits = []float64{0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800}
 
 // Groups are the settings' pages, in order.
 var Groups = []struct{ ID, Name, Icon, Line string }{
@@ -86,7 +86,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"camera", "Camera", "camera", "The device's own camera, off until you turn it on"},
 	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
-	{"sensors", "Sensors", "gauge", "What the device measures, and what that does"},
+	{"sensors", "Sensors", "gauge", "What the device measures now"},
 	{"about", "About", "info", "Name, connections and version"},
 }
 

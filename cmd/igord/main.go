@@ -228,6 +228,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	go g.album.Run(g.ctx)
 	go g.kin.Run(g.ctx)
 	go g.watch()
+	go g.dusk()
 	go func() {
 		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
 		for g.ctx.Err() == nil {
@@ -386,6 +387,23 @@ func (g *igor) hands() ui.Do {
 			go func() {
 				all := g.senses().All
 				g.post(func(s *ui.Shell) { s.Senses = all })
+			}()
+		},
+		Rooms: func() {
+			go func() {
+				if all, err := g.line.Rooms(g.ctx); err == nil {
+					g.post(func(s *ui.Shell) { s.Rooms = all })
+				}
+			}()
+		},
+		Named: func() {
+			go func() {
+				icon, say := "check", "Home Assistant has it too"
+				if err := g.line.Rename(g.ctx, g.id.MAC, g.set.Str("device.name"), g.set.Str("device.room")); err != nil {
+					slog.Warn("Home Assistant did not take the name and the room", "err", err)
+					icon, say = "info", "Saved here, but Home Assistant did not take it"
+				}
+				g.post(func(s *ui.Shell) { s.Say(icon, say) })
 			}()
 		},
 		Talk: func() {
@@ -639,11 +657,36 @@ func wifi() (float64, bool) {
 	return 0, false
 }
 
+// dusk looks when it is night: twice a second where the room's light says so, so that it can be at once.
+func (g *igor) dusk() {
+	was := false
+	for {
+		wait := 5 * time.Second
+		if g.dev.Light != nil && g.set.Is("night.on") && g.set.Str("night.by") == "dark" {
+			wait = 500 * time.Millisecond
+		}
+		if g.dev.Light != nil {
+			if v, err := g.dev.Light.Lux(); err == nil {
+				g.set.Gloom(v, time.Now())
+			}
+		}
+		if is := g.set.Night(time.Now()); is != was {
+			was = is
+			g.nightly()
+		}
+		select {
+		case <-g.ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
 // watch looks at what changes slowly.
 func (g *igor) watch() {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
-	wasNight, tend := false, &care{}
+	tend := &care{}
 	for i := 0; ; i++ {
 		ips := ha.Addresses()
 		at := "http://" + g.id.Node + ".local"
@@ -676,15 +719,6 @@ func (g *igor) watch() {
 			g.post(func(s *ui.Shell) {
 				s.Address, s.NoNetwork, s.Battery, s.Facts, s.Paired = at, len(ips) == 0, bat, facts, paired
 			})
-		}
-		if g.dev.Light != nil {
-			if v, err := g.dev.Light.Lux(); err == nil {
-				g.set.Gloom(v, time.Now())
-			}
-		}
-		if is := g.set.Night(time.Now()); is != wasNight {
-			wasNight = is
-			g.nightly()
 		}
 		if i%6 == 0 {
 			if heard {

@@ -384,20 +384,21 @@ async function measure() {
 }
 let heardWas = '';
 const heardOf = () => JSON.stringify(chosen().map(d => [d.id, senses[d.id]?.problem || senses[d.id]?.all?.map(s => s.id)])); // which sensors there are
+const groupsOf = l => [...new Map(l.map(m => [m.def.group, m.def.page]))];
 function sensors(all, sel) {
   const out = [], old = sel.filter(d => senses[d.id]?.problem), known = sel.filter(d => senses[d.id]?.all);
   if (!known.length && !old.length) return [el('section', { className: 'card empty' }, el('p', { className: 'dim' }, 'Asking the devices…'))];
   for (const [id, name, mine, help] of SENSES) {
     const has = known.filter(d => senses[d.id].all.some(mine)); if (!has.length) continue;
-    const rows = all.filter(m => m.see && m.def.uses == id), no = known.filter(d => !has.includes(d));
+    const by = groupsOf(all.filter(m => m.def.uses == id)), no = known.filter(d => !has.includes(d));
     const lines = () => has.flatMap(d => {
       const l = (senses[d.id]?.all || []).filter(mine), one = (n, say, more, s) => el('div', { className: 'sense' }, el('span', {}, el('b', {}, n), more ? el('small', {}, more) : null), el('span', {}, say), s?.id == 'light' && s.unit ? meter(s.value, byDark(d) ? val(d, 'night.dark') : 0) : null);
       if (sel.length == 1) return l.map(s => one(l.length > 1 || s.name != name ? s.name : 'Now', s.say, s.more, s));
       const top = id == 'heat' ? l.reduce((a, b) => b.value > a.value ? b : a) : l[0]; if (!top) return [];
       return [one(nameOf(d), top.say, [top.more, ...l.filter(s => s != top || id == 'heat' && l.length > 1).map(s => s.name + ' ' + s.say)].filter(Boolean).join(' · '), top)];
     });
-    out.push(el('section', { className: 'part' }, el('header', {}, el('h2', {}, name), help ? el('small', {}, help) : null), el('div', { className: 'card' }, alive(lines), ...rows.map(row)),
-      no.length && ['light', 'motion', 'battery'].includes(id) ? el('small', { className: 'foot' }, (no.length < 5 ? list(no.map(nameOf)) : plural(no.length, 'device')) + (no.length == 1 ? ' has' : ' have') + ' none that OpenIgor can read.') : null));
+    out.push(el('section', { className: 'part' }, el('header', {}, el('h2', {}, name), help ? el('small', {}, help) : null), el('div', { className: 'card' }, alive(lines), by.length ? el('div', { className: 'by' }, 'Used by', ...by.map(([g, n]) => el('button', { className: 'link', onclick: () => { tab = g; draw(); scrollTo(0, 0) } }, n))) : null),
+      no.length && ['light', 'motion', 'battery'].includes(id) ? el('small', { className: 'foot' }, (no.length < 5 ? list(no.map(nameOf)) : plural(no.length, 'device')) + (no.length == 1 ? ' has' : ' have') + ' none that Igor can read.') : null));
   }
   if (old.length) out.push(el('p', { className: 'dim' }, 'No readings from ' + list(old.map(nameOf)) + '. ' + (old.some(d => d.newer) ? 'They come with the update.' : 'Not reached just now.')));
   return out;

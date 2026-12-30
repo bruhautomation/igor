@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -503,30 +504,91 @@ func (c *Client) Stream(ctx context.Context, camera string) (string, error) {
 	return c.Full(r.URL), nil
 }
 
-// Title is the name of what the device with this hardware address plays, as Home Assistant knows it.
-func (c *Client) Title(ctx context.Context, mac string) string {
+// own is what Home Assistant calls the device with this hardware address, for itself.
+func (c *Client) own(ctx context.Context, mac string) (string, error) {
 	var devices []struct {
-		ID    string      `json:"id"`
-		Conns [][2]string `json:"connections"`
+		ID    string     `json:"id"`
+		Conns [][]string `json:"connections"`
 	}
 	b, err := c.Call(ctx, map[string]any{"type": "config/device_registry/list"}, nil)
-	if err != nil || json.Unmarshal(b, &devices) != nil {
-		return ""
+	if err == nil {
+		err = json.Unmarshal(b, &devices)
 	}
-	own := ""
+	if err != nil {
+		return "", err
+	}
 	for _, d := range devices {
 		for _, k := range d.Conns {
-			if k[0] == "mac" && strings.EqualFold(k[1], mac) {
-				own = d.ID
+			if len(k) == 2 && k[0] == "mac" && strings.EqualFold(k[1], mac) {
+				return d.ID, nil
 			}
 		}
+	}
+	return "", errors.New("Home Assistant does not have this device")
+}
+
+type area struct {
+	ID   string `json:"area_id"`
+	Name string `json:"name"`
+}
+
+func (c *Client) areas(ctx context.Context) (out []area, err error) {
+	b, err := c.Call(ctx, map[string]any{"type": "config/area_registry/list"}, nil)
+	if err == nil {
+		err = json.Unmarshal(b, &out)
+	}
+	return out, err
+}
+
+// Rooms are the names of the rooms Home Assistant has.
+func (c *Client) Rooms(ctx context.Context) (out []string, err error) {
+	all, err := c.areas(ctx)
+	for _, a := range all {
+		out = append(out, a.Name)
+	}
+	slices.Sort(out)
+	return out, err
+}
+
+// Rename tells Home Assistant what the device with this hardware address is called and which room it is in.
+// A room it does not have yet is made.
+func (c *Client) Rename(ctx context.Context, mac, name, room string) error {
+	own, err := c.own(ctx, mac)
+	if err != nil {
+		return err
+	}
+	q := map[string]any{"type": "config/device_registry/update", "device_id": own, "name_by_user": name, "area_id": nil}
+	if room != "" {
+		all, err := c.areas(ctx)
+		if err != nil {
+			return err
+		}
+		is := area{}
+		if i := slices.IndexFunc(all, func(a area) bool { return strings.EqualFold(a.Name, room) }); i >= 0 {
+			is = all[i]
+		} else if b, err := c.Call(ctx, map[string]any{"type": "config/area_registry/create", "name": room}, nil); err != nil {
+			return err
+		} else if err := json.Unmarshal(b, &is); err != nil {
+			return err
+		}
+		q["area_id"] = is.ID
+	}
+	_, err = c.Call(ctx, q, nil)
+	return err
+}
+
+// Title is the name of what the device with this hardware address plays, as Home Assistant knows it.
+func (c *Client) Title(ctx context.Context, mac string) string {
+	own, err := c.own(ctx, mac)
+	if err != nil {
+		return ""
 	}
 	var ents []struct {
 		Entity string `json:"entity_id"`
 		Device string `json:"device_id"`
 	}
-	b, err = c.Call(ctx, map[string]any{"type": "config/entity_registry/list"}, nil)
-	if err != nil || own == "" || json.Unmarshal(b, &ents) != nil {
+	b, err := c.Call(ctx, map[string]any{"type": "config/entity_registry/list"}, nil)
+	if err != nil || json.Unmarshal(b, &ents) != nil {
 		return ""
 	}
 	for _, e := range ents {

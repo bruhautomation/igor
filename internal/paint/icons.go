@@ -35,6 +35,7 @@ var icons = map[string]string{
 	"right":    "M 9 5 L 16 12 L 9 19",
 	"up":       "M 5 15 L 12 8 L 19 15",
 	"down":     "M 5 9 L 12 16 L 19 9",
+	"erase":    "M 8 5.5 L 21 5.5 L 21 18.5 L 8 18.5 L 2.5 12 L 8 5.5 M 11.5 9.5 L 16.5 14.5 M 16.5 9.5 L 11.5 14.5",
 	"close":    "M 5 5 L 19 19 M 19 5 L 5 19",
 	"check":    "M 4 12.5 L 9.5 18 L 20 6.5",
 	"minus":    "M 5 12 L 19 12",

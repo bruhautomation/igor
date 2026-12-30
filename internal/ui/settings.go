@@ -26,7 +26,7 @@ func (s *Shell) open(group string) {
 	}
 	s.roll, s.fling = 0, 0
 	s.setting.to, s.panel.to = 1, 0
-	s.unfold = ""
+	s.unfold, s.typing = "", nil
 }
 
 // OpenSettings is open for others.
@@ -34,6 +34,10 @@ func (s *Shell) OpenSettings(group string) { s.Wake(); s.open(group) }
 
 func (s *Shell) back() {
 	s.click(.4)
+	if s.typing != nil {
+		s.typing = nil
+		return
+	}
 	if !s.wide() && s.group != "" {
 		s.group, s.roll, s.fling = "", 0, 0
 		return
@@ -61,6 +65,9 @@ func clockOf(m float64, day bool) string {
 }
 
 func (s *Shell) drawSettings() []image.Rectangle {
+	if s.typing != nil {
+		return s.drawWriting()
+	}
 	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
 	var parts []part
 	headH := 96 * u
@@ -142,7 +149,7 @@ func (s *Shell) drawSettings() []image.Rectangle {
 			y += s.senseRows(x, y, rw, row)
 		}
 		for _, d := range s.Set.Defs() {
-			if (d.Group == s.group || s.group == "sensors" && d.Uses != "" && s.hasSense(d.Uses)) && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
+			if d.Group == s.group && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
 				y += s.settingRow(d, x, y, rw, row) + 14*u
 			}
 		}
@@ -363,13 +370,13 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		}
 		return h
 	}
-	// words: there is no keyboard here, but there is one in everybody's hand
+	// words
 	v := s.Set.Str(id)
 	if v == "" {
 		v = "Not set"
 	}
 	h := 96 * u
-	row(part{id: id, r: s.box(x, y, w, h), key: key(v), tap: func() { s.Say("info", "Change it at "+s.Address) }, draw: func(c *paint.Canvas) {
+	row(part{id: id, r: s.box(x, y, w, h), key: key(v), tap: func() { s.write(d) }, draw: func(c *paint.Canvas) {
 		card(c, h)
 		name(c, w*.5)
 		c.Text(plain, 26*u, paint.Fit(plain, 26*u, v, w*.42), x+w-28*u, y+h/2, 1, k.dim)
@@ -377,11 +384,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 	return h
 }
 
-func (s *Shell) hasSense(id string) bool {
-	return slices.ContainsFunc(s.Senses, func(o hw.Sense) bool { return o.ID == id })
-}
-
-// senseRows are what the device measures; what it does with that comes below.
+// senseRows are what the device measures.
 func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
 	k, u := s.look, s.u
 	from := y
@@ -402,11 +405,7 @@ func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
 		}}, 0)
 		y += h + 10*u
 	}
-	y0 := y
-	row(part{id: "senses", r: s.box(x, y0, w, 60*u), key: fmt.Sprint(y0), draw: func(c *paint.Canvas) {
-		c.Text(bold, 25*u, "What the device does with it", x+6*u, y0+32*u, 0, k.dim)
-	}}, 0)
-	return y + 64*u - from
+	return y - from
 }
 
 func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
