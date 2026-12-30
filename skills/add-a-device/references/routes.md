@@ -17,7 +17,7 @@ Do this before any other work. One tablet was set up for a whole day and then ke
 | `linux` | Tablets and displays whose chip has a modern kernel | Our small Linux, running from memory |
 | `echo` | Amazon's Echos | The maker's or a community kernel, our program on top |
 | `pc` | Old laptops and all-in-ones | Any small Linux, from a USB stick first |
-| `android` | Devices with no way in | An app. It does not exist yet, so say so |
+| `android` | Devices with no way in | An app, in `android`. It needs no folder in `devices`. Say what its README says was not tested |
 
 Choose the first that has a good answer to all three: is there a kernel that knows this chip, is there a
 published way to start our software, and is there a way back?

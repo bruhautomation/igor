@@ -39,6 +39,7 @@ work, and [NOTICE](NOTICE) lists the parts that come from it.
 | [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | Experimental: installed and in use |
 | [Echo Dot, 2nd generation](devices/amazon-biscuit) | Experimental: installed and in use |
 | [Echo, 2nd generation](devices/amazon-radar) | Described: not run yet |
+| [Android tablets and phones](android), Android 7 and later | An app, written and not run yet |
 | [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | Described: not run yet |
 | [Echo Show 8, 2nd generation](devices/amazon-athena) | Described: not run yet |
 
@@ -73,6 +74,7 @@ Open this repository in Claude Code and say: *"I have an old tablet, can it run 
 | `internal/ha`, `cast`, `web`, `kin` | Home Assistant, getting the panels, the web page, the other devices |
 | `cmd/igorpanel`, `internal/panel`, `pages`, `homeassistant` | The Home Assistant app, with the panels and their editor |
 | `internal/update`, `cmd/igorpack` | New versions over the network |
+| `android` | The app for Android tablets and phones: Android does the hardware |
 | `devices`, `chips` | What is known of each device and chip |
 | `base`, `tools` | The small system around the program, and how it is built |
 
@@ -87,7 +89,7 @@ The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMA
 
 ## Not there yet
 
-Bluetooth, the Android and iPad apps, ready images to download, installers for the other Echos, and a light sensor driver for
+Bluetooth, an app for iPhone and iPad ([the plan](docs/IOS-PLAN.md)), ready images to download, installers for the other Echos, and a light sensor driver for
 them.
 
 ## License

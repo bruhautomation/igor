@@ -1,0 +1,112 @@
+# The Android app
+
+Makes a tablet or phone an OpenIgor device and leaves its Android as it is: nothing is unlocked and nothing is
+erased. It runs the same program as every other device, and Android does the hardware for it. To Home Assistant
+it is a device like any other: settings, panels, intercom, wake words, Music Assistant, screensavers and night.
+
+It is meant for Android 7 and later. **Nobody has run it yet**, on a tablet or in an emulator. What was tested, and what
+was not, is in the table below.
+
+## Put it on a device
+
+There is no app to download. Build it as described at the end, then install the file with
+`adb install openigor-<version>.apk`, or copy it to the device and open it there.
+
+1. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
+   run without a break, and to start after a restart. Each one can be left out.
+2. Press **Open the panel**.
+3. Add the device in Home Assistant, on OpenIgor's own page or under Settings, Devices & services.
+
+Everything else is in the panel's settings, as on other devices. The page **This app** is there only on
+Android.
+
+## On a wall
+
+| | What you get | How |
+|---|---|---|
+| **Screen on** | It stays on while the panel is in front | By itself |
+| **After a restart** | The panel opens by itself | Allow *Start after a restart* on the app's first page. Without that, a notification asks for a tap |
+| **Home screen** | The Home button opens the panel, and so does a restart | *Be the home screen* on the first page |
+| **Stay in front** | The other apps are out of reach | Settings, This app. Android pins the panel and asks first; somebody who knows how can still leave it |
+| **Stay in front, really** | Nobody leaves it, and there is no lock screen | Make the app the owner of the device, see below |
+
+Android lets a computer make an app the device's owner only on a device without accounts, as after a factory reset:
+
+```
+adb shell dpm set-device-owner io.github.bruhautomation.openigor/.Owner
+```
+
+To undo that, reset the device. Think before you do it on a device that you use for anything else.
+
+A device with a PIN still asks for it after a restart, before any app may start. For a wall, choose no screen lock.
+
+## The battery
+
+**Android lets no app stop or limit charging.** Only Android itself or the maker can: look in Android's battery
+settings for a charge limit, and use that if there is one.
+
+For a device that is always plugged in and has none, use a smart plug. The OpenIgor app in Home Assistant makes
+the automation: choose the device, open **Battery**, and choose the plug its charger is in. It turns the plug on
+below 40% and off above 80%, or at levels you choose. When the device says nothing for ten minutes, the plug is
+turned on, so that it does not run empty.
+
+A battery that has swollen, or gets hot, does not belong on a wall. No setting helps there.
+
+## What Android does not allow
+
+- **Port 80.** The device's web page is at port 8080.
+- **Its power button.** Android keeps it. It turns the screen off, and the panel is not told.
+- **To install a new version by itself.** Install the new file over the old one; the settings stay. It must be
+  signed with the same key.
+- **The microphone after a restart** until the panel has been in front once. That is why the panel opens and not
+  only the part that listens.
+- **To know another app has the microphone.** It hears nothing until that app gives it back.
+
+Live camera video needs a program that is not part of the app. Cameras show still pictures.
+
+## What was tested
+
+| | |
+|---|---|
+| The program against a pretend app, on Linux: picture, touch, buttons, sound, microphone, sensors, mute, network, and that it ends with the app | Tested |
+| The settings pages and the smart plug page, against a pretend Home Assistant | Tested |
+| Building the app | **Not yet** |
+| The app in an emulator | **Not yet** |
+| The app on a real tablet or phone | **Not yet** |
+| The automation in a real Home Assistant | **Not yet** |
+
+## Build it
+
+On Linux, or in WSL:
+
+- Go, as for everything here.
+- A JDK, 17 or newer.
+- From the [Android SDK](https://developer.android.com/studio#command-line-tools-only), a platform and the
+  build-tools: `sdkmanager "platforms;android-36" "build-tools;36.0.0"`. Google asks you to accept its terms.
+
+```
+export ANDROID_HOME=~/android-sdk JAVA_HOME=~/jdk
+tools/apk out
+```
+
+There is no Gradle and no NDK. The file is signed with a key for testing, made on your computer the first time. Keep
+that key, `~/.android/debug.keystore`: a device takes a new version only when the key is the same. For your own
+key, set `IGOR_APK_KEY` and `IGOR_APK_PASS`.
+
+## How it works
+
+`java/` holds the app, which is small and uses nothing but Android itself. It starts the program, which lies in the app as
+`libigord.so` because Android starts nothing else, and listens for it on a local connection that only the app itself
+can use. What the two say to each other is described at the top of
+[helper.go](../internal/hw/helper/helper.go).
+
+| | |
+|---|---|
+| `Core` | Starts the program, and answers its connections |
+| `Picture`, `Glass` | The picture, in memory that both see, and the graphics chip that shows it |
+| `Sound` | Speaker and microphone, with the time each sound is in the air: echo and several speakers in step depend on it |
+| `Senses` | Light, position, battery, Wi-Fi, and the network, which Android hides from the program |
+| `PanelActivity`, `SetupActivity` | The panel, and the first page |
+| `IgorService`, `StartReceiver`, `Owner` | Keeps running, starts after a restart, stays in front |
+
+To see what the program says: `adb logcat -s igord openigor`.

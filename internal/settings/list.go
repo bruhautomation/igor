@@ -249,7 +249,7 @@ var List = []Def{
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
 
-	{Key: "battery.plug", Group: "battery", Name: "This device charges as its own system decides", Help: "Android lets no app stop the charging. If this device is always plugged in, a smart plug can hold the battery between two levels: open Igor in Home Assistant, Battery.", Kind: Note, Default: "", Needs: "battery&guest"},
+	{Key: "battery.plug", Group: "battery", Name: "This device charges as its own system decides", Help: "Android lets no app stop the charging. If this device is always plugged in, a smart plug can hold the battery between two levels: the OpenIgor app in Home Assistant sets that up.", Kind: Note, Default: "", Needs: "battery&guest"},
 
 	{Key: "app.boot", Group: "app", Name: "Start after a restart", Kind: Switch, Default: true, Needs: "guest"},
 	{Key: "app.front", Group: "app", Name: "Stay in front", Help: "For a device on the wall that does nothing else", Kind: Switch, Default: false, HA: true, Needs: "guest&screen"},
