@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.1
+
+- A charge limit is only offered where the cable can run the device while charging is paused. On the Vizio remote it
+  could not, so 0.3.0 wore the battery instead of sparing it. Its charger holds the battery at about 80% by itself.
+- The page opens faster when one of the devices is off.
+
 ## 0.3.0
 
 **Panels, without another app**
