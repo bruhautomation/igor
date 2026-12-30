@@ -13,6 +13,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 
 	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/ui"
 )
 
@@ -51,9 +52,7 @@ func (g *igor) entities() error {
 	num("wifi_signal", "Wifi signal", "mdi:wifi", "dBm", "signal_strength", 0, diag)
 	num("processor_temperature", "Processor temperature", "mdi:thermometer", "°C", "temperature", 0, diag)
 	button("restart", "Restart", "mdi:restart", g.again, esphome.CategoryConfig)
-	up := &esphome.Update{Base: base("firmware", "Firmware", "mdi:package-up", esphome.CategoryConfig), DeviceClass: "firmware", OnCommand: func(esphome.UpdateCommand) {}}
-	up.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "OpenIgor"})
-	ents = append(ents, up)
+	ents = append(ents, g.updateEntity(&esphome.Update{Base: base("firmware", "Firmware", "mdi:package-up", esphome.CategoryConfig)}))
 
 	text("last_heard", "Last heard", "mdi:ear-hearing")
 	text("last_reply", "Last reply", "mdi:message-text")
@@ -68,6 +67,9 @@ func (g *igor) entities() error {
 		num("battery", "Battery", "", "%", "battery", 0, diag)
 		num("battery_voltage", "Battery voltage", "", "V", "voltage", 2, diag)
 		num("battery_temperature", "Battery temperature", "", "°C", "temperature", 0, diag)
+		if _, ok := d.Power.(hw.Keeper); ok {
+			text("battery_status", "Battery status", "mdi:battery-heart-variant", diag)
+		}
 	}
 	if g.mix != nil {
 		g.volume = &esphome.Number{Base: base("volume", "Volume", "mdi:volume-high"), Min: 0, Max: 100, Step: 1, Unit: "%", OnCommand: func(v float32) { _ = g.set.Set("sound.level", float64(v)) }}
@@ -84,6 +86,19 @@ func (g *igor) entities() error {
 	}
 	if g.ears != nil {
 		button("talk", "Talk", "mdi:account-voice", g.ears.Talk)
+		text("intercom", "Intercom", "mdi:deskphone")
+		g.say["intercom"].Set("off")
+		if err := g.house.Ents.AddActions(
+			&esphome.Action{Name: "intercom", Description: "Calls another device: its name, its room, or everyone.", Args: []esphome.Arg{{Name: "to"}}, Run: func(c esphome.Call) (any, error) {
+				go g.call("call", c.String("to"))
+				return nil, nil
+			}},
+			&esphome.Action{Name: "intercom_end", Description: "Hangs up, or does not take the call.", Run: func(esphome.Call) (any, error) {
+				go g.call("end", "")
+				return nil, nil
+			}}); err != nil {
+			return err
+		}
 	}
 	if g.shell != nil {
 		g.screen = &esphome.Switch{Base: base("screen_power", "Screen power", "mdi:tablet-dashboard"), OnCommand: func(on bool) {
@@ -128,6 +143,10 @@ func (g *igor) entities() error {
 			return err
 		}
 	}
+	if g.shell != nil || g.dev.Ring != nil {
+		g.night = &esphome.Switch{Base: base("night_now", "Night now", "mdi:weather-night"), OnCommand: g.set.Nightfall}
+		ents = append(ents, g.night)
+	}
 	if g.dev.Ring != nil {
 		ents = append(ents, g.glow())
 	}
@@ -170,11 +189,9 @@ func (g *igor) player_(c esphome.MediaCommand) {
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_STOP:
 			go g.command("stop")
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_MUTE:
-			g.mix.Volume(0)
-			g.player.SetMuted(true)
+			g.mute(true)
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_UNMUTE:
-			g.mix.Volume(g.set.Num("sound.level") / 100)
-			g.player.SetMuted(false)
+			g.mute(false)
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_UP:
 			_ = g.set.Set("sound.level", min(g.set.Num("sound.level")+5, 100))
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_DOWN:
@@ -218,6 +235,7 @@ func (g *igor) play(url string) {
 		if over {
 			g.player.SetState(esphome.MediaPlayerIdle)
 			g.post(func(u *ui.Shell) { u.Media = ui.Media{} })
+			g.playing()
 		}
 	})
 	g.player.SetState(esphome.MediaPlayerPlaying)
@@ -250,7 +268,7 @@ func (g *igor) title(n int) {
 }
 
 func (g *igor) command(what string) {
-	if g.mix == nil {
+	if g.mix == nil || g.farther(what) {
 		return
 	}
 	switch what {

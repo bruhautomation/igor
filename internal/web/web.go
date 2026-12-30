@@ -40,6 +40,12 @@ type Server struct {
 	SignIn  func(base, clientID, code string) error
 	Shot    func() *image.RGBA // nil without a screen
 	Here    func()             // makes itself seen, for whoever has several
+	Kin     int                // the port for the other devices
+	Can     map[string]bool    // which hardware there is
+	Family  http.HandlerFunc   // is told who the others are
+	Renew   http.HandlerFunc   // takes a new version
+	Renewal func() Update      // how that goes
+	Glass   func() (w, h int)  // how large the screen is, the way it is held
 	More    http.Handler       // what only the owner of the key file may use
 
 	dir   string
@@ -164,7 +170,21 @@ type State struct {
 	Signed  bool    `json:"signed"`
 	House   string  `json:"house"`
 	Screen  bool    `json:"screen"`
+	Mic     bool    `json:"mic"`
+	Speaker bool    `json:"speaker"`
+	Kin     int     `json:"kin,omitempty"` // the port other devices reach it at
+	Update  Update  `json:"update"`
+	Glass   [2]int  `json:"glass,omitzero"` // the screen's width and height, the way it is held
 	Groups  []Group `json:"groups"`
+}
+
+// Update is what there is to say about new versions.
+type Update struct {
+	Arch   string `json:"arch,omitempty"`  // the kind of processor its programs are for
+	System string `json:"system"`          // the version of what is under the program
+	Can    bool   `json:"can"`             // it takes them over the network
+	Wants  bool   `json:"wants,omitempty"` // somebody pressed Install in Home Assistant
+	Said   string `json:"said,omitempty"`  // how the last one went: taking, starting, restarting, done or failed, and more
 }
 
 // state answers with the settings that matter now, or with ?all=1 every one the device has.
@@ -183,7 +203,15 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, groups})
+	var glass [2]int
+	if s.Glass != nil {
+		glass[0], glass[1] = s.Glass()
+	}
+	var u Update
+	if s.Renewal != nil {
+		u = s.Renewal()
+	}
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups})
 }
 
 // set changes a setting, or many.
@@ -289,6 +317,12 @@ func (s *Server) Handler() http.Handler {
 			s.Here()
 		}
 	}))
+	if s.Family != nil {
+		mux.HandleFunc("POST /api/house", only(s.Family))
+	}
+	if s.Renew != nil {
+		mux.HandleFunc("POST /api/update", only(s.Renew))
+	}
 	mux.HandleFunc("GET /signed-in", s.signed)
 	mux.HandleFunc("GET /api/screen.png", only(s.shot))
 	mux.HandleFunc("/bench/", func(w http.ResponseWriter, r *http.Request) {

@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"testing"
+	"time"
 
 	"github.com/bruhautomation/openigor/internal/settings"
 )
@@ -133,5 +134,47 @@ func TestPNG(t *testing.T) {
 	_ = png.Encode(&b, image.NewGray(image.Rect(0, 0, 10, 20)))
 	if m, err := Decode(b.Bytes(), 100); err != nil || m.Rect.Dy() != 20 {
 		t.Error(err)
+	}
+}
+
+// Turning back shows what was there before, and forward goes on where it was.
+func TestTurn(t *testing.T) {
+	var files [][]byte
+	for i := range 6 {
+		files = append(files, picture(320+i, 180, 0))
+	}
+	a := album(t, "fill", files...)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go a.Run(ctx)
+	next := func() string {
+		t.Helper()
+		for range 400 {
+			if r := a.Next(320, 180); r != nil {
+				a.mu.Lock()
+				a.rest = time.Time{}
+				a.mu.Unlock()
+				return r.ids[0]
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("no photo came")
+		return ""
+	}
+	said := ""
+	for range 4 {
+		said += next()
+	}
+	for a.Turn(true) {
+		said += next()
+	}
+	for range 5 {
+		if !a.Turn(false) {
+			t.Fatal("there is always a next one")
+		}
+		said += next()
+	}
+	if said != "abcdcbabcdef" {
+		t.Error("it went", said)
 	}
 }

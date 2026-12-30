@@ -90,7 +90,13 @@ func (p *presses) tick(now time.Time) (next time.Time) {
 
 // buttons listens to them for as long as the program runs.
 func (g *igor) buttons(events map[string]*esphome.Event) {
-	p := &presses{is: map[string]*press{}, does: func(b, kind string) string { return g.set.Str("button." + b + "." + kind) }}
+	p := &presses{is: map[string]*press{}, does: func(b, kind string) string {
+		rests := ""
+		if g.shell != nil {
+			rests = g.shell.Rests()
+		}
+		return g.set.ButtonDoes(b, kind, rests)
+	}}
 	hushed := map[string]bool{}
 	p.tell = func(b, kind string, again bool) {
 		if hushed[b] {
@@ -99,7 +105,7 @@ func (g *igor) buttons(events map[string]*esphome.Event) {
 		if e := events[b]; e != nil && !again {
 			e.Trigger(kind)
 		}
-		g.act(g.set.Str("button." + b + "." + kind))
+		g.act(p.does(b, kind))
 	}
 	timer := time.NewTimer(time.Hour)
 	for {
@@ -148,8 +154,16 @@ func (g *igor) act(what string) {
 // actOn does what needs no screen.
 func (g *igor) actOn(what string) {
 	switch what {
+	case "intercom":
+		if !g.inCall() {
+			go g.call("call", g.set.Str("intercom.to"))
+		}
+	case "broadcast":
+		if !g.inCall() {
+			go g.call("everyone", "")
+		}
 	case "talk":
-		if g.ears != nil {
+		if g.ears != nil && !g.inCall() {
 			g.ears.Talk()
 		}
 	case "mute":

@@ -1,0 +1,31 @@
+#!/bin/sh
+# The kernel and the start-up system, on the partition the bootloader reads. extlinux/extlinux.conf names them.
+#   bootset new <folder> <version>   puts others beside them and names those; leaves with 3 when they are the same
+#   bootset back                     goes back to the ones before, and restarts
+#   bootset good                     clears away the ones before
+M=/run/bootset; C=$M/extlinux/extlinux.conf; F="vmlinuz device.dtb initrd"
+part() { for d in /sys/class/block/*; do grep -qsx "PARTNAME=${BOOTPART:-cache}" $d/uevent && { echo /dev/${d##*/}; return; }; done; return 1; }
+open() { mkdir -p $M && mount -t ext4 -o $1,noatime $(part) $M; }
+shut() { sync; umount $M; }
+named() { sed -n "s#^[[:space:]]*\(kernel\|fdt\|initrd\)[[:space:]]*/\(.*$1\)[[:space:]]*\$#\2#p" $C | head -1; }
+sum() { sha256sum "$1" 2>/dev/null | cut -c1-64; }
+drop() { rm -rf "/run/bootset/v${1:?}"; }
+spare() { for d in $M/v*; do [ -d $d ] && ! grep -qs "/${d##*/}/" $C && drop "${d##*/v}"; done; }   # what is not in use
+case $1 in
+new)
+  open ro || { echo "the start-up partition cannot be read"; exit 1; }
+  same=1; for f in $F; do [ "$(sum $M/$(named $f))" = "$(sum $2/$f)" ] || same=; done
+  umount $M; [ -n "$same" ] && exit 3
+  open rw || exit 1; spare; D=$M/v${3:?}
+  mkdir $D && for f in $F; do cp $2/$f $D/$f || { drop "$3"; shut; echo "there is no room for the start-up system"; exit 1; }; done
+  sync; echo 3 > /proc/sys/vm/drop_caches
+  for f in $F; do [ "$(sum $D/$f)" = "$(sum $2/$f)" ] || { drop "$3"; shut; echo "the storage gave back something else than was written"; exit 1; }; done
+  cp $C $M/extlinux/extlinux.good
+  sed "s#^\([[:space:]]*\(kernel\|fdt\|initrd\)[[:space:]]*\)/.*\(vmlinuz\|device.dtb\|initrd\)[[:space:]]*\$#\1/v$3/\3#" $M/extlinux/extlinux.good > $M/extlinux/new.conf
+  for f in $F; do grep -q "/v$3/$f" $M/extlinux/new.conf || { drop "$3"; shut; echo "the start-up file is not as expected"; exit 1; }; done
+  sync; mv $M/extlinux/new.conf $C; shut;;
+back)
+  open rw && [ -s $M/extlinux/extlinux.good ] && { mv $M/extlinux/extlinux.good $C; echo "igor: back to the start-up system before" > /dev/kmsg; shut; reboot -f; sleep 60; }
+  umount $M 2>/dev/null;;
+good) open rw || exit 1; rm -f /run/bootset/extlinux/extlinux.good; spare; shut;;
+esac

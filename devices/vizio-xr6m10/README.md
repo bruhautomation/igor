@@ -11,7 +11,8 @@ The 6-inch Android tablet that came with Vizio's SmartCast televisions. OpenIgor
 | Power and volume buttons | Yes | Each can be given other jobs |
 | Vibration, motion, light sensor | Yes | |
 | Wi-Fi | Yes | 2.4 GHz is steadier than 5 GHz |
-| Battery and charging | Yes | 10 to 45 °C only. Switching off when empty is not tested |
+| Battery and charging | Yes | A charge limit you set, and 10 to 45 °C only. Switching off when empty is not tested |
+| Updates over Wi-Fi | Yes | A version that does not start goes back to the one before |
 | Live cameras | Up to 1920x1080 | A 4K camera shows single pictures |
 | Bluetooth | No | |
 | Camera | | It has none |
@@ -37,7 +38,11 @@ There are no ready files to download yet. Somebody comfortable with a terminal c
      the radio's firmware (`wcnss*` from the tablet's own `modem` partition, the calibration from `persist`).
    - `ffmpeg`, optional: a static one for arm64, for live cameras.
 4. `tools/build vizio-xr6m10 out`, then write `system.img` to `system` and `cache.img` to `cache`.
+   Always write both: they belong together.
 5. Restart. The clock appears after about 25 seconds.
+
+After that, updates come over Wi-Fi: the program from the Home Assistant app, and a whole system as the `.igor` file
+that `tools/build` makes, signed with your own key (`IGOR_SIGN`), whose public half goes in `base/update.pub`.
 
 lk2nd is built with [kernel/lk2nd.dts](kernel/lk2nd.dts) as one of its devices
 (`LK2ND_ADTBS=apq8016-vizio-xr6m10.dtb`, the same for `LK2ND_QCDTBS`).

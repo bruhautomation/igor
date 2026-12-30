@@ -67,6 +67,8 @@ func (g *igor) bench() http.Handler {
 			g.post((*ui.Shell).Saver)
 		case "wake":
 			g.post((*ui.Shell).Wake)
+		case "everyone", "call", "accept", "end":
+			g.call(q.Get("what"), q.Get("who"))
 		case "splash":
 			g.post((*ui.Shell).Splash)
 		case "play":
@@ -80,7 +82,7 @@ func (g *igor) bench() http.Handler {
 	mux.HandleFunc("GET /bench/health", func(w http.ResponseWriter, _ *http.Request) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		out := map[string]any{"version": Version, "up_s": int(time.Since(g.began).Seconds()), "goroutines": runtime.NumGoroutine(), "heap_mb": m.HeapAlloc >> 20, "from_system_mb": m.Sys >> 20, "photos": g.album.Count(), "house": g.house.Sat.Subscribed(), "signed_in": g.line.Base() != ""}
+		out := map[string]any{"version": Version, "up_s": int(time.Since(g.began).Seconds()), "goroutines": runtime.NumGoroutine(), "heap_mb": m.HeapAlloc >> 20, "from_system_mb": m.Sys >> 20, "photos": g.album.Count(), "house": g.house.Sat.Subscribed(), "signed_in": g.line.Base() != "", "call": g.kin.Call.State().Phase.String()}
 		if b, err := os.ReadFile("/proc/self/stat"); err == nil {
 			if f := strings.Fields(string(b)); len(f) > 15 {
 				u, _ := strconv.Atoi(f[13])
@@ -150,8 +152,21 @@ func pretend(size string) *hw.Device {
 	a, b, _ := strings.Cut(size, "x")
 	w, _ := strconv.Atoi(a)
 	h, _ := strconv.Atoi(b)
-	d.Screen = glass{w, h}
+	d.Screen, d.Light, d.Motion, d.Buzzer, d.Power = glass{w, h}, calm{}, calm{}, calm{}, calm{}
+	d.Buttons = []string{"power", "volume-up", "volume-down"}
 	return d
+}
+
+// calm is what else a pretend tablet has: an evenly lit room, a full enough battery, nothing that moves.
+type calm struct{}
+
+func (calm) Lux() (float64, error)   { return 200, nil }
+func (calm) Held() (hw.Turn, bool)   { return 0, false }
+func (calm) Facing() (float64, bool) { return 0, false }
+func (calm) Buzz(time.Duration)      {}
+func (calm) Hold(bool) error         { return nil }
+func (calm) Battery() (hw.Battery, error) {
+	return hw.Battery{Volts: 3.9, Percent: 76, Celsius: 26, Plugged: true}, nil
 }
 
 type dark int

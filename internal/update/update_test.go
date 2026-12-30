@@ -1,0 +1,126 @@
+package update
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func parcel(t *testing.T, m Manifest, files map[string]string, key ed25519.PrivateKey) []byte {
+	t.Helper()
+	d, at, order := t.TempDir(), map[string]string{}, []string{}
+	for n, what := range files {
+		p := filepath.Join(d, strings.ReplaceAll(n, "/", "_"))
+		if err := os.WriteFile(p, []byte(what), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		at[n], order = p, append(order, n)
+	}
+	var b bytes.Buffer
+	if err := Write(&b, m, at, order, key); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func TestProgram(t *testing.T) {
+	b := parcel(t, Manifest{Kind: Program, Version: "0.3.0", Arch: "arm64"}, map[string]string{"igord": "run me", "models/a.json": "{}", "devices/some-tablet/device.yaml": "x"}, nil)
+	to := filepath.Join(t.TempDir(), "a")
+	if _, err := Take(bytes.NewReader(b), Program, to, Here{Arch: "arm64", Version: "0.2.9"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(to, "igord")); string(got) != "run me" {
+		t.Errorf("igord is %q", got)
+	}
+	if m, err := Look(bytes.NewReader(b)); err != nil || m.Version != "0.3.0" {
+		t.Errorf("Look: %v %v", m, err)
+	}
+	for name, h := range map[string]Here{"another processor": {Arch: "arm", Version: "0.2.9"}, "the same version": {Arch: "arm64", Version: "0.3.0"}, "an older one": {Arch: "arm64", Version: "0.10.0"}} {
+		to := filepath.Join(t.TempDir(), "a")
+		if _, err := Take(bytes.NewReader(b), Program, to, h); err == nil {
+			t.Errorf("%s was taken", name)
+		}
+		if _, err := os.Stat(to); err == nil {
+			t.Errorf("%s left something", name)
+		}
+	}
+	if _, err := Take(bytes.NewReader(b), System, filepath.Join(t.TempDir(), "a"), Here{Arch: "arm64", Version: "0.2.9"}); err == nil {
+		t.Error("a program was taken for a system")
+	}
+	for _, n := range []int{len(b) / 2, len(b) - 20} { // cut off on the way
+		to := filepath.Join(t.TempDir(), "a")
+		if _, err := Take(bytes.NewReader(b[:n]), Program, to, Here{Arch: "arm64", Version: "0.1.0"}); err == nil {
+			t.Errorf("%d of %d bytes were taken", n, len(b))
+		}
+		if _, err := os.Stat(to); err == nil {
+			t.Error("half an update stayed")
+		}
+	}
+}
+
+func TestSystemNeedsItsKey(t *testing.T) {
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	other, _, _ := ed25519.GenerateKey(rand.Reader)
+	b := parcel(t, Manifest{Kind: System, Version: "1.0.0", Device: "x"}, map[string]string{"system.img": "all of it"}, key)
+	take := func(b []byte, h Here) error {
+		_, err := Take(bytes.NewReader(b), System, filepath.Join(t.TempDir(), "a"), h)
+		return err
+	}
+	if err := take(b, Here{Device: "x", Version: "0.9.0", Key: pub}); err != nil {
+		t.Error(err)
+	}
+	if take(b, Here{Device: "x", Version: "0.9.0", Key: other}) == nil || take(b, Here{Device: "x", Version: "0.9.0"}) == nil {
+		t.Error("taken without the right key")
+	}
+	if take(b, Here{Device: "y", Version: "0.9.0", Key: pub}) == nil {
+		t.Error("taken for another device")
+	}
+}
+
+// Whoever makes a parcel by hand must not reach outside its folder, nor bring what root would run.
+func TestNothingOutside(t *testing.T) {
+	for _, name := range []string{"../igord", "/etc/passwd", "start", "models/../../x.json", "models/x.sh", "device/setup"} {
+		var b bytes.Buffer
+		z := gzip.NewWriter(&b)
+		w := tar.NewWriter(z)
+		m, _ := json.Marshal(Manifest{Kind: Program, Version: "9.0.0", Arch: "arm", Parts: []Part{{Name: "igord"}, {Name: name}}})
+		_ = w.WriteHeader(&tar.Header{Name: "manifest.json", Size: int64(len(m)), Mode: 0o644})
+		_, _ = w.Write(m)
+		w.Close()
+		z.Close()
+		if _, err := Take(&b, Program, filepath.Join(t.TempDir(), "a"), Here{Arch: "arm"}); err == nil || !strings.Contains(err.Error(), "no place") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// A link in place of a file.
+	var b bytes.Buffer
+	z := gzip.NewWriter(&b)
+	w := tar.NewWriter(z)
+	m, _ := json.Marshal(Manifest{Kind: Program, Version: "9.0.0", Arch: "arm", Parts: []Part{{Name: "igord"}}})
+	_ = w.WriteHeader(&tar.Header{Name: "manifest.json", Size: int64(len(m)), Mode: 0o644})
+	_, _ = w.Write(m)
+	_ = w.WriteHeader(&tar.Header{Name: "igord", Typeflag: tar.TypeSymlink, Linkname: "/bin/sh"})
+	w.Close()
+	z.Close()
+	if _, err := Take(&b, Program, filepath.Join(t.TempDir(), "a"), Here{Arch: "arm"}); err == nil {
+		t.Error("a link was taken")
+	}
+}
+
+func TestNewer(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{{"0.10.0", "0.9.9", true}, {"0.3.0", "0.3.0", false}, {"0.3.0.1", "0.3.0", true}, {"0.3.0", "0.3.0.1", false}, {"1.0.0", "", true}} {
+		if Newer(c.a, c.b) != c.want {
+			t.Errorf("Newer(%s, %s) is not %v", c.a, c.b, c.want)
+		}
+	}
+}

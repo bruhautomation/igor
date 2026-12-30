@@ -52,6 +52,7 @@ type control struct {
 	Item
 	v, w, last, was float64
 	text            string
+	media           *Media
 	gone            bool
 	wx              float64
 	held            int     // fingers on it
@@ -246,6 +247,10 @@ func (s *Surface) SetState(id string, st State) {
 	} else if st.Gone {
 		delete(s.thermo, id)
 	}
+	if st.M == nil || c.media == nil || st.M.Art != c.media.Art {
+		delete(s.frames, id) // the picture of what played before; the next is on its way
+	}
+	c.media = st.M
 	if c.held > 0 || s.now < c.calm {
 		c.later = &st
 		return

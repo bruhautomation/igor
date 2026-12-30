@@ -20,6 +20,7 @@ const (
 type Option struct {
 	Value, Name string
 	Color       string `json:",omitempty"`
+	Needs       string `json:"-"` // hardware without which it is not offered
 }
 
 // Def describes one setting.
@@ -48,13 +49,16 @@ type Def struct {
 // Groups are the settings' pages, in order.
 var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"screensaver", "Screensaver", "image", "What shows when nobody is using it"},
-	{"display", "Display", "sun", "Brightness, colors and night"},
+	{"display", "Display", "sun", "Brightness, colors and which way up"},
+	{"night", "Night", "moon", "When it is night, and what changes then"},
 	{"home", "Home screen", "home", "Clock, weather and where it returns to"},
 	{"gestures", "Gestures", "hand", "What swipes and taps do"},
 	{"buttons", "Buttons", "power", "What the device's own buttons do"},
 	{"lights", "Lights", "sun", "The ring that shows it is listening"},
 	{"voice", "Voice", "mic", "Wake words and replies"},
+	{"intercom", "Intercom", "call", "Talking from one device to another"},
 	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
+	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
 	{"about", "About", "info", "Name, connections and version"},
 }
 
@@ -65,11 +69,14 @@ func opts(pairs ...string) (out []Option) {
 	return out
 }
 
+// wakes are what a touch on a screen that is resting can do.
+var wakes = opts("wake", "Wake the screen", "talk", "Wake it and listen", "home", "Wake it at the clock", "room", "Wake it at the room page", "panel", "Wake it with the quick panel")
+
 var savers = opts("photos", "Photos", "clock", "Clock", "aurora", "Aurora", "stars", "Stars")
 
 func colors(l ...string) (out []Option) {
 	for i := 0; i < len(l); i += 3 {
-		out = append(out, Option{l[i], l[i+1], l[i+2]})
+		out = append(out, Option{Value: l[i], Name: l[i+1], Color: l[i+2]})
 	}
 	return out
 }
@@ -102,14 +109,14 @@ var List = []Def{
 		Options: opts("shuffle", "Shuffled", "name", "In order")},
 	{Key: "photos.fit", Group: "screensaver", Name: "Photo size", Kind: Choice, Default: "smart", When: "saver.kind=photos|mix",
 		Options: opts("smart", "Smart", "fill", "Fill the screen", "whole", "Whole photo")},
+	{Key: "photos.pair", Group: "screensaver", Name: "Two photos side by side", Help: "Above each other on an upright screen", Kind: Choice, Default: "auto", When: "saver.kind=photos|mix",
+		Options: opts("auto", "When they fit", "always", "Always", "never", "Never")},
 	{Key: "photos.change", Group: "screensaver", Name: "Photo change", Kind: Choice, Default: "fade", When: "saver.kind=photos|mix",
 		Options: opts("fade", "Fade", "slide", "Slide", "none", "Cut")},
 	{Key: "photos.move", Group: "screensaver", Name: "Slow movement", Kind: Switch, Default: false, When: "saver.kind=photos|mix"},
 	{Key: "photos.from", Group: "screensaver", Name: "Photo folder", Help: "A folder in Home Assistant's media", Kind: Text, Default: "photos", When: "saver.kind=photos|mix"},
 	{Key: "clock.saver", Group: "screensaver", Name: "Clock face", Kind: Choice, Default: "big", Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
-	{Key: "night.saver", Group: "screensaver", Name: "At night show", Kind: Choice, Default: "clock", When: "saver.on=true",
-		Options: append(append(opts("same", "The same"), savers...), opts("dark", "Nothing (screen off)")...)},
 	{Key: "saver.off_after", Group: "screensaver", Name: "Screen off after", Help: "0 keeps it on", Kind: Range, Default: 0., Min: 0, Max: 240, Step: 10, Unit: "min", When: "saver.on=true"},
 
 	{Key: "bright.auto", Group: "display", Name: "Follow the room's light", Kind: Switch, Default: true, HA: true, Needs: "light"},
@@ -120,11 +127,21 @@ var List = []Def{
 		Options: opts("dark", "Dark", "black", "Black", "light", "Light")},
 	{Key: "look.turn", Group: "display", Name: "Which way up", Kind: Choice, Default: "auto", Needs: "screen",
 		Options: opts("auto", "Automatic", "0", "Upright", "90", "On its side", "180", "Upside down", "270", "On its other side")},
-	{Key: "night.on", Group: "display", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},
-	{Key: "night.from", Group: "display", Name: "Night starts", Kind: Time, Default: 22. * 60, When: "night.on=true"},
-	{Key: "night.to", Group: "display", Name: "Night ends", Kind: Time, Default: 7. * 60, When: "night.on=true"},
-	{Key: "night.bright", Group: "display", Name: "Night brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", When: "night.on=true", Needs: "screen"},
-	{Key: "night.red", Group: "display", Name: "Warm colors at night", Kind: Switch, Default: true, When: "night.on=true", Needs: "screen"},
+	{Key: "night.on", Group: "night", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},
+	{Key: "night.by", Group: "night", Name: "It is night", Kind: Choice, Default: "clock", When: "night.on=true",
+		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
+	{Key: "night.from", Group: "night", Name: "Starts", Kind: Time, Default: 22. * 60, When: "night.by=clock"},
+	{Key: "night.to", Group: "night", Name: "Ends", Kind: Time, Default: 7. * 60, When: "night.by=clock"},
+	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", When: "night.on=true", Needs: "screen"},
+	{Key: "night.red", Group: "night", Name: "Warm colors", Kind: Switch, Default: true, When: "night.on=true", Needs: "screen"},
+	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Default: "clock", When: "night.on=true", Needs: "screen",
+		Options: append(append(opts("same", "The same as by day"), savers...), opts("dark", "Nothing (screen off)")...)},
+	{Key: "night.touch", Group: "night", Name: "Touch the screensaver", Kind: Choice, Default: "same", When: "night.on=true", Needs: "screen",
+		Options: append(opts("same", "The same as by day"), wakes...)},
+	{Key: "lights.night", Group: "night", Name: "Brightness of the lights", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring", When: "night.on=true"},
+	{Key: "night.volume", Group: "night", Name: "Never louder than", Help: "Alarms keep their own volume", Kind: Range, Default: 100., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "speaker", When: "night.on=true"},
+	{Key: "night.calls", Group: "night", Name: "No calls or announcements from other devices", Kind: Switch, Default: false, Needs: "mic&speaker", When: "night.on=true"},
+	{Key: "night.quiet", Group: "night", Name: "No clicks or chimes", Kind: Switch, Default: false, Needs: "speaker", When: "night.on=true"},
 
 	{Key: "clock.face", Group: "home", Name: "Clock face", Kind: Choice, Default: "big", HA: true, Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
@@ -140,8 +157,10 @@ var List = []Def{
 	{Key: "gesture.bottom", Group: "gestures", Name: "Swipe up from the bottom", Kind: Choice, Default: "home", Acts: true, Needs: "screen"},
 	{Key: "gesture.two", Group: "gestures", Name: "Slide two fingers up or down", Kind: Choice, Default: "bright", Needs: "screen",
 		Options: opts("nothing", "Nothing", "bright", "Brightness", "volume", "Volume")},
+	{Key: "gesture.tap", Group: "gestures", Name: "Tap the clock", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
+	{Key: "gesture.wake", Group: "gestures", Name: "Touch the screensaver", Kind: Choice, Default: "wake", Needs: "screen", Options: wakes},
 	{Key: "gesture.double", Group: "gestures", Name: "Tap twice", Kind: Choice, Default: "saver", Acts: true, Needs: "screen"},
-	{Key: "gesture.hold", Group: "gestures", Name: "Touch and hold", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
+	{Key: "gesture.hold", Group: "gestures", Name: "Touch and hold", Help: "Anywhere but on a control, and on the screensaver too", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
 	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion"},
@@ -149,7 +168,6 @@ var List = []Def{
 
 	{Key: "lights.on", Group: "lights", Name: "Lights", Help: "A closed microphone and an alarm always show", Kind: Switch, Default: true, HA: true, Needs: "ring"},
 	{Key: "lights.bright", Group: "lights", Name: "Brightness", Kind: Range, Default: 70., Min: 10, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "ring"},
-	{Key: "lights.night", Group: "lights", Name: "Brightness at night", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring", When: "night.on=true"},
 	{Key: "lights.color", Group: "lights", Name: "Color", Kind: Color, Default: "green", HA: true, Needs: "ring", Options: lamps},
 	{Key: "lights.speed", Group: "lights", Name: "Movement", Kind: Choice, Default: "normal", Needs: "ring",
 		Options: opts("slow", "Slow", "normal", "Normal", "fast", "Fast")},
@@ -179,10 +197,25 @@ var List = []Def{
 	{Key: "voice.word2", Group: "voice", Name: "Second wake word", Kind: Choice, Default: "", Needs: "mic"},
 	{Key: "voice.sense", Group: "voice", Name: "How easily it wakes", Kind: Choice, Default: "normal", HA: true, Needs: "mic",
 		Options: opts("low", "Less easily", "normal", "Normal", "high", "More easily")},
+	{Key: "voice.one", Group: "voice", Name: "Only the closest device answers", Help: "When several hear the wake word", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.sound", Group: "voice", Name: "Sound when it hears you", Kind: Switch, Default: true, HA: true, Needs: "mic"},
 	{Key: "voice.follow", Group: "voice", Name: "Keep listening after a question", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.words", Group: "voice", Name: "Show what was said", Kind: Switch, Default: true, Needs: "mic&screen"},
 	{Key: "voice.stay", Group: "voice", Name: "Replies stay for", Kind: Range, Default: 5., Min: 1, Max: 30, Step: 1, Unit: "s", When: "voice.words=true"},
+
+	{Key: "intercom.answer", Group: "intercom", Name: "When another device calls", Kind: Choice, Default: "ask", HA: true, Needs: "mic&speaker",
+		Options: opts("ask", "Ring until somebody answers", "auto", "Answer by itself", "off", "Do not take calls")},
+	{Key: "intercom.all", Group: "intercom", Name: "Play what is said to everyone", Kind: Switch, Default: true, HA: true, Needs: "mic&speaker"},
+	{Key: "intercom.words", Group: "intercom", Name: "Start a call by voice", Help: "After the wake word: “call the kitchen” or “talk to everyone”", Kind: Switch, Default: true, Needs: "mic&speaker"},
+	{Key: "intercom.to", Group: "intercom", Name: "A button for the intercom calls", Kind: Choice, Default: "everyone", Own: true, Needs: "mic&speaker"},
+
+	{Key: "battery.care", Group: "battery", Name: "Charge", Help: "A battery that stays plugged in lasts longer when it is not kept full", Kind: Choice, Default: "limit", HA: true, Needs: "charge",
+		Options: opts("limit", "Up to a limit", "full", "Always full")},
+	{Key: "battery.limit", Group: "battery", Name: "Stop at", Kind: Range, Default: 80., Min: 50, Max: 95, Step: 5, Unit: "%", HA: true, Needs: "charge", When: "battery.care=limit"},
+	{Key: "battery.again", Group: "battery", Name: "Charge again below", Kind: Range, Default: 60., Min: 30, Max: 90, Step: 5, Unit: "%", Needs: "charge", When: "battery.care=limit"},
+	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "charge", When: "battery.care=limit"},
+	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge"},
+	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen"},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
@@ -190,6 +223,8 @@ var List = []Def{
 		Options: opts("off", "Off", "light", "Light", "medium", "Medium", "strong", "Strong")},
 	{Key: "sound.ring", Group: "sound", Name: "Alarm volume", Kind: Range, Default: 50., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "speaker"},
 	{Key: "sound.duck", Group: "sound", Name: "Music while talking", Kind: Range, Default: 15., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
+	{Key: "music.assistant", Group: "sound", Name: "Play for Music Assistant", Help: "It finds this device by itself; allow it there once", Kind: Switch, Default: true, Needs: "speaker"},
+	{Key: "music.delay", Group: "sound", Name: "Play later by", Help: "When other speakers of the group are behind this one", Kind: Range, Default: 0., Min: 0, Max: 500, Step: 5, Unit: "ms", Needs: "speaker", When: "music.assistant=true"},
 
 	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "OpenIgor", Own: true},
 	{Key: "device.room", Group: "about", Name: "Room", Kind: Text, Default: "", Own: true},

@@ -1,6 +1,6 @@
 name: OpenIgor
 description: Add and set up OpenIgor voice assistants and wall panels, one at a time or all together
-version: "0.2.2"
+version: "0.3.0"
 slug: openigor
 url: https://github.com/bruhautomation/openigor
 image: ghcr.io/bruhautomation/{arch}-openigor
@@ -10,8 +10,16 @@ startup: application
 boot: auto
 ingress: true
 ingress_port: 8099
+ingress_stream: true   # a new system for a device is large
+ports:
+  8098/tcp: 8098
+ports_description:
+  8098/tcp: Where the devices get their panels
 panel_icon: mdi:microphone-message
-panel_title: OpenIgor
+panel_title: Igor
 panel_admin: true
+options: {}
+schema:
+  brain_key: password?   # made by the app itself, for brAIn or another app that manages the house
 homeassistant_api: true   # to find the devices, and to add new ones
 apparmor: true

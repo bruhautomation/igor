@@ -5,11 +5,18 @@
 #                    /run/battery.report for OpenIgor
 # The charger chip enforces voltage, current, time and hot/cold limits by itself; this only adds
 # checks on top, so nothing here can raise a limit. The device's own limits are in its device.env.
+# OpenIgor may ask for less: "hold <uptime>" in /run/igor/charge pauses charging, for as long as it keeps
+# asking and the battery is not low.
 [ -r "${BAT_ENV:-/etc/igor/device.env}" ] && . "${BAT_ENV:-/etc/igor/device.env}"
 COLD=${BAT_COLD:-10} HOT=${BAT_HOT:-45}          # degrees; warm again at 3 below hot
 EMPTY=${BAT_EMPTY:-3400} LEAST=2800 MOST=${BAT_MOST:-4300}   # millivolts
 P=${BAT_P:-/sys/class/power_supply/pm8916-lbc-chgr}
 for d in ${BAT_A:-/sys/bus/iio/devices/iio:device*}; do [ -e $d/in_voltage48_raw ] && A=$d; done
+WANT=${BAT_WANT:-/run/igor/charge} HOLD=${BAT_HOLD:-3650}
+held() { # whether OpenIgor asked for it less than three minutes ago
+  [ -f "$WANT" ] && [ ! -L "$WANT" ] && [ "$V" -ge $HOLD ] || return 1
+  head -c 40 "$WANT" 2>/dev/null | awk -v now="$(cut -d. -f1 ${BAT_UPTIME:-/proc/uptime})" 'NR==1{ok=($1=="hold" && $2~/^[0-9]+$/ && now-$2<180 && now-$2>=0)} END{exit !ok}'
+}
 adc() { cat $A/$1 2>/dev/null; }
 readall() {
   # The battery channel is raw only: scale it by the chip's own 0.625 V and 1.25 V references, times 3.
@@ -28,7 +35,7 @@ say() { echo "battery: $*" > ${BAT_LOG:-/dev/kmsg}; }
 allow() { echo "$1" > $P/charge_behaviour; }
 report() {
   R=${BAT_REPORT:-/run/battery.report}; C=0; [ "$ST" = Charging ] && C=1
-  awk -v v="$V" -v t="$T" -v c=$C -v p="${ON:-0}" 'BEGIN{printf "volts %.3f\n", v/1000; if (t!="x") printf "celsius %.1f\n", t/10; printf "charging %d\nplugged %d\n", c, p}' > $R.new && mv $R.new $R
+  awk -v v="$V" -v t="$T" -v c=$C -v p="${ON:-0}" 'BEGIN{printf "volts %.3f\n", v/1000; if (t!="x") printf "celsius %.1f\n", t/10; printf "charging %d\nplugged %d\n", c, p}' > $R.new && echo "care $CARE" >> $R.new && mv $R.new $R
 }
 case "$1" in
 watch)
@@ -44,9 +51,10 @@ watch)
     # Six hours without filling up points to a bad battery; after filling up it is just the timer.
     [ "$HE" = "Safety timer expire" ] && { [ $V -ge 3950 ] && allow auto || why="six hours without filling up"; }
     [ "$was" = "six hours without filling up" ] && why=$was
+    CARE=ok; case "$why" in '') held && { why=held; CARE=held; };; "too hot") CARE=hot;; "too cold") CARE=cold;; *) CARE=fault;; esac
     if [ -n "$why" ]; then case "$BE" in *\[inhibit-charge\]*) ;; *) allow inhibit-charge;; esac
     else case "$BE" in *\[auto\]*) ;; *) allow auto;; esac; fi
     [ "${why:-ok}" = "$was" ] || say "${why:-ok} ($V mV, $T)"; was=${why:-ok}; echo "$was" > ${BAT_STATE:-/run/battery}; report; sleep ${BAT_EVERY:-30}
   done;;
-*) readall; echo "battery $V mV, supply $SYS mV, usb $USB mV, temp ${T} (tenths C), id ${ID}k, $ST, $HE, $BE";;
+*) CARE=ok; readall; echo "battery $V mV, supply $SYS mV, usb $USB mV, temp ${T} (tenths C), id ${ID}k, $ST, $HE, $BE";;
 esac

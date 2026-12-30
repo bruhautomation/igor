@@ -4,7 +4,7 @@ O=${1:-/opt/igor}; S=${2:-/run/igor}; U=igor
 ID=$$; echo $ID > /run/igor.on; on() { [ "$(cat /run/igor.on 2>/dev/null)" = $ID ]; }
 say() { echo "igor: $*" > /dev/kmsg; }
 grep -q "^$U:" /etc/passwd || { echo "$U:x:1000:1000:OpenIgor:$S:/bin/sh" >> /etc/passwd; echo "$U:x:1000:" >> /etc/group; }
-mkdir -p $S; chmod 700 $S
+mkdir -p $S; chmod 700 $S; IN=/run/igor-in; mkdir -p $IN; chown 1000:1000 $IN; chmod 755 $IN; export O S
 sh $O/keep load $S; chown -R 1000:1000 $S
 [ -e /usr/share/zoneinfo ] || ln -s $O/zoneinfo /usr/share/zoneinfo
 [ -r $O/device/setup ] && . $O/device/setup       # this device's sound, sensors and the like
@@ -18,10 +18,12 @@ for p in /sys/devices/system/cpu/cpufreq/policy*; do cat $p/cpuinfo_min_freq > $
 # An ordinary user may open port 80, or on older kernels something hands on to it what comes there.
 P=/proc/sys/net/ipv4/ip_unprivileged_port_start; WEB=80; if [ -e $P ]; then echo 80 > $P; else WEB=8080; fi
 grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
+grep -q ' /data ' /proc/mounts && sh $O/update watch $WEB > /run/igor-update.log 2>&1 &   # new versions over the network
 quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)
-  (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $O/igord -device $O/device -state $S -models $O/models -web :$WEB") > /run/igor.log 2>&1
+  P=$(sh $O/update program); D=$P/devices/$(sed -n 's/^id: *\([a-z0-9-]*\).*/\1/p' $O/device/device.yaml); [ -f $D/device.yaml ] || D=$O/device
+  (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $P/igord -device $D -state $S -models $P/models -base $O -in $IN -web :$WEB") > /run/igor.log 2>&1
   e=$?; cp /run/igor.log /run/igor.last
   on || break
   # Ending over and over within seconds is not cured by hurrying.

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Makes the programs that devices are updated with over Wi-Fi, one for each kind of processor:
+#   tools/programs <version> <out folder> [processor...]
+# The Igor app in Home Assistant carries them, so its version and theirs are the same.
+set -euo pipefail
+cd "$(dirname "$0")/.."; V=${1:?version}; OUT=$(mkdir -p "${2:?out folder}" && cd "$2" && pwd); shift 2
+. tools/env.sh
+T=$(mktemp -d); trap 'rm -rf "${T:?}"' EXIT
+(unset GOARCH; go build -o "$T/pack" ./cmd/igorpack)
+for a in "${@:-}"; do [ -n "$a" ] || a="arm arm64"
+  for arch in $a; do
+    GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.Version=$V" -o "$T/igord-$arch" ./cmd/igord
+    echo "$V" > "$T/version"
+    set -- "igord=$T/igord-$arch" "version=$T/version"
+    for f in base/models/*; do set -- "$@" "models/${f##*/}=$f"; done
+    for f in devices/*/device.yaml; do grep -q "^cpu: *$arch\b" "$f" && set -- "$@" "$f=$f"; done
+    "$T/pack" -program "$arch" -version "$V" -out "$OUT/program-$arch.igor" "$@"
+  done
+done
+ls -l "$OUT"/program-*.igor

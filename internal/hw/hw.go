@@ -123,10 +123,15 @@ type Battery struct {
 	Celsius  float64
 	Plugged  bool
 	Charging bool
+	Care     string // "held" while charging is paused as asked, "hot", "cold" or "fault" while it is not safe
 }
 
 // Power is the battery, where there is one.
 type Power interface{ Battery() (Battery, error) }
+
+// Keeper is a Power that can pause charging. What it is asked for holds only for some minutes, so that a
+// battery is charged when nobody looks after it any more. It never makes a battery charge that must not.
+type Keeper interface{ Hold(pause bool) error }
 
 // Buzzer shakes the device.
 type Buzzer interface{ Buzz(d time.Duration) }

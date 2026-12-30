@@ -121,6 +121,9 @@ func (l *lamp) beat(s *Shell, now time.Time) {
 	if s.saved.to == 1 {
 		want *= s.Set.Num("saver.bright") / 100
 	}
+	if b := s.Battery; b != nil && !b.Plugged && b.Percent >= 0 && b.Percent < 20 && s.Set.Is("battery.save") {
+		want *= .5
+	}
 	if l.now < 0 {
 		l.now = want
 	}

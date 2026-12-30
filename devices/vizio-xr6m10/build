@@ -5,3 +5,4 @@ initrd "$PARTS/root" "$WORK/initrd"
 bootimage "$PARTS/Image.gz" "$PARTS/xr6m10.dtb" "$WORK/initrd" devices/$D/extlinux.conf "$OUT/cache.img"
 systemimage "$OUT/system.img"
 (cd "$OUT" && sha256sum cache.img system.img > sums)
+PARCEL=("system.img=$OUT/system.img" "vmlinuz=$PARTS/Image.gz" "device.dtb=$PARTS/xr6m10.dtb" "initrd=$WORK/initrd")   # see chips/msm8916/install

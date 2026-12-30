@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Every entry has to hold its own default, be on a page there is, and hang on a setting there is.
@@ -97,5 +98,50 @@ func TestFits(t *testing.T) {
 	}
 	if s.def("lights.idle_color") == nil || s.def("night.from") == nil {
 		t.Error("a ring lacks its own settings")
+	}
+}
+
+func TestNight(t *testing.T) {
+	at := func(h int) time.Time { return time.Date(2026, 1, 1, h, 0, 0, 0, time.UTC) }
+	s := Memory(map[string]any{})
+	if s.Night(at(12)) || !s.Night(at(23)) || !s.Night(at(3)) {
+		t.Error("the set times are not kept")
+	}
+	s.Nightfall(true)
+	if !s.Night(at(12)) || !s.Night(at(23)) || s.Night(at(8)) {
+		t.Error("what somebody said holds until night comes and goes by itself")
+	}
+	s = Memory(map[string]any{"night.by": "sun"})
+	s.Sun(8*60, 17*60)
+	if !s.Night(at(18)) || !s.Night(at(7)) || s.Night(at(9)) {
+		t.Error("the sun is not followed")
+	}
+	s = Memory(map[string]any{"night.by": "dark"})
+	if s.Night(at(23)) {
+		t.Error("the room is light")
+	}
+	if s.Dark(true); !s.Night(at(12)) {
+		t.Error("the room is dark")
+	}
+	d, err := Open(t.TempDir(), func(w string) bool { return w == "screen" })
+	if err != nil || d.Set("night.by", "dark") == nil {
+		t.Error("without a light sensor there is no telling a dark room")
+	}
+}
+
+// Buttons turn the photos while they show, and are what they always are otherwise.
+func TestButtonsRest(t *testing.T) {
+	s, err := Open(t.TempDir(), func(string) bool { return true }, "volume-up", "power")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][4]string{{"volume-up", "press", "", "volume-up"}, {"volume-up", "press", "photos", "photo-next"}, {"volume-up", "hold", "photos", "nothing"},
+		{"volume-up", "press", "clock", "volume-up"}, {"volume-up", "hold", "clock", "repeat"}, {"power", "press", "photos", "screen"}, {"power", "hold", "photos", "panel"}} {
+		if got := s.ButtonDoes(c[0], c[1], c[2]); got != c[3] {
+			t.Error(c, "does", got)
+		}
+	}
+	if err := s.Set("button.power.saver.press", "home"); err != nil || s.ButtonDoes("power", "press", "stars") != "home" {
+		t.Error("the screensaver's own choice does not count", err)
 	}
 }

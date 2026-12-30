@@ -9,11 +9,13 @@ import (
 	"log/slog"
 	"math"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/cast"
 	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/surface"
@@ -52,6 +54,8 @@ type Model struct {
 	Voice     voice.State
 	Battery   *hw.Battery
 	NoNetwork bool
+	Call      kin.CallState
+	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
 }
 
@@ -65,10 +69,13 @@ type Do struct {
 	Sound  func(name string)
 	Level  func() float64
 	Photo  func(w, h int) *Photo // the next one, or nil when there is none yet
+	Warm   func(w, h int) bool   // has one made ahead, and says whether it is ready
+	Turn   func(back bool) bool  // has the one before, or the one after, be the next
 	Cast   func(v any)
 	Live   func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
 	Again  func()                        // starts the device again
 	Awake  func(bool)
+	Call   func(what, who string)
 	Act    func(what string) // what needs no screen: talk, mute, play, stop, restart
 }
 
@@ -87,6 +94,7 @@ const (
 	onVoice
 	onSaver
 	onSplash
+	onCall
 )
 
 // Shell is the screen.
@@ -116,6 +124,7 @@ type Shell struct {
 	night     bool
 	surf      *surface.Surface
 	room      surface.Room
+	from      string // who serves the room pages
 	castUp    bool
 	castHouse bool
 	castTold  string
@@ -126,16 +135,22 @@ type Shell struct {
 	strip     glide               // in pages
 	snaps     map[int]*image.RGBA // the room's pages as they were last seen, for while a new one is made
 
-	home, weather, sheet, sets, talk view
-	under                            [6]*paint.Canvas
-	underNo                          int
+	home, weather, sheet, sets, talk, calls view
+	under                                   [7]*paint.Canvas
+	underNo                                 int
 
-	panel, setting, voiced, saved glide
-	sleeping                      bool // the screen is off
-	touched                       time.Time
-	forced                        bool // the screensaver was asked for
-	saver                         saver
-	splash                        *splash
+	panel, setting, voiced, saved, called glide
+	picking                               bool // whom to call
+	sleeping                              bool // the screen is off
+	touched                               time.Time
+	forced                                bool // the screensaver was asked for
+	saver                                 saver
+	leaf                                  bool      // another photo was asked for
+	waits                                 time.Time // the screensaver has waited for its first photo since then
+	waited                                bool      // for nothing, the last time
+	rests                                 atomic.Pointer[string]
+	glass                                 atomic.Pointer[[2]int]
+	splash                                *splash
 
 	bars     bars
 	spare    *paint.Canvas
@@ -257,12 +272,13 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 		return
 	}
 	s.w, s.h, s.u = pw, ph, float32(min(pw, ph))/720
+	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
 	s.surf.Click = func(k float64) { s.click(k) }
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
-	s.snaps, s.under = map[int]*image.RGBA{}, [6]*paint.Canvas{}
-	s.home, s.weather, s.sheet, s.sets, s.talk = view{}, view{}, view{}, view{}, view{}
+	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
+	s.home, s.weather, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}
 	s.saver, s.spare, s.warm = nil, nil, 0
 	s.roll = 0
 	s.fingers = map[int]*finger{}
@@ -295,7 +311,7 @@ func (s *Shell) wide() bool           { return s.w > s.h }
 var buzzes = map[string][2]float64{"light": {0, 25}, "medium": {12, 36}, "strong": {30, 48}}
 
 func (s *Shell) click(k float64) {
-	if s.Set.Is("sound.click") {
+	if s.Set.Is("sound.click") && !(s.night && s.Set.Is("night.quiet")) {
 		s.Do.Tick(k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {
@@ -486,12 +502,12 @@ func (s *Shell) beat() {
 		}
 	}
 	idle := now.Sub(s.touched)
-	busy := s.Voice.Phase != voice.Idle || s.Ringing != "" || len(s.fingers) > 0 || s.splash != nil
+	busy := s.Voice.Phase != voice.Idle || s.Ringing != "" || s.Call.Phase != kin.Off || len(s.fingers) > 0 || s.splash != nil
 	if busy {
 		s.touched = now
 	}
 	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 {
-		s.panel.to, s.setting.to = 0, 0
+		s.panel.to, s.setting.to, s.picking = 0, 0, false
 		if to := s.Set.Str("home.page"); to != "stay" && s.strip.to == math.Trunc(s.strip.to) {
 			kind := map[string]string{"clock": "home", "room": "room"}[to]
 			for i, p := range s.pages {
@@ -502,7 +518,15 @@ func (s *Shell) beat() {
 			}
 		}
 	}
-	if s.Set.Is("saver.on") && !busy && s.saved.to == 0 && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
+	s.warmPhotos(idle)
+	if !s.waits.IsZero() { // the screensaver is to start, and waits for its photo
+		if busy || idle < now.Sub(s.waits) {
+			s.waits = time.Time{}
+		} else {
+			s.sleep(s.forced)
+		}
+	}
+	if s.Set.Is("saver.on") && !busy && s.saved.to == 0 && s.waits.IsZero() && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
 		s.sleep(false)
 	}
 	if off := s.Set.Num("saver.off_after"); s.saved.to == 1 && off > 0 && idle > time.Duration((off+s.Set.Num("saver.after"))*float64(time.Minute)) {
@@ -532,6 +556,21 @@ func (s *Shell) isNight(now time.Time) bool { return s.Set.Night(now.In(s.Zone))
 
 // sleep starts the screensaver, or puts the screen out.
 func (s *Shell) sleep(forced bool) {
+	if s.saved.to == 0 && !s.sleeping && s.kind() == "photos" && s.Do.Warm != nil {
+		switch now := s.clock(); {
+		case s.Do.Warm(s.w, s.h):
+			s.waited = false
+		case s.waited: // there were none before either
+		case s.waits.IsZero():
+			s.waits, s.forced = now, forced
+			return
+		case now.Sub(s.waits) < 8*time.Second:
+			return
+		default:
+			s.waited = true
+		}
+	}
+	s.waits = time.Time{}
 	s.forced, s.saver = forced, nil
 	s.saved.to = 1
 	s.panel.to, s.setting.to = 0, 0
@@ -540,8 +579,25 @@ func (s *Shell) sleep(forced bool) {
 	}
 }
 
+// warmPhotos has the screensaver's first photo made while nobody touches the screen.
+func (s *Shell) warmPhotos(idle time.Duration) {
+	if s.Do.Warm == nil || !s.Set.Is("saver.on") || s.sleeping || idle < 1500*time.Millisecond || s.splash != nil {
+		return
+	}
+	k := s.Set.Str("saver.kind")
+	if s.night && s.Set.Str("night.saver") != "same" {
+		k = s.Set.Str("night.saver")
+	}
+	if k == "photos" && s.saved.to == 0 || k == "mix" && strings.Contains(s.Set.Str("saver.mix"), "photos") && s.Rests() != "photos" {
+		if s.Do.Warm(s.w, s.h) {
+			s.waited = false
+		}
+	}
+}
+
 // Wake brings the screen back from wherever it was.
 func (s *Shell) Wake() {
+	s.waits = time.Time{}
 	s.touched = s.clock()
 	s.saved.to = 0
 	s.power(true)
@@ -561,6 +617,35 @@ func (s *Shell) power(on bool) {
 		s.light.now = -1
 	}
 	s.Do.Awake(on)
+	s.tellRests()
+}
+
+// resting is which screensaver is up, or "".
+func (s *Shell) resting() string {
+	if s.sleeping || s.saved.to != 1 {
+		return ""
+	}
+	if g, _ := s.saver.(*saving); g != nil {
+		return g.kind
+	}
+	return s.kind()
+}
+
+func (s *Shell) tellRests() {
+	if r := s.resting(); s.Rests() != r {
+		s.rests.Store(&r)
+	}
+}
+
+// Glass is how large the screen is, the way it is held, for anybody.
+func (s *Shell) Glass() (w, h int) { g := s.glass.Load(); return g[0], g[1] }
+
+// Rests is which screensaver is up, or "", for anybody.
+func (s *Shell) Rests() string {
+	if r := s.rests.Load(); r != nil {
+		return *r
+	}
+	return ""
 }
 
 // Asleep says whether the screen is off.
@@ -633,13 +718,25 @@ func (s *Shell) list() {
 }
 
 func (s *Shell) castShown() bool {
-	return cast.Address(s.Set.Str("cast.at")) != ""
+	return s.from != ""
+}
+
+// From says who serves the room pages: "igor", "cast" or nobody.
+func (s *Shell) From(who string) {
+	if s.from != who {
+		s.room, s.castTold, s.castUp, s.castHouse = surface.Room{}, "", false, true
+		s.from = who
+		if s.surf != nil {
+			s.refreshRoom()
+		}
+	}
 }
 
 // frame draws the next picture: which canvas to show, where it changed, and when to come again.
 func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Duration) {
 	s.dt = min(max(now.Sub(s.now).Seconds(), .001), .05)
 	s.now = now
+	defer s.tellRests()
 	if s.lookName == "" {
 		s.beat()
 	}
@@ -669,7 +766,15 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 	if wantVoice != s.voiced.to {
 		s.voiced.to = wantVoice
 	}
+	s.called.to = 0
+	if s.picking || s.Call.Phase != kin.Off {
+		s.called.to = 1
+		if s.saved.to == 1 || s.sleeping {
+			s.Wake()
+		}
+	}
 	moving := s.strip.step(s.dt, 11)
+	moving = s.called.step(s.dt, 12) || moving
 	for _, g := range []*glide{&s.panel, &s.setting} {
 		moving = g.step(s.dt, 13) || moving
 	}
@@ -684,7 +789,7 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 	layers := []struct {
 		is layer
 		g  *glide
-	}{{onSettings, &s.setting}, {onPanel, &s.panel}, {onVoice, &s.voiced}, {onSaver, &s.saved}}
+	}{{onSettings, &s.setting}, {onPanel, &s.panel}, {onCall, &s.called}, {onVoice, &s.voiced}, {onSaver, &s.saved}}
 	from := -1
 	for i, l := range layers {
 		if l.g.v == 1 {
@@ -759,6 +864,9 @@ func (s *Shell) layer(l layer, below *image.RGBA) (*image.RGBA, []image.Rectangl
 	case onPanel:
 		d := s.drawPanel()
 		return s.sheet.out.RGBA, d, never
+	case onCall:
+		d := s.drawCall()
+		return s.calls.out.RGBA, d, never
 	case onVoice:
 		d := s.drawVoice()
 		return s.talk.out.RGBA, d, never
@@ -976,11 +1084,11 @@ func (s *Shell) refreshRoom() {
 	switch {
 	case told != "":
 	case !s.castUp:
-		told = "No connection to BRUH Cast"
+		told = "No connection to " + map[string]string{"cast": "BRUH Cast", "igor": "the Igor app"}[s.from]
 	case !s.castHouse:
 		told = "No connection to Home Assistant"
 	case s.room.Name == "":
-		told = "Asking BRUH Cast for this room"
+		told = "One moment"
 	}
 	s.surf.SetTrouble(told)
 }

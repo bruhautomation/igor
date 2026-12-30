@@ -41,6 +41,8 @@ var (
 	Sorry = bells(.6, note{330, 0, .14, .24}, note{277.2, .16, .18, .24})
 	// Ring is a timer's: four notes and a rest.
 	Ring = bells(1.9, note{659.3, 0, .16, .3}, note{880, .16, .16, .3}, note{784, .32, .16, .3}, note{1046.5, .48, .3, .34})
+	// Call is the intercom's: two notes, twice, and a rest.
+	Call = bells(2.6, note{587.3, 0, .2, .24}, note{740, .2, .24, .24}, note{587.3, .7, .2, .2}, note{740, .9, .24, .2})
 	// Tick is a touch.
 	Tick = bells(.03, note{1900, 0, .0035, .16})
 	// Hello is the first start's: two soft notes.

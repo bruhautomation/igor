@@ -1,0 +1,81 @@
+#!/bin/sh
+# Puts new versions that came over the network in place. Run as root by start.
+#   update program            prints the folder of the program to run: one that came later, or the built-in one
+#   update watch <web port>   takes what comes, and settles whether a new version stays
+# The program itself runs as an ordinary user: it leaves a parcel in /run/igor-in and says what kind it is in
+# "ask" there. What is in a parcel is checked by "igord -take", see internal/update.
+O=${O:-/opt/igor}; A=/data/igor-app; IN=/run/igor-in; SEEN=/run/igor-app; LOCK=/run/data.lock
+say() { echo "igor update: $*" > /dev/kmsg; }
+tell() { echo "$*" > $IN/said.new && chmod 644 $IN/said.new && mv $IN/said.new $IN/said; say "$*"; }
+# /data is only written to for moments where it is kept read-only, and by one at a time.
+rw() { i=0; until mkdir $LOCK 2>/dev/null; do i=$((i+1)); [ $i -gt 60 ] && break; sleep 1; done; [ -n "$KEEP_DIR" ] || mount -o remount,rw /data; }
+ro() { sync; [ -n "$KEEP_DIR" ] || mount -o remount,ro /data; rmdir $LOCK 2>/dev/null; }
+if [ -n "$KEEP_DIR" ]; then export PICK_RW=true PICK_RO=true; else export PICK_RW="mount -o remount,rw /data" PICK_RO="mount -o remount,ro /data"; fi
+builtin=$(cat $O/version)
+seen() { [ -d $A ] || return 1; grep -q " $SEEN " /proc/mounts && return 0; mkdir -p $SEEN && mount -o bind $A $SEEN; }   # /data itself may be closed to the program
+clean() { rm -f /run/igor-in/parcel /run/igor-in/ask; }
+drop() { rm -rf "/data/igor-app/${1:?}" "/data/igor-app/${1:?}.version"; }     # one of the programs that came later
+
+again() { sync; reboot; sleep 20; reboot -f; }     # the first process may not listen to the polite one
+
+program() {
+  X=
+  if grep -q ' /data ' /proc/mounts && seen; then X=$(sh $O/pick $A "$builtin"); fi
+  [ -n "$X" ] && [ -x $SEEN/$X/igord ] && echo $SEEN/$X || echo $O
+}
+
+restart() { for p in $(pidof igord); do kill $p; done; }
+
+take_program() {
+  tell "taking"
+  [ ! -s $A/try ] || { tell "failed the last new version is still being tried, wait a few minutes"; clean; return; }
+  X=a; [ "$(cat $A/good 2>/dev/null)" = a ] && X=b
+  rw; mkdir -p $A; chmod 755 $A; drop "$X"; drop new
+  V=$($O/igord -take $IN/parcel -kind program -to $A/new -device $O/device 2> /run/igor-take.log); r=$?
+  if [ $r = 0 ] && mv $A/new $A/$X && echo "$V" > $A/$X.version && echo "$X 0" > $A/try.new && sync && mv $A/try.new $A/try; then
+    ro; clean; seen; tell "starting $V"; restart
+  else drop new; ro; clean; tell "failed $(tail -1 /run/igor-take.log | cut -c1-200)"; fi
+}
+
+take_system() {
+  tell "taking"; rm -rf /run/igor-os
+  V=$($O/igord -take $IN/parcel -kind system -to /run/igor-os -device $O/device 2> /run/igor-take.log) || { clean; tell "failed $(tail -1 /run/igor-take.log | cut -c1-200)"; return; }
+  clean; [ -f $O/device/install ] || { rm -rf /run/igor-os; tell "failed this device has no way to put it in place"; return; }
+  sh $O/keep now ${S:-/run/igor}
+  rw; sh $O/device/install new /run/igor-os "$V" > /run/igor-install.log 2>&1; r=$?; ro; rm -rf /run/igor-os
+  [ $r = 0 ] || { tell "failed $(tail -1 /run/igor-install.log | cut -c1-200)"; return; }
+  tell "restarting $V"; sleep 1; again
+}
+
+watch() {
+  WEB=$1; last=; since=0; begun=
+  # A system on trial, where the device keeps track of that itself through its install.
+  trial=; [ -f $O/device/install ] && sh $O/device/install trial && trial=1
+  while sleep 2; do
+    now=$(cut -d. -f1 /proc/uptime)
+    p=$(pidof igord); [ "$p" = "$last" ] || { last=$p; since=$now; }
+    if [ -f $IN/ask ]; then
+      k=$(head -c 10 $IN/ask); rm -f /run/igor-in/ask
+      case $k in program) take_program;; system) take_system;; *) clean;; esac
+      last=; begun=; continue
+    fi
+    # pick has given a program up: say so.
+    [ ! -s $A/try ] && [ -s $A/failed ] && grep -q "^starting" $IN/said 2>/dev/null && tell "failed $(cat $A/failed) did not run here, so the version before is back"
+    [ -n "$trial" ] || [ -s $A/try ] || { begun=; continue; }
+    [ -n "$begun" ] || begun=$now
+    if [ -n "$p" ] && [ $((now - since)) -ge 60 ] && wget -q -T 5 -O /dev/null http://127.0.0.1:$WEB/; then
+      if [ -s $A/try ]; then read X N < $A/try
+        if [ "$(cat $A/$X.version 2>/dev/null)" = "$(cat $IN/version 2>/dev/null)" ]; then
+          rw; echo $X > $A/good.new && sync && mv $A/good.new $A/good && rm -f /data/igor-app/try /data/igor-app/failed; [ $X = a ] && drop b || drop a; ro
+          tell "done $(cat $A/$X.version)"
+        else restart; fi    # something else runs: the next start decides
+      fi
+      [ -n "$trial" ] && { rw; sh $O/device/install good; ro; trial=; tell "done $builtin"; }
+      begun=
+    elif [ $((now - begun)) -ge 240 ]; then
+      say "the new version does not do its work"; begun=
+      if [ -s $A/try ]; then restart; elif [ -n "$trial" ]; then again; fi
+    fi
+  done
+}
+case $1 in program) program;; watch) watch $2;; esac

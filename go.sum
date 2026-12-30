@@ -1,3 +1,5 @@
+github.com/Sendspin/sendspin-go v1.8.2 h1:QmSCmtrbgPoxk/8xnD5E79v3+oVMoH18ohssAYriRvM=
+github.com/Sendspin/sendspin-go v1.8.2/go.mod h1:h+MBsD/sFDZ/BdUrSvs07WRD79VluRDzvOl5RymlXoA=
 github.com/flynn/noise v1.1.0 h1:KjPQoQCEFdZDiP03phOvGi11+SVVhBG2wOWAorLsstg=
 github.com/flynn/noise v1.1.0/go.mod h1:xbMo+0i6+IGbYdJhF31t2eR1BIU0CYc12+BNAKwUTag=
 github.com/google/flatbuffers v25.12.19+incompatible h1:haMV2JRRJCe1998HeW/p0X9UaMTK6SDo0ffLn2+DbLs=
@@ -24,6 +26,8 @@ github.com/mewpkg/term v0.0.0-20241026122259-37a80af23985/go.mod h1:uiPmbdUbdt1N
 github.com/miekg/dns v1.1.43/go.mod h1:+evo5L0630/F6ca/Z9+GAqzhjGyn8/c+TBaOyfEl0V4=
 github.com/miekg/dns v1.1.72 h1:vhmr+TF2A3tuoGNkLDFK9zi36F2LS+hKTRW0Uf8kbzI=
 github.com/miekg/dns v1.1.72/go.mod h1:+EuEPhdHOsfk6Wk5TT2CzssZdqkmFhf8r+aVyDEToIs=
+github.com/pion/opus v0.1.1-0.20260806214105-56fe97fcac80 h1:I/sNH0039rbsc93OCFyVE4Df9x97r8XBUy+he5gG878=
+github.com/pion/opus v0.1.1-0.20260806214105-56fe97fcac80/go.mod h1:t5Xog2n682JnawoykACE6nKVmupFvmJvkpM7x6bTv6g=
 github.com/ygelfand/go-esphome-device v0.0.21 h1:CRwZEkndhxRhUvFCqc5yyb3/kPpGJ68YGpGV2nrbQDM=
 github.com/ygelfand/go-esphome-device v0.0.21/go.mod h1:wCDvFZ4VYe1sq+pOQz7NhbELA1HwvcNrCxdle+hjZcs=
 go.yaml.in/yaml/v3 v3.0.4 h1:tfq32ie2Jv2UxXFdLJdh3jXuOzWiL1fo0bu/FbuKpbc=

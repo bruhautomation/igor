@@ -1,4 +1,5 @@
-// Package cast is the controls' line to the BRUH Cast app on the Home Assistant machine. Cast holds
+// Package cast is the controls' line to whoever serves this device's pages on the Home Assistant machine:
+// the OpenIgor app, or BRUH Cast, which this was first made for. Either is called Cast here. It holds
 // the sign-in to Home Assistant; the controls hold only a secret of their own, which somebody lets in
 // by the code on the screen. Cast says which room this is and how its things are, and is told what
 // fingers did. It checks everything: a screen can reach nothing but its own room.
@@ -54,7 +55,7 @@ type Said struct {
 	Card *bool `json:"card"`
 }
 
-// Frame is one picture from a camera, ready to be drawn.
+// Frame is one picture from a camera, or of what a player plays, ready to be drawn.
 type Frame struct {
 	Camera string
 	Large  bool
@@ -80,9 +81,9 @@ func frame(b []byte) *Frame {
 	return f
 }
 
-// Speaks is the version of Cast's own controls whose pages we can draw. Cast goes by it: to an older one
-// it sends pages of an older kind, or none.
-const Speaks = "0.3.3"
+// Speaks is the version of the pages we can draw. Who serves them goes by it, and leaves out for an older
+// one what that cannot draw: weather, calendar and media came with 0.4.0.
+const Speaks = "0.4.0"
 
 // Hello is who we are.
 type Hello struct {

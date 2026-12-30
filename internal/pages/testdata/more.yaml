@@ -1,0 +1,60 @@
+# What the other two do not use.
+name: Den
+look: auto
+colors:
+  all: {accent: "#336699"}
+  night: {plate: "#101010", text: "#c0c0c0"}
+controls:
+  lamp:
+    box: [100, 300]
+    by: up
+    span: 280
+    parts:
+      - {kind: box, at: [40, 10, 20, 280], round: 10, look: sunk}
+      - {kind: box, at: [40, [290, 10], 20, [0, 280]], round: 10, color: [quiet, "#ffcc88"], show: on}
+      - {kind: circle, at: [30, [270, 0], 40, 40], look: raised, alpha: [0.4, 1]}
+      - {kind: text, at: [0, 270, 100, 30], text: "{name} {value}", align: middle}
+  warm:
+    box: [200, 40]
+    by: right
+    sets: warmth
+    parts:
+      - {kind: line, at: [10, 20, 190, 20], wide: 8, color: hole}
+      - {kind: arc, at: [[0, 160], 0, 40, 40], from: 0, to: [10, 359], wide: 4}
+  plain:
+    box: [80, 80]
+    parts:
+      - {kind: path, at: [0, 0, 80, 80], path: "M4 4H20V20H4Z", spin: [0, 90], turn: 10}
+bar:
+  - {name: One, icon: mdi:sofa}
+  - {name: Two, text: "{sensor.gauge_2}", page: Second}
+pages:
+  - name: One
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76]}
+      - {kind: lamp, at: [58, 100, 100, 300], of: light.den_lamp_1}
+      - {kind: lamp, at: [170, 100, 100, 300], of: cover.den_blind_1, name: Shade}
+      - {kind: warm, at: [300, 100, 200, 40], of: light.shop_strip}
+      - {kind: plain, at: [300, 200, 80, 80], of: fan.shop_thing_1}
+      - {kind: plain, at: [400, 200, 80, 80]}
+      - {kind: blind, at: [520, 100, 120, 200], of: cover.thing_2}
+      - {kind: switches, at: [660, 100, 300, 120], of: [switch.den_plug_9, input_boolean.shop_thing_1], names: [Plug]}
+      - {kind: slide, at: [660, 260, 400, 90], of: alarm_control_panel.thing_1, name: Alarm}
+      - {kind: slide, at: [660, 370, 400, 90], of: lock.bolt_1}
+      - {kind: key, at: [58, 480, 200, 100], run: now, main: true}
+      - {kind: key, at: [280, 480, 200, 100], name: Leave, do: arm, of: alarm_control_panel.thing_1, with: home, wait: 20, over: [100, 100, 700, 300], does: [Turns the alarm on]}
+      - {kind: key, at: [500, 480, 200, 100], name: Movie, set: {light.den_lamp_1: 20, light.den_lamp_2: 0, light.lamp_10: 40.5}, color: bad}
+  - {name: Below, under: One, parts: [{kind: key, at: [58, 100, 200, 100], name: Back, page: One}]}
+  - name: Second
+    parts:
+      - {kind: fader, at: [58, 100, 160, 400], of: [light.den_lamp_1, light.den_lamp_2, fan.shop_thing_1]}
+      - {kind: fader, at: [240, 100, 160, 400], of: climate.thing_2}
+      - {kind: key, at: [420, 100, 200, 100], name: All on, do: on, of: [light.den_lamp_1, light.den_lamp_2]}
+      - {kind: key, at: [420, 220, 200, 100], name: Input, do: source, of: media_player.thing_2, with: "TV/HDMI", lamp: switch.den_plug_9}
+      - {kind: key, at: [420, 340, 200, 100], name: Stop, do: stop, of: cover.thing_2, icon: mdi:sofa}
+      - {kind: key, at: [420, 460, 200, 100], name: Open, do: open, of: cover.den_blind_1}
+      - {kind: whites, at: [640, 100, 400, 90], of: light.den_lamp_1, names: {Low: 2000, High: 5000}, across: 2}
+      - {kind: arc, at: [700, 300, 200, 200], of: light.den_lamp_2, from: -135, to: [-135, 135], wide: 12, color: accent}
+      - {kind: circle, at: [950, 300, 40, 40], of: lock.bolt_1, show: off, color: bad}
+      - {kind: line, at: [58, 600, 1000, 600], of: sensor.gauge_2, wide: [1, 9], when: {none: [switch.den_plug_9]}}
+      - {kind: text, at: [58, 610, 900, 60], text: "{room} {clock} {ampm} {date} {status} {sensor.gauge_2:unit_of_measurement} {lock.bolt_1}", lines: 2, bold: true}

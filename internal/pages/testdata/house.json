@@ -1,0 +1,847 @@
+{
+"areas": {
+"den": "Den",
+"shop": "Shop",
+"x": "Hall"
+},
+"things": {
+"light.den_lamp_1": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 1"
+}
+},
+"light.den_lamp_2": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 2"
+}
+},
+"light.den_lamp_3": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 3"
+}
+},
+"light.den_lamp_4": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 4"
+}
+},
+"light.den_lamp_5": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 5"
+}
+},
+"light.den_lamp_6": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 6"
+}
+},
+"light.den_lamp_7": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 7"
+}
+},
+"light.den_lamp_8": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 8"
+}
+},
+"light.den_lamp_9": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Den Lamp 9"
+}
+},
+"light.lamp_10": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Lamp 10"
+}
+},
+"light.lamp_11": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Lamp 11"
+}
+},
+"light.den_lamp_12": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"brightness"
+],
+"brightness": 200,
+"friendly_name": "Den Lamp 12"
+}
+},
+"light.lamp_13": {
+"area": "den",
+"s": "off",
+"a": {
+"supported_color_modes": [
+"onoff"
+],
+"friendly_name": "Lamp 13"
+}
+},
+"scene.den_mood_1": {
+"area": "den",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Den Bright"
+}
+},
+"scene.den_mood_2": {
+"area": "den",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Den Dim"
+}
+},
+"scene.den_mood_3": {
+"area": "den",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Den Off"
+}
+},
+"scene.shop_mood_4": {
+"area": "shop",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Shop Mood 4"
+}
+},
+"scene.shop_mood_5": {
+"area": "shop",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Shop Mood 5"
+}
+},
+"scene.shop_mood_6": {
+"area": "shop",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Shop Mood 6"
+}
+},
+"scene.mood_7": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 7"
+}
+},
+"scene.mood_8": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 8"
+}
+},
+"scene.mood_9": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 9"
+}
+},
+"scene.mood_10": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 10"
+}
+},
+"scene.mood_11": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 11"
+}
+},
+"scene.mood_12": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 12"
+}
+},
+"scene.mood_13": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 13"
+}
+},
+"scene.mood_14": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 14"
+}
+},
+"scene.mood_15": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 15"
+}
+},
+"scene.mood_16": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 16"
+}
+},
+"scene.mood_17": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 17"
+}
+},
+"scene.mood_18": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 18"
+}
+},
+"scene.mood_19": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 19"
+}
+},
+"scene.mood_20": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 20"
+}
+},
+"scene.mood_21": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 21"
+}
+},
+"scene.mood_22": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 22"
+}
+},
+"scene.mood_23": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 23"
+}
+},
+"scene.mood_24": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 24"
+}
+},
+"scene.mood_25": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 25"
+}
+},
+"scene.mood_26": {
+"area": "x",
+"s": "2026-12-28T00:00:00+00:00",
+"a": {
+"friendly_name": "Mood 26"
+}
+},
+"media_player.thing_1": {
+"area": "den",
+"s": "idle",
+"a": {
+"supported_features": 8320575,
+"volume_level": 0.45,
+"friendly_name": "Thing 1"
+}
+},
+"media_player.thing_2": {
+"area": "den",
+"s": "on",
+"a": {
+"supported_features": 221117,
+"source": "TV/HDMI",
+"volume_level": 0.05,
+"friendly_name": "Thing 2"
+}
+},
+"remote.den_thing_1": {
+"area": "den",
+"s": "on",
+"a": {
+"friendly_name": "Den Thing 1"
+}
+},
+"switch.den_thing_1": {
+"area": "den",
+"s": "on",
+"a": {
+"friendly_name": "Den Thing 1"
+}
+},
+"sensor.gauge_1": {
+"area": "den",
+"s": "standby",
+"a": {
+"friendly_name": "Gauge 1"
+}
+},
+"button.knob_1": {
+"area": "den",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 1"
+}
+},
+"todo.thing_1": {
+"area": "den",
+"s": "16",
+"a": {
+"friendly_name": "Thing 1"
+}
+},
+"sensor.gauge_2": {
+"area": "den",
+"s": "67.64",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 2"
+}
+},
+"sensor.gauge_3": {
+"area": "den",
+"s": "50.2",
+"a": {
+"unit_of_measurement": "%",
+"friendly_name": "Gauge 3"
+}
+},
+"lock.bolt_1": {
+"area": "x",
+"s": "locked",
+"a": {
+"friendly_name": "Bolt 1"
+}
+},
+"lock.bolt_2": {
+"area": "x",
+"s": "locked",
+"a": {
+"friendly_name": "Bolt 2"
+}
+},
+"lock.bolt_3": {
+"area": "x",
+"s": "locked",
+"a": {
+"friendly_name": "Bolt 3"
+}
+},
+"cover.thing_1": {
+"area": "x",
+"s": "closed",
+"a": {
+"device_class": "garage",
+"supported_features": 11,
+"friendly_name": "Thing 1"
+}
+},
+"alarm_control_panel.thing_1": {
+"area": "x",
+"s": "disarmed",
+"a": {
+"supported_features": 9,
+"friendly_name": "Thing 1"
+}
+},
+"sensor.gauge_4": {
+"area": "x",
+"s": "2026-12-30T00:50:03+00:00",
+"a": {
+"friendly_name": "Gauge 4",
+"text": "**Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. **Two doors are open**, and it will rain by noon. "
+}
+},
+"climate.thing_1": {
+"area": "x",
+"s": "heat_cool",
+"a": {
+"supported_features": 399,
+"min_temp": 45,
+"max_temp": 92,
+"hvac_modes": [
+"off",
+"heat",
+"cool",
+"heat_cool"
+],
+"current_temperature": 70,
+"target_temp_low": 66,
+"target_temp_high": 74,
+"hvac_action": "idle",
+"friendly_name": "Thing 1"
+}
+},
+"climate.thing_2": {
+"area": "x",
+"s": "heat_cool",
+"a": {
+"supported_features": 399,
+"min_temp": 45,
+"max_temp": 92,
+"hvac_modes": [
+"off",
+"heat",
+"cool",
+"heat_cool"
+],
+"current_temperature": 68,
+"target_temp_low": 66,
+"target_temp_high": 74,
+"hvac_action": "idle",
+"friendly_name": "Thing 2"
+}
+},
+"sensor.gauge_5": {
+"area": "x",
+"s": "41",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 5"
+}
+},
+"sensor.gauge_6": {
+"area": "x",
+"s": "69",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 6"
+}
+},
+"sensor.gauge_7": {
+"area": "x",
+"s": "70",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 7"
+}
+},
+"sensor.gauge_8": {
+"area": "x",
+"s": "68.9",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 8"
+}
+},
+"weather.thing_1": {
+"area": "x",
+"s": "cloudy",
+"a": {
+"friendly_name": "Thing 1"
+}
+},
+"weather.thing_2": {
+"area": "x",
+"s": "cloudy",
+"a": {
+"friendly_name": "Thing 2"
+}
+},
+"camera.view_1": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 1"
+}
+},
+"camera.view_2": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 2"
+}
+},
+"camera.view_3": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 3"
+}
+},
+"camera.view_4": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 4"
+}
+},
+"camera.view_5": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 5"
+}
+},
+"camera.view_6": {
+"area": "x",
+"s": "recording",
+"a": {
+"friendly_name": "View 6"
+}
+},
+"light.shop_lamp_14": {
+"area": "shop",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Shop Lamp 14"
+}
+},
+"light.shop_lamp_15": {
+"area": "shop",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Shop Lamp 15"
+}
+},
+"light.shop_lamp_16": {
+"area": "shop",
+"s": "on",
+"a": {
+"supported_color_modes": [
+"color_temp",
+"hs"
+],
+"min_color_temp_kelvin": 2000,
+"max_color_temp_kelvin": 6500,
+"brightness": 150,
+"color_temp_kelvin": 3000,
+"friendly_name": "Shop Lamp 16"
+}
+},
+"fan.shop_thing_1": {
+"area": "shop",
+"s": "on",
+"a": {
+"supported_features": 49,
+"percentage": 50,
+"percentage_step": 25,
+"friendly_name": "Shop Thing 1"
+}
+},
+"cover.thing_2": {
+"area": "shop",
+"s": "open",
+"a": {
+"supported_features": 15,
+"device_class": "shade",
+"current_position": 40,
+"friendly_name": "Thing 2"
+}
+},
+"sensor.gauge_9": {
+"area": "shop",
+"s": "34",
+"a": {
+"unit_of_measurement": "%",
+"friendly_name": "Gauge 9"
+}
+},
+"sensor.gauge_10": {
+"area": "shop",
+"s": "Printing",
+"a": {
+"friendly_name": "Gauge 10"
+}
+},
+"sensor.gauge_11": {
+"area": "shop",
+"s": "113",
+"a": {
+"friendly_name": "Gauge 11"
+}
+},
+"sensor.gauge_12": {
+"area": "shop",
+"s": "running",
+"a": {
+"layer": 211,
+"total_layers": 813,
+"friendly_name": "Gauge 12",
+"file": "small_part.gcode"
+}
+},
+"sensor.gauge_13": {
+"area": "shop",
+"s": "446.0",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 13"
+}
+},
+"sensor.gauge_14": {
+"area": "shop",
+"s": "149.0",
+"a": {
+"unit_of_measurement": "°F",
+"friendly_name": "Gauge 14"
+}
+},
+"button.knob_2": {
+"area": "shop",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 2"
+}
+},
+"button.knob_3": {
+"area": "shop",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 3"
+}
+},
+"button.knob_4": {
+"area": "shop",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 4"
+}
+},
+"button.knob_5": {
+"area": "shop",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 5"
+}
+},
+"button.knob_6": {
+"area": "shop",
+"s": "unknown",
+"a": {
+"friendly_name": "Knob 6"
+}
+},
+"binary_sensor.thing_1": {
+"area": "shop",
+"s": "on",
+"a": {
+"friendly_name": "Thing 1"
+}
+},
+"input_boolean.shop_thing_1": {
+"area": "shop",
+"s": "off",
+"a": {
+"friendly_name": "Shop Thing 1"
+}
+},
+"cover.den_blind_1": {
+"area": "den",
+"s": "open",
+"a": {
+"friendly_name": "Den Blind 1",
+"supported_features": 15,
+"device_class": "shade",
+"current_position": 100
+}
+},
+"light.shop_strip": {
+"area": "shop",
+"s": "unavailable",
+"a": {
+"friendly_name": "Shop Strip",
+"supported_color_modes": [
+"color_temp"
+],
+"min_color_temp_kelvin": 2202,
+"max_color_temp_kelvin": 4000
+}
+},
+"switch.den_plug_9": {
+"area": "den",
+"s": "on",
+"a": {
+"friendly_name": "Den Plug 9"
+}
+}
+},
+"icons": {
+"mdi:alert-circle-outline": "M0 0H24V24H0Z",
+"mdi:cctv": "M1 0H24V24H0Z",
+"mdi:desk": "M2 0H24V24H0Z",
+"mdi:desktop-tower": "M3 0H24V24H0Z",
+"mdi:home": "M4 0H24V24H0Z",
+"mdi:image-frame": "M5 0H24V24H0Z",
+"mdi:minus": "M6 0H24V24H0Z",
+"mdi:plus": "M9 0H24V24H0Z",
+"mdi:power": "M10 0H24V24H0Z",
+"mdi:printer-3d": "M11 0H24V24H0Z",
+"mdi:shield": "M12 0H24V24H0Z",
+"mdi:star-four-points": "M13 0H24V24H0Z",
+"mdi:stove": "M14 0H24V24H0Z",
+"mdi:television": "M15 0H24V24H0Z",
+"mdi:triangle": "M16 0H24V24H0Z",
+"mdi:triangle-down": "M17 0H24V24H0Z",
+"mdi:tune-vertical": "M18 0H24V24H0Z",
+"mdi:weather-cloudy": "M20 0H24V24H0Z",
+"mdi:weather-fog": "M21 0H24V24H0Z",
+"mdi:weather-hail": "M22 0H24V24H0Z",
+"mdi:weather-lightning": "M23 0H24V24H0Z",
+"mdi:weather-lightning-rainy": "M24 0H24V24H0Z",
+"mdi:weather-night": "M25 0H24V24H0Z",
+"mdi:weather-night-partly-cloudy": "M26 0H24V24H0Z",
+"mdi:weather-partly-cloudy": "M27 0H24V24H0Z",
+"mdi:weather-pouring": "M28 0H24V24H0Z",
+"mdi:weather-rainy": "M29 0H24V24H0Z",
+"mdi:weather-snowy": "M30 0H24V24H0Z",
+"mdi:weather-snowy-rainy": "M31 0H24V24H0Z",
+"mdi:weather-sunny": "M32 0H24V24H0Z",
+"mdi:weather-windy": "M33 0H24V24H0Z",
+"mdi:weather-windy-variant": "M34 0H24V24H0Z",
+"mdi:sofa": "M1 1H2V2Z"
+}
+}

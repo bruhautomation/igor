@@ -2,3 +2,4 @@
 # (MIT License), from one of its releases. OpenIgor takes the place of the program in it.
 [ -f "$PARTS/rootfs.tar.gz" ] || { echo "$PARTS/rootfs.tar.gz is missing: devices/$D/README.md says where it comes from"; exit 1; }
 python3 -I base/echo/image.py "$PARTS/rootfs.tar.gz" "$S/igor" "$VERSION" "$(sed -n 's/^name: *//p' devices/$D/device.yaml)" "$OUT/openigor-$D-$VERSION.tar.gz"
+PARCEL=("rootfs.tar.gz=$OUT/openigor-$D-$VERSION.tar.gz")   # see base/echo/install

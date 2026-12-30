@@ -187,6 +187,12 @@ func buildLook(w, h int, room Room, page int) *look {
 			l.addChart(e, at)
 		case "cameras":
 			l.addCameras(e, at)
+		case "weather":
+			l.addWeather(e, at)
+		case "calendar":
+			l.addCalendar(e, at)
+		case "media":
+			l.addMedia(e, at)
 		default:
 			l.addShape(e, id)
 		}

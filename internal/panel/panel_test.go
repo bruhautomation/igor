@@ -74,7 +74,7 @@ func TestPanel(t *testing.T) {
 		t.Error(all.Devices[3].Problem)
 	}
 	var got map[string]result
-	ask(ha, "POST", "/api/apply", `{"devices":{"a":["lights.color","voice.sense","sound.duck"],"b":["look.color","voice.sense"],"z":["voice.sense"]},"set":{"lights.color":"pink","look.color":"#102030","voice.sense":"high","sound.duck":"loud"}}`, &got)
+	ask(ha, "POST", "/api/apply", `{"devices":{"a":{"lights.color":"pink","voice.sense":"high","sound.duck":"loud"},"b":{"look.color":"#102030","voice.sense":"high"},"z":{"voice.sense":"high"}}}`, &got)
 	if ring.Str("lights.color") != "pink" || ring.Str("voice.sense") != "high" || glass.Str("look.color") != "#102030" || glass.Str("voice.sense") != "high" {
 		t.Error("the settings did not arrive")
 	}
@@ -110,11 +110,11 @@ func TestFind(t *testing.T) {
 		"config/area_registry/list":   `[{"area_id":"up","name":"Upstairs"}]`,
 		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"}]`,
 	}
-	h := httptest.NewServer(house(answers))
+	h := httptest.NewServer(homeAssistant(answers))
 	defer h.Close()
 	u := "ws" + strings.TrimPrefix(h.URL, "http")
 	got, err := House{URL: u, Token: "good"}.Find(context.Background())
-	if err != nil || len(got) != 1 || got[0] != (Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345"}) {
+	if err != nil || len(got) != 1 || got[0] != (Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345", "up"}) {
 		t.Errorf("%+v %v", got, err)
 	}
 	if _, err := (House{URL: u, Token: "bad"}).Find(context.Background()); err == nil {
@@ -122,8 +122,8 @@ func TestFind(t *testing.T) {
 	}
 }
 
-// house is as much of Home Assistant as the panel talks to.
-func house(answers map[string]string) http.HandlerFunc {
+// homeAssistant is as much of Home Assistant as the panel talks to.
+func homeAssistant(answers map[string]string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
 		if err != nil {
@@ -172,7 +172,7 @@ func TestAdd(t *testing.T) {
 	}
 	var asked []string
 	mux := http.NewServeMux()
-	mux.Handle("/ws", house(answers))
+	mux.Handle("/ws", homeAssistant(answers))
 	mux.HandleFunc("POST /config/config_entries/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer good" {
 			w.WriteHeader(http.StatusUnauthorized)

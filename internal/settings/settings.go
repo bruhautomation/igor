@@ -29,6 +29,10 @@ type Store struct {
 	quiet  time.Duration
 	saved  string
 	Writes int // how often it was written since the start
+
+	forced     *bool // night or day, as somebody said
+	dark       bool
+	rise, sets float64
 }
 
 // Open reads the settings kept in dir. has says which hardware is there; settings for other hardware
@@ -42,6 +46,9 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 	for _, d := range list {
 		if d.Acts {
 			d.Options = actionsFor(has)
+		}
+		if has != nil && slices.ContainsFunc(d.Options, func(o Option) bool { return !met(o.Needs, has) }) {
+			d.Options = slices.DeleteFunc(slices.Clone(d.Options), func(o Option) bool { return !met(o.Needs, has) })
 		}
 		if has != nil && !fits(d, has) {
 			continue
@@ -222,12 +229,55 @@ func (s *Store) Color(key string) ([3]uint8, bool) {
 	return rgb(v)
 }
 
-// Night says whether it is night, by the settings.
+// Night says whether it is night: by the settings, or as somebody said until that changes by itself.
 func (s *Store) Night(t time.Time) bool {
+	auto := s.night(t)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.forced != nil && *s.forced == auto {
+		s.forced = nil
+	}
+	if s.forced != nil {
+		return *s.forced
+	}
+	return auto
+}
+
+// Nightfall makes it night now, or day, until the settings would change it anyway.
+func (s *Store) Nightfall(on bool) {
+	s.mu.Lock()
+	s.forced = &on
+	s.mu.Unlock()
+	s.tell("night.now")
+}
+
+// Dark is told whether the room is dark, and Sun when it rises and sets today, in minutes after midnight.
+func (s *Store) Dark(is bool) { s.mu.Lock(); s.dark = is; s.mu.Unlock() }
+func (s *Store) Sun(rise, set float64) {
+	s.mu.Lock()
+	s.rise, s.sets = rise, set
+	s.mu.Unlock()
+}
+
+func (s *Store) night(t time.Time) bool {
 	if !s.Is("night.on") {
 		return false
 	}
-	m, a, b := float64(t.Hour()*60+t.Minute()), s.Num("night.from"), s.Num("night.to")
+	a, b := s.Num("night.from"), s.Num("night.to")
+	s.mu.Lock()
+	dark, rise, set := s.dark, s.rise, s.sets
+	s.mu.Unlock()
+	switch s.Str("night.by") {
+	case "always":
+		return true
+	case "dark":
+		return dark
+	case "sun":
+		if a, b = set, rise; a == b { // nobody said yet
+			a, b = 20*60, 7*60
+		}
+	}
+	m := float64(t.Hour()*60 + t.Minute())
 	if a <= b {
 		return m >= a && m < b
 	}
@@ -261,12 +311,18 @@ func (s *Store) Set(key string, v any) error {
 	} else {
 		s.timer.Reset(s.quiet)
 	}
+	s.mu.Unlock()
+	s.tell(key)
+	return nil
+}
+
+func (s *Store) tell(key string) {
+	s.mu.Lock()
 	watch := slices.Clone(s.watch)
 	s.mu.Unlock()
 	for _, f := range watch {
 		f(key)
 	}
-	return nil
 }
 
 // SetAll changes many at once, and says what went wrong with which.

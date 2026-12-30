@@ -23,12 +23,14 @@ type Found struct {
 	Room    string
 	Address string // its IP address
 	Code    string // what lets one in
+	Area    string // the room as Home Assistant names it to itself
 }
 
 // House asks Home Assistant for the devices there are, over the line an app is given.
 type House struct {
 	URL   string // ws://supervisor/core/websocket
 	REST  string // http://supervisor/core/api
+	Core  string // http://homeassistant:8123, for photos
 	Token string
 }
 
@@ -159,7 +161,7 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil {
 			continue
 		}
-		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area]}
+		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area], Area: d.Area}
 		if d.NameByUser != "" {
 			f.Name = d.NameByUser
 		}
@@ -282,6 +284,133 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		}
 	}
 	return out, rooms, nil
+}
+
+// Rename gives a device another name and room. A room that is not there yet is made: "+" and its name.
+// It answers what the room is called.
+func (h House) Rename(ctx context.Context, id, name, room string) (string, error) {
+	ctx, done := context.WithTimeout(ctx, 15*time.Second)
+	defer done()
+	t, err := h.call(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer t.c.Close()
+	type area struct {
+		ID   string `json:"area_id"`
+		Name string `json:"name"`
+	}
+	var areas []area
+	if err := t.ask("config/area_registry/list", nil, false, &areas); err != nil {
+		return "", err
+	}
+	is := area{}
+	if n, made := strings.CutPrefix(room, "+"); made {
+		n = strings.TrimSpace(n)
+		if i := slices.IndexFunc(areas, func(a area) bool { return strings.EqualFold(a.Name, n) }); i >= 0 {
+			is = areas[i]
+		} else if err := t.ask("config/area_registry/create", map[string]any{"name": n}, false, &is); err != nil {
+			return "", err
+		}
+	} else if room != "" {
+		i := slices.IndexFunc(areas, func(a area) bool { return a.ID == room })
+		if i < 0 {
+			return "", errors.New("Home Assistant has no such room")
+		}
+		is = areas[i]
+	}
+	q := map[string]any{"device_id": id, "name_by_user": name, "area_id": nil}
+	if is.ID != "" {
+		q["area_id"] = is.ID
+	}
+	return is.Name, t.ask("config/device_registry/update", q, false, nil)
+}
+
+// Sun is when it rises and sets next.
+func (h House) Sun(ctx context.Context) (rise, set time.Time, err error) {
+	ctx, done := context.WithTimeout(ctx, 15*time.Second)
+	defer done()
+	t, err := h.call(ctx)
+	if err != nil {
+		return rise, set, err
+	}
+	defer t.c.Close()
+	var states []struct {
+		EntityID   string `json:"entity_id"`
+		Attributes struct {
+			Rise time.Time `json:"next_rising"`
+			Set  time.Time `json:"next_setting"`
+		} `json:"attributes"`
+	}
+	if err = t.ask("get_states", nil, false, &states); err != nil {
+		// Something else may have a next_rising of another kind.
+		return rise, set, err
+	}
+	for _, s := range states {
+		if s.EntityID == "sun.sun" {
+			return s.Attributes.Rise, s.Attributes.Set, nil
+		}
+	}
+	return rise, set, errors.New("there is no sun")
+}
+
+// Photos are some of a folder of Home Assistant's media, read, for the previews.
+func (h House) Photos(ctx context.Context, folder string, most int) (out [][]byte, err error) {
+	ctx, done := context.WithTimeout(ctx, 25*time.Second)
+	defer done()
+	t, err := h.call(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer t.c.Close()
+	root := strings.Trim(folder, "/ ")
+	if !strings.HasPrefix(root, "media-source:") {
+		root = strings.TrimRight("media-source://media_source/local/"+root, "/")
+	}
+	var ids []string
+	for todo, n := []string{root}, 0; len(todo) > 0 && n < 12 && len(ids) < most*8; n++ {
+		var m struct {
+			Children []struct {
+				Title  string `json:"title"`
+				ID     string `json:"media_content_id"`
+				Kind   string `json:"media_content_type"`
+				Folder bool   `json:"can_expand"`
+			} `json:"children"`
+		}
+		if err := t.ask("media_source/browse_media", map[string]any{"media_content_id": todo[0]}, false, &m); err != nil && n == 0 {
+			return nil, err
+		}
+		todo = todo[1:]
+		for _, k := range m.Children {
+			if k.Folder {
+				todo = append(todo, k.ID)
+			} else if k.Kind == "image/jpeg" || k.Kind == "image/png" {
+				ids = append(ids, k.ID)
+			}
+		}
+	}
+	for i := range min(most, len(ids)) {
+		var r struct {
+			URL string `json:"url"`
+		}
+		if t.ask("media_source/resolve_media", map[string]any{"media_content_id": ids[i*len(ids)/most%len(ids)]}, false, &r) != nil || !strings.HasPrefix(r.URL, "/") {
+			continue
+		}
+		q, err := http.NewRequestWithContext(ctx, http.MethodGet, h.Core+r.URL, nil) // the address is signed
+		if err != nil {
+			continue
+		}
+		resp, err := http.DefaultClient.Do(q)
+		if err != nil {
+			return out, err
+		}
+		b, err := io.ReadAll(io.LimitReader(resp.Body, 30<<20))
+		resp.Body.Close()
+		if err == nil && resp.StatusCode == http.StatusOK {
+			out = append(out, b)
+		}
+	}
+	return out, nil
 }
 
 // step is what Home Assistant answers while something is added.

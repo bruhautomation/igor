@@ -1,0 +1,8 @@
+#!/bin/sh
+# How a new system gets into place on an Echo: into the spare one of its two. Whether it stays, and going
+# back when it does not, is done by what starts the Echo.
+#   install new <folder> <version> | trial | good
+case $1 in
+new) slotctl install "$2/rootfs.tar.gz";;
+trial) exit 1;;      # nothing for us to settle
+esac

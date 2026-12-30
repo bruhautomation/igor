@@ -4,7 +4,7 @@ initrd() {
   local R=$WORK/root; sudo rm -rf "$R"; sudo cp -a "$1" "$R"
   sudo rm -f "$R/init" "$R/etc/mdev.conf"; sudo mkdir -p "$R/etc/igor"
   sudo install -m 755 base/init "$R/init"; sudo install -m 644 devices/$D/device.env devices/$D/hooks "$R/etc/igor/"
-  sudo install -m 755 chips/$CHIP/battery "$R/usr/bin/battery"
+  sudo install -m 755 chips/$CHIP/battery chips/$CHIP/bootset base/pick "$R/usr/bin/"
   sudo find "$R" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
   (cd "$R" && sudo find . | LC_ALL=C sort | sudo cpio -o -H newc -R 0:0 --reproducible 2>/dev/null) | xz -T0 -6 --check=crc32 > "$2"
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
@@ -21,6 +22,7 @@ const (
 	sliding         // a control follows it
 	surfing         // it is on a room's control
 	holding         // it was held
+	rousing         // it woke the screen, and may yet be held
 	pinching        // two fingers set the brightness
 )
 
@@ -36,6 +38,7 @@ type finger struct {
 	vx, vy       float64 // pixels a second, smoothed
 	at           time.Time
 	held         bool
+	wakes        string // what it does once it is let go, if it was not held
 }
 
 func (s *Shell) topLayer() layer {
@@ -46,6 +49,8 @@ func (s *Shell) topLayer() layer {
 		return onSaver
 	case s.voiced.to == 1:
 		return onVoice
+	case s.called.to == 1:
+		return onCall
 	case s.panel.to == 1 || s.panel.v > .02:
 		return onPanel
 	case s.setting.to == 1:
@@ -84,6 +89,8 @@ func (s *Shell) view(l layer) *view {
 		return &s.sheet
 	case onVoice:
 		return &s.talk
+	case onCall:
+		return &s.calls
 	case onBase:
 		switch s.at().kind {
 		case "home":
@@ -99,9 +106,12 @@ func (s *Shell) down(t hw.Touch, now time.Time) {
 	l := s.topLayer()
 	f := &finger{x0: t.X, y0: t.Y, x: t.X, y: t.Y, began: now, on: l, at: now}
 	if l == onSaver || s.sleeping { // the first touch only wakes it
-		s.Wake()
 		f.what = nothing
+		if len(s.fingers) == 0 {
+			f.what = rousing
+		}
 		s.fingers[t.ID] = f
+		s.rouse(f)
 		return
 	}
 	if l == onSplash {
@@ -173,6 +183,11 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 	case undecided:
 		if far {
 			s.decide(id, f, t, across, dx, dy)
+		}
+	case rousing:
+		if far {
+			f.what = nothing
+			s.waken(f)
 		}
 	case surfing:
 		if _, moves := s.surf.Held(id); far && !moves && across { // a key does not mind being let go
@@ -293,6 +308,8 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 		switch {
 		case f.on == onVoice:
 			s.hush()
+		case f.on == onCall:
+			s.picking = false
 		case f.on == onPanel:
 			if t.Y > s.sheetHeight() {
 				s.panel.to = 0
@@ -304,6 +321,20 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 				return
 			}
 			s.lastTap = now
+			if s.at().kind == "room" { // there a miss is only a miss
+				return
+			}
+			if s.Set.Str("gesture.double") == "nothing" {
+				s.act(s.Set.Str("gesture.tap"))
+				return
+			}
+			time.AfterFunc(350*time.Millisecond, func() {
+				s.Post(func(s *Shell) {
+					if s.lastTap.Equal(now) { // no second one came
+						s.act(s.Set.Str("gesture.tap"))
+					}
+				})
+			})
 		}
 	case surfing:
 		s.surf.Up(id, false)
@@ -339,6 +370,8 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 	case sliding:
 		f.part.slide(hw.Up, float32(t.X), float32(t.Y))
+	case rousing:
+		s.waken(f)
 	}
 }
 
@@ -348,11 +381,21 @@ func (s *Shell) scroll() {
 	held := false
 	for _, f := range s.fingers {
 		held = held || f.what == rolling
-		if f.what == undecided && !f.held && f.part == nil && f.edge == 0 && f.on == onBase && len(s.fingers) == 1 && s.now.Sub(f.began) > 600*time.Millisecond {
-			f.held, f.what = true, holding
-			s.click(1)
-			s.act(s.Set.Str("gesture.hold"))
+		if len(s.fingers) != 1 || s.now.Sub(f.began) < 600*time.Millisecond {
+			continue
 		}
+		what := s.Set.Str("gesture.hold")
+		switch {
+		case f.what == undecided && !f.held && (f.part == nil || f.part.slide == nil) && f.edge == 0 && f.on == onBase:
+			s.pressed = "" // the tile under it is not tapped
+		case f.what == rousing && what != "nothing" && what != "saver": // it is no use to go back to where it came from
+			f.wakes = ""
+		default:
+			continue
+		}
+		f.held, f.what = true, holding
+		s.click(1)
+		s.act(what)
 	}
 	if held {
 		return
@@ -389,6 +432,33 @@ func (s *Shell) hush() {
 	}
 }
 
+// rouse is a touch on a screen that was resting.
+func (s *Shell) rouse(f *finger) {
+	what := s.Set.Str("gesture.wake")
+	if n := s.Set.Str("night.touch"); s.night && n != "" && n != "same" {
+		what = n
+	}
+	s.Wake()
+	switch what {
+	case "wake":
+	case "talk", "panel": // a held finger may want something else
+		if f.what == rousing {
+			f.wakes = what
+			return
+		}
+		s.Act(what)
+	default:
+		s.Act(what)
+	}
+}
+
+func (s *Shell) waken(f *finger) {
+	if f.wakes != "" {
+		s.Act(f.wakes)
+		f.wakes = ""
+	}
+}
+
 // act does what a gesture is for.
 func (s *Shell) act(what string) {
 	if what != "nothing" {
@@ -415,6 +485,7 @@ func (s *Shell) Act(what string) {
 	case "panel":
 		s.Wake()
 		s.panel.to = 1 - s.panel.to
+		s.setting.to = 0
 	case "home", "weather", "room":
 		s.Show(what)
 	case "next", "previous":
@@ -423,10 +494,14 @@ func (s *Shell) Act(what string) {
 		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
 	case "saver":
 		s.Saver()
+	case "photo-next", "photo-back":
+		if s.resting() == "photos" && s.Do.Turn != nil && s.Do.Turn(what == "photo-back") {
+			s.leaf = true
+		}
 	case "settings":
 		s.OpenSettings("")
 	case "night":
-		_ = s.Set.Set("night.on", !s.Set.Is("night.on"))
+		s.Set.Nightfall(!s.night)
 	case "brighter", "darker":
 		s.Wake()
 		v := min(max(s.light.now+map[string]float64{"brighter": .1, "darker": -.1}[what], .02), 1)
@@ -443,6 +518,13 @@ func (s *Shell) Act(what string) {
 		} else {
 			s.Say("mic", "Microphone on")
 		}
+	case "intercom":
+		if s.Call.Phase != kin.Off || s.picking {
+			s.picking = false
+			s.Do.Call("end", "")
+			return
+		}
+		s.Pick()
 	case "talk":
 		s.Wake()
 		s.Do.Act(what)

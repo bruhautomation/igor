@@ -165,20 +165,39 @@ type photoSaver struct {
 	since     time.Time
 	came      time.Time // when the next one began to come
 	asked     time.Time
+	fast      bool // somebody waits for it
 	sub       saver
 	pan       int
+	began     time.Time
 }
 
 func (p *photoSaver) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, time.Duration) {
 	full := []image.Rectangle{c.Rect}
 	every := time.Duration(s.Set.Num("photos.every") * float64(time.Second))
-	if p.next == nil && (p.now == nil || s.now.Sub(p.since) > every) && s.now.Sub(p.asked) > 300*time.Millisecond {
+	if s.leaf && p.next != nil { // it is asked for faster than they come
+		p.now, p.next, p.since, p.sub, p.pan = p.next, nil, p.came, nil, -1
+	}
+	if p.next == nil && (p.now == nil || s.leaf || s.now.Sub(p.since) > every) && (s.leaf || s.now.Sub(p.asked) > 300*time.Millisecond) {
 		p.asked = s.now
 		if p.next = s.Do.Photo(s.w, s.h); p.next != nil {
-			p.came = s.now
+			p.came, p.fast, s.leaf = s.now, s.leaf, false
+			if p.now == nil && p.sub == nil { // the first one is there from the start
+				p.now, p.next, p.since, p.pan = p.next, nil, s.now, -1
+				first = true
+			}
 		}
 	}
-	// Until there is one, the clock keeps the place.
+	// Without any, the clock keeps the place; one that is on its way is waited for.
+	if p.began.IsZero() {
+		p.began = s.now
+	}
+	if p.now == nil && p.next == nil && p.sub == nil && !s.waited && s.now.Sub(p.began) < 4*time.Second {
+		if first {
+			c.Fill(c.Rect, ink(0))
+			return full, 50 * time.Millisecond
+		}
+		return nil, 50 * time.Millisecond
+	}
 	if p.now == nil && p.next == nil {
 		if p.sub == nil {
 			p.sub = &clockSaver{}
@@ -202,6 +221,9 @@ func (p *photoSaver) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectan
 	}
 	if p.next != nil {
 		t := s.now.Sub(p.came).Seconds() / 1.1
+		if p.fast {
+			t *= 3
+		}
 		how := s.Set.Str("photos.change")
 		if p.now == nil && how == "slide" {
 			how = "fade"
@@ -301,10 +323,14 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 	}
 	t := float64(s.now.UnixMilli()) / 1000
 	a, b := s.look.accent, looks["blue"].accent
+	warm := s.night && s.Set.Is("night.red")
 	if s.look.light {
 		a = looks["green"].accent
 	}
 	d := looks["violet"].accent
+	if warm {
+		a, b, d = ink(0xd4683a), ink(0xa03c28), ink(0x7a2a3c)
+	}
 	col := func(i paint.Ink) [3]float64 { return [3]float64{float64(i.R), float64(i.G), float64(i.B)} }
 	ca, cb, cd := col(a), col(b), col(d)
 	type curtain struct {
@@ -333,6 +359,9 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 			row := p.small.Pix[y*p.small.Stride:]
 			for x := range sw {
 				r, g, bl := 3+5*fy, 6+7*fy, 14+12*fy
+				if warm {
+					r, g, bl = 9+7*fy, 3+3*fy, 2+3*fy
+				}
 				for i, q := range cs {
 					up := foot[x*n+i] - fy // above the foot it fades slowly, below it at once
 					v := 0.
@@ -357,22 +386,30 @@ func (p *aurora) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle,
 // stars come towards you, slowly.
 type stars struct {
 	at   [][3]float32
+	warm bool
 	back *paint.Canvas
 }
 
 func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, time.Duration) {
 	w, h, u := float32(s.w), float32(s.h), s.u
-	if p.at == nil {
+	if warm := s.night && s.Set.Is("night.red"); p.at == nil || warm != p.warm {
+		p.at, p.warm = nil, warm
 		for range 210 {
 			p.at = append(p.at, [3]float32{rand.Float32()*2 - 1, rand.Float32()*2 - 1, rand.Float32()*.95 + .05})
 		}
 		p.back = paint.New(s.w, s.h)
-		p.back.Fade(p.back.Rect, ink(0x04060f), ink(0x010207))
-		p.back.Glow(w*.3, h*.4, w*.6, ink(0x3a56b8).At(.16))
-		p.back.Glow(w*.75, h*.65, w*.5, ink(0x6a4a9e).At(.10))
+		if warm {
+			p.back.Fade(p.back.Rect, ink(0x0a0403), ink(0x040101))
+			p.back.Glow(w*.3, h*.4, w*.6, ink(0x8a3a1e).At(.13))
+		} else {
+			p.back.Fade(p.back.Rect, ink(0x04060f), ink(0x010207))
+			p.back.Glow(w*.3, h*.4, w*.6, ink(0x3a56b8).At(.16))
+			p.back.Glow(w*.75, h*.65, w*.5, ink(0x6a4a9e).At(.10))
+		}
 	}
 	c.Copy(p.back.RGBA, 0, 0)
-	step := float32(max(s.dt, .04)) * .035
+	step, tw := float32(max(s.dt, .04))*.035, float64(s.now.UnixMilli()%3600000)/1000
+	warm := s.night && s.Set.Is("night.red")
 	for i := range p.at {
 		q := &p.at[i]
 		if q[2] -= step; q[2] < .04 {
@@ -385,15 +422,24 @@ func (p *stars) draw(s *Shell, c *paint.Canvas, first bool) ([]image.Rectangle, 
 		}
 		near := 1 - q[2]
 		a := min((1-q[2])*3, 1) * (.5 + .5*near)
+		// Each twinkles a little, at its own pace.
+		a *= .78 + .22*float32(math.Sin(tw*(1.1+float64(i%9)*.31)+float64(i)*2.4))
 		r := (1.5 + 3.2*near*near) * u
 		if near > .72 {
-			c.Glow(x, y, r*6, ink(0xaac8ff).At(a*.35))
+			glow := ink(0xaac8ff)
+			if warm {
+				glow = ink(0xff9a6a)
+			}
+			c.Glow(x, y, r*6, glow.At(a*.35))
 		}
 		col := ink(0xffffff)
 		if i%7 == 0 {
 			col = ink(0xffdcb0)
 		} else if i%5 == 0 {
 			col = ink(0xb8d2ff)
+		}
+		if warm {
+			col = [...]paint.Ink{ink(0xffc9a0), ink(0xff9a6a), ink(0xe8a583)}[i%3]
 		}
 		c.Disc(x, y, r, col.At(a))
 	}

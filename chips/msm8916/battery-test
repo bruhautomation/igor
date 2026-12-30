@@ -1,7 +1,7 @@
 #!/bin/bash
 # battery-test chips/msm8916/battery
 # Runs the battery watcher against made-up sensor readings and checks what it decides.
-B=$(realpath "$1"); D=$(mktemp -d); cd $D; mkdir p a; export BAT_ENV=$D/env BAT_REPORT=$D/report BAT_P=$D/p BAT_A=$D/a BAT_LOG=$D/log BAT_STATE=$D/state BAT_EVERY=0.2 BAT_OFF="touch $D/off"
+B=$(realpath "$1"); D=$(mktemp -d); cd $D; mkdir p a; export BAT_ENV=$D/env BAT_REPORT=$D/report BAT_P=$D/p BAT_A=$D/a BAT_LOG=$D/log BAT_STATE=$D/state BAT_EVERY=0.2 BAT_OFF="touch $D/off" BAT_WANT=$D/want BAT_UPTIME=$D/uptime
 # set <battery mV> <thermistor mV> <health> <online>
 set_() { r=$(awk -v v=$1 'BEGIN{printf "%d", 31139+(v/3-625)*6378/625}'); t=$(awk -v m=$2 'BEGIN{printf "%d", 24735+m*18273/1800}')
  echo $r > a/in_voltage6_raw; echo $t > a/in_voltage48_raw; echo "$3" > p/health; echo $4 > p/online; }
@@ -32,6 +32,16 @@ set_ 4400 875 Good 1; want "4.40 V" "voltage out of range (4399 mV)" inhibit-cha
 set_ 3300 875 Good 1; want "3.3 V plugged in" ok auto no
 # The voltage first, then the timer: changed together, one reading could mix the old voltage with the new timer.
 set_ 4000 875 Good 1; want "4.0 V" ok auto no
+echo "1000.5 9" > uptime; echo "hold 990" > want; want "asked to pause" held inhibit-charge no
+grep -q "care held" report || { echo "WRONG the report does not say so"; bad=1; }
+set_ 3600 875 Good 1; want "low: it charges anyway" ok auto no
+set_ 4000 875 Good 1; want "paused again" held inhibit-charge no
+echo "1300 9" > uptime; want "nobody asks any more" ok auto no
+echo "hold 1290" > want; want "asked again" held inhibit-charge no
+set_ 4000 602 Good 1; want "hot goes before it" "too hot" inhibit-charge no
+set_ 4000 875 Good 1; want "cool again" held inhibit-charge no
+echo "charge 1290" > want; want "asked to charge" ok auto no
+echo "hold 1290; reboot" > want; want "nonsense is not a pause" ok auto no; rm want
 set_ 4000 875 "Safety timer expire" 1; want "timer ran out, full" ok auto no
 set_ 3700 875 "Safety timer expire" 1; want "timer ran out, not full" "six hours without filling up" inhibit-charge no
 set_ 3700 875 Good 1; want "stays off after that" "six hours without filling up" inhibit-charge no

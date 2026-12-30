@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-// What a screen is told to draw. BRUH Cast makes it from the room's layout file, having checked every
+// What a screen is told to draw. The app (or BRUH Cast) makes it from the room's layout, having checked every
 // name, number and right in it; here it is only drawn. A place is in units of a page 1280 wide and 800
 // high, whatever the glass is.
 
@@ -48,6 +48,7 @@ type Page struct {
 }
 
 // Elem is one thing on a page: a piece of hardware (header, fader, dial, blind, slide, switches, key),
+// a larger part (whites, thermostats, chart, cameras, weather, calendar, media),
 // a shape (box, circle, arc, line, path, text), or a control made of shapes.
 type Elem struct {
 	Kind string   `json:"kind"`
@@ -76,7 +77,8 @@ type Elem struct {
 	Tones [][2]string `json:"tones,omitempty"`
 	Date  bool        `json:"date,omitempty"`
 	Lines int         `json:"lines,omitempty"`
-	// What the larger parts are for: cameras, thermostats, a chart's rows by view, light colors.
+	// What the larger parts are for: cameras, thermostats, a chart's rows by view, light colors. The first
+	// of the weather and of a calendar is which Chart they draw.
 	List  []Row             `json:"list,omitempty"`
 	Views []View            `json:"views,omitempty"`
 	Icons map[string]string `json:"icons,omitempty"`
@@ -186,6 +188,18 @@ type State struct {
 	T    string   `json:"t,omitempty"`
 	Gone bool     `json:"gone,omitempty"`
 	C    *Climate `json:"c,omitempty"`
+	M    *Media   `json:"m,omitempty"`
+}
+
+// Media is what a player plays. Is is what it does, in Home Assistant's word; Next and Back are whether
+// it can. Art is another word for each picture, which comes as a camera's does.
+type Media struct {
+	Title string `json:"title,omitempty"`
+	By    string `json:"by,omitempty"`
+	Is    string `json:"is"`
+	Next  bool   `json:"next,omitempty"`
+	Back  bool   `json:"back,omitempty"`
+	Art   string `json:"art,omitempty"`
 }
 
 // Climate is a thermostat: Lo and Hi while it keeps between two, To while it has one.

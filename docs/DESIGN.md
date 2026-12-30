@@ -146,7 +146,7 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 
 The OpenIgor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
 changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
-settings page, with the code the device gives to Home Assistant. BRUH Cast does the room pages.
+settings page, with the code the device gives to Home Assistant. It also serves the panels and has their editor.
 
 Everything basic must work without a companion: voice, clock, timers, media, sensors and updates. That is why the
 app does not take the place of ESPHome's connection: an app cannot give Home Assistant a voice satellite, a media
@@ -202,19 +202,22 @@ working. This comes after the first devices work.
 
 ## 6. Updates
 
-An update has two parts, so one change to the core doesn't mean rebuilding every device:
+An update is one of two kinds, so that a change to the program doesn't mean rebuilding every device:
 
-- **System:** the shared part, one per processor type (32-bit ARM, 64-bit ARM, PC).
-- **Device pack:** profile, kernel, hardware description and helper. It changes rarely.
+- **Program:** OpenIgor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
+  so app and devices have one version. It takes seconds, without a restart of the device.
+- **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. It is built on the
+  owner's own computer, because it holds the maker's firmware and the unit's calibration, which nobody may publish.
 
 Rules:
 
-1. Every update is signed. A device refuses anything unsigned.
-2. Every device pack names its device. A device refuses another's.
-3. A new version is on trial. If it doesn't start, stay up and reach the network, the old one comes back by
-   itself.
-4. The trial also covers the kernel, wherever the device's startup allows it.
-5. The signing key stays off the build server, with a backup kept somewhere else. Losing it means
+1. A system is signed, and a device refuses one that is not. It runs with all rights.
+2. A program is not signed. It is taken only from someone with the device's key, which Home Assistant's app has, and it
+   runs as a user without rights over the system.
+3. Every system names its device. A device refuses another's.
+4. A new version is on trial. If it doesn't start, stay up and answer, the old one comes back by itself.
+5. The trial also covers the kernel, wherever the device's startup allows it.
+6. The signing key stays off the build server, with a backup kept somewhere else. Losing it means
    reinstalling every device by hand.
 
 The Android app updates as an app.

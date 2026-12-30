@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
@@ -91,15 +92,23 @@ func (s *Shell) drawPanel() []image.Rectangle {
 	tiles := []tile{
 		{"mic", map[bool]string{true: "micoff", false: "mic"}[mute], map[bool]string{true: "Mic is off", false: "Mic is on"}[mute], !mute, func() { _ = s.Set.Set("voice.mute", !mute) }},
 		{"talk", "voice", "Talk", false, func() { s.panel.to = 0; s.Do.Talk() }},
-		{"night", "moon", "Night mode", s.Set.Is("night.on"), func() { _ = s.Set.Set("night.on", !s.Set.Is("night.on")) }},
+		{"night", "moon", "Night mode", s.night, func() { s.Set.Nightfall(!s.night) }},
 		{"auto", "sun", "Follow light", s.Set.Is("bright.auto"), func() { _ = s.Set.Set("bright.auto", !s.Set.Is("bright.auto")) }},
 		{"saver", "image", "Screensaver", false, func() { s.Saver() }},
 		{"off", "power", "Screen off", false, func() { s.panel.set(0); s.Off() }},
 		{"home", "home", "Home", false, func() { s.Show("home") }},
+		{"call", "call", "Intercom", false, func() { s.Pick() }},
 		{"settings", "gear", "Settings", false, func() { s.open("") }},
 	}
 	if s.dev.Light == nil {
 		tiles = append(tiles[:3], tiles[4:]...)
+	}
+	if len(s.Others) == 0 || len(tiles) > 8 { // eight fit
+		out := "call"
+		if len(s.Others) > 0 {
+			out = "home"
+		}
+		tiles = slices.DeleteFunc(tiles, func(t tile) bool { return t.id == out })
 	}
 	if s.dev.Mic == nil {
 		tiles = tiles[2:]
@@ -169,6 +178,8 @@ func (s *Shell) status() string {
 		out += fmt.Sprintf("  ·  %d%%", b.Percent)
 		if b.Charging {
 			out += " charging"
+		} else if b.Care == "held" {
+			out += " resting"
 		}
 	}
 	return out

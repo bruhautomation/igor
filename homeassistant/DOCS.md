@@ -5,23 +5,66 @@ A page in the side bar for all your OpenIgor devices.
 ## Adding a device
 
 1. Put OpenIgor on the device and connect it to your Wi-Fi.
-2. Open **OpenIgor** in the side bar. The device shows up under **New on your network**.
+2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
 
 Two devices look the same? Press **Find** and the one you mean lights up.
 
 ## Changing settings
 
-Choose one device, several, or all of them on the left. Everything you change is collected first and sent when you
-press **Apply**.
+Choose one device, several, or all of them. Everything you change is collected first and sent when you press
+**Apply**.
 
-- Where the devices differ, it says what each has now. What you do not touch stays different.
-- A setting that only some of the devices have is changed on those.
-- **Copy settings from** takes everything from one device for the ones you chose, except its name, its room
-  and whether its microphone is off.
+- Settings are in sections: those that all the chosen devices have, then those only some have, such as devices with a
+  screen or with a light ring.
+- **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
+  it for each device by itself.
 - **Save as a set** keeps your changes under a name, to use again later.
 
-The lights page shows what the ring will look like before you apply it.
+The preview shows screensavers, clocks, night and the light ring as they will look.
+
+The pencil beside a device changes its name and its room, in Home Assistant too.
+
+## Panels
+
+A panel is the pages a screen shows for a room. Open **Panels** at the top.
+
+1. **New panel**, choose a room, and start with what is in it.
+2. Drag things where you want them, and pull a corner to resize. They snap to each other. Hold Alt to place freely.
+3. Add more under **Add from your home**: search for a light, a scene, a camera, and select it.
+4. Select a part to change what a tap does, its name, its color, or when it shows.
+5. **Save**, and choose the screens. They change within seconds.
+
+**Upright** makes a second version of a page for a screen that hangs upright. Without one, the wide page is used.
+**Edit as text** shows the whole layout, for what the editor has no button for, and to paste one from BRUH Cast.
+
+A thing can only be worked from a panel in the ways the panel offers. New panels leave out locks and alarms: add them
+yourself, where you want them.
+
+## Intercom
+
+The **Intercom** page of the settings says how each device starts a call, and lets you give it to a button or a swipe.
+By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
+device, encrypted.
+
+## Updates
+
+This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the
+new version, and goes back to the one before by itself when it does not start properly.
+
+A whole new **system** for a device is built and signed on your own computer, since it holds files that cannot be
+given away. Send it with **Install a system file**, under the pencil beside the device.
+
+## Batteries
+
+A tablet on the wall is always plugged in, and a battery that is kept full ages fast. The **Battery** page sets where
+charging stops and starts again, and pauses it while the battery is warm. The device's own safety limits always hold,
+whatever is set here, and a battery that is low is always charged.
+
+## brAIn
+
+With brAIn installed as well, you can ask it to change settings, rooms and panels. It uses a key this app makes for
+itself, shown as `brain_key` in the app's configuration. Nothing here needs brAIn.
 
 ## How it reaches the devices
 
@@ -29,6 +72,8 @@ The devices are in Home Assistant through its ESPHome integration, encrypted. Th
 controls, and works without this app. For the settings, the app opens each device's own web page on your network with
 the code that the device gives to Home Assistant. That page is not encrypted, so keep the devices on a network you
 trust. Only administrators see the app.
+
+The screens get their panels from this app at port 8098, each with a key of its own.
 
 ## When a device is not reached
 

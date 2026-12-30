@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"log/slog"
 	"math"
+	"slices"
 	"sync"
 	"time"
 
@@ -54,6 +55,11 @@ type Engine struct {
 	Tell  func(State)
 	Alarm func() bool // whether a timer rings now
 	Quiet func()      // stops it
+
+	Tap   func([]int16)                   // gets what the microphone hears, 20 ms at a time, without the speaker's own sound
+	Taken func() bool                     // somebody talks through the device: no wake word now
+	Rival func(score float64) <-chan bool // asks the other devices who answers; nil when there is nobody to ask
+	Mine  func(said string) bool          // takes what was said for itself: Home Assistant is told to stop
 
 	words []Word
 	stop  *Word
@@ -179,6 +185,20 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 	var worked time.Duration
 	quiet, blocks := 0, 0
 	var next time.Time
+	var loudness past
+	var asked <-chan bool // the others are asked whether this one answers
+	var word string
+	var held []byte // what was said meanwhile
+	begin := func(phrase string) {
+		asked = nil
+		e.start(phrase, false)
+		if e.State().Phase == Listening {
+			for i := 0; i < len(held); i += 2 * n {
+				_ = e.Sat.SendAudio(held[i : i+2*n])
+			}
+		}
+		held = nil
+	}
 	for ctx.Err() == nil {
 		end, err := mic.Read(b)
 		if err != nil {
@@ -217,7 +237,11 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		for _, v := range in {
 			sum += float64(v) * float64(v)
 		}
+		loudness.add(math.Sqrt(sum / n))
 		loud := min(math.Sqrt(sum/n)/4000, 1)
+		if e.Tap != nil {
+			e.Tap(in)
+		}
 		e.mu.Lock()
 		e.level += (loud - e.level) * .4
 		if e.remake {
@@ -237,11 +261,25 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		ears, halt := e.ears, e.halt
 		e.mu.Unlock()
 
+		for i, v := range in {
+			binary.LittleEndian.PutUint16(bytes[2*i:], uint16(v))
+		}
+		if asked != nil {
+			held = append(held, bytes...)
+			select {
+			case mine := <-asked:
+				if asked = nil; mine {
+					begin(word)
+				} else {
+					held = nil
+					slog.Info("Another device answers")
+				}
+			default:
+			}
+			continue
+		}
 		switch phase {
 		case Listening:
-			for i, v := range in {
-				binary.LittleEndian.PutUint16(bytes[2*i:], uint16(v))
-			}
 			if e.Sat.SendAudio(bytes) != nil {
 				e.fail("No connection to Home Assistant")
 			} else if late > 20*time.Second {
@@ -262,21 +300,28 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 				e.Cancel()
 			}
 		}
-		if phase != Listening && phase != Thinking {
+		if phase != Listening && phase != Thinking && (e.Taken == nil || !e.Taken()) {
 			for _, r := range ears {
 				if r.hear(in) {
 					slog.Info("Heard the wake word", "word", r.ID)
 					if e.Alarm() {
 						e.Quiet()
 					}
-					e.start(r.Phrase, false)
+					held = nil
+					if word = r.Phrase; e.Rival != nil && phase != Replying {
+						asked = e.Rival(loudness.score())
+					}
+					if asked == nil {
+						begin(word)
+					}
 					break
 				}
 			}
 		}
 		select {
 		case p := <-e.wake:
-			e.start(p, false)
+			held = nil
+			begin(p)
 		default:
 		}
 		worked += time.Since(began)
@@ -287,6 +332,33 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 			worked, blocks = 0, 0
 		}
 	}
+}
+
+// past is how loud the last three seconds were.
+type past struct {
+	is [150]float64
+	n  int
+}
+
+func (p *past) add(v float64) { p.is[p.n%len(p.is)] = v; p.n++ }
+
+// score is how far the last second's voice stands out of the room, in decibels. It does not depend on
+// how sensitive a microphone is, so that different devices can be compared.
+func (p *past) score() float64 {
+	have := min(p.n, len(p.is))
+	if have < 50 {
+		return 0
+	}
+	var all, last []float64
+	for i := 1; i <= have; i++ {
+		v := p.is[(p.n-i)%len(p.is)]
+		if all = append(all, v); i <= 50 {
+			last = append(last, v)
+		}
+	}
+	slices.Sort(all)
+	slices.Sort(last)
+	return 20 * math.Log10((last[len(last)*9/10]+1)/(all[len(all)/10]+1))
 }
 
 // Feed lets it hear something besides the room, for tests that nobody has to be there for: 16-bit
@@ -342,13 +414,18 @@ func (e *Engine) start(phrase string, follow bool) {
 	tell := e.change(func(s *State) { *s = State{Phase: Listening} })
 	e.mu.Unlock()
 	tell()
-	if e.Set.Is("voice.sound") {
+	if e.chimes() {
 		e.Mix.Effect(audio.Heard)
 	}
 	if err := e.Sat.StartTurn(phrase, &api.VoiceAssistantAudioSettings{NoiseSuppressionLevel: 2, AutoGain: 15, VolumeMultiplier: 1}); err != nil {
 		slog.Warn("A turn could not begin", "err", err)
 		e.fail("No connection to Home Assistant")
 	}
+}
+
+// chimes says whether it may answer with a sound of its own.
+func (e *Engine) chimes() bool {
+	return e.Set.Is("voice.sound") && !(e.Set.Is("night.quiet") && e.Set.Night(time.Now()))
 }
 
 // Cancel ends whatever is going on.
@@ -418,8 +495,12 @@ func (e *Engine) event(ev esphome.PipelineEvent) {
 		}
 	case api.VoiceAssistantEvent_VOICE_ASSISTANT_STT_END:
 		e.since = time.Now()
+		if e.Mine != nil && e.Mine(ev.Data["text"]) { // it was for this device, not for Home Assistant
+			do(e.Cancel)
+			break
+		}
 		do(e.change(func(s *State) { s.Phase, s.Heard = Thinking, ev.Data["text"] }))
-		if e.Set.Is("voice.sound") {
+		if e.chimes() {
 			do(func() { e.Mix.Effect(audio.Done) })
 		}
 	case api.VoiceAssistantEvent_VOICE_ASSISTANT_INTENT_END:

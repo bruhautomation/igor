@@ -60,17 +60,27 @@ func (s *Surface) SetFrame(id string, large bool, m *image.RGBA) {
 	s.frameNo[id]++
 }
 
-// Watching is what the page that is up wants pictures of, and how large.
+// Watching is what the page that is up wants pictures of, cameras and what plays, and how large.
 func (s *Surface) Watching() map[string][3]int {
 	if s.look == nil || s.look.page != s.page {
 		return nil
 	}
+	out := map[string][3]int{}
 	for _, p := range s.look.parts {
+		if some, ok := p.(*sometime); ok && some.is(s) {
+			for _, q := range some.parts {
+				if m, ok := q.(*media); ok {
+					m.watched(s, out)
+				}
+			}
+		}
+		if m, ok := p.(*media); ok {
+			m.watched(s, out)
+		}
 		c, ok := p.(*cameras)
 		if !ok {
 			continue
 		}
-		out := map[string][3]int{}
 		if !s.wide {
 			for i, row := range c.e.List {
 				if i < len(c.small) {
@@ -83,10 +93,19 @@ func (s *Surface) Watching() map[string][3]int {
 			w, h = s.look.w, s.look.w*9/16
 		}
 		out[c.e.List[c.at(s)].K+"+"] = [3]int{w, h, 1}
+	}
+	if len(out) > 0 {
 		return out
 	}
 	s.frames = map[string]*image.RGBA{} // off the page they are megabytes for nothing
 	return nil
+}
+
+// watched adds the picture of what plays.
+func (p *media) watched(s *Surface, to map[string][3]int) {
+	if c, m := p.of(s); p.art.w > 0 && m.Art != "" && !c.gone {
+		to[c.ID] = [3]int{int(p.art.w), int(p.art.h), 0}
+	}
 }
 
 func (p *cameras) at(s *Surface) int { return min(s.cam, len(p.e.List)-1) }

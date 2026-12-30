@@ -1,5 +1,41 @@
 # Changes
 
+## 0.3.0
+
+**Panels, without another app**
+
+- **Panels** is new: make the pages your screens show, right here. Start from what is in a room, drag and resize, add
+  things by picking them from your home, and see it exactly as the screen draws it. Wide and upright, with undo.
+- BRUH Cast is no longer needed for room pages. A layout from it can be pasted in.
+- Weather, calendars and music players are new parts of a panel.
+
+**Setting up devices**
+
+- Change one device or many at once. Settings are grouped by the devices that have them, and where the chosen devices
+  differ you can set each by itself. This takes the place of *Copy settings from*.
+- See what you choose before you apply it: the screensavers, the clock, night, and the ring.
+- Give a device its name and room here.
+- Update the devices from here, or from Home Assistant's own update page. A version that does not start goes
+  back to the one before by itself. This needs 0.3.0 on the device first, once, the way you installed it.
+- Works on a phone.
+
+**On the devices**
+
+- When several devices hear you, only the closest answers.
+- Intercom: talk to one device or to all of them, by a button, a swipe, or by voice.
+- Night: from sunset, by the clock or by the light in the room, with its own brightness, colors and clock.
+- What a touch does while the screen rests is yours to choose, for example wake it and listen.
+- Buttons can do something else during the screensaver, such as turning the pictures.
+- Two upright photos side by side on a wide screen.
+- Battery care for tablets that stay plugged in: a charge limit, a pause while the battery is warm, and
+  *Fill it up once*.
+
+**For other apps**
+
+- brAIn can manage the devices and the panels, if you have it.
+
+The side bar now says **Igor**.
+
 ## 0.2.2
 
 - The app no longer lists itself among the devices.

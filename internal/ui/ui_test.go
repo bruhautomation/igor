@@ -15,6 +15,7 @@ import (
 
 	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
@@ -285,6 +286,29 @@ func TestScreens(t *testing.T) {
 			b.Ringing = ""
 			b.run(time.Second)
 
+			// the intercom
+			b.Others = []kin.Peer{{ID: "k", Name: "Kitchen", Room: "Kitchen"}, {ID: "d", Name: "Dot by the bed", Room: "Bedroom"}, {ID: "l", Name: "Lab", Room: "Basement"}}
+			var called []string
+			b.Do.Call = func(what, who string) { called = append(called, what+who) }
+			b.Act("intercom")
+			b.run(800 * time.Millisecond)
+			b.shoot("call-pick")
+			b.tap(w/4, 190*b.min()/720)
+			for p := kin.Calling; p <= kin.Hearing; p++ {
+				b.Called(kin.CallState{Phase: p, With: b.Others[0]})
+				b.run(800 * time.Millisecond)
+				b.shoot("call-" + p.String())
+			}
+			b.tap(w/2, h-100*b.min()/720)
+			if strings.Join(called, " ") != "everyone end" {
+				t.Errorf("the intercom was asked for %v", called)
+			}
+			b.Called(kin.CallState{Note: "Kitchen did not answer"})
+			b.run(time.Second)
+			if b.called.v != 0 {
+				t.Error("the call stayed on the screen")
+			}
+
 			// every screensaver
 			b.Do.Photo = somePhoto
 			for _, k := range []string{"photos", "clock", "aurora", "stars"} {
@@ -376,4 +400,133 @@ func TestAct(t *testing.T) {
 	b.unfold = "motion.lift"
 	b.run(200 * time.Millisecond)
 	b.shoot("set-unfolded")
+}
+
+// Every kind of preview draws, moves on, and differs from the others.
+func TestPreview(t *testing.T) {
+	at := time.Date(2026, 6, 17, 10, 8, 20, 0, time.UTC)
+	seen := map[string]string{}
+	for _, size := range [][2]int{{640, 360}, {360, 640}} {
+		for _, show := range Shows {
+			for _, kind := range []string{"clock", "aurora", "stars", "photos"} {
+				set := settings.Memory(map[string]any{"saver.kind": kind, "night.saver": "same"})
+				p := NewPreview(set, show, size[0], size[1], at, nil, func(int, int) *Photo { return nil })
+				a := p.Frame(at.Add(time.Second))
+				b := p.Frame(at.Add(2 * time.Second))
+				if a.Rect.Dx() != size[0] || a.Rect.Dy() != size[1] {
+					t.Fatal(show, a.Rect)
+				}
+				if show == "saver" && (kind == "aurora" || kind == "stars") && bytes.Equal(a.Pix, b.Pix) {
+					t.Error(kind, "does not move")
+				}
+				if dir := os.Getenv("LOOK"); dir != "" && (kind == "clock" || show == "saver" || show == "nightsaver") {
+					f, _ := os.Create(filepath.Join(dir, fmt.Sprintf("preview-%d-%s-%s.png", size[0], show, kind)))
+					_ = png.Encode(f, b)
+					f.Close()
+				}
+				if kind != "clock" {
+					continue
+				}
+				k := fmt.Sprint(size, len(b.Pix), b.Pix[len(b.Pix)/2:len(b.Pix)/2+4000])
+				if was := seen[k]; was != "" && show != "weather" {
+					t.Log(show, "has the same middle as", was)
+				}
+				seen[k] = show
+			}
+		}
+	}
+}
+
+// The screensaver starts with a photo, not with something else until there is one.
+func TestSaverWaits(t *testing.T) {
+	b := newBench(t, 320, 180, false)
+	b.run(4 * time.Second)
+	ready, asked := false, 0
+	red := image.NewRGBA(image.Rect(0, 0, 320, 180))
+	for i := range red.Pix {
+		red.Pix[i] = []uint8{200, 0, 0, 255}[i%4]
+	}
+	b.Do.Warm = func(int, int) bool { asked++; return ready }
+	b.Do.Photo = func(int, int) *Photo {
+		if ready {
+			return &Photo{Image: red}
+		}
+		return nil
+	}
+	_ = b.Set.Set("saver.kind", "photos")
+	_ = b.Set.Set("saver.info", "none")
+	b.Wake()
+	b.run(3 * time.Second)
+	if asked == 0 {
+		t.Error("no photo was made ahead")
+	}
+	b.Saver()
+	b.run(2 * time.Second)
+	if b.saved.to != 0 {
+		t.Fatal("it started without a photo")
+	}
+	ready = true
+	b.run(3 * time.Second)
+	if c := b.glass.RGBAAt(160, 90); b.saved.to != 1 || c.R < 190 || c.G > 10 {
+		t.Error("the photo is not there:", c)
+	}
+	// A touch while it waits calls it off, and with no photos at all the clock comes after a while.
+	ready = false
+	b.Wake()
+	b.run(time.Second)
+	b.Saver()
+	b.run(time.Second)
+	b.Wake()
+	b.run(10 * time.Second)
+	if b.saved.to != 0 {
+		t.Error("it started after a touch")
+	}
+	b.Saver()
+	b.run(9 * time.Second)
+	if b.saved.to != 1 {
+		t.Error("it never started")
+	}
+}
+
+// A finger that stays starts what holding is for, also where it first had to wake the screen.
+func TestHold(t *testing.T) {
+	for _, c := range []struct {
+		name, wake, hold string
+		saver, stay      bool
+		want             string
+	}{
+		{"held on the clock", "wake", "talk", false, true, "talk"},
+		{"held on the screensaver", "wake", "talk", true, true, "talk"},
+		{"touched on the screensaver", "wake", "talk", true, false, ""},
+		{"touched, and it is to listen", "talk", "next", true, false, "talk"},
+		{"held, and a touch would listen", "talk", "nothing", true, true, "talk"},
+		{"held for its own job", "talk", "play", true, true, "play"},
+		{"held for nothing", "wake", "nothing", true, true, ""},
+		{"held to go back to the screensaver", "wake", "saver", true, true, ""},
+	} {
+		b := newBench(t, 1280, 720, false)
+		b.run(4 * time.Second)
+		b.set("gesture.wake", c.wake)
+		b.set("gesture.hold", c.hold)
+		if c.saver {
+			b.Saver()
+			b.run(3 * time.Second)
+			if b.topLayer() != onSaver {
+				t.Fatal("no screensaver")
+			}
+		}
+		b.did = nil
+		b.finger(hw.Down, 640, 360)
+		if b.run(200 * time.Millisecond); c.stay {
+			b.run(time.Second)
+		}
+		b.finger(hw.Up, 640, 360)
+		b.run(time.Second)
+		if got := strings.Join(b.did, " "); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+		if b.topLayer() == onSaver {
+			t.Errorf("%s: it still rests", c.name)
+		}
+	}
 }

@@ -16,6 +16,8 @@ var acts = []action{
 	{"next", "Next page", "screen"},
 	{"previous", "Page before", "screen"},
 	{"saver", "Screensaver", "screen"},
+	{"photo-next", "Next photo", "screen"},
+	{"photo-back", "Photo before", "screen"},
 	{"settings", "Settings", "screen"},
 	{"off", "Screen off", "screen"},
 	{"wake", "Screen on", "screen"},
@@ -23,6 +25,8 @@ var acts = []action{
 	{"brighter", "Brighter", "screen"},
 	{"darker", "Darker", "screen"},
 	{"talk", "Talk", "mic"},
+	{"intercom", "Intercom", "mic"},
+	{"broadcast", "Talk to everyone", "mic"},
 	{"mute", "Microphone on or off", "mic"},
 	{"volume-up", "Louder", "speaker"},
 	{"volume-down", "Quieter", "speaker"},
@@ -51,15 +55,35 @@ var buttonDoes = map[string][3]string{
 	"mute": {"mute", "nothing", "nothing"}, "action": {"talk", "nothing", "nothing"},
 }
 
+// what a button does while the screensaver shows, where that is something else: press, hold.
+var buttonRests = map[string][2]string{"volume-up": {"photo-next", "nothing"}, "volume-down": {"photo-back", "nothing"}}
+
+// ButtonDoes is what a press, a double press or a hold of a button is for. rests is what the screen
+// shows while nobody uses it: "" for nothing, "photos", or another screensaver.
+func (s *Store) ButtonDoes(b, kind, rests string) string {
+	awake := s.Str("button." + b + "." + kind)
+	if rests == "" || kind == "double" {
+		return awake
+	}
+	press := s.Str("button." + b + ".saver.press")
+	if strings.HasPrefix(press, "photo-") && rests != "photos" {
+		return awake // no photos to turn: the button stays what it is
+	}
+	if v := s.Str("button." + b + ".saver." + kind); v != "" && v != "same" {
+		return v
+	}
+	return awake
+}
+
 // Buttons are the settings for a device's buttons, by the names its folder gives them.
 func Buttons(names []string, has func(string) bool) (out []Def) {
 	for _, b := range names {
 		name := ButtonName(b)
+		tell := []string{"ha", "Only tell Home Assistant"}
 		does, ok := buttonDoes[b]
 		if !ok {
 			does = [3]string{"ha", "nothing", "nothing"}
 		}
-		tell := []string{"ha", "Only tell Home Assistant"}
 		for i, k := range []struct{ id, says string }{{"press", ": press"}, {"double", ": press twice"}, {"hold", ": hold"}} {
 			o := actionsFor(has, tell...)
 			if k.id == "hold" {
@@ -70,6 +94,17 @@ func Buttons(names []string, has func(string) bool) (out []Def) {
 				def = "ha"
 			}
 			out = append(out, Def{Key: "button." + b + "." + k.id, Group: "buttons", Name: name + k.says, Kind: Choice, Default: def, Options: o})
+		}
+		if has != nil && !has("screen") {
+			continue
+		}
+		rests, ok := buttonRests[b]
+		if !ok {
+			rests = [2]string{"same", "same"}
+		}
+		for i, k := range []struct{ id, says string }{{"press", ": press, in the screensaver"}, {"hold", ": hold, in the screensaver"}} {
+			o := append([]Option{{Value: "same", Name: "The same as always"}}, actionsFor(has, tell...)...)
+			out = append(out, Def{Key: "button." + b + ".saver." + k.id, Group: "buttons", Name: name + k.says, Kind: Choice, Default: rests[i], Options: o})
 		}
 	}
 	return out

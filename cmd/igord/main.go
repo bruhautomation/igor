@@ -28,9 +28,11 @@ import (
 	"github.com/bruhautomation/openigor/internal/cast"
 	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/photos"
 	"github.com/bruhautomation/openigor/internal/profile"
+	"github.com/bruhautomation/openigor/internal/sendspin"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/ui"
@@ -54,16 +56,21 @@ type igor struct {
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
 	album *photos.Album
-	cast  *cast.Link
+	cast  atomic.Pointer[cast.Link]
+	pages pages
+	kin   *kin.Kin
+	far   *sendspin.Player // Music Assistant's side; nil without a speaker
 	web   *web.Server
 	mu    sync.Mutex
 
-	timers  []ui.Timer
-	dry     atomic.Int64 // until when what a finger does stays on the glass
-	ringing atomic.Bool
-	away    atomic.Bool // Home Assistant is not there
-	rang    time.Time
-	music   struct {
+	timers   []ui.Timer
+	dry      atomic.Int64 // until when what a finger does stays on the glass
+	ringing  atomic.Bool
+	hushed   atomic.Bool // the speaker is muted
+	farAgain chan struct{}
+	away     atomic.Bool // Home Assistant is not there
+	rang     time.Time
+	music    struct {
 		stop   context.CancelFunc
 		n      int
 		paused bool
@@ -74,8 +81,10 @@ type igor struct {
 	say    map[string]*esphome.TextSensor
 	num    map[string]*esphome.Sensor
 	screen *esphome.Switch
+	night  *esphome.Switch
 	events map[string]*esphome.Event
 	lights *lights.Lights
+	renew  renewal
 	began  time.Time
 }
 
@@ -85,12 +94,26 @@ func main() {
 	flag.StringVar(&decoder, "ffmpeg", "", "where ffmpeg is, for live video; beside this program when empty")
 	models := flag.String("models", "", "where the wake words are")
 	port := flag.String("web", ":80", "the web page's address")
+	near := flag.String("kin", ":6054", "where it listens for the other devices")
+	music := flag.String("music", ":8928", "where it listens for Music Assistant; nowhere when empty")
 	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
 	version := flag.Bool("version", false, "say the version")
+	base := flag.String("base", "", "the folder of the system this is part of")
+	in := flag.String("in", "", "where a new version is left for base/update")
+	parcel := flag.String("take", "", "check and unpack this update, print its version, and end; with -device, -kind and -to")
+	kind := flag.String("kind", "", "with -take: program or system")
+	to := flag.String("to", "", "with -take: the folder it goes into")
 	flag.Parse()
 	if *version {
 		fmt.Println(Version)
+		return
+	}
+	if *parcel != "" {
+		if err := take(*parcel, *kind, *to, *device); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 		return
 	}
 	if *needs {
@@ -107,13 +130,13 @@ func main() {
 	// Photos come and go by the megabyte; the rest is small.
 	debug.SetGCPercent(60)
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
-	if err := run(*device, *state, *models, *port, *sim); err != nil {
+	if err := run(*device, *state, *models, *port, *near, *music, *sim, *base, *in); err != nil {
 		slog.Error("OpenIgor could not start", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(device, state, models, port, sim string) error {
+func run(device, state, models, port, near, music, sim, base, in string) error {
 	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}}
 	g.ctx, g.stop = signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer g.stop()
@@ -130,7 +153,8 @@ func run(device, state, models, port, sim string) error {
 		g.dev = f.Open()
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil}
+	_, has["charge"] = d.Power.(hw.Keeper)
 	var err error
 	if g.set, err = settings.Open(state, func(w string) bool { return has[w] }, d.Buttons...); err != nil {
 		return err
@@ -143,14 +167,16 @@ func run(device, state, models, port, sim string) error {
 
 	if d.Speaker != nil {
 		g.mix = audio.New(d.Speaker)
-		g.mix.Volume(g.set.Num("sound.level") / 100)
+		g.mix.Volume(g.loud())
 		g.mix.Duck(g.set.Num("sound.duck") / 100)
 	}
+	g.renewals(base, in)
 	g.line = ha.NewClient(state)
 	g.house = ha.NewDevice(g.id, g.set)
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
-		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench()}
+		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
+		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
@@ -172,12 +198,14 @@ func run(device, state, models, port, sim string) error {
 			g.shell.Phrase = g.ears.Phrase()
 		}
 		g.shell.Zone = time.Local
-		g.web.Shot = g.shell.Shot
+		g.web.Shot, g.web.Glass = g.shell.Shot, g.shell.Glass
 	}
+	g.family(state, near)
 	if err := g.entities(); err != nil {
 		return err
 	}
 	g.set.Watch(g.changed)
+	defer g.speaker(state, music)()
 	g.house.Up = func(up bool) {
 		g.away.Store(!up && g.id.Paired())
 		g.shine(g.lit)
@@ -191,6 +219,7 @@ func run(device, state, models, port, sim string) error {
 	go g.line.Run(g.ctx)
 	go g.house.Run(g.ctx)
 	go g.album.Run(g.ctx)
+	go g.kin.Run(g.ctx)
 	go g.watch()
 	go func() {
 		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
@@ -313,6 +342,7 @@ func (g *igor) hands() ui.Do {
 		},
 		Quiet: func() { go g.quiet() },
 		Act:   g.actOn,
+		Call:  func(what, who string) { go g.call(what, who) },
 		Music: func(w string) { go g.command(w) },
 		Tick:  func(k float64) { effect(soft[int(min(max(k, 0), 1)*10)]) },
 		Sound: func(string) { effect(audio.Hello) },
@@ -320,7 +350,9 @@ func (g *igor) hands() ui.Do {
 			if g.ears == nil {
 				return 0
 			}
-			if g.ears.State().Phase == voice.Replying {
+			if p := g.kin.Call.State().Phase; p == kin.Talking {
+				return max(g.mix.Level(), g.ears.Level())
+			} else if g.ears.State().Phase == voice.Replying || p == kin.Hearing {
 				return g.mix.Level()
 			}
 			return g.ears.Level()
@@ -331,13 +363,15 @@ func (g *igor) hands() ui.Do {
 			}
 			return nil
 		},
+		Turn: g.album.Turn,
+		Warm: g.album.Warm,
 		Cast: func(v any) {
 			if c, is := v.(surface.Command); is && time.Now().UnixNano() < g.dry.Load() {
 				slog.Info("A test's finger moved something; the house was not told", "id", c.ID)
 				return
 			}
-			if g.cast != nil {
-				g.cast.Send(v)
+			if l := g.cast.Load(); l != nil {
+				l.Send(v)
 			}
 		},
 		Again: func() { time.AfterFunc(700*time.Millisecond, g.again) },
@@ -374,12 +408,17 @@ func (g *igor) changed(k string) {
 	if lightKey(k) {
 		g.shine(g.lit)
 	}
+	if strings.HasPrefix(k, "night.") {
+		g.nightly()
+	}
+	g.speakerSet(k)
 	switch k {
 	case "sound.level":
 		if g.mix != nil {
+			g.mute(false)
 			v := g.set.Num(k) / 100
 			if !g.ringing.Load() {
-				g.mix.Volume(v)
+				g.mix.Volume(g.loud())
 			}
 			g.player.SetVolume(float32(v))
 			g.volume.Set(float32(v * 100))
@@ -401,8 +440,8 @@ func (g *igor) changed(k string) {
 			g.post(func(s *ui.Shell) { s.Phrase = p })
 		}
 	case "cast.at":
-		if g.cast != nil {
-			g.cast.To(cast.Address(g.set.Str(k)))
+		if g.pages.change != nil {
+			g.pages.again()
 		}
 	case "weather.of", "weather.on":
 		go func() {
@@ -413,28 +452,6 @@ func (g *igor) changed(k string) {
 			g.lined(g.line.Base() != "")
 		}()
 	}
-}
-
-func (g *igor) room(state string) {
-	secret, err := cast.Secret(state)
-	if err != nil {
-		slog.Error("Room pages cannot be had", "err", err)
-		return
-	}
-	w, h := g.dev.Screen.Size()
-	g.cast = cast.New(cast.Hello{Secret: secret, Name: g.set.Str("device.name"), Width: max(w, h), Height: min(w, h), Version: cast.Speaks})
-	g.cast.To(cast.Address(g.set.Str("cast.at")))
-	go g.cast.Run(g.ctx)
-	go func() {
-		for {
-			select {
-			case <-g.ctx.Done():
-				return
-			case m := <-g.cast.Said():
-				g.post(func(s *ui.Shell) { s.Said(m) })
-			}
-		}
-	}()
 }
 
 // timer is Home Assistant about a timer somebody asked for here.
@@ -483,12 +500,36 @@ func (g *igor) timer(e esphome.TimerEvent) {
 	}
 }
 
+// loud is how loud everything but an alarm may be now.
+func (g *igor) loud() float64 {
+	if g.hushed.Load() {
+		return 0
+	}
+	v := g.set.Num("sound.level")
+	if most, ok := g.set.Get("night.volume").(float64); ok && g.set.Night(time.Now()) {
+		v = min(v, most)
+	}
+	return v / 100
+}
+
+// nightly passes on that night came or went, or that what it means was changed.
+func (g *igor) nightly() {
+	is := g.set.Night(time.Now())
+	if g.night != nil {
+		g.night.Set(is)
+	}
+	if g.mix != nil && !g.ringing.Load() {
+		g.mix.Volume(g.loud())
+	}
+	g.shine(g.lit)
+}
+
 // hurry has the processor run fast while there is something to listen through: at its lowest speed the
 // echo canceller and "stop" together take nearly all the time there is.
 func (g *igor) hurry() {
 	if g.dev.Boost != nil && g.ears != nil {
 		p := g.ears.State().Phase
-		g.dev.Boost("voice", g.ringing.Load() || p == voice.Listening || p == voice.Replying)
+		g.dev.Boost("voice", g.ringing.Load() || p == voice.Listening || p == voice.Replying || g.kin != nil && g.kin.Call.State().Phase != kin.Off)
 	}
 }
 
@@ -506,7 +547,7 @@ func (g *igor) quiet() {
 	if g.ringing.Swap(false) {
 		g.hurry()
 		g.mix.Alarm(nil)
-		g.mix.Volume(g.set.Num("sound.level") / 100)
+		g.mix.Volume(g.loud())
 		g.post(func(s *ui.Shell) { s.Ringing = "" })
 		g.shine(func(s *lights.State) { s.Ringing = false })
 	}
@@ -537,6 +578,7 @@ func wifi() (float64, bool) {
 func (g *igor) watch() {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
+	wasNight, gloom, since, tend := false, false, time.Now(), &care{}
 	for i := 0; ; i++ {
 		ips := ha.Addresses()
 		at := "http://" + g.id.Node + ".local"
@@ -550,6 +592,9 @@ func (g *igor) watch() {
 		if g.dev.Power != nil {
 			if b, err := g.dev.Power.Battery(); err == nil {
 				bat = &b
+				if i%3 == 0 {
+					g.keep(tend, b)
+				}
 			}
 		}
 		facts := [][2]string{}
@@ -567,8 +612,21 @@ func (g *igor) watch() {
 				s.Address, s.NoNetwork, s.Battery, s.Facts, s.Paired = at, len(ips) == 0, bat, facts, paired
 			})
 		}
+		if g.dev.Light != nil {
+			if v, err := g.dev.Light.Lux(); err == nil { // it must stay so for a while
+				if near := v < 3 && !gloom || v > 12 && gloom; !near {
+					since = time.Now()
+				} else if time.Since(since) > 45*time.Second {
+					gloom, since = !gloom, time.Now()
+					g.set.Dark(gloom)
+				}
+			}
+		}
+		if is := g.set.Night(time.Now()); is != wasNight {
+			wasNight = is
+			g.nightly()
+		}
 		if i%6 == 0 {
-			g.shine(g.lit) // night may have come
 			if heard {
 				g.num["wifi_signal"].Set(float32(sig))
 			}
@@ -595,4 +653,10 @@ func (g *igor) watch() {
 		case <-t.C:
 		}
 	}
+}
+
+func portOf(at string) int {
+	_, p, _ := strings.Cut(at, ":")
+	n, _ := strconv.Atoi(p)
+	return n
 }

@@ -5,7 +5,9 @@ package panel
 import (
 	"bytes"
 	"context"
-	_ "embed"
+	"crypto/rand"
+	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +24,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/lights"
+	"github.com/bruhautomation/openigor/internal/pages"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
 	"github.com/bruhautomation/openigor/internal/web"
@@ -30,6 +33,9 @@ import (
 //go:embed page.html
 var page []byte
 
+//go:embed style.css app.js panels.js
+var files embed.FS
+
 // Panel is it.
 type Panel struct {
 	Dir  string // where it keeps what lets it in, and the saved sets
@@ -37,23 +43,42 @@ type Panel struct {
 	New  func(context.Context) ([]New, []Room, error)     // what could be added; nil when nothing can
 	Add  func(ctx context.Context, id, room string) error // adds it
 	From string                                           // the only address it answers, Home Assistant's own; "" is any
+	// Rename gives a device a name and a room, and answers what the room is called.
+	Rename func(ctx context.Context, id, name, room string) (string, error)
+	Sun    func(context.Context) (rise, set time.Time, err error)
+	Photos func(ctx context.Context, folder string, most int) ([][]byte, error)
+
+	Version  string      // of the app, and so of the programs it brings
+	Programs string      // the folder they are in
+	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
 	mu    sync.Mutex
 	kept  kept
 	known map[string]Found
 	http  *http.Client
+	slow  *http.Client      // for what takes long: a new version
+	told  map[string]string // what a device was told of the house last
+	when  map[string]time.Time
+	going map[string]string // devices a new version is on its way to
+	seen  previews
+	kick  chan struct{} // look after the devices now
 }
 
 type kept struct {
-	Keys map[string]string         `json:"keys"` // by device
-	Sets map[string]map[string]any `json:"sets"` // settings put by, under a name
+	Keys  map[string]string         `json:"keys"`            // by device
+	Sets  map[string]map[string]any `json:"sets"`            // settings put by, under a name
+	Kin   string                    `json:"kin"`             // the key the devices talk to each other with
+	Brain string                    `json:"brain,omitempty"` // the key another app shows; see brain.go
 }
 
 // Setup reads what was kept.
 func (p *Panel) Setup() error {
 	p.known = map[string]Found{}
 	// A device that is away must not hold up the others. Its page never sends one on elsewhere.
-	p.http = &http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	p.http, p.slow = &http.Client{Timeout: 6 * time.Second, CheckRedirect: stay}, &http.Client{Timeout: 15 * time.Minute, CheckRedirect: stay}
+	p.kick = make(chan struct{}, 1)
+	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {
 		err = json.Unmarshal(b, &p.kept)
@@ -65,6 +90,14 @@ func (p *Panel) Setup() error {
 	}
 	if p.kept.Sets == nil {
 		p.kept.Sets = map[string]map[string]any{}
+	}
+	if len(p.kept.Kin) != 64 && err == nil {
+		k := make([]byte, 32)
+		if _, err := rand.Read(k); err != nil {
+			return err
+		}
+		p.kept.Kin = hex.EncodeToString(k)
+		p.keep()
 	}
 	return err
 }
@@ -167,6 +200,9 @@ func (p *Panel) enter(ctx context.Context, f Found) error {
 type one struct {
 	ID      string     `json:"id"`
 	Room    string     `json:"room"`
+	Area    string     `json:"area"`
+	Newer   string     `json:"newer,omitempty"` // the version it can be given
+	Going   string     `json:"going,omitempty"` // one is on its way to it
 	Address string     `json:"address"`
 	Problem string     `json:"problem,omitempty"`
 	Is      *web.State `json:"is,omitempty"`
@@ -184,7 +220,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	var wg sync.WaitGroup
 	for i, f := range all {
 		known[f.ID] = f
-		out[i] = one{ID: f.ID, Name: f.Name, Room: f.Room, Address: f.Address}
+		out[i] = one{ID: f.ID, Name: f.Name, Room: f.Room, Area: f.Area, Address: f.Address}
 		wg.Go(func() {
 			b, err := p.ask(r.Context(), f, http.MethodGet, "/api/state?all=1", nil)
 			if err == nil {
@@ -195,7 +231,9 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 				if errors.Is(err, errClosed) && f.Code == "" {
 					out[i].Problem = "its OpenIgor is too old for this panel"
 				}
+				return
 			}
+			p.fresh(&out[i])
 		})
 	}
 	wg.Wait()
@@ -203,15 +241,15 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	p.known = known
 	sets := maps.Clone(p.kept.Sets)
 	p.mu.Unlock()
-	var pages []string // in their order
+	var tabs []string // in their order
 	for _, g := range settings.Groups {
-		pages = append(pages, g.ID)
+		tabs = append(tabs, g.ID)
 	}
 	var order []string
 	for _, d := range settings.List {
 		order = append(order, d.Key)
 	}
-	answer(w, map[string]any{"devices": out, "sets": sets, "pages": pages, "order": order})
+	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "order": order, "version": p.Version})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -232,11 +270,10 @@ type result struct {
 	Bad     map[string]string `json:"bad,omitempty"`     // with single settings
 }
 
-// apply gives many devices the same settings. Each gets only those it has.
+// apply gives devices settings, each its own.
 func (p *Panel) apply(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Devices map[string][]string // which device, and which of the settings it has
-		Set     map[string]any
+		Devices map[string]map[string]any
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -244,19 +281,13 @@ func (p *Panel) apply(w http.ResponseWriter, r *http.Request) {
 	}
 	out := map[string]*result{}
 	var wg sync.WaitGroup
-	for id, has := range q.Devices {
+	for id, set := range q.Devices {
 		a := &result{}
 		out[id] = a
 		f, ok := p.device(id)
 		if !ok {
 			a.Problem = "it is not in Home Assistant any more"
 			continue
-		}
-		set := map[string]any{}
-		for _, k := range has {
-			if v, ok := q.Set[k]; ok {
-				set[k] = v
-			}
 		}
 		if len(set) == 0 {
 			continue
@@ -346,7 +377,50 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(page)
 	})
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript"} {
+		b, err := files.ReadFile(name)
+		if err != nil {
+			panic(err)
+		}
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", kind+"; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(b)
+		})
+	}
+	p.manage(mux)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if host, _, _ := net.SplitHostPort(r.RemoteAddr); p.From != "" && !slices.Contains([]string{p.From, "127.0.0.1", "::1"}, host) {
+			http.Error(w, "Open it from Home Assistant.", http.StatusForbidden)
+			return
+		}
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'")
+		if r.Method == http.MethodPost && r.Header.Get("X-Igor") == "" {
+			http.Error(w, "no", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// routes are what can be done, for the page and for other apps alike.
+func (p *Panel) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	p.manage(mux)
+	return mux
+}
+
+func (p *Panel) manage(mux *http.ServeMux) {
+	p.paging(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
+	mux.HandleFunc("GET /api/device/{id}", p.look)
+	mux.HandleFunc("POST /api/name/{id}", p.name)
+	mux.HandleFunc("POST /api/update/{id}", p.renew)
+	mux.HandleFunc("POST /api/system/{id}", p.system)
+	mux.HandleFunc("POST /api/preview", p.preview)
 	mux.HandleFunc("GET /api/new", func(w http.ResponseWriter, r *http.Request) {
 		if p.New == nil {
 			answer(w, map[string]any{"new": []New{}, "rooms": []Room{}})
@@ -392,20 +466,5 @@ func (p *Panel) Handler() http.Handler {
 		if _, err := p.ask(r.Context(), f, http.MethodPost, "/api/find", nil); err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 		}
-	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if host, _, _ := net.SplitHostPort(r.RemoteAddr); p.From != "" && !slices.Contains([]string{p.From, "127.0.0.1", "::1"}, host) {
-			http.Error(w, "Open it from Home Assistant.", http.StatusForbidden)
-			return
-		}
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
-		if r.Method == http.MethodPost && r.Header.Get("X-Igor") == "" {
-			http.Error(w, "no", http.StatusForbidden)
-			return
-		}
-		mux.ServeHTTP(w, r)
 	})
 }

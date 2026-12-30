@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -119,6 +120,79 @@ func TestMixer(t *testing.T) {
 		t.Error("still sounding")
 	}
 }
+
+// steady is timed music that is as loud all the time, and remembers what it was asked for.
+type steady struct {
+	on atomic.Bool
+	at []time.Time
+}
+
+func (s *steady) Fill(p []int16, at time.Time) bool {
+	clear(p)
+	if !s.on.Load() {
+		return false
+	}
+	for i := range p {
+		p[i] = 10000
+	}
+	s.at = append(s.at, at)
+	return true
+}
+
+// Timed music is asked for the moment it will be heard, goes quiet under speech, and is silent while there
+// is other music.
+func TestTimed(t *testing.T) {
+	t.Parallel()
+	out, s := &tape{}, &steady{}
+	m := New(out)
+	m.Timed(s)
+	time.Sleep(400 * time.Millisecond) // it falls asleep
+	out.at = time.Time{}
+	s.on.Store(true)
+	m.Wake()
+	time.Sleep(400 * time.Millisecond)
+	quiet := make([]int16, piece*20)
+	m.Speech(&still{quiet}, nil)
+	time.Sleep(600 * time.Millisecond)
+	m.Music(&still{make([]int16, piece*20)}, nil)
+	time.Sleep(700 * time.Millisecond)
+	s.on.Store(false)
+	time.Sleep(400 * time.Millisecond)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	got := out.got[len(out.got)-len(s.at)*piece-10*piece-piece:]
+	var loud []int
+	for i := 0; i+piece <= len(got); i += piece {
+		loud = append(loud, int(got[i+piece-1]))
+	}
+	has := func(from, to int) (n int) {
+		for _, v := range loud {
+			if v >= from && v <= to {
+				n++
+			}
+		}
+		return n
+	}
+	if has(9900, 10000) < 15 || has(1400, 1700) < 8 || has(0, 50) < 10 {
+		t.Errorf("%v", loud)
+	}
+	for i := 5; i < len(s.at); i++ {
+		if d := s.at[i].Sub(s.at[i-1]) - 20*time.Millisecond; d > 2*time.Millisecond || d < -2*time.Millisecond {
+			t.Errorf("piece %d is asked for %v too late", i, d)
+		}
+	}
+}
+
+type still struct{ s []int16 }
+
+func (s *still) Read(p []int16) (int, error) {
+	n := copy(p, s.s)
+	if s.s = s.s[n:]; n == 0 {
+		return 0, io.EOF
+	}
+	return n, nil
+}
+func (s *still) Close() error { return nil }
 
 // What the speaker played is taken out of what the microphone hears. The times are made up, so that
 // it goes the same way each time: the canceller needs some seconds to learn a room.

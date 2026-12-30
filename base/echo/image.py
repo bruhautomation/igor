@@ -98,7 +98,8 @@ def main():
             else:
                 add(to, p.read_bytes(), 0o755 if os.access(p, os.X_OK) else 0o644)
         add('opt/igor/move-in', (HERE / 'move-in').read_bytes(), 0o755)
-        add('opt/igor/device/setup', (HERE / 'setup').read_bytes())
+        for f in ('setup', 'install'):
+            add('opt/igor/device/' + f, (HERE / f).read_bytes())
     os.replace(out + '.new', out)
 
 

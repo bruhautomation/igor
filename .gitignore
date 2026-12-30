@@ -5,3 +5,4 @@
 *.img
 *.new
 .DS_Store
+homeassistant/programs/

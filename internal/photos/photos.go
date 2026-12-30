@@ -24,6 +24,7 @@ import (
 type Ready struct {
 	Image *image.RGBA
 	Whole bool
+	ids   []string // the files it was made of, to make it again
 }
 
 // Album finds and prepares photos.
@@ -44,7 +45,59 @@ type Album struct {
 	order []int
 	from  string
 	at    time.Time
-	spare *image.RGBA // one that waits for another of its shape
+	spare *loaded // one that waits for another of its shape
+
+	// What was shown, to turn back to. The pictures nearest to at are kept, others are made again.
+	trail []*Ready
+	place int
+	back  bool // the one before is asked for
+}
+
+// behind is how many photos can be turned back to.
+const behind = 40
+
+type loaded struct {
+	*image.RGBA
+	id string
+}
+
+// Warm has a photo made for a screen this large before anybody asks for it, and says whether it is ready.
+func (a *Album) Warm(w, h int) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.w != w || a.h != h {
+		a.w, a.h, a.next = w, h, nil
+		for _, r := range a.trail {
+			r.Image = nil
+		}
+	}
+	if n := a.goal(); n < len(a.trail) && a.trail[n].Image != nil || n >= len(a.trail) && a.next != nil {
+		return true
+	}
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+	return false
+}
+
+// goal is the place in the trail of what is shown next: its length for a new one.
+func (a *Album) goal() int {
+	if a.back {
+		return a.place - 1
+	}
+	return min(a.place+1, len(a.trail))
+}
+
+// Turn has the photo before be the next one, or the one after. It says whether there is one.
+func (a *Album) Turn(back bool) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if back && a.place < 1 {
+		return false
+	}
+	a.back = back
+	return true
 }
 
 // Next is the photo that is ready, for a screen this large, or nil. Asking for one also has the one
@@ -52,11 +105,35 @@ type Album struct {
 func (a *Album) Next(w, h int) *Ready {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	r := a.next
 	if a.w != w || a.h != h {
-		r = nil
+		a.next = nil
+		for _, r := range a.trail {
+			r.Image = nil
+		}
 	}
-	a.w, a.h, a.asked, a.next = w, h, time.Now(), nil
+	a.w, a.h, a.asked = w, h, time.Now()
+	var r *Ready
+	if n := a.goal(); n < len(a.trail) {
+		if a.trail[n].Image != nil {
+			c := *a.trail[n]
+			r = &c
+			a.place, a.back = n, false
+		}
+	} else if a.next != nil {
+		r = a.next
+		a.next = nil
+		c := *r
+		a.trail = append(a.trail, &c)
+		if len(a.trail) > behind {
+			a.trail = a.trail[1:]
+		}
+		a.place = len(a.trail) - 1
+	}
+	for i, t := range a.trail {
+		if i < a.place-1 || i > a.place+1 {
+			t.Image = nil
+		}
+	}
 	if r != nil {
 		a.rest = a.asked.Add(2500 * time.Millisecond) // it is about to be faded in
 	}
@@ -83,6 +160,14 @@ func (a *Album) Run(ctx context.Context) {
 		}
 		a.mu.Lock()
 		w, h, have, rest := a.w, a.h, a.next != nil, time.Until(a.rest)
+		var again *Ready
+		if n := a.goal(); n < len(a.trail) {
+			if again = a.trail[n]; again.Image != nil {
+				again = nil
+			} else {
+				have, rest = false, 0
+			}
+		}
 		a.mu.Unlock()
 		if have {
 			continue
@@ -93,6 +178,21 @@ func (a *Album) Run(ctx context.Context) {
 				return
 			case <-time.After(rest):
 			}
+		}
+		if again != nil {
+			r := a.remake(ctx, w, h, again.ids)
+			a.mu.Lock()
+			if i := slices.Index(a.trail, again); i >= 0 && r == nil { // it is gone from the folder
+				a.trail = slices.Delete(a.trail, i, i+1)
+				if i < a.place {
+					a.place--
+				}
+				a.back = a.back && a.place > 0
+			} else if r != nil && a.w == w && a.h == h {
+				again.Image, again.Whole = r.Image, r.Whole
+			}
+			a.mu.Unlock()
+			continue
 		}
 		r := a.make(ctx, w, h)
 		if r == nil {
@@ -145,7 +245,7 @@ func (a *Album) pick(ctx context.Context) string {
 	return id
 }
 
-func (a *Album) load(ctx context.Context, most int) *image.RGBA {
+func (a *Album) load(ctx context.Context, most int) *loaded {
 	for range 4 { // one bad file must not stop the show
 		id := a.pick(ctx)
 		if id == "" {
@@ -155,7 +255,7 @@ func (a *Album) load(ctx context.Context, most int) *image.RGBA {
 		if err == nil {
 			var m *image.RGBA
 			if m, err = Decode(b, most); err == nil {
-				return m
+				return &loaded{m, id}
 			}
 		}
 		slog.Warn("A photo was passed over", "err", err)
@@ -173,24 +273,67 @@ func (a *Album) make(ctx context.Context, w, h int) *Ready {
 		}
 	}
 	how := a.Set.Str("photos.fit")
-	if how == "smart" && loss(m, w, h) > .3 && loss(m, w/2, h) < .3 && w > h || how == "smart" && loss(m, w, h) > .3 && loss(m, w, h/2) < .3 && h > w {
+	pic := m.RGBA
+	hw, hh := w/2, h // what each of two gets
+	if h > w {
+		hw, hh = w, h/2
+	}
+	pair := a.Set.Str("photos.pair")
+	fits := func(m *image.RGBA) bool { return pair == "always" || loss(m, hw, hh) < .3 }
+	if pair == "always" || pair == "auto" && how == "smart" && loss(pic, w, h) > .3 && fits(pic) {
 		// Two that are narrow for the screen go side by side. One that does not match waits.
 		if o := a.load(ctx, most); o != nil {
-			gap := max(w, h) / 160
-			c := paint.New(w, h)
-			if w > h && loss(o, w/2, h) < .3 {
-				fill(c, m, image.Rect(0, 0, w/2-gap/2, h))
-				fill(c, o, image.Rect(w/2+gap/2, 0, w, h))
-				return &Ready{Image: c.RGBA, Whole: true}
-			}
-			if h > w && loss(o, w, h/2) < .3 {
-				fill(c, m, image.Rect(0, 0, w, h/2-gap/2))
-				fill(c, o, image.Rect(0, h/2+gap/2, w, h))
-				return &Ready{Image: c.RGBA, Whole: true}
+			if fits(o.RGBA) {
+				return &Ready{Image: two(w, h, pic, o.RGBA), Whole: true, ids: []string{m.id, o.id}}
 			}
 			a.spare = o
 		}
 	}
+	r := a.one(w, h, pic)
+	r.ids = []string{m.id}
+	return r
+}
+
+// remake makes one that was shown before.
+func (a *Album) remake(ctx context.Context, w, h int, ids []string) *Ready {
+	var all []*image.RGBA
+	for _, id := range ids {
+		b, err := a.Fetch(ctx, id)
+		if err != nil {
+			return nil
+		}
+		m, err := Decode(b, max(w, h)*5/4)
+		if err != nil {
+			return nil
+		}
+		all = append(all, m)
+	}
+	switch len(all) {
+	case 1:
+		return a.one(w, h, all[0])
+	case 2:
+		return &Ready{Image: two(w, h, all[0], all[1]), Whole: true}
+	}
+	return nil
+}
+
+// two puts them side by side, or above each other on an upright screen.
+func two(w, h int, m, o *image.RGBA) *image.RGBA {
+	gap := max(w, h) / 160
+	c := paint.New(w, h)
+	if w >= h {
+		fill(c, m, image.Rect(0, 0, w/2-gap/2, h))
+		fill(c, o, image.Rect(w/2+gap/2, 0, w, h))
+	} else {
+		fill(c, m, image.Rect(0, 0, w, h/2-gap/2))
+		fill(c, o, image.Rect(0, h/2+gap/2, w, h))
+	}
+	return c.RGBA
+}
+
+// one has the screen to itself.
+func (a *Album) one(w, h int, m *image.RGBA) *Ready {
+	how := a.Set.Str("photos.fit")
 	if how == "fill" || how == "smart" && loss(m, w, h) <= .3 {
 		if a.Set.Is("photos.move") { // some more than the screen, to move over
 			k := max(float32(w)/float32(m.Rect.Dx()), float32(h)/float32(m.Rect.Dy())) * 1.06

@@ -17,6 +17,9 @@ type Chart struct {
 	Hour  int    `json:"hour"`
 	Hours []Hour `json:"hours"`
 	Days  []Day  `json:"days"`
+	// A weather part has how it is Now as well, and a calendar what comes next.
+	Now    *Sky    `json:"now,omitempty"`
+	Events []Event `json:"events,omitempty"`
 }
 
 // Trace is one row's day: H its temperatures, evenly spread, Set what it was set to and Run when it ran,
@@ -38,6 +41,21 @@ type Day struct {
 	High float64 `json:"h"`
 	Low  float64 `json:"l"`
 	Icon string  `json:"i"`
+}
+
+type Sky struct {
+	T    float64 `json:"t"`
+	Icon string  `json:"i"`
+	Says string  `json:"s"`
+}
+
+// Event is one of a calendar's, in the order they come. Of is which of the part's calendars, from 1.
+type Event struct {
+	Day  string `json:"d"`
+	Time string `json:"t"`
+	Name string `json:"n"`
+	Of   int    `json:"of"`
+	Now  bool   `json:"now,omitempty"`
 }
 
 // SetChart gives a chart part its data.

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
@@ -249,11 +250,36 @@ func boost(set func(bool), after time.Duration) func(string, bool) {
 
 // OpenPowerReport reads a battery that something else on the device measures: a file of lines like
 // "volts 3.91", "celsius 27.5", "charging 1" and "plugged 1". A report older than two minutes is none.
-func OpenPowerReport(path string, low, full float64) hw.Power { return &report{path, low, full} }
+func OpenPowerReport(path string, low, full float64) hw.Power {
+	return &report{path: path, low: low, full: full}
+}
 
 type report struct {
 	path      string
 	low, full float64
+	tends     atomic.Bool // what writes the report also hears what is asked of it
+}
+
+// Hold asks what measures the battery to pause charging, in a file beside the program's own. That one
+// has the last word on what is safe.
+func (p *report) Hold(pause bool) error {
+	if !p.tends.Load() {
+		return errors.ErrUnsupported
+	}
+	up, err := os.ReadFile("/proc/uptime")
+	if err != nil {
+		return err
+	}
+	now, _, _ := strings.Cut(string(up), ".")
+	what := "charge "
+	if pause {
+		what = "hold "
+	}
+	const at = "/run/igor/charge"
+	if err := os.WriteFile(at+".new", []byte(what+now+"\n"), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(at+".new", at)
 }
 
 func (p *report) Battery() (b hw.Battery, err error) {
@@ -271,6 +297,13 @@ func (p *report) Battery() (b hw.Battery, err error) {
 	}
 	f := strings.Fields(string(t))
 	for i := 0; i+1 < len(f); i += 2 {
+		if f[i] == "care" {
+			p.tends.Store(true)
+			if f[i+1] != "ok" {
+				b.Care = f[i+1]
+			}
+			continue
+		}
 		v, err := strconv.ParseFloat(f[i+1], 64)
 		if err != nil {
 			continue

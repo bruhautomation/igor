@@ -6,8 +6,9 @@
 #   keep now <state>     saves at once, before a restart
 S=$2; K=${KEEP_DIR:-/data/igor}; EVERY=${KEEP_EVERY:-30}; GAP=${KEEP_GAP:-600}
 say() { echo "igor keep: $*" > ${KEEP_LOG:-/dev/kmsg}; }
-rw() { [ -n "$KEEP_DIR" ] || mount -o remount,rw /data; }
-ro() { [ -n "$KEEP_DIR" ] || mount -o remount,ro /data; }
+# One at a time: update writes there too.
+rw() { i=0; until mkdir /run/data.lock 2>/dev/null; do i=$((i+1)); [ $i -gt 60 ] && break; sleep 1; done; [ -n "$KEEP_DIR" ] || mount -o remount,rw /data; }
+ro() { [ -n "$KEEP_DIR" ] || mount -o remount,ro /data; rmdir /run/data.lock 2>/dev/null; }
 list() { (cd "$S" && find . -type f ! -name '*.new' ! -name '*.log' | LC_ALL=C sort); }
 sum() { list | (cd "$S" && while read -r f; do sha256sum "$f"; done) | sha256sum | cut -c1-64; }
 whole() { [ -s "$1" ] && gzip -t "$1" 2>/dev/null && tar tzf "$1" > /dev/null 2>&1; }

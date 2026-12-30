@@ -1,0 +1,306 @@
+# A page for the shop.
+# A page is 1280 wide and 800 high. A page named "... tall" is the same page for the tablet stood on end.
+look: vesper
+
+
+bar:
+  - {name: Home, icon: mdi:home}
+  - {name: Controls, icon: mdi:tune-vertical}
+  - {name: Climate, text: "{climate.thing_2:current_temperature}°"}
+  - {name: Printer, icon: mdi:printer-3d}
+  - {name: Desk, icon: mdi:desk}
+  - {name: Cameras, icon: mdi:cctv}
+  - name: Alarm
+    icon: mdi:shield
+    tones: {lock.bolt_1: bad, lock.bolt_2: bad, lock.bolt_3: bad, cover.thing_1: bad, alarm_control_panel.thing_1: good}
+
+pages:
+  - name: Home
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Shop, date: true}
+      - {kind: box, at: [58, 90, 1164, 132], round: 20, color: hole, look: sunk}
+      - {kind: icon, at: [82, 135, 42, 42], icon: mdi:star-four-points, color: accent}
+      - {kind: text, at: [146, 96, 1052, 120], text: "{sensor.gauge_4:text}", size: 27, lines: 3}
+      - {kind: box, at: [58, 90, 1164, 132], round: 20, color: bad, when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3, cover.thing_1]}}
+      - {kind: icon, at: [82, 135, 42, 42], icon: mdi:alert-circle-outline, color: "#1d0d09", when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3, cover.thing_1]}}
+      - {kind: text, at: [146, 96, 1052, 120], text: "{sensor.gauge_4:text}", size: 27, lines: 3, color: "#1d0d09", when: {any: [cover.thing_1]}}
+      - {kind: text, at: [146, 96, 852, 120], text: "{sensor.gauge_4:text}", size: 27, lines: 3, color: "#1d0d09", when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}}
+      - {kind: key, at: [1018, 110, 184, 82], name: Lock it, do: lock, of: [lock.bolt_1, lock.bolt_2, lock.bolt_3], when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}}
+      - {kind: key, at: [58, 242, 348, 175], name: Bright, run: scene.shop_mood_4, size: 42}
+      - {kind: key, at: [422, 242, 348, 175], name: Dim, run: scene.shop_mood_5, size: 42}
+      - {kind: key, at: [58, 445, 348, 175], name: Fan, do: toggle, of: fan.shop_thing_1, size: 42}
+      - {kind: key, at: [422, 445, 348, 175], name: "Off", run: scene.shop_mood_6, size: 42}
+      - {kind: box, at: [787, 242, 435, 378], round: 20, color: key}
+      - {kind: circle, at: [889, 254, 231, 231], color: hole, look: sunk}
+      - {kind: arc, at: [906.3, 271.3, 196.3, 196.3], from: -135, to: 135, wide: 15.4, color: key_low}
+      - {kind: arc, at: [906.3, 271.3, 196.3, 196.3], from: -135, to: [-135, 135], wide: 15.4, color: accent, of: sensor.gauge_9}
+      - {kind: text, at: [923.6, 330.2, 161.7, 60.1], text: "{sensor.gauge_9}", size: 54, bold: true, align: middle}
+      - {kind: text, at: [935.2, 392.6, 138.6, 27.7], text: "{sensor.gauge_10}", size: 18, color: quiet, align: middle}
+      - {kind: text, at: [807, 490, 395, 34], text: 3D printer, size: 25, color: quiet, bold: true, align: middle}
+      - {kind: text, at: [807, 522, 395, 44], text: "{sensor.gauge_12:file}", size: 30, bold: true, align: middle}
+      - {kind: text, at: [807, 570, 395, 34], text: "{sensor.gauge_11} left", size: 25, color: quiet, align: middle}
+
+  - name: Controls
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Controls, date: true}
+      - {kind: fader, at: [58, 90, 165, 446], of: [light.shop_lamp_14, light.shop_lamp_15], name: Both}
+      - {kind: fader, at: [243, 90, 165, 446], of: light.shop_lamp_14, name: Can 1}
+      - {kind: fader, at: [428, 90, 165, 446], of: light.shop_lamp_15, name: Can 2}
+      - {kind: fader, at: [612, 90, 165, 446], of: light.shop_lamp_16, name: Hallway}
+      - {kind: whites, at: [58, 548, 719, 84], of: [light.shop_lamp_14, light.shop_lamp_15, light.shop_lamp_16]}
+      - {kind: key, at: [799, 103, 423, 218], name: Fan, do: toggle, of: fan.shop_thing_1, size: 34}
+      - {kind: blind, at: [799, 366, 423, 250], of: cover.thing_2, name: Blind}
+
+  - name: Climate
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Climate, date: true}
+      - {kind: thermostats, at: [58, 90, 400, 542], of: [climate.thing_1, climate.thing_2], names: [Upstairs, Downstairs]}
+      - kind: chart
+        at: [480, 90, 742, 542]
+        rooms:
+          - {of: climate.thing_1, name: Upstairs, short: Up, color: "#7f8ff0"}
+          - {of: climate.thing_2, name: Downstairs, short: Down, color: "#c98a2b"}
+          - {of: sensor.gauge_8, name: Shop, short: Shop, color: "#b56fd6"}
+          - {of: sensor.gauge_5, name: Outside, short: Outside, color: "#2fa898", shown: false}
+          - {of: sensor.gauge_2, name: Den, short: Den, color: "#d9685a", shown: false}
+          - {of: [sensor.gauge_6, sensor.gauge_7], name: "Beds", short: Beds, color: "#86a83a", shown: false}
+        heating:
+          - {of: climate.thing_1, name: Upstairs, short: Up, color: "#7f8ff0"}
+          - {of: climate.thing_2, name: Downstairs, short: Down, color: "#c98a2b"}
+          - {of: set, name: Set to}
+          - {of: sensor.gauge_5, name: Outside, short: Outside, color: "#2fa898", shown: false}
+        weather: [weather.thing_1, weather.thing_2]
+
+  - name: Printer
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: 3D printer, date: true}
+      - {kind: circle, at: [58, 90, 542, 542], color: hole, look: sunk}
+      - {kind: arc, at: [98.7, 130.7, 460.7, 460.7], from: -135, to: 135, wide: 36.1, color: key_low}
+      - {kind: arc, at: [98.7, 130.7, 460.7, 460.7], from: -135, to: [-135, 135], wide: 36.1, color: accent, of: sensor.gauge_9}
+      - {kind: text, at: [139.3, 268.9, 379.4, 140.9], text: "{sensor.gauge_9}", size: 126, bold: true, align: middle}
+      - {kind: text, at: [166.4, 415.2, 325.2, 65], text: "{sensor.gauge_10}", size: 43, color: quiet, align: middle}
+      - {kind: box, at: [622, 90, 600, 120], round: 20, color: hole, look: sunk}
+      - {kind: text, at: [648, 94, 548, 112], text: "{sensor.gauge_12:file}", size: 32, bold: true, lines: 2}
+      - {kind: box, at: [622, 230, 292, 189], round: 18, color: key}
+      - {kind: text, at: [638, 256.5, 260, 94.5], text: "{sensor.gauge_11}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [638, 351, 260, 49.1], text: Time left, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [930, 230, 292, 189], round: 18, color: key}
+      - {kind: text, at: [946, 256.5, 260, 94.5], text: "{sensor.gauge_12:layer} of {sensor.gauge_12:total_layers}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [946, 351, 260, 49.1], text: Layer, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [622, 431, 292, 189], round: 18, color: key}
+      - {kind: text, at: [638, 457.5, 260, 94.5], text: "{sensor.gauge_13}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [638, 552, 260, 49.1], text: Nozzle, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [930, 431, 292, 189], round: 18, color: key}
+      - {kind: text, at: [946, 457.5, 260, 94.5], text: "{sensor.gauge_14}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [946, 552, 260, 49.1], text: Bed, size: 25, color: quiet, align: middle}
+
+  - name: Desk
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Desk, date: true}
+      - {kind: text, at: [58, 92, 570, 40], text: Desk height, size: 25, bold: true, color: quiet}
+      - {kind: key, at: [58, 142, 277, 233], name: Preset 1, do: press, of: button.knob_2, size: 38, lamp: none}
+      - {kind: key, at: [351, 142, 277, 233], name: Preset 2, do: press, of: button.knob_3, size: 38, lamp: none}
+      - {kind: key, at: [58, 387, 277, 233], name: Preset 3, do: press, of: button.knob_4, size: 38, lamp: none}
+      - {kind: key, at: [351, 387, 277, 233], name: Preset 4, do: press, of: button.knob_5, size: 38, lamp: none}
+      - {kind: box, at: [648, 142, 574, 214], round: 20, color: hole, look: sunk}
+      - {kind: icon, at: [684, 194, 110, 110], icon: mdi:desktop-tower, color: accent, when: {any: [binary_sensor.thing_1]}}
+      - {kind: icon, at: [684, 194, 110, 110], icon: mdi:desktop-tower, color: quiet, when: {none: [binary_sensor.thing_1]}}
+      - {kind: text, at: [830, 190, 370, 64], text: The computer is on, size: 38, bold: true, when: {any: [binary_sensor.thing_1]}}
+      - {kind: text, at: [830, 190, 370, 64], text: The computer is asleep, size: 38, bold: true, when: {none: [binary_sensor.thing_1]}}
+      - {kind: text, at: [830, 258, 370, 40], text: The computer in the shop, size: 25, color: quiet}
+      - {kind: key, at: [648, 376, 574, 112], name: Wake the computer, size: 32, do: press, of: button.knob_6, lamp: none}
+      - {kind: key, at: [648, 508, 574, 112], name: Dance party, size: 32, do: toggle, of: input_boolean.shop_thing_1}
+
+  - name: Cameras
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Cameras, date: true}
+      - kind: cameras
+        at: [58, 90, 1164, 542]
+        of: [camera.view_1, camera.view_2, camera.view_3, camera.view_6, camera.view_4, camera.view_5]
+        names: [Road, Gate, Yard, Barn, Bedroom 1, Bedroom 2]
+
+  - name: Alarm
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Alarm, date: true}
+      - {kind: box, at: [58, 90, 623, 372], round: 20, color: hole, look: sunk}
+      - {kind: text, at: [84, 210, 571, 80], text: Alarm is off, size: 66, bold: true, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [84, 290, 571, 40], text: Nothing will sound, size: 25, color: quiet, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: box, at: [58, 90, 623, 372], round: 20, color: good, when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [84, 210, 571, 80], text: Alarm is on, size: 66, bold: true, color: "#0b1f1d", when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [84, 290, 571, 40], text: "{alarm_control_panel.thing_1}", size: 25, color: "#0b1f1d", when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: key, at: [58, 482, 623, 138], name: Turn on, main: true, size: 38, do: arm, of: alarm_control_panel.thing_1, with: home, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: slide, at: [58, 500, 623, 110], of: alarm_control_panel.thing_1, name: Alarm, when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: box, at: [703, 90, 519, 94], round: 18, color: key}
+      - {kind: box, at: [703, 90, 519, 94], round: 18, color: bad, when: {any: lock.bolt_1}}
+      - {kind: text, at: [729, 90, 260, 94], text: Main door, size: 29, bold: true}
+      - {kind: text, at: [980, 90, 216, 94], text: "{lock.bolt_1}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [729, 90, 260, 94], text: Main door, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_1}}
+      - {kind: text, at: [980, 90, 216, 94], text: "{lock.bolt_1}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_1}}
+      - {kind: box, at: [703, 198, 519, 94], round: 18, color: key}
+      - {kind: box, at: [703, 198, 519, 94], round: 18, color: bad, when: {any: lock.bolt_2}}
+      - {kind: text, at: [729, 198, 260, 94], text: Patio, size: 29, bold: true}
+      - {kind: text, at: [980, 198, 216, 94], text: "{lock.bolt_2}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [729, 198, 260, 94], text: Patio, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_2}}
+      - {kind: text, at: [980, 198, 216, 94], text: "{lock.bolt_2}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_2}}
+      - {kind: box, at: [703, 307, 519, 94], round: 18, color: key}
+      - {kind: box, at: [703, 307, 519, 94], round: 18, color: bad, when: {any: lock.bolt_3}}
+      - {kind: text, at: [729, 307, 260, 94], text: Back door, size: 29, bold: true}
+      - {kind: text, at: [980, 307, 216, 94], text: "{lock.bolt_3}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [729, 307, 260, 94], text: Back door, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_3}}
+      - {kind: text, at: [980, 307, 216, 94], text: "{lock.bolt_3}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_3}}
+      - {kind: box, at: [703, 415, 519, 94], round: 18, color: key}
+      - {kind: box, at: [703, 415, 519, 94], round: 18, color: bad, when: {any: cover.thing_1}}
+      - {kind: text, at: [729, 415, 260, 94], text: Barn, size: 29, bold: true}
+      - {kind: text, at: [980, 415, 216, 94], text: "{cover.thing_1}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [729, 415, 260, 94], text: Barn, size: 29, bold: true, color: "#1d0d09", when: {any: cover.thing_1}}
+      - {kind: text, at: [980, 415, 216, 94], text: "{cover.thing_1}", size: 29, align: end, color: "#1d0d09", when: {any: cover.thing_1}}
+      - {kind: key, at: [703, 523, 519, 97], name: Lock everything, do: lock, of: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}
+
+  - name: Home tall
+    under: Home
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Shop, date: true}
+      - {kind: box, at: [58, 90, 1164, 138], round: 20, color: hole, look: sunk}
+      - {kind: icon, at: [90, 143, 60, 32], icon: mdi:star-four-points, color: accent}
+      - {kind: text, at: [170, 96, 1028, 126], text: "{sensor.gauge_4:text}", size: 27, lines: 5}
+      - {kind: box, at: [58, 90, 1164, 138], round: 20, color: bad, when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3, cover.thing_1]}}
+      - {kind: icon, at: [90, 143, 60, 32], icon: mdi:alert-circle-outline, color: "#1d0d09", when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3, cover.thing_1]}}
+      - {kind: text, at: [170, 96, 1028, 126], text: "{sensor.gauge_4:text}", size: 27, lines: 5, color: "#1d0d09", when: {any: [cover.thing_1]}}
+      - {kind: text, at: [170, 96, 712, 126], text: "{sensor.gauge_4:text}", size: 27, lines: 5, color: "#1d0d09", when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}}
+      - {kind: key, at: [902, 100, 296, 118], name: Lock it, do: lock, of: [lock.bolt_1, lock.bolt_2, lock.bolt_3], when: {any: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}}
+      - {kind: key, at: [58, 242, 574, 89], name: Bright, run: scene.shop_mood_4, size: 42}
+      - {kind: key, at: [648, 242, 574, 89], name: Dim, run: scene.shop_mood_5, size: 42}
+      - {kind: key, at: [58, 343, 574, 89], name: Fan, do: toggle, of: fan.shop_thing_1, size: 42}
+      - {kind: key, at: [648, 343, 574, 89], name: "Off", run: scene.shop_mood_6, size: 42}
+      - {kind: box, at: [58, 446, 1164, 186], round: 20, color: key}
+      - {kind: circle, at: [78, 452, 308, 174], color: hole, look: sunk}
+      - {kind: arc, at: [101.1, 465.1, 261.8, 147.9], from: -135, to: 135, wide: 12.8, color: key_low}
+      - {kind: arc, at: [101.1, 465.1, 261.8, 147.9], from: -135, to: [-135, 135], wide: 12.8, color: accent, of: sensor.gauge_9}
+      - {kind: text, at: [124.2, 509.4, 215.6, 45.2], text: "{sensor.gauge_9}", size: 45, bold: true, align: middle}
+      - {kind: text, at: [139.6, 556.4, 184.8, 20.9], text: "{sensor.gauge_10}", size: 18, color: quiet, align: middle}
+      - {kind: text, at: [420, 466, 770, 42], text: 3D printer, size: 25, color: quiet, bold: true}
+      - {kind: text, at: [420, 506, 770, 70], text: "{sensor.gauge_12:file}", size: 30, bold: true, lines: 2}
+      - {kind: text, at: [420, 580, 770, 36], text: "{sensor.gauge_11} left", size: 25, color: quiet}
+
+  - name: Controls tall
+    under: Controls
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Controls, date: true}
+      - {kind: fader, at: [58, 90, 276, 300], of: [light.shop_lamp_14, light.shop_lamp_15], name: Both}
+      - {kind: fader, at: [354, 90, 276, 300], of: light.shop_lamp_14, name: Can 1}
+      - {kind: fader, at: [650, 90, 276, 300], of: light.shop_lamp_15, name: Can 2}
+      - {kind: fader, at: [946, 90, 276, 300], of: light.shop_lamp_16, name: Hallway}
+      - {kind: whites, at: [58, 402, 1164, 80], of: [light.shop_lamp_14, light.shop_lamp_15, light.shop_lamp_16]}
+      - {kind: key, at: [58, 500, 680, 126], name: Fan, do: toggle, of: fan.shop_thing_1, size: 34}
+      - {kind: blind, at: [758, 496, 464, 134], of: cover.thing_2, name: Blind}
+
+  - name: Climate tall
+    under: Climate
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Climate, date: true}
+      - {kind: thermostats, at: [58, 90, 1164, 542], of: [climate.thing_1, climate.thing_2], names: [Upstairs, Downstairs]}
+      - kind: chart
+        at: [58, 90, 1164, 542]
+        rooms:
+          - {of: climate.thing_1, name: Upstairs, short: Up, color: "#7f8ff0"}
+          - {of: climate.thing_2, name: Downstairs, short: Down, color: "#c98a2b"}
+          - {of: sensor.gauge_8, name: Shop, short: Shop, color: "#b56fd6"}
+          - {of: sensor.gauge_5, name: Outside, short: Outside, color: "#2fa898", shown: false}
+          - {of: sensor.gauge_2, name: Den, short: Den, color: "#d9685a", shown: false}
+          - {of: [sensor.gauge_6, sensor.gauge_7], name: "Beds", short: Beds, color: "#86a83a", shown: false}
+        heating:
+          - {of: climate.thing_1, name: Upstairs, short: Up, color: "#7f8ff0"}
+          - {of: climate.thing_2, name: Downstairs, short: Down, color: "#c98a2b"}
+          - {of: set, name: Set to}
+          - {of: sensor.gauge_5, name: Outside, short: Outside, color: "#2fa898", shown: false}
+        weather: [weather.thing_1, weather.thing_2]
+
+  - name: Printer tall
+    under: Printer
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: 3D printer, date: true}
+      - {kind: circle, at: [253, 90, 774, 247], color: hole, look: sunk}
+      - {kind: arc, at: [311.1, 108.5, 657.9, 209.9], from: -135, to: 135, wide: 32.2, color: key_low}
+      - {kind: arc, at: [311.1, 108.5, 657.9, 209.9], from: -135, to: [-135, 135], wide: 32.2, color: accent, of: sensor.gauge_9}
+      - {kind: text, at: [369.1, 171.5, 541.8, 64.2], text: "{sensor.gauge_9}", size: 113, bold: true, align: middle}
+      - {kind: text, at: [407.8, 238.2, 464.4, 29.6], text: "{sensor.gauge_10}", size: 39, color: quiet, align: middle}
+      - {kind: box, at: [58, 350, 1164, 64], round: 20, color: hole, look: sunk}
+      - {kind: text, at: [84, 354, 1112, 56], text: "{sensor.gauge_12:file}", size: 32, bold: true, lines: 2}
+      - {kind: box, at: [58, 428, 574, 93], round: 18, color: key}
+      - {kind: text, at: [74, 441, 542, 46.5], text: "{sensor.gauge_11}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [74, 487.5, 542, 24.2], text: Time left, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [648, 428, 574, 93], round: 18, color: key}
+      - {kind: text, at: [664, 441, 542, 46.5], text: "{sensor.gauge_12:layer} of {sensor.gauge_12:total_layers}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [664, 487.5, 542, 24.2], text: Layer, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [58, 533, 574, 93], round: 18, color: key}
+      - {kind: text, at: [74, 546, 542, 46.5], text: "{sensor.gauge_13}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [74, 592.5, 542, 24.2], text: Nozzle, size: 25, color: quiet, align: middle}
+      - {kind: box, at: [648, 533, 574, 93], round: 18, color: key}
+      - {kind: text, at: [664, 546, 542, 46.5], text: "{sensor.gauge_14}", size: 50, bold: true, align: middle}
+      - {kind: text, at: [664, 592.5, 542, 24.2], text: Bed, size: 25, color: quiet, align: middle}
+
+  - name: Desk tall
+    under: Desk
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Desk, date: true}
+      - {kind: text, at: [58, 94, 1164, 36], text: Desk height, size: 25, bold: true, color: quiet}
+      - {kind: key, at: [58, 134, 574, 102], name: Preset 1, do: press, of: button.knob_2, size: 38, lamp: none}
+      - {kind: key, at: [648, 134, 574, 102], name: Preset 2, do: press, of: button.knob_3, size: 38, lamp: none}
+      - {kind: key, at: [58, 248, 574, 102], name: Preset 3, do: press, of: button.knob_4, size: 38, lamp: none}
+      - {kind: key, at: [648, 248, 574, 102], name: Preset 4, do: press, of: button.knob_5, size: 38, lamp: none}
+      - {kind: box, at: [58, 366, 1164, 120], round: 20, color: hole, look: sunk}
+      - {kind: icon, at: [90, 396, 120, 60], icon: mdi:desktop-tower, color: accent, when: {any: [binary_sensor.thing_1]}}
+      - {kind: icon, at: [90, 396, 120, 60], icon: mdi:desktop-tower, color: quiet, when: {none: [binary_sensor.thing_1]}}
+      - {kind: text, at: [240, 376, 950, 56], text: The computer is on, size: 38, bold: true, when: {any: [binary_sensor.thing_1]}}
+      - {kind: text, at: [240, 376, 950, 56], text: The computer is asleep, size: 38, bold: true, when: {none: [binary_sensor.thing_1]}}
+      - {kind: text, at: [240, 436, 950, 36], text: The computer in the shop, size: 25, color: quiet}
+      - {kind: key, at: [58, 500, 574, 126], name: Wake the computer, size: 32, do: press, of: button.knob_6, lamp: none}
+      - {kind: key, at: [648, 500, 574, 126], name: Dance party, size: 32, do: toggle, of: input_boolean.shop_thing_1}
+
+  - name: Cameras tall
+    under: Cameras
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Cameras, date: true}
+      - kind: cameras
+        at: [58, 90, 1164, 542]
+        of: [camera.view_1, camera.view_2, camera.view_3, camera.view_6, camera.view_4, camera.view_5]
+        names: [Road, Gate, Yard, Barn, Bedroom 1, Bedroom 2]
+
+  - name: Alarm tall
+    under: Alarm
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Alarm, date: true}
+      - {kind: box, at: [58, 90, 1164, 150], round: 20, color: hole, look: sunk}
+      - {kind: text, at: [90, 112, 1100, 60], text: Alarm is off, size: 66, bold: true, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [90, 176, 1100, 34], text: Nothing will sound, size: 25, color: quiet, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: box, at: [58, 90, 1164, 150], round: 20, color: good, when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [90, 112, 1100, 60], text: Alarm is on, size: 66, bold: true, color: "#0b1f1d", when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: text, at: [90, 176, 1100, 34], text: "{alarm_control_panel.thing_1}", size: 25, color: "#0b1f1d", when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: key, at: [58, 252, 1164, 80], name: Turn on, main: true, size: 38, do: arm, of: alarm_control_panel.thing_1, with: home, when: {none: [alarm_control_panel.thing_1]}}
+      - {kind: slide, at: [58, 252, 1164, 80], of: alarm_control_panel.thing_1, name: Alarm, when: {any: [alarm_control_panel.thing_1]}}
+      - {kind: box, at: [58, 346, 1164, 42], round: 18, color: key}
+      - {kind: box, at: [58, 346, 1164, 42], round: 18, color: bad, when: {any: lock.bolt_1}}
+      - {kind: text, at: [90, 346, 490, 42], text: Main door, size: 29, bold: true}
+      - {kind: text, at: [700, 346, 490, 42], text: "{lock.bolt_1}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [90, 346, 490, 42], text: Main door, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_1}}
+      - {kind: text, at: [700, 346, 490, 42], text: "{lock.bolt_1}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_1}}
+      - {kind: box, at: [58, 394, 1164, 42], round: 18, color: key}
+      - {kind: box, at: [58, 394, 1164, 42], round: 18, color: bad, when: {any: lock.bolt_2}}
+      - {kind: text, at: [90, 394, 490, 42], text: Patio, size: 29, bold: true}
+      - {kind: text, at: [700, 394, 490, 42], text: "{lock.bolt_2}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [90, 394, 490, 42], text: Patio, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_2}}
+      - {kind: text, at: [700, 394, 490, 42], text: "{lock.bolt_2}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_2}}
+      - {kind: box, at: [58, 442, 1164, 42], round: 18, color: key}
+      - {kind: box, at: [58, 442, 1164, 42], round: 18, color: bad, when: {any: lock.bolt_3}}
+      - {kind: text, at: [90, 442, 490, 42], text: Back door, size: 29, bold: true}
+      - {kind: text, at: [700, 442, 490, 42], text: "{lock.bolt_3}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [90, 442, 490, 42], text: Back door, size: 29, bold: true, color: "#1d0d09", when: {any: lock.bolt_3}}
+      - {kind: text, at: [700, 442, 490, 42], text: "{lock.bolt_3}", size: 29, align: end, color: "#1d0d09", when: {any: lock.bolt_3}}
+      - {kind: box, at: [58, 490, 1164, 42], round: 18, color: key}
+      - {kind: box, at: [58, 490, 1164, 42], round: 18, color: bad, when: {any: cover.thing_1}}
+      - {kind: text, at: [90, 490, 490, 42], text: Barn, size: 29, bold: true}
+      - {kind: text, at: [700, 490, 490, 42], text: "{cover.thing_1}", size: 29, align: end, color: quiet}
+      - {kind: text, at: [90, 490, 490, 42], text: Barn, size: 29, bold: true, color: "#1d0d09", when: {any: cover.thing_1}}
+      - {kind: text, at: [700, 490, 490, 42], text: "{cover.thing_1}", size: 29, align: end, color: "#1d0d09", when: {any: cover.thing_1}}
+      - {kind: key, at: [58, 544, 1164, 82], name: Lock everything, do: lock, of: [lock.bolt_1, lock.bolt_2, lock.bolt_3]}
+

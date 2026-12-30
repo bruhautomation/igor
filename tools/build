@@ -14,14 +14,19 @@ go run ./cmd/igorcheck devices/$D
 # the system: one folder with the program and everything it reads
 S=$WORK/system; sudo rm -rf "$S"; mkdir -p "$S/igor/device"
 GOARCH=$ARCH go build -trimpath -ldflags "-s -w -X main.Version=$VERSION" -o "$S/igor/igord" ./cmd/igord
-cp base/start base/keep "$S/igor/"; cp -r base/models "$S/igor/models"; cp devices/$D/device.yaml "$S/igor/device/"; [ ! -f devices/$D/setup ] || cp devices/$D/setup "$S/igor/device/"
+cp base/start base/keep base/pick base/update "$S/igor/"; cp "${IGOR_UPDATE_KEY:-base/update.pub}" "$S/igor/update.pub"; cp -r base/models "$S/igor/models"; cp devices/$D/device.yaml "$S/igor/device/"; [ ! -f devices/$D/setup ] || cp devices/$D/setup "$S/igor/device/"
+[ ! -f chips/$CHIP/install ] || cp chips/$CHIP/install "$S/igor/device/install"
 [ -f "$PARTS/ffmpeg" ] && install -m 755 "$PARTS/ffmpeg" "$S/igor/ffmpeg"   # for live camera video
 cp LICENSE NOTICE "$S/igor/"; echo "$VERSION" > "$S/igor/version"
-mkdir "$S/igor/licenses"; cp internal/paint/fonts/inter/OFL.txt "$S/igor/licenses/inter"; cp internal/surface/fonts/OFL.txt "$S/igor/licenses/barlow"; cp internal/third_party/microwakeword/LICENSE "$S/igor/licenses/microwakeword"; cp internal/third_party/aec/LICENSE* "$S/igor/licenses/"
+mkdir "$S/igor/licenses"; cp internal/paint/fonts/inter/OFL.txt "$S/igor/licenses/inter"; cp internal/surface/fonts/OFL.txt "$S/igor/licenses/barlow"; cp internal/third_party/microwakeword/LICENSE "$S/igor/licenses/microwakeword"; cp internal/third_party/aec/LICENSE* "$S/igor/licenses/"; cp internal/third_party/sendspin/LICENSE "$S/igor/licenses/sendspin-secure"
 GOARCH=$ARCH go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/igord | sort -u | while read -r m dir; do
   for l in "$dir"/LICENSE* "$dir"/COPYING*; do [ -f "$l" ] && cp "$l" "$S/igor/licenses/${m//\//_}"; done; done || true
 [ -d /usr/share/zoneinfo ] && mkdir "$S/igor/zoneinfo" && (cd /usr/share/zoneinfo && cp -rL --parents $(find . -maxdepth 3 \( -name posix -o -name right \) -prune -o -type f ! -name '*.tab' ! -name '*.zi' ! -name 'leap*' ! -name 'posixrules' ! -name localtime -print) "$S/igor/zoneinfo/")
 chmod -R u=rwX,go=rX "$S"; chmod 755 "$S"/igor/{igord,start,keep}
 sudo chown -R 0:0 "$S"
 . devices/$D/build
+# The same for sending over Wi-Fi: signed, or devices do not take it. IGOR_SIGN is the file with the key.
+if [ -n "${IGOR_SIGN:-}" ] && [ -n "${PARCEL:-}" ]; then
+  go run ./cmd/igorpack -system "$D" -key "$IGOR_SIGN" -version "$VERSION" -out "$OUT/openigor-$D-$VERSION.igor" "${PARCEL[@]}"
+fi
 echo "built $D $VERSION in $OUT:"; ls -l "$OUT"

@@ -279,6 +279,9 @@ func (s *Shell) drawHome() []image.Rectangle {
 			hint = "Waiting for Home Assistant"
 		case s.Phrase != "" && !s.Set.Is("voice.mute"):
 			hint = "Say “" + s.Phrase + "”"
+			if s.Set.Str("gesture.tap") == "talk" {
+				hint = "Tap, or say “" + s.Phrase + "”"
+			}
 		case s.Set.Is("voice.mute"):
 			hint = "The microphone is off"
 		}

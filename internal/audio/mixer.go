@@ -18,6 +18,12 @@ type Source interface {
 	Close() error
 }
 
+// Timed is music that comes with the moment each piece of it is for, as when several devices play the same.
+// Fill gives what is to be heard from at on, and says whether anything plays.
+type Timed interface {
+	Fill(p []int16, at time.Time) bool
+}
+
 const piece = hw.Piece * 2 // samples in one Write, both channels
 
 // stream reads ahead of what is heard.
@@ -72,6 +78,9 @@ type Mixer struct {
 	wake chan struct{}
 
 	music, speech *stream
+	timed         Timed
+	timedGain     float64
+	timedBuf      []int16
 	effects       [][]int16
 	loop          []int16 // an alarm, for as long as it is there
 	loopAt        int
@@ -82,6 +91,7 @@ type Mixer struct {
 
 	heard []heardPiece
 	next  time.Time
+	ahead time.Duration // from writing a piece to hearing it
 }
 
 type heardPiece struct {
@@ -95,6 +105,9 @@ func New(out hw.Speaker) *Mixer {
 	go m.run()
 	return m
 }
+
+// Wake has it ask what plays, when it was asleep.
+func (m *Mixer) Wake() { m.nudge() }
 
 func (m *Mixer) nudge() {
 	select {
@@ -137,11 +150,35 @@ func stopped(s *stream) {
 	}
 }
 
+// Timed plays too whenever there is no other music.
+func (m *Mixer) Timed(t Timed) {
+	m.mu.Lock()
+	m.timed, m.timedGain, m.timedBuf = t, 1, make([]int16, piece)
+	m.mu.Unlock()
+}
+
+// Has says whether there is music, other than what is timed, and whether it is held.
+func (m *Mixer) Has() (music, paused bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.music != nil, m.music != nil && m.music.paused
+}
+
 // Speech plays over music.
 func (m *Mixer) Speech(s Source, done func(whole bool)) {
 	m.mu.Lock()
 	old := m.speech
 	m.speech = newStream(s, 40, done)
+	m.mu.Unlock()
+	stopped(old)
+	m.nudge()
+}
+
+// Talker plays a voice as it comes, with next to nothing read ahead, in place of speech.
+func (m *Mixer) Talker(s Source, done func(whole bool)) {
+	m.mu.Lock()
+	old := m.speech
+	m.speech = newStream(s, 2, done)
 	m.mu.Unlock()
 	stopped(old)
 	m.nudge()
@@ -290,6 +327,30 @@ func (m *Mixer) fill(mix []float32) bool {
 		}
 		some = true
 	}
+	if m.timed != nil {
+		// Where the next piece will be heard. After silence nothing was written, and that is not known.
+		at := m.next
+		if now := time.Now(); at.Before(now) {
+			at = now.Add(m.ahead)
+		}
+		if m.timed.Fill(m.timedBuf, at) {
+			want := 1.
+			if m.music != nil && !m.music.paused {
+				want = 0
+			} else if m.ducked || m.speech != nil || m.loop != nil {
+				want = m.duck
+			}
+			g, step := m.timedGain, (want-m.timedGain)/float64(piece)*.35
+			for i, v := range m.timedBuf {
+				mix[i] += float32(float64(v) * g)
+				g += step
+			}
+			m.timedGain = g
+			some = true
+		} else {
+			m.timedGain = 1
+		}
+	}
 	for i := 0; i < len(m.effects); i++ {
 		e := m.effects[i]
 		n := min(len(e), len(mix))
@@ -335,6 +396,7 @@ var low = func() (h [25]float32) {
 func (m *Mixer) remember(out []int16, at time.Time, some bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.ahead = max(time.Until(at), 0)
 	// The sound card's clock is steady and the reading of it is not.
 	if d := at.Sub(m.next); d > -8*time.Millisecond && d < 8*time.Millisecond {
 		at = m.next.Add(d / 32)

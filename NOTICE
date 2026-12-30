@@ -66,6 +66,13 @@ internal/third_party/aec: the echo canceller
   ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 
+internal/third_party/sendspin: the encrypted connection with Music Assistant
+  From TECHO5, https://github.com/HuskerMinion/techo5, MIT License, Copyright (c) 2026 Yuri Gelfand and
+  the TECHO5 contributors. Unchanged. How internal/sendspin does the rest was learned there too.
+
+github.com/Sendspin/sendspin-go: the clock that keeps speakers in step
+  Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Unchanged, used as a library.
+
 base/models: the wake word models okay_nabu, hey_jarvis, hey_mycroft, alexa and stop
   From https://github.com/esphome/micro-wake-word-models by Kevin Ahrendt and the ESPHome project,
   Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

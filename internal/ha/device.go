@@ -50,7 +50,7 @@ var names = map[string]string{"voice.mute": "mic_mute", "bright.auto": "screen_a
 // custom is what Home Assistant is told of a color that has no name.
 const custom = "Custom"
 
-var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "home": "mdi:home-clock", "voice": "mdi:microphone", "sound": "mdi:volume-high", "lights": "mdi:circle-outline", "gestures": "mdi:gesture-swipe"}
+var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "night": "mdi:weather-night", "home": "mdi:home-clock", "voice": "mdi:microphone", "intercom": "mdi:deskphone", "sound": "mdi:volume-high", "lights": "mdi:circle-outline", "gestures": "mdi:gesture-swipe"}
 
 // AddSettings offers the settings that are Home Assistant's business too.
 func (d *Device) AddSettings() error {
