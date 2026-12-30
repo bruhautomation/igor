@@ -66,7 +66,7 @@ func newBench(t *testing.T, w, h int, first bool) *bench {
 	b.Shell.clock = func() time.Time { return b.at }
 	b.Shell.now, b.Shell.touched = b.at, b.at
 	b.Shell.splash = newSplash(b.at, first)
-	b.Zone, b.Version, b.Address, b.Code, b.Phrase = time.UTC, "0.1.0", "http://192.0.2.7", "123456", "Okay Nabu"
+	b.Zone, b.Version, b.Address, b.Code, b.Phrase = time.UTC, "0.1.0", "http://192.0.2.7", "123456", "Hey Igor"
 	b.House, b.Paired, b.Signed = true, true, true
 	_ = set.Set("device.name", "Workshop")
 	wt := &ha.Weather{Sky: "partlycloudy", Temp: 71, Unit: "°F", Humidity: 48, Wind: 6, WindUnit: "mph"}

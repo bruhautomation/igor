@@ -128,7 +128,7 @@ var List = []Def{
 		Options: opts("green", "Green", "blue", "Blue", "amber", "Amber", "violet", "Violet", "white", "White")},
 
 	{Key: "voice.mute", Group: "voice", Name: "Microphone off", Kind: Switch, Default: false, HA: true, Needs: "mic"},
-	{Key: "voice.word", Group: "voice", Name: "Wake word", Kind: Choice, Default: "okay_nabu", Needs: "mic"},
+	{Key: "voice.word", Group: "voice", Name: "Wake word", Kind: Choice, Default: "hey_igor", Needs: "mic"},
 	{Key: "voice.word2", Group: "voice", Name: "Second wake word", Kind: Choice, Default: "", Needs: "mic"},
 	{Key: "voice.sense", Group: "voice", Name: "How easily it wakes", Kind: Choice, Default: "normal", HA: true, Needs: "mic",
 		Options: opts("low", "Less easily", "normal", "Normal", "high", "More easily")},
