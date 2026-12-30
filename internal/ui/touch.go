@@ -58,7 +58,7 @@ func (s *Shell) touch(t hw.Touch) {
 	now := s.clock()
 	s.touched = now
 	if s.dev.Boost != nil {
-		s.dev.Boost(t.Phase != hw.Up)
+		s.dev.Boost("finger", t.Phase != hw.Up)
 	}
 	switch t.Phase {
 	case hw.Down:

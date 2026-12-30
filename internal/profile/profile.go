@@ -250,7 +250,7 @@ func (f *File) Check(folder string) error {
 // Open starts the drivers. What does not start is left out, and said in the log: a device with a dead
 // sensor is still a device.
 func (f *File) Open() *hw.Device {
-	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name}
+	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name, Boost: linux.Boost()}
 	lack := func(what string, err error) { slog.Warn("Hardware did not start", "what", what, "err", err) }
 	if f.Screen.Driver == "drm" {
 		if s, err := linux.OpenDRM(f.Screen.Path); err != nil {
@@ -271,7 +271,7 @@ func (f *File) Open() *hw.Device {
 		for _, c := range f.Touch.Flip {
 			a.FlipX, a.FlipY = a.FlipX || c == 'x', a.FlipY || c == 'y'
 		}
-		d.Touch, d.Boost = linux.OpenTouch(f.Touch.Name, a), linux.Boost()
+		d.Touch = linux.OpenTouch(f.Touch.Name, a)
 	}
 	if len(f.Buttons.Keys) > 0 {
 		d.Keys, d.Buttons = linux.OpenKeys(f.Buttons.Names, f.Buttons.Keys), f.buttons()

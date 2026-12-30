@@ -433,7 +433,7 @@ func (s *Shell) Run(ctx context.Context) {
 			wait, asked = next, s.now
 			if s.dev.Boost != nil && len(s.fingers) == 0 && (next == 0) != s.hurried {
 				s.hurried = next == 0
-				s.dev.Boost(s.hurried)
+				s.dev.Boost("picture", s.hurried)
 			}
 			if len(dirty) == 0 {
 				wait = max(wait, 4*time.Millisecond)

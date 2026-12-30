@@ -32,7 +32,7 @@ type Device struct {
 	Buzzer    Buzzer
 	Ring      Ring
 	Shutter   Shutter
-	Boost     func(on bool) // the processor at full speed while a finger is on the glass
+	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
 }
 
 // Turn is how far the picture is turned clockwise on the panel: 0, 90, 180 or 270.

@@ -342,6 +342,7 @@ func (g *igor) again() {
 
 // told is told how the conversation goes.
 func (g *igor) told(s voice.State) {
+	g.hurry()
 	g.post(func(u *ui.Shell) { u.Voice = s })
 	g.shine(func(l *lights.State) { l.Phase = s.Phase })
 	if s.Heard != "" && g.say["last_heard"].Get() != s.Heard {
@@ -465,8 +466,18 @@ func (g *igor) timer(e esphome.TimerEvent) {
 	}
 }
 
+// hurry has the processor run fast while there is something to listen through: at its lowest speed the
+// echo canceller and "stop" together take nearly all the time there is.
+func (g *igor) hurry() {
+	if g.dev.Boost != nil && g.ears != nil {
+		p := g.ears.State().Phase
+		g.dev.Boost("voice", g.ringing.Load() || p == voice.Listening || p == voice.Replying)
+	}
+}
+
 func (g *igor) ring(name string) {
 	g.ringing.Store(true)
+	g.hurry()
 	g.mix.Volume(g.set.Num("sound.ring") / 100)
 	g.mix.Alarm(audio.Ring)
 	g.post(func(s *ui.Shell) { s.Ringing = name })
@@ -476,6 +487,7 @@ func (g *igor) ring(name string) {
 
 func (g *igor) quiet() {
 	if g.ringing.Swap(false) {
+		g.hurry()
 		g.mix.Alarm(nil)
 		g.mix.Volume(g.set.Num("sound.level") / 100)
 		g.post(func(s *ui.Shell) { s.Ringing = "" })

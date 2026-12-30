@@ -195,40 +195,53 @@ func (p *power) Battery() (b hw.Battery, err error) {
 	return b, nil
 }
 
-// Boost is the processor at full speed while a finger is on the glass: by itself it takes a tenth of a
-// second to speed up, which is felt.
-func Boost() func(bool) {
+// Boost is the processor at full speed while there is a reason: a finger on the glass, a picture that
+// moves, a bell that somebody may talk over. By itself it takes a tenth of a second to speed up, which is felt.
+func Boost() func(why string, on bool) {
 	const p = "/sys/devices/system/cpu/cpufreq/policy0/"
 	slow, err1 := os.ReadFile(p + "cpuinfo_min_freq")
 	fast, err2 := os.ReadFile(p + "scaling_max_freq")
 	if err1 != nil || err2 != nil {
 		return nil
 	}
-	set := func(v []byte) { _ = os.WriteFile(p+"scaling_min_freq", v, 0) }
+	return boost(func(on bool) {
+		v := slow
+		if on {
+			v = fast
+		}
+		_ = os.WriteFile(p+"scaling_min_freq", v, 0)
+	}, 900*time.Millisecond)
+}
+
+// boost is on from the first reason until some time after the last: what a finger set going has still
+// to come to rest.
+func boost(set func(bool), after time.Duration) func(string, bool) {
 	var mu sync.Mutex
-	var rest *time.Timer
-	is := false
-	return func(on bool) {
+	why := map[string]bool{}
+	is, turn := false, 0
+	return func(w string, on bool) {
 		mu.Lock()
 		defer mu.Unlock()
-		if rest != nil {
-			rest.Stop()
-			rest = nil
-		}
 		if on {
-			if !is {
+			why[w] = true
+			if turn++; !is {
 				is = true
-				set(fast)
+				set(true)
 			}
 			return
 		}
-		// What the finger set going has still to come to rest.
-		rest = time.AfterFunc(900*time.Millisecond, func() {
+		delete(why, w)
+		if !is || len(why) > 0 {
+			return
+		}
+		turn++
+		mine := turn
+		time.AfterFunc(after, func() {
 			mu.Lock()
 			defer mu.Unlock()
-			if rest != nil {
-				is, rest = false, nil
-				set(slow)
+			if turn == mine && is {
+				is = false
+				set(false)
 			}
 		})
 	}
