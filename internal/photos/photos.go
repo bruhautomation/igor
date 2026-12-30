@@ -268,7 +268,7 @@ func turned(b []byte) int {
 	}
 	for i := 2; i+4 < len(b) && b[i] == 0xff; {
 		n := int(binary.BigEndian.Uint16(b[i+2:]))
-		if b[i+1] == 0xda || i+2+n > len(b) {
+		if b[i+1] == 0xda || n < 2 || i+2+n > len(b) {
 			break
 		}
 		if e := b[i+4 : i+2+n]; b[i+1] == 0xe1 && len(e) > 14 && string(e[:6]) == "Exif\x00\x00" {
