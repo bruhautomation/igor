@@ -112,6 +112,9 @@ type look struct {
 	base   *image.RGBA
 	parts  []part
 	header bool // notes have somewhere to go
+
+	pic   *image.RGBA // the page as it was last drawn, and what each part of it looked like then
+	drawn []string
 }
 
 func (l *look) box(e Elem) box {

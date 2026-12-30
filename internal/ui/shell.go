@@ -123,8 +123,8 @@ type Shell struct {
 	charts    map[string]surface.Chart
 	clockSays [3]string
 	pages     []page
-	strip     glide // in pages
-	snaps     map[int]*image.RGBA
+	strip     glide               // in pages
+	snaps     map[int]*image.RGBA // the room's pages as they were last seen, for while a new one is made
 
 	home, weather, sheet, sets, talk view
 	under                            [6]*paint.Canvas
@@ -349,6 +349,7 @@ func (s *Shell) ahead() {
 		}
 	default:
 		s.warm = 1 << 20
+		s.surf.Ahead()
 	}
 }
 
@@ -857,16 +858,15 @@ func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
 		s.surf.Step()
 		return s.surf.Canvas, nil, true
 	}
-	m := s.snaps[p.n]
-	if m == nil {
-		m = image.NewRGBA(image.Rect(0, 0, s.w, s.h))
-		s.surf.Step()
-		if !s.surf.Picture(p.n, m) {
-			paint.On(m).Fill(m.Rect, s.look.low)
-			return m, nil, true
-		}
+	s.surf.Step()
+	if m := s.surf.Picture(p.n); m != nil {
 		s.snaps[p.n] = m
 	}
+	if m := s.snaps[p.n]; m != nil {
+		return m, nil, true
+	}
+	m := image.NewRGBA(image.Rect(0, 0, s.w, s.h))
+	paint.On(m).Fill(m.Rect, s.look.low)
 	return m, nil, true
 }
 
@@ -968,7 +968,6 @@ func (s *Shell) Said(m cast.Said) {
 	if m.Note != "" {
 		s.surf.Say(m.Note)
 	}
-	s.snaps = map[int]*image.RGBA{}
 }
 
 func (s *Shell) refreshRoom() {

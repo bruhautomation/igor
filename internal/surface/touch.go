@@ -112,21 +112,31 @@ func (s *Surface) Order() (out []int) {
 	return out
 }
 
-// Picture draws a page as it is now, whether or not it is up. It answers false while that page is still
-// being made.
-func (s *Surface) Picture(n int, on *image.RGBA) bool {
+// Picture is a page as it is now, whether or not it is up; nil while that page is still being made. Only
+// what changed since it was last asked for is drawn, so that a finger can pull it in at any time.
+func (s *Surface) Picture(n int) *image.RGBA {
 	l := s.looks[n]
-	if l == nil || l.w != on.Rect.Dx() || l.h != on.Rect.Dy() {
-		return false
+	if l == nil || l.key != s.wanted {
+		return nil
 	}
-	look, canvas, drawn, page, full := s.look, s.Canvas, s.drawn, s.page, s.full
-	s.look, s.Canvas, s.drawn, s.page, s.full = l, on, nil, n, true
+	look, page := s.look, s.page
+	s.look, s.page = l, n
 	for _, p := range l.parts {
 		p.step(s, .004)
 	}
-	s.draw()
-	s.look, s.Canvas, s.drawn, s.page, s.full = look, canvas, drawn, page, full
-	return true
+	s.renew(l)
+	s.look, s.page = look, page
+	return l.pic
+}
+
+// Ahead draws one page that nobody has seen yet, and says whether there was one.
+func (s *Surface) Ahead() bool {
+	for n, l := range s.looks {
+		if l.pic == nil {
+			return s.Picture(n) != nil
+		}
+	}
+	return false
 }
 
 func catch(v float64) float64 {

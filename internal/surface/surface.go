@@ -65,7 +65,7 @@ type control struct {
 
 // Surface is the controls and their canvas.
 type Surface struct {
-	Canvas *image.RGBA
+	Canvas *image.RGBA // the page that is up; every page has its own
 	// Click is a notch passed under a finger, 0 to 1 strong. Send is a command for the house.
 	Click func(k float64)
 	Send  func(Command)
@@ -105,8 +105,7 @@ type Surface struct {
 	seconds       func() float64 // the clock everything goes by
 
 	fingers map[int]*finger
-	drawn   []string // what each part last looked like
-	full    bool
+	full    bool // the glass shows something else, so all of the page counts as changed
 }
 
 // New is a surface w by h pixels.
@@ -122,8 +121,11 @@ func New(w, h int) *Surface {
 	}
 }
 
-// build makes the page that is up, then those a finger can get to next: a swipe's and a key's. A page's
-// pixels are megabytes, so of a large room the rest are made when somebody comes near.
+// mostPages is how large a room may be to have all its pages at hand.
+const mostPages = 9
+
+// build makes the page that is up, then those a finger can get to next, a swipe's and a key's, and then
+// the others. A page's pixels are megabytes, so of a large room the others are made when somebody comes near.
 func (s *Surface) build() {
 	b, _ := json.Marshal(s.room)
 	if key := string(b); key != s.wanted {
@@ -134,12 +136,16 @@ func (s *Surface) build() {
 	var todo []int
 	near := map[int]bool{}
 	next := []int{s.page, s.page + 1, s.page - 1}
+	all := len(s.room.Pages) <= mostPages
 	if s.page < len(s.room.Pages) {
 		for _, e := range s.room.Pages[s.page].Parts {
 			if e.Page > 0 {
 				next = append(next, e.Page-1)
 			}
 		}
+	}
+	for n := 0; all && n < len(s.room.Pages); n++ {
+		next = append(next, n)
 	}
 	for _, n := range next {
 		if near[n] {
@@ -507,25 +513,33 @@ func (s *Surface) filled(text string, c *control, name string) string {
 
 // draw redraws each place whose looks changed since it was last drawn, and answers where.
 func (s *Surface) draw() (dirty []image.Rectangle) {
-	l, c := s.look, s.Canvas
-	if s.full || len(s.drawn) != len(l.parts) {
-		s.full = false
-		s.drawn = make([]string, len(l.parts))
+	dirty = s.renew(s.look)
+	if s.Canvas = s.look.pic; s.full {
+		s.full, dirty = false, []image.Rectangle{s.Canvas.Rect}
+	}
+	return dirty
+}
+
+// renew draws of a page what has changed since it was last drawn. It has to be the page that is up, if
+// only for the moment.
+func (s *Surface) renew(l *look) (dirty []image.Rectangle) {
+	if l.pic == nil {
+		l.pic, l.drawn = image.NewRGBA(image.Rect(0, 0, l.w, l.h)), make([]string, len(l.parts))
 		for i, p := range l.parts {
-			s.drawn[i] = p.looks(s)
+			l.drawn[i] = p.looks(s)
 		}
-		dirty = []image.Rectangle{c.Rect}
+		dirty = []image.Rectangle{l.pic.Rect}
 	} else {
 		for i, p := range l.parts {
-			if is := p.looks(s); is != s.drawn[i] {
-				s.drawn[i] = is
-				dirty = join(dirty, p.area().Intersect(c.Rect))
+			if is := p.looks(s); is != l.drawn[i] {
+				l.drawn[i] = is
+				dirty = join(dirty, p.area().Intersect(l.pic.Rect))
 			}
 		}
 	}
 	// What lies over or under a changed part is drawn again with it, inside the same rectangle.
 	for _, r := range dirty {
-		on := c.SubImage(r).(*image.RGBA)
+		on := l.pic.SubImage(r).(*image.RGBA)
 		copyRect(on, l.base, r)
 		for _, p := range l.parts {
 			if p.area().Overlaps(r) {
