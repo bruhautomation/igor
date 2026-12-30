@@ -44,7 +44,7 @@ type hello struct {
 	Maker   string   `json:"maker"`
 	Model   string   `json:"model"`
 	Screen  [2]int   `json:"screen"` // as large as it is drawn, the way the panel is made
-	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker
+	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory
 	Buttons []string `json:"buttons"`
 }
 
@@ -130,7 +130,7 @@ func Open(at string) (*hw.Device, error) {
 	has := func(w string) bool { return slices.Contains(h.Has, w) }
 	d := &hw.Device{ID: h.ID, Maker: h.Maker, Model: h.Model, Host: l, Buttons: h.Buttons}
 	if h.Screen[0] > 0 && h.Screen[1] > 0 {
-		s, err := openPicture(l, h.Screen[0], h.Screen[1])
+		s, err := openPicture(l, h.Screen[0], h.Screen[1], has("memory"))
 		if err != nil {
 			c.Close()
 			return nil, err

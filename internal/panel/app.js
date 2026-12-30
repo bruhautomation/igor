@@ -117,6 +117,7 @@ addEventListener('focusin', e => { const b = tipAt(e); if (b && b.matches(':focu
 addEventListener('click', e => { const b = tipAt(e); b?.className == 'i' ? tip(pinned && b == tipOf ? null : b, true) : tip(null) }, true);
 addEventListener('keydown', e => { if (e.key == 'Escape' && tipOf) tip(null) }); addEventListener('scroll', () => tipOf && tip(null), { passive: true, capture: true });
 function row(m) {
+  if (m.def.kind == 'note') return el('div', { className: 'row one' }, el('div', { className: 'wide' }, el('span', { className: 'what' }, m.def.name, info(m.def.name, m.def.tip)), el('small', {}, m.def.help)));
   const s = m.def, one = m.on.length == 1, note = [], each = !one && open.has(m.key), id = 'f-' + m.key;
   if (m.value === undefined) {
     const by = new Map; for (const d of m.on) { const t = say(d.all.get(m.key), val(d, m.key)); by.set(t, [...(by.get(t) || []), nameOf(d)]) }
@@ -454,7 +455,7 @@ function draw() {
       el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
       lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
       ...(tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
-      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)));
+      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)), ...(tab == 'battery' ? plugs(sel) : []));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
   }

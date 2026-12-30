@@ -28,7 +28,7 @@ func main() {
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Version: Version, Programs: *programs,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Held: h.Held, Hold: h.Hold, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Version: Version, Programs: *programs,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
@@ -49,6 +49,19 @@ func main() {
 			room = strings.TrimPrefix(room, "+")
 			names[id] = [2]string{name, room}
 			return room, nil
+		}
+		held := map[string]panel.Held{}
+		p.Held = func(_ context.Context, id string) (panel.Held, error) {
+			o, ok := held[id]
+			if !ok {
+				o = panel.Held{Low: 40, High: 80}
+			}
+			o.Battery, o.Plugs, o.Words = "sensor.a_battery", []panel.Plug{{ID: "switch.charger", Name: "Charger"}, {ID: "switch.lamp", Name: "Lamp"}}, "alias: Battery"
+			return o, nil
+		}
+		p.Hold = func(_ context.Context, id, plug string, low, high int) error {
+			held[id] = panel.Held{Plug: plug, Low: low, High: high}
+			return nil
 		}
 		p.New = func(context.Context) ([]panel.New, []panel.Room, error) {
 			return []panel.New{{ID: "02aa00000001", Name: "Echo", Model: "Echo Dot 2nd generation"}}, []panel.Room{{ID: "den", Name: "Den"}, {ID: "hall", Name: "Hall"}}, nil

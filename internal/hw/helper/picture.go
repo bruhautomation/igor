@@ -15,8 +15,9 @@ import (
 )
 
 // picture is the screen. The canvas lies in memory both sides see, upright and unturned: the app has a
-// graphics chip to turn it with. Where a kernel is too old for such memory, the lines that changed are sent
-// along. They never go through a file: that would write to the device's flash all day.
+// graphics chip to turn it with. Where the app says that this cannot be, because Android ends a program that
+// asks for such memory before version 11, or where the kernel is too old for it, the lines that changed are
+// sent along. They never go through a file: that would write to the device's flash all day.
 type picture struct {
 	l     *Link
 	c     *net.UnixConn
@@ -30,13 +31,13 @@ type picture struct {
 // plain, in the environment, has the lines sent even where memory could be shared, to test that.
 const plain = "OPENIGOR_PLAIN_PICTURE"
 
-func openPicture(l *Link, w, h int) (*picture, error) {
+func openPicture(l *Link, w, h int, share bool) (*picture, error) {
 	if w*h > 8192*8192 {
 		return nil, fmt.Errorf("a screen of %d by %d", w, h)
 	}
 	p := &picture{l: l, w: w, h: h, ready: make(chan bool, 1)}
 	fd, err := -1, error(nil)
-	if os.Getenv(plain) == "" {
+	if share && os.Getenv(plain) == "" {
 		if fd, err = unix.MemfdCreate("picture", unix.MFD_CLOEXEC); err == nil {
 			defer unix.Close(fd)
 			if err = unix.Ftruncate(fd, int64(4*w*h)); err == nil {

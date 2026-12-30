@@ -33,16 +33,18 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js words.js icon.svg
+//go:embed style.css app.js panels.js plug.js words.js icon.svg
 var files embed.FS
 
 // Panel is it.
 type Panel struct {
 	Dir  string // where it keeps what lets it in, and the saved sets
 	Find func(context.Context) ([]Found, error)
-	New  func(context.Context) ([]New, []Room, error)     // what could be added; nil when nothing can
-	Add  func(ctx context.Context, id, room string) error // adds it
-	From string                                           // the only address it answers, Home Assistant's own; "" is any
+	New  func(context.Context) ([]New, []Room, error)       // what could be added; nil when nothing can
+	Add  func(ctx context.Context, id, room string) error   // adds it
+	Held func(ctx context.Context, id string) (Held, error) // what holds a device's battery; see plug.go
+	Hold func(ctx context.Context, id, plug string, low, high int) error
+	From string // the only address it answers, Home Assistant's own; "" is any
 	// Rename gives a device a name and a room, and answers what the room is called.
 	Rename func(ctx context.Context, id, name, room string) (string, error)
 	Sun    func(context.Context) (rise, set time.Time, zone string, err error)
@@ -450,7 +452,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(page)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "words.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -489,6 +491,7 @@ func (p *Panel) routes() *http.ServeMux {
 func (p *Panel) manage(mux *http.ServeMux) {
 	p.paging(mux)
 	p.wording(mux)
+	p.plugging(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
 	mux.HandleFunc("GET /api/device/{id}", p.look)
 	mux.HandleFunc("POST /api/name/{id}", p.name)

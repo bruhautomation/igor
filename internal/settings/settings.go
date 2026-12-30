@@ -236,6 +236,10 @@ func (d *Def) clean(v any) (any, error) {
 			}
 			return nil, fmt.Errorf("%s: %q is not a color", d.Name, v)
 		}
+	case Note:
+		if v == "" {
+			return v, nil
+		}
 	case Many:
 		if v, ok := v.(string); ok {
 			var out []string
