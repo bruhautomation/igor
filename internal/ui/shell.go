@@ -512,27 +512,23 @@ func (s *Shell) beat() {
 	if night != s.night {
 		s.night, s.saver = night, nil
 	}
-	name := s.Set.Str("look.color")
+	name := s.Set.Str("look.ground") + " " + s.Set.Str("look.color")
 	if night && s.Set.Is("night.red") {
 		name = "night"
 	}
 	if name != s.lookName {
-		s.lookName, s.look = name, looks[name]
+		s.lookName = name
+		if name == "night" {
+			s.look = looks[name]
+		} else {
+			c, _ := s.Set.Color("look.color")
+			s.look = lookOf(s.Set.Str("look.ground"), c)
+		}
 	}
 	s.light.beat(s, now)
 }
 
-func (s *Shell) isNight(now time.Time) bool {
-	if !s.Set.Is("night.on") {
-		return false
-	}
-	t := now.In(s.Zone)
-	m, a, b := float64(t.Hour()*60+t.Minute()), s.Set.Num("night.from"), s.Set.Num("night.to")
-	if a <= b {
-		return m >= a && m < b
-	}
-	return m >= a || m < b
-}
+func (s *Shell) isNight(now time.Time) bool { return s.Set.Night(now.In(s.Zone)) }
 
 // sleep starts the screensaver, or puts the screen out.
 func (s *Shell) sleep(forced bool) {

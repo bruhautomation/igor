@@ -10,6 +10,10 @@ program, and a Claude skill walks anyone through adding one.
 
 **The name:** Igor is the lab assistant who helps bring something to life from spare parts.
 
+**Inspired by [TECHO5](https://github.com/HuskerMinion/techo5)**, the project that first gave old Echos a second
+life with Home Assistant. OpenIgor is its own program and not a fork, but it learned from TECHO5 how these devices
+work, and [NOTICE](NOTICE) lists the parts that come from it.
+
 ## What it does
 
 - **Voice:** wake words on the device, Home Assistant's Assist behind them, hears you over its own music
@@ -18,6 +22,8 @@ program, and a Claude skill walks anyone through adding one.
 - **Hardware is yours to assign:** each button has a job for a press, a double press and a hold, and Home
   Assistant hears about all of them
 - **Settings** on the device, on a web page and in Home Assistant, always the same ones
+- **All devices at once:** the [Home Assistant app](homeassistant) adds new devices, and changes colors, lights and
+  everything else on as many of them as you like
 - **Gentle on old flash:** the system runs from memory and writes only when a setting changes
 
 ## Devices
@@ -33,6 +39,17 @@ program, and a Claude skill walks anyone through adding one.
 *Described* means that the hardware is written down and the drivers for it are built and tested on a PC, and
 that **nobody has started OpenIgor on one**. There is no installer for these yet.
 
+## The Home Assistant app
+
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Fopenigor)
+
+Add this repository to Home Assistant's app store and install **OpenIgor**. It puts a page in the side bar where new
+devices show up by themselves, and where you change one device or all of them together. More in
+[its documentation](homeassistant/DOCS.md).
+
+Devices still talk to Home Assistant through its own ESPHome integration, encrypted, so voice and every control keep
+working when the app is stopped or not installed.
+
 ## Add yours
 
 Open this repository in Claude Code and say: *"I have an old tablet, can it run this?"* The skill is in
@@ -47,6 +64,7 @@ Open this repository in Claude Code and say: *"I have an old tablet, can it run 
 | `internal/ui`, `surface`, `paint` | The screens |
 | `internal/voice`, `audio` | Listening and sound |
 | `internal/ha`, `cast`, `web` | Home Assistant, room pages, the web page |
+| `cmd/igorpanel`, `internal/panel`, `homeassistant` | The Home Assistant app |
 | `devices`, `chips` | What is known of each device and chip |
 | `base`, `tools` | The small system around the program, and how it is built |
 
@@ -66,4 +84,5 @@ them.
 
 ## License
 
-MIT for our code, see [LICENSE](LICENSE). What others made keeps its own license, see [NOTICE](NOTICE).
+MIT for our code, see [LICENSE](LICENSE). What others made keeps its own license, see [NOTICE](NOTICE). The *Hey
+Igor* wake word model is for personal, non-commercial use only.

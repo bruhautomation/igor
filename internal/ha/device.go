@@ -47,7 +47,10 @@ func NewDevice(id *Identity, set *settings.Store) *Device {
 // names some settings had before, kept so that what was built on them goes on working.
 var names = map[string]string{"voice.mute": "mic_mute", "bright.auto": "screen_auto_brightness", "photos.every": "slideshow_interval", "saver.after": "slideshow_screensaver_idle", "look.color": "screen_theme"}
 
-var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "home": "mdi:home-clock", "voice": "mdi:microphone", "sound": "mdi:volume-high", "gestures": "mdi:gesture-swipe"}
+// custom is what Home Assistant is told of a color that has no name.
+const custom = "Custom"
+
+var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "home": "mdi:home-clock", "voice": "mdi:microphone", "sound": "mdi:volume-high", "lights": "mdi:circle-outline", "gestures": "mdi:gesture-swipe"}
 
 // AddSettings offers the settings that are Home Assistant's business too.
 func (d *Device) AddSettings() error {
@@ -61,6 +64,9 @@ func (d *Device) AddSettings() error {
 			object = strings.ReplaceAll(def.Key, ".", "_")
 		}
 		name := def.Name
+		if def.Group == "lights" && def.Key != "lights.on" {
+			name = "Lights: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
+		}
 		if def.Group == "screensaver" && def.Key != "saver.on" {
 			name = "Screensaver: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
 		}
@@ -81,21 +87,29 @@ func (d *Device) AddSettings() error {
 		case settings.Range:
 			e := &esphome.Number{Base: base(), Min: def.Min, Max: def.Max, Step: def.Step, Unit: def.Unit, OnCommand: func(v float32) { take(float64(v)) }}
 			ent, show = e, func() { e.Set(float32(d.Set.Num(def.Key))) }
-		case settings.Choice:
+		case settings.Choice, settings.Color:
 			var o []string
 			for _, p := range def.Options {
 				o = append(o, p.Name)
 			}
+			if def.Kind == settings.Color {
+				o = append(o, custom)
+			}
 			e := &esphome.Select{Base: base(), Options: o, OnCommand: func(v string) {
-				if i := slices.Index(o, v); i >= 0 {
+				if i := slices.Index(o, v); i >= 0 && i < len(def.Options) {
 					take(def.Options[i].Value)
 				}
 			}}
 			ent, show = e, func() {
+				v := d.Set.Str(def.Key)
 				for _, p := range def.Options {
-					if p.Value == d.Set.Str(def.Key) {
+					if p.Value == v {
 						e.Set(p.Name)
+						return
 					}
+				}
+				if def.Kind == settings.Color {
+					e.Set(custom)
 				}
 			}
 		default:

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -42,7 +43,7 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		if d.Acts {
 			d.Options = actionsFor(has)
 		}
-		if d.Needs != "" && has != nil && !has(d.Needs) {
+		if has != nil && !met(d.Needs, has) {
 			continue
 		}
 		s.at[d.Key] = len(s.defs)
@@ -67,8 +68,21 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 			s.is[k] = v
 		}
 	}
+	// The light look was a color once.
+	if kept["look.color"] == "light" && kept["look.ground"] == nil && s.def("look.ground") != nil {
+		s.is["look.ground"] = "light"
+	}
 	s.saved = s.text()
 	return s, nil
+}
+
+func met(needs string, has func(string) bool) bool {
+	if needs == "" {
+		return true
+	}
+	return slices.ContainsFunc(strings.Split(needs, "|"), func(one string) bool {
+		return !slices.ContainsFunc(strings.Split(one, "&"), func(w string) bool { return !has(w) })
+	})
 }
 
 func (s *Store) def(key string) *Def {
@@ -131,6 +145,14 @@ func (d *Def) clean(v any) (any, error) {
 			}
 			return nil, fmt.Errorf("%s has no choice %q", d.Name, v)
 		}
+	case Color:
+		if v, ok := v.(string); ok {
+			v = strings.ToLower(strings.TrimSpace(v))
+			if _, ok := rgb(v); ok || slices.ContainsFunc(d.Options, func(o Option) bool { return o.Value == v }) {
+				return v, nil
+			}
+			return nil, fmt.Errorf("%s: %q is not a color", d.Name, v)
+		}
 	case Many:
 		if v, ok := v.(string); ok {
 			var out []string
@@ -170,6 +192,41 @@ func (s *Store) Is(key string) bool     { v, _ := s.Get(key).(bool); return v }
 func (s *Store) Num(key string) float64 { v, _ := s.Get(key).(float64); return v }
 func (s *Store) Str(key string) string  { v, _ := s.Get(key).(string); return v }
 
+func rgb(v string) (c [3]uint8, ok bool) {
+	if len(v) != 7 || v[0] != '#' {
+		return c, false
+	}
+	n, err := strconv.ParseUint(v[1:], 16, 24)
+	return [3]uint8{uint8(n >> 16), uint8(n >> 8), uint8(n)}, err == nil
+}
+
+// Color is what a color setting holds; false when it says to be the same as another.
+func (s *Store) Color(key string) ([3]uint8, bool) {
+	v := s.Str(key)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d := s.def(key); d != nil {
+		for _, o := range d.Options {
+			if o.Value == v {
+				v = o.Color
+			}
+		}
+	}
+	return rgb(v)
+}
+
+// Night says whether it is night, by the settings.
+func (s *Store) Night(t time.Time) bool {
+	if !s.Is("night.on") {
+		return false
+	}
+	m, a, b := float64(t.Hour()*60+t.Minute()), s.Num("night.from"), s.Num("night.to")
+	if a <= b {
+		return m >= a && m < b
+	}
+	return m >= a || m < b
+}
+
 // Set changes a setting, tells whoever watches, and has it kept.
 func (s *Store) Set(key string, v any) error {
 	s.mu.Lock()
@@ -203,6 +260,36 @@ func (s *Store) Set(key string, v any) error {
 		f(key)
 	}
 	return nil
+}
+
+// SetAll changes many at once, and says what went wrong with which.
+func (s *Store) SetAll(all map[string]any) map[string]string {
+	bad := map[string]string{}
+	for _, d := range s.Defs() { // in the list's order
+		if v, ok := all[d.Key]; ok {
+			if err := s.Set(d.Key, v); err != nil {
+				bad[d.Key] = err.Error()
+			}
+		}
+	}
+	for k := range all {
+		if s.def(k) == nil {
+			bad[k] = "this device has no such setting"
+		}
+	}
+	return bad
+}
+
+// Memory is settings that are kept nowhere, with these values: to see what they would look like.
+func Memory(all map[string]any) *Store {
+	s := &Store{at: map[string]int{}, is: map[string]any{}, quiet: 1000 * time.Hour, defs: slices.Clone(List)}
+	for i, d := range s.defs {
+		s.at[d.Key] = i
+		if v, err := d.clean(all[d.Key]); err == nil && all[d.Key] != nil {
+			s.is[d.Key] = v
+		}
+	}
+	return s
 }
 
 // Watch calls f whenever a setting changed.

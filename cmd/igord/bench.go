@@ -141,10 +141,44 @@ func (g *igor) bench() http.Handler {
 
 // pretend is a device with nothing behind it, to work on the screens with.
 func pretend(size string) *hw.Device {
+	d := &hw.Device{ID: "pretend", Maker: "OpenIgor", Model: "pretend device", Speaker: &dumb{}, Mic: deaf{}}
+	if n, ok := strings.CutPrefix(size, "ring"); ok { // a speaker with so many lights and no screen
+		k, _ := strconv.Atoi(n)
+		d.Ring, d.Model, d.Buttons = dark(max(k, 1)), "pretend speaker", []string{"volume-up", "volume-down", "action"}
+		return d
+	}
 	a, b, _ := strings.Cut(size, "x")
 	w, _ := strconv.Atoi(a)
 	h, _ := strconv.Atoi(b)
-	return &hw.Device{ID: "pretend", Maker: "OpenIgor", Model: "pretend device", Screen: glass{w, h}}
+	d.Screen = glass{w, h}
+	return d
+}
+
+type dark int
+
+func (d dark) Count() int         { return int(d) }
+func (dark) Set([][3]uint8) error { return nil }
+
+type dumb struct{ at time.Time }
+
+func (*dumb) Volume(float64) error { return nil }
+func (*dumb) Close() error         { return nil }
+func (d *dumb) Write(b []int16) (time.Time, error) {
+	if now := time.Now(); d.at.Before(now.Add(-time.Second)) {
+		d.at = now
+	}
+	d.at = d.at.Add(time.Duration(len(b)/2) * time.Second / hw.Rate)
+	time.Sleep(time.Until(d.at))
+	return d.at, nil
+}
+
+type deaf struct{}
+
+func (deaf) Close() error { return nil }
+func (deaf) Read(b []int16) (time.Time, error) {
+	clear(b)
+	time.Sleep(time.Duration(len(b)) * time.Second / hw.MicRate)
+	return time.Now(), nil
 }
 
 type glass struct{ w, h int }

@@ -36,7 +36,7 @@ func actionsFor(has func(string) bool, more ...string) []Option {
 	var out []Option
 	for _, a := range acts {
 		if a.needs == "" || has == nil || has(a.needs) {
-			out = append(out, Option{a.value, a.name})
+			out = append(out, Option{Value: a.value, Name: a.name})
 		}
 	}
 	return append(out, opts(more...)...)

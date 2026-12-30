@@ -1,4 +1,7 @@
 /out/
+/homeassistant/igorpanel-*
+/homeassistant/LICENSE
+/homeassistant/NOTICE
 *.img
 *.new
 .DS_Store

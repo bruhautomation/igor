@@ -1,0 +1,32 @@
+#include <tunables/global>
+
+# One program that talks over the network and keeps one file in /data. It needs nothing else.
+profile openigor flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+
+  signal (receive),
+
+  /sbin/docker-init rix,
+  /dev/init rix,
+  /igorpanel rix,
+  /data/ rw,
+  /data/** rwk,
+  @{PROC}/sys/net/core/somaxconn r,
+  @{PROC}/@{pid}/cgroup r,
+  @{PROC}/@{pid}/mountinfo r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+
+  deny mount,
+  deny umount,
+  deny pivot_root,
+  deny ptrace,
+  deny capability sys_admin,
+  deny capability net_raw,
+}

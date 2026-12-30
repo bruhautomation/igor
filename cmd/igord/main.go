@@ -61,6 +61,7 @@ type igor struct {
 	timers  []ui.Timer
 	dry     atomic.Int64 // until when what a finger does stays on the glass
 	ringing atomic.Bool
+	away    atomic.Bool // Home Assistant is not there
 	rang    time.Time
 	music   struct {
 		stop   context.CancelFunc
@@ -84,7 +85,7 @@ func main() {
 	flag.StringVar(&decoder, "ffmpeg", "", "where ffmpeg is, for live video; beside this program when empty")
 	models := flag.String("models", "", "where the wake words are")
 	port := flag.String("web", ":80", "the web page's address")
-	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720")
+	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
 	version := flag.Bool("version", false, "say the version")
 	flag.Parse()
@@ -149,7 +150,7 @@ func run(device, state, models, port, sim string) error {
 	g.house = ha.NewDevice(g.id, g.set)
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
-		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, More: g.bench()}
+		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench()}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
@@ -178,7 +179,8 @@ func run(device, state, models, port, sim string) error {
 	}
 	g.set.Watch(g.changed)
 	g.house.Up = func(up bool) {
-		g.shine(func(s *lights.State) { s.Lost = !up && g.id.Paired() })
+		g.away.Store(!up && g.id.Paired())
+		g.shine(g.lit)
 		g.post(func(s *ui.Shell) {
 			s.House = up
 			s.Paired = s.Paired || up && g.id.Paired()
@@ -221,6 +223,14 @@ func run(device, state, models, port, sim string) error {
 	g.room(state)
 	g.shell.Run(g.ctx)
 	return nil
+}
+
+// here shows which device it is.
+func (g *igor) here() {
+	if g.lights != nil {
+		g.lights.Here()
+	}
+	g.post(func(s *ui.Shell) { s.Wake(); s.Say("info", "This is "+g.set.Str("device.name")) })
 }
 
 func (g *igor) post(f func(*ui.Shell)) {
@@ -361,6 +371,9 @@ func (g *igor) told(s voice.State) {
 
 // changed passes a setting on to who it is for.
 func (g *igor) changed(k string) {
+	if lightKey(k) {
+		g.shine(g.lit)
+	}
 	switch k {
 	case "sound.level":
 		if g.mix != nil {
@@ -374,8 +387,6 @@ func (g *igor) changed(k string) {
 				g.lights.Volume(v)
 			}
 		}
-	case "voice.mute", "lights.on", "lights.bright", "lights.color":
-		g.shine(g.lit)
 	case "sound.ring":
 		if g.ringing.Load() {
 			g.mix.Volume(g.set.Num(k) / 100)
@@ -557,6 +568,7 @@ func (g *igor) watch() {
 			})
 		}
 		if i%6 == 0 {
+			g.shine(g.lit) // night may have come
 			if heard {
 				g.num["wifi_signal"].Set(float32(sig))
 			}

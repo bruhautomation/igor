@@ -18,32 +18,74 @@ func lit(f [][3]uint8) (n int) {
 	return n
 }
 
+// dressed is a state with every style set.
+func dressed(show string, c [3]uint8) State {
+	y := Style{show, c}
+	return State{Color: c, Bright: 1, Dim: 1, Listen: y, Think: y, Reply: y, Ring: y, Mute: Style{"all", [3]uint8{255, 24, 12}}, Idle: Style{Show: "off"}}
+}
+
 func TestFrame(t *testing.T) {
 	green := [3]uint8{80, 220, 160}
-	for _, n := range []int{0, 1, 7, 12, 24} {
-		for _, p := range []voice.Phase{voice.Idle, voice.Listening, voice.Thinking, voice.Replying} {
-			for at := 0.; at < 3; at += .1 {
-				if f, wait := Frame(State{Phase: p, Color: green, Bright: 1}, -1, at, .5, n); len(f) != n || n > 0 && (wait == still) != (p == voice.Idle) {
-					t.Fatalf("%d lights, phase %v: %d of them, still %v", n, p, len(f), wait == still)
+	// Every movement is seen at some time, on any number of lights, and never brighter than its color.
+	for _, show := range []string{"gather", "voice", "breathe", "spin", "wave", "sparkle", "pulse", "flash", "steady"} {
+		for _, n := range []int{0, 1, 7, 12, 24} {
+			for _, p := range []voice.Phase{voice.Listening, voice.Thinking, voice.Replying} {
+				seen := false
+				for at := 0.; at < 3; at += .1 {
+					s := dressed(show, green)
+					s.Phase = p
+					f, wait := Frame(s, -1, at, .5, n)
+					if len(f) != n || n > 0 && (wait == still) != (show == "steady") {
+						t.Fatalf("%s, %d lights: %d of them, still %v", show, n, len(f), wait == still)
+					}
+					for _, c := range f {
+						seen = seen || c[1] > 60
+						if c[0] > green[0] || c[1] > green[1] || c[2] > green[2] {
+							t.Fatalf("%s: %v is more than %v", show, c, green)
+						}
+					}
+				}
+				if !seen && n > 0 {
+					t.Errorf("%s on %d lights is not to be seen", show, n)
 				}
 			}
 		}
 	}
-	idle, _ := Frame(State{Color: green, Bright: 1}, -1, 0, 0, 12)
-	if lit(idle) != 0 {
+	idle, wait := Frame(dressed("spin", green), -1, 0, 0, 12)
+	if lit(idle) != 0 || wait != still {
 		t.Error("they are lit with nothing to say")
 	}
 	for v, want := range map[float64]int{0: 0, .5: 6, 1: 12} {
-		if f, _ := Frame(State{Color: green, Bright: 1}, v, 0, 0, 12); lit(f) != want {
+		if f, _ := Frame(dressed("spin", green), v, 0, 0, 12); lit(f) != want {
 			t.Errorf("volume %v lights %d, not %d", v, lit(f), want)
 		}
 	}
 	// Turned off, they still say that the microphone is, and that something rings.
-	if f, _ := Frame(State{Muted: true}, -1, 0, 0, 12); lit(f) != 12 || f[0][0] <= f[0][1] {
+	off := dressed("pulse", green)
+	off.Bright, off.Muted, off.Lost = 0, true, true
+	if f, _ := Frame(off, -1, 0, 0, 12); lit(f) != 12 || f[0][0] <= f[0][1] {
 		t.Errorf("a closed microphone shows %v", f[0])
 	}
-	if f, _ := Frame(State{Ringing: true, Color: green}, -1, 0, 0, 12); lit(f) != 12 {
+	off.Mute.Show = "front"
+	if f, _ := Frame(off, -1, 0, 0, 12); lit(f) != 1 || lit(f[:1]) != 1 {
+		t.Errorf("one light for a closed microphone is %v", f)
+	}
+	off.Ringing = true
+	if f, _ := Frame(off, -1, 0, 0, 12); lit(f) != 12 {
 		t.Error("an alarm is not to be seen")
+	}
+	off.Muted, off.Ringing, off.Idle.Show = false, false, "rainbow"
+	if f, _ := Frame(off, -1, 0, 0, 12); lit(f) != 0 {
+		t.Error("they glow though they are turned off")
+	}
+	off.Bright = 1
+	if f, _ := Frame(off, -1, 0, 0, 12); lit(f) != 1 {
+		t.Error("Home Assistant being away is not shown")
+	}
+	off.Lost = false
+	f, _ := Frame(off, -1, 0, 0, 12)
+	if lit(f) != 12 || f[0] == f[4] || f[4] == f[8] {
+		t.Errorf("all colors are %v", f)
 	}
 }
 
@@ -74,7 +116,7 @@ func TestRun(t *testing.T) {
 	if n, _ := r.seen(); n > 1 {
 		t.Errorf("set %d times while nothing happened", n)
 	}
-	l.Is(func(s *State) { s.Bright, s.Color, s.Phase = 1, [3]uint8{0, 255, 0}, voice.Thinking })
+	l.Is(func(s *State) { *s = dressed("spin", [3]uint8{0, 255, 0}); s.Phase = voice.Thinking })
 	time.Sleep(200 * time.Millisecond)
 	if n, on := r.seen(); n < 4 || on == 0 {
 		t.Errorf("thinking: %d frames, %d lit", n, on)

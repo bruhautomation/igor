@@ -298,10 +298,13 @@ func TestScreens(t *testing.T) {
 					t.Errorf("%s stayed after a touch", k)
 				}
 			}
-			for _, c := range []string{"blue", "amber", "violet", "light"} {
-				b.set("look.color", c)
-				b.run(500 * time.Millisecond)
-				b.shoot("color-" + c)
+			for _, c := range []string{"blue", "amber", "violet", "pink", "#1030ff"} {
+				for _, g := range []string{"dark", "light"} {
+					b.set("look.color", c)
+					b.set("look.ground", g)
+					b.run(500 * time.Millisecond)
+					b.shoot("color-" + strings.Trim(c, "#") + "-" + g)
+				}
 			}
 			t.Logf("%d frames, the slowest %v", b.frames, b.worst)
 		})

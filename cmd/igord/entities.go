@@ -46,6 +46,8 @@ func (g *igor) entities() error {
 		ents = append(ents, &esphome.Button{Base: base(id, name, icon, c...), OnPress: f})
 	}
 	text("ip_address", "IP address", "mdi:ip-network", diag)
+	text("settings_code", "Settings code", "mdi:key-variant", diag)
+	g.say["settings_code"].Set(g.web.Code())
 	num("wifi_signal", "Wifi signal", "mdi:wifi", "dBm", "signal_strength", 0, diag)
 	num("processor_temperature", "Processor temperature", "mdi:thermometer", "°C", "temperature", 0, diag)
 	button("restart", "Restart", "mdi:restart", g.again, esphome.CategoryConfig)
@@ -125,6 +127,9 @@ func (g *igor) entities() error {
 		if err != nil {
 			return err
 		}
+	}
+	if g.dev.Ring != nil {
+		ents = append(ents, g.glow())
 	}
 	var presses []esphome.Entity
 	g.events, presses = g.buttonEvents()

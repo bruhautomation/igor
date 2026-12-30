@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenIgor</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--line:#e0e2df;--text:#1c1f1e;--dim:#626966;--accent:#0b7d58;--on:#fff;--soft:#e8f2ed;--quiet:#eceeeb;--bad:#b3311d}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1111;--card:#181b1a;--line:#292d2c;--text:#f3f5f4;--dim:#98a09d;--accent:#4fd6a0;--on:#05140e;--soft:#16271f;--quiet:#262a29;--bad:#ff7f70}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+h1{font-size:1.35rem;font-weight:650;margin:0}h2{font-size:.95rem;font-weight:600;margin:0}p{margin:0}small,.dim{color:var(--dim)}small{font-size:.82rem}
+#all{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1.25rem;max-width:74rem;margin:0 auto;padding:1.5rem 1.25rem 7rem;align-items:start}
+header{grid-column:1/-1;display:flex;align-items:center;gap:1rem;justify-content:space-between}
+aside{position:sticky;top:1rem;display:grid;gap:.75rem}.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+button,select,input{font:inherit;color:inherit}button{border:0;border-radius:10px;padding:.5rem .9rem;background:var(--quiet);cursor:pointer}button.go{background:var(--accent);color:var(--on);font-weight:600}button:disabled{opacity:.45;cursor:default}
+button.link{background:none;padding:.2rem .3rem;color:var(--accent)}select,input[type=text],input[type=time]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;max-width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:1.15rem;height:1.15rem;margin:0;flex:none}input[type=range]{accent-color:var(--accent);width:11rem;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:.75rem .9rem .5rem}.dev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.1rem .7rem;align-items:center;padding:.6rem .9rem;border-top:1px solid var(--line);cursor:pointer}
+.dev.on{background:var(--soft)}.dev b{font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dev small{grid-column:2/-1}.dev .bad{color:var(--bad)}
+nav{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem}nav button{border-radius:999px;padding:.4rem .85rem}nav button[aria-current=true]{background:var(--accent);color:var(--on);font-weight:600}nav i{font-style:normal;margin-left:.35rem;opacity:.8}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:.35rem 1.25rem;align-items:center;padding:.8rem 1rem;border-top:1px solid var(--line);min-height:3.6rem}.row:first-child{border-top:0}
+.row.new{box-shadow:inset 3px 0 var(--accent)}.row small{display:block}.ctl{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;flex-wrap:wrap}.ctl output{min-width:3.6rem;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end;align-items:center}.dot{width:1.75rem;height:1.75rem;padding:0;border-radius:50%;border:1px solid var(--line)}.dot.word{width:auto;border-radius:999px;padding:0 .75rem;border:0;font-size:.88rem}
+.dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}.own{position:relative;width:1.75rem;height:1.75rem;border-radius:50%;background:conic-gradient(#ff5a5a,#ffd84f,#4fe08a,#4fc8ff,#a06bff,#ff5ab4,#ff5a5a);overflow:hidden}.own.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}.own input{position:absolute;inset:-50%;width:200%;height:200%;opacity:0;cursor:pointer}
+.many{display:flex;gap:.3rem .9rem;flex-wrap:wrap;justify-content:flex-end}.many label{display:flex;gap:.4rem;align-items:center}
+.see{display:flex;gap:1.25rem;align-items:center;padding:1rem;margin-bottom:.9rem;flex-wrap:wrap}.see svg{width:9rem;flex:none}.see>div{flex:1 1 12rem}.common{margin:0 0 .6rem .2rem;font-size:.88rem}.see .pick{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem}.see .pick button{padding:.3rem .7rem;font-size:.88rem;border-radius:999px}.see .pick button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.shots{display:flex;gap:.75rem;overflow-x:auto;margin-bottom:.9rem;padding-bottom:.2rem}.shots figure{margin:0;flex:none}.shots img{height:9rem;border-radius:10px;border:1px solid var(--line);display:block;background:#000}.shots figcaption{font-size:.82rem;color:var(--dim);margin-top:.25rem}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:.8rem 1.25rem}#bar>div{max-width:71.5rem;margin:0 auto;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}#bar p{flex:1 1 14rem}
+.dev.new{grid-template-columns:minmax(0,1fr);cursor:default;gap:.15rem}.dev.new small{grid-column:1}.addto{display:flex;gap:.5rem;margin-top:.4rem}.addto select{flex:1 1 0;min-width:0}.empty{padding:2.5rem 1.5rem;text-align:center}.tools{padding:.75rem .9rem;display:grid;gap:.6rem}.tools label{display:grid;gap:.25rem}.sets{display:flex;gap:.35rem;flex-wrap:wrap}.sets span{display:inline-flex;background:var(--quiet);border-radius:999px}.sets span button{background:none;padding:.3rem .5rem .3rem .75rem}.sets span button+button{padding:.3rem .65rem .3rem .1rem;color:var(--dim)}
+@media(max-width:760px){#all{grid-template-columns:minmax(0,1fr);padding:1rem .8rem 8rem}aside{position:static}.row{grid-template-columns:minmax(0,1fr)}.ctl,.dots,.many{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div id="all"><header><div><h1>OpenIgor</h1><p class="dim" id="sub">Looking for devices…</p></div><button id="again">Refresh</button></header><aside id="side"></aside><main id="main"></main></div>
+<div id="bar" hidden><div><p id="said" role="status"></p><form id="named" hidden><input type="text" id="name" maxlength="60" placeholder="Name of the set" aria-label="Name of the set"> <button>Save</button></form><button id="put">Save as a set</button><button id="drop">Discard</button><button id="go" class="go">Apply</button></div></div>
+<script>
+const $=i=>document.getElementById(i),el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k.startsWith('on')?e[k]=a[k]:k in e&&k!='list'&&k!='style'?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c.filter(x=>x!=null&&x!==false));return e};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify(b)});
+let devs=[],sets={},pages=[],order=[],near=[],rooms=[],adding='',on=new Set,tab='',fresh={},said='',busy=false,first=true,showing='listen';
+const ups=()=>devs.filter(d=>on.has(d.id)&&d.is);                             // the chosen ones that answer
+const defOf=(d,k)=>d.all.get(k),plural=(n,w)=>n+' '+w+(n==1?'':'s');
+async function load(){$('again').disabled=true;let r;try{r=await fetch('api/devices')}catch{r=null}
+ $('again').disabled=false;if(!r||!r.ok){$('sub').textContent=r?await r.text():'The panel does not answer.';draw();return}
+ const j=await r.json();sets=j.sets||{};pages=j.pages||[];order=j.order||[];devs=j.devices;for(const d of devs){d.all=new Map;for(const g of d.is?d.is.groups:[])for(const s of g.settings){s.group=g.id;s.page=g.name;d.all.set(s.key,s)}}
+ if(first){for(const d of devs)if(d.is)on.add(d.id);first=false}for(const i of [...on])if(!devs.some(d=>d.id==i&&d.is))on.delete(i);
+ $('sub').textContent=devs.length?plural(devs.length,'device'):'';draw()}
+const reached=()=>ups().filter(d=>Object.keys(fresh).some(k=>defOf(d,k)));       // whom the changes are for
+// what a device would have with the changes made
+const val=(d,k)=>k in fresh&&defOf(d,k)?fresh[k]:defOf(d,k)?.value;
+const shown=(d,k)=>{const s=defOf(d,k);if(!s)return false;if(!s.when)return true;const[p,w]=s.when.split('=');if(defOf(d,p)&&!shown(d,p))return false;return w.split('|').includes(String(val(d,p)))};
+function merged(){const by=new Map,sel=ups();for(const d of sel)for(const[k,s]of d.all){if(s.own&&sel.length>1)continue;let m=by.get(k);if(!m)by.set(k,m={key:k,def:{...s,options:[...(s.options||[])]},on:[],see:false});m.on.push(d);m.see=m.see||shown(d,k);
+  for(const o of s.options||[])if(!m.def.options.some(x=>x.Value==o.Value))m.def.options.push(o)}
+ return [...by.values()].map((m,i)=>{const v=m.on.map(d=>defOf(d,m.key).value);m.same=v.every(x=>x===v[0]);m.value=m.key in fresh?fresh[m.key]:m.same?v[0]:undefined;m.at=order.indexOf(m.key);if(m.at<0)m.at=1e3+i;return m}).sort((a,b)=>a.at-b.at)}
+const say=(s,v)=>s.kind=='switch'?(v?'On':'Off'):s.kind=='range'?v+(s.unit=='%'?'%':' '+s.unit):s.kind=='time'?clock(v):s.kind=='many'?(String(v).split(',').map(x=>(s.options.find(o=>o.Value==x)||{}).Name||x).join(', ')||'None'):(s.options||[]).find(o=>o.Value==v)?.Name||(v===''?'Not set':String(v));
+const clock=v=>String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
+function stage(m,v){if(m.same&&v===defOf(m.on[0],m.key).value)delete fresh[m.key];else fresh[m.key]=v;said='';draw()}
+function control(m){const s=m.def,v=m.value,id='f-'+m.key,mix=v===undefined;let a;
+ if(s.kind=='switch'){a=el('input',{type:'checkbox',id,checked:!!v,onchange:e=>stage(m,e.target.checked)});a.indeterminate=mix;return a}
+ if(s.kind=='range'){const o=el('output',{},mix?'–':say(s,v));return el('span',{className:'ctl'},el('input',{type:'range',id,min:s.min,max:s.max,step:s.step||1,value:mix?(+s.min+ +s.max)/2:v,oninput:e=>o.textContent=say(s,+e.target.value),onchange:e=>stage(m,+e.target.value)}),o)}
+ if(s.kind=='color'){const known=s.options.some(o=>o.Value==v),c=s.options.find(o=>o.Value==v)?.Color||(String(v)[0]=='#'?v:'#ffffff');
+  return el('span',{className:'dots',role:'group','aria-label':s.name},...s.options.map(o=>el('button',{className:'dot'+(o.Color?'':' word'),title:o.Name,'aria-label':o.Name,'aria-pressed':String(o.Value==v),...(o.Color?{style:'background:'+o.Color}:{}),onclick:()=>stage(m,o.Value)},o.Color?'':o.Name)),
+   el('span',{className:'own'+(!mix&&!known?' on':''),title:'Any color'},el('input',{type:'color',id,'aria-label':s.name+': any color',value:c,onchange:e=>stage(m,e.target.value)})))}
+ if(s.kind=='choice')return el('select',{id,onchange:e=>stage(m,e.target.value)},mix?el('option',{value:'',selected:true,disabled:true},'Different'):null,...s.options.map(o=>el('option',{value:o.Value,selected:o.Value===v},o.Name)));
+ if(s.kind=='many')return el('span',{className:'many',role:'group','aria-label':s.name},...s.options.map(o=>{const has=!mix&&String(v).split(',').includes(o.Value);return el('label',{},el('input',{type:'checkbox',checked:has,onchange:e=>{const l=mix?[]:String(v).split(',').filter(x=>x&&x!=o.Value);if(e.target.checked)l.push(o.Value);stage(m,s.options.map(x=>x.Value).filter(x=>l.includes(x)).join(','))}}),o.Name)}));
+ if(s.kind=='time')return el('input',{type:'time',id,value:mix?'':clock(v),onchange:e=>{if(!e.target.value)return;const[h,n]=e.target.value.split(':');stage(m,h*60+ +n)}});
+ return el('input',{type:'text',id,value:mix?'':v,placeholder:mix?'Different':'',onchange:e=>stage(m,e.target.value.trim())})}
+// some says which of the chosen devices have it, when not all do.
+const some=(l,n)=>l.length==n?'':l.length<3?'Only on '+l.map(d=>d.is.name).join(' and '):'On '+l.length+' of '+n+' devices: '+l.map(d=>d.is.name).join(', ');
+function row(m,common){const s=m.def,n=ups().length,note=[];
+ if(!m.same){const by=new Map;for(const d of m.on){const t=say(defOf(d,m.key),defOf(d,m.key).value);by.set(t,[...(by.get(t)||[]),d.is.name])}
+  note.push('Now '+[...by].map(([t,l])=>t+' on '+(l.length<3?l.join(' and '):plural(l.length,'device'))).join(', '))}
+ else if(m.key in fresh)note.push('Now '+say(s,defOf(m.on[0],m.key).value));
+ const w=some(m.on,n);if(w&&w!=common)note.push(w);
+ return el('div',{className:'row'+(m.key in fresh?' new':'')},el('div',{},el('label',{htmlFor:'f-'+m.key},s.name),s.help?el('small',{},s.help):null,...note.map(t=>el('small',{},t))),
+  el('div',{className:'ctl'},control(m),m.key in fresh?el('button',{className:'link',title:'Leave it as it was',onclick:()=>{delete fresh[m.key];said='';draw()}},'Undo'):null))}
+function side(all){const up=devs.filter(d=>d.is),every=up.length&&up.every(d=>on.has(d.id));
+ const list=el('section',{className:'card','aria-label':'Devices'},el('div',{className:'top'},el('h2',{},'Devices'),up.length>1?el('button',{className:'link',onclick:()=>{on=new Set(every?[]:up.map(d=>d.id));draw()}},every?'Choose none':'Choose all'):null),
+  ...devs.map(d=>{const c=on.has(d.id);return el('label',{className:'dev'+(c?' on':'')},el('input',{type:'checkbox',id:'d-'+d.id,checked:c,disabled:!d.is,onchange:e=>{e.target.checked?on.add(d.id):on.delete(d.id);draw()}}),el('b',{},d.is?d.is.name:d.name),
+   d.is?el('button',{className:'link',title:'Lights it up for a moment, so you see which one it is',onclick:async e=>{e.preventDefault();e.target.disabled=true;await post('api/find/'+d.id);setTimeout(()=>e.target.disabled=false,4e3)}},'Find'):el('span'),
+   d.is?el('small',{},[d.room,d.is.model].filter(Boolean).join(' · ')):el('small',{className:'bad'},'Not reached: '+d.problem))}));
+ const from=el('select',{id:'from',onchange:e=>copy(e.target.value)},el('option',{value:''},'Choose a device…'),...up.map(d=>el('option',{value:d.id},d.is.name)));
+ const names=Object.keys(sets).sort();
+ return [waiting(),list,ups().length?el('section',{className:'card tools','aria-label':'Shortcuts'},up.length>1?el('label',{},el('span',{},'Copy settings from'),from):null,
+  el('div',{},el('p',{},'Saved sets'),names.length?el('div',{className:'sets'},...names.map(n=>el('span',{},el('button',{onclick:()=>use(sets[n])},n),el('button',{title:'Forget this set','aria-label':'Forget '+n,onclick:async()=>{sets=await(await post('api/sets',{name:n})).json();draw()}},'×')))):el('small',{},'Make some changes, then save them here for other devices.'))):null].filter(Boolean)}
+// Choices are staged, never sent: what is about to change is seen first.
+function use(set){for(const m of merged())if(m.key in set&&!(m.same&&defOf(m.on[0],m.key).value===set[m.key]))fresh[m.key]=set[m.key];said='';draw()}
+function copy(id){const d=devs.find(x=>x.id==id);if(!d)return;const s={};for(const[k,x]of d.all)if(!x.own&&k!='voice.mute')s[k]=x.value;fresh={};use(s);if(!Object.keys(fresh).length){said='They have the same settings already.';draw()}}
+let frames=[],asked='',timer;
+function ringView(all){const box=el('section',{className:'card see'});const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 200 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','What the ring will look like');
+ const put=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e);return e};put('circle',{cx:100,cy:100,r:96,fill:'#17191a'});put('circle',{cx:100,cy:100,r:58,fill:'#101213'});
+ const dots=[...Array(12)].map((_,i)=>{const a=(i*30+180)*Math.PI/180;return put('circle',{cx:100+77*Math.sin(a),cy:100-77*Math.cos(a),r:10,fill:'#222526'})});box.dots=dots;
+ const pick=[['listen','Listening'],['think','Thinking'],['reply','Answering'],['ring','Alarm'],['mute','Microphone off'],['idle','Nothing happens']];
+ box.append(svg,el('div',{},el('h2',{},'Preview'),el('div',{className:'pick'},...pick.map(([k,n])=>el('button',{'aria-pressed':String(showing==k),onclick:()=>{showing=k;draw()}},n)))));
+ const v={};for(const m of all)if(m.def.group=='lights')v[m.key]=m.value===undefined?defOf(m.on[0],m.key).value:m.value;const q=JSON.stringify({set:v,show:showing});
+ if(q!=asked){asked=q;clearTimeout(timer);timer=setTimeout(async()=>{const r=await post('api/ring',{set:v,show:showing});if(r.ok&&q==asked)frames=await r.json()},60)}return box}
+let live=null;const t0=performance.now();setInterval(()=>{if(!live||!frames.length||document.hidden)return;const f=frames[Math.floor((performance.now()-t0)/33.3)%frames.length];
+ live.forEach((e,i)=>{const c=f[i],m=Math.max(...c)/255;const g=m?Math.sqrt(m)/m:0;e.setAttribute('fill',m<.01?'#222526':`rgb(${c.map(x=>Math.min(255,x*g)|0).join(',')})`)})},33);
+let stamp=Date.now();
+// devices that wait to be added
+async function look(){try{const r=await fetch('api/new');if(!r.ok)return;const j=await r.json();near=j.new||[];rooms=j.rooms||[];draw()}catch{}}
+function waiting(){return near.length?el('section',{className:'card','aria-label':'New devices'},el('div',{className:'top'},el('h2',{},'New on your network')),...near.map(n=>{const at=el('select',{id:'room-'+n.id,'aria-label':'Room for '+n.name},el('option',{value:''},'No room'),...rooms.map(r=>el('option',{value:r.id},r.name)));
+ return el('div',{className:'dev new'},el('b',{},n.name),el('small',{},n.model),el('div',{className:'addto'},at,el('button',{className:'go',disabled:!!adding,onclick:async()=>{const room=at.value;adding=n.id;said='';draw();let r;try{r=await post('api/add',{id:n.id,room})}catch{r=null}adding='';said=r&&r.ok?n.name+' was added.':r?await r.text():'The panel does not answer.';if(r&&r.ok)near=near.filter(x=>x!=n);draw();if(r&&r.ok)setTimeout(async()=>{first=false;await load();look()},4e3)}},adding==n.id?'Adding…':'Add')))})):null}
+function draw(){const keep=document.activeElement?.id,all=merged(),sel=ups(),groups=[];for(const m of all)if(m.see&&!groups.some(g=>g.id==m.def.group))groups.push({id:m.def.group,name:m.def.page});
+ groups.sort((a,b)=>pages.indexOf(a.id)-pages.indexOf(b.id));
+ if(!groups.some(g=>g.id==tab))tab=(groups.find(g=>g.id=='lights')||groups[0]||{}).id||'';
+ const y=scrollY;$('side').replaceChildren(...side(all));live=null;
+ if(!devs.length)$('main').replaceChildren(el('section',{className:'card empty'},el('h2',{},'No devices yet'),el('p',{className:'dim'},'Put OpenIgor on a device and connect it to your Wi-Fi. It then shows up here by itself, ready to be added.')));
+ else if(!sel.length)$('main').replaceChildren(el('section',{className:'card empty'},el('h2',{},'Choose one or more devices'),el('p',{className:'dim'},'What you change is set on every device you choose.')));
+ else{const parts=[el('nav',{'aria-label':'Settings'},...groups.map(g=>{const n=all.filter(m=>m.def.group==g.id&&m.key in fresh).length;return el('button',{'aria-current':String(g.id==tab),onclick:()=>{tab=g.id;draw()}},g.name,n?el('i',{},n):null)}))];
+  if(tab=='lights'){const r=ringView(all);live=r.dots;parts.push(r)}
+  if(['display','home','screensaver'].includes(tab))parts.push(el('div',{className:'shots'},...sel.filter(d=>d.is.screen).map(d=>el('figure',{},el('img',{src:'api/screen/'+d.id+'?'+stamp,alt:'What '+d.is.name+' shows now',onerror:e=>e.target.parentNode.remove()}),el('figcaption',{},d.is.name)))));
+  const rows=all.filter(m=>m.def.group==tab&&m.see),w=rows.map(m=>some(m.on,sel.length)),common=w.length&&w.every(x=>x==w[0])?w[0]:null;
+  if(common)parts.push(el('p',{className:'dim common'},common));parts.push(el('section',{className:'card'},...rows.map(m=>row(m,common))));$('main').replaceChildren(...parts)}
+ const n=all.filter(m=>m.key in fresh).length,to=reached();$('bar').hidden=!n&&!said;$('said').textContent=said||plural(n,'change')+' for '+(to.length==1?to[0].is.name:plural(to.length,'device'));
+ for(const b of['put','drop','go'])$(b).hidden=!n;$('go').disabled=busy;$('go').textContent=busy?'Applying…':'Apply';if(keep)$(keep)?.focus({preventScroll:true});scrollTo(0,y)}
+$('drop').onclick=()=>{fresh={};said='';draw()};$('again').onclick=()=>{said='';stamp=Date.now();load();look()};
+$('put').onclick=()=>{$('named').hidden=false;$('name').value='';$('name').focus()};
+$('named').onsubmit=async e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;const r=await post('api/sets',{name:n,set:fresh});if(r.ok){sets=await r.json();$('named').hidden=true;said='';draw()}else{said=await r.text();draw()}};
+$('go').onclick=async()=>{busy=true;draw();const sel=reached(),devices={};for(const d of sel)devices[d.id]=Object.keys(fresh).filter(k=>defOf(d,k));let r;try{r=await post('api/apply',{devices,set:fresh})}catch{r=null}busy=false;
+ if(!r||!r.ok){said=r?await r.text():'The panel does not answer.';draw();return}const got=await r.json(),bad=[];let ok=0;
+ for(const d of sel){const g=got[d.id]||{};if(g.problem)bad.push(d.is.name+': '+g.problem);else if(Object.keys(g.bad||{}).length)bad.push(d.is.name+': '+Object.values(g.bad).join(', '));else ok++}
+ if(!bad.length)fresh={};said=[ok?'Saved on '+plural(ok,'device')+'.':'',...bad.map(t=>t+'.')].filter(Boolean).join(' ');stamp=Date.now();await load()};
+load();look()</script></html>

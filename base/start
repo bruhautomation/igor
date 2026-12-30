@@ -15,12 +15,13 @@ for d in /dev/fb0 /dev/dri/card*; do [ -e $d ] && chown 1000 $d; done
 for b in /sys/class/backlight/*; do chown 1000 $b/brightness $b/bl_power; done 2>/dev/null
 # The processor's speed is raised while somebody touches the screen.
 for p in /sys/devices/system/cpu/cpufreq/policy*; do cat $p/cpuinfo_min_freq > $p/scaling_min_freq; chown 1000 $p/scaling_min_freq; done 2>/dev/null
-echo 80 > /proc/sys/net/ipv4/ip_unprivileged_port_start
+# An ordinary user may open port 80, or on older kernels something hands on to it what comes there.
+P=/proc/sys/net/ipv4/ip_unprivileged_port_start; WEB=80; if [ -e $P ]; then echo 80 > $P; else WEB=8080; fi
 grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
 quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)
-  (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $O/igord -device $O/device -state $S -models $O/models") > /run/igor.log 2>&1
+  (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $O/igord -device $O/device -state $S -models $O/models -web :$WEB") > /run/igor.log 2>&1
   e=$?; cp /run/igor.log /run/igor.last
   on || break
   # Ending over and over within seconds is not cured by hurrying.

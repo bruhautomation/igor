@@ -1,5 +1,6 @@
 // Package web is the device's own page: the settings with a real keyboard, and the sign-in to Home
-// Assistant. Nobody gets in without the code the device shows on its screen.
+// Assistant. Nobody gets in without its code, which the device shows on its
+// screen and tells Home Assistant.
 package web
 
 import (
@@ -38,6 +39,7 @@ type Server struct {
 	House   func() string // the address signed in to, or ""
 	SignIn  func(base, clientID, code string) error
 	Shot    func() *image.RGBA // nil without a screen
+	Here    func()             // makes itself seen, for whoever has several
 	More    http.Handler       // what only the owner of the key file may use
 
 	dir   string
@@ -115,7 +117,7 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request) {
 		if s.wrong++; s.wrong >= 5 {
 			s.wrong, s.until = 0, time.Now().Add(time.Minute)
 		}
-		http.Error(w, "That is not the code on the screen.", http.StatusForbidden)
+		http.Error(w, "That is not the code.", http.StatusForbidden)
 		return
 	}
 	s.wrong = 0
@@ -129,30 +131,51 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: "igor", Value: v, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 180 * 86400})
 }
 
-func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
-	type set struct {
-		Key     string            `json:"key"`
-		Name    string            `json:"name"`
-		Help    string            `json:"help"`
-		Kind    settings.Kind     `json:"kind"`
-		Value   any               `json:"value"`
-		Min     float64           `json:"min"`
-		Max     float64           `json:"max"`
-		Step    float64           `json:"step"`
-		Unit    string            `json:"unit"`
-		Options []settings.Option `json:"options"`
-	}
-	type group struct {
-		Name     string `json:"name"`
-		Settings []set  `json:"settings"`
-	}
-	var groups []group
+// Setting is one as the page and Home Assistant's panel get it.
+type Setting struct {
+	Key     string            `json:"key"`
+	Name    string            `json:"name"`
+	Help    string            `json:"help"`
+	Kind    settings.Kind     `json:"kind"`
+	Value   any               `json:"value"`
+	Min     float64           `json:"min"`
+	Max     float64           `json:"max"`
+	Step    float64           `json:"step"`
+	Unit    string            `json:"unit"`
+	Options []settings.Option `json:"options"`
+	When    string            `json:"when,omitempty"`
+	Own     bool              `json:"own,omitempty"`
+}
+
+// Group is a page of them.
+type Group struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Settings []Setting `json:"settings"`
+}
+
+// State is all of a device.
+type State struct {
+	Name    string  `json:"name"`
+	Node    string  `json:"node"`
+	Model   string  `json:"model"`
+	Version string  `json:"version"`
+	Up      bool    `json:"up"`
+	Signed  bool    `json:"signed"`
+	House   string  `json:"house"`
+	Screen  bool    `json:"screen"`
+	Groups  []Group `json:"groups"`
+}
+
+// state answers with the settings that matter now, or with ?all=1 every one the device has.
+func (s *Server) state(w http.ResponseWriter, r *http.Request) {
+	all := r.URL.Query().Get("all") == "1"
+	var groups []Group
 	for _, g := range settings.Groups {
-		var o group
-		o.Name = g.Name
+		o := Group{ID: g.ID, Name: g.Name}
 		for _, d := range s.Set.Defs() {
-			if d.Group == g.ID && s.Set.Shown(d) {
-				o.Settings = append(o.Settings, set{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options})
+			if d.Group == g.ID && (all || s.Set.Shown(d)) {
+				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own})
 			}
 		}
 		if len(o.Settings) > 0 {
@@ -160,16 +183,23 @@ func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"name": s.Name(), "model": s.Model, "version": s.Version, "up": s.Up(), "signed": s.House() != "", "house": s.House(), "screen": s.Shot != nil, "groups": groups})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, groups})
 }
 
+// set changes a setting, or many.
 func (s *Server) set(w http.ResponseWriter, r *http.Request) {
 	var q struct {
 		Key   string
 		Value any
+		Set   map[string]any // or many at once; the answer is what went wrong with which
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 100000)).Decode(&q); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if q.Set != nil {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(s.Set.SetAll(q.Set))
 		return
 	}
 	if err := s.Set.Set(q.Key, q.Value); err != nil {
@@ -244,7 +274,7 @@ func (s *Server) Handler() http.Handler {
 	only := func(f http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if !s.known(r) {
-				http.Error(w, "The code from the screen is needed.", http.StatusUnauthorized)
+				http.Error(w, "The code is needed.", http.StatusUnauthorized)
 				return
 			}
 			f(w, r)
@@ -254,6 +284,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/state", only(s.state))
 	mux.HandleFunc("POST /api/set", only(s.set))
 	mux.HandleFunc("POST /api/signin", only(s.signin))
+	mux.HandleFunc("POST /api/find", only(func(http.ResponseWriter, *http.Request) {
+		if s.Here != nil {
+			s.Here()
+		}
+	}))
 	mux.HandleFunc("GET /signed-in", s.signed)
 	mux.HandleFunc("GET /api/screen.png", only(s.shot))
 	mux.HandleFunc("/bench/", func(w http.ResponseWriter, r *http.Request) {

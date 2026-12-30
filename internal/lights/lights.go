@@ -10,17 +10,50 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
-// State is what there is to show.
+// Style is how something is shown: its movement and its color.
+type Style struct {
+	Show  string // steady, breathe, spin, wave, sparkle, pulse, flash, gather, voice, rainbow, front, off
+	Color [3]uint8
+}
+
+// State is what there is to show, and how.
 type State struct {
 	Phase   voice.Phase
 	Ringing bool
 	Muted   bool
 	Lost    bool // Home Assistant is not there
-	Color   [3]uint8
-	Bright  float64 // 0 to 1; 0 is off, but for what must be seen
+
+	Color                                  [3]uint8
+	Bright                                 float64 // 0 to 1; 0 is off, but for what must be seen
+	Dim                                    float64 // of the idle light, on its own
+	Speed                                  float64 // 1 when not set
+	Listen, Think, Reply, Ring, Mute, Idle Style
+}
+
+// Dress takes from the settings how everything is to look.
+func (s *State) Dress(set *settings.Store, now time.Time) {
+	main, _ := set.Color("lights.color")
+	style := func(k string) Style {
+		c, ok := set.Color(k + "_color")
+		if !ok {
+			c = main
+		}
+		return Style{set.Str(k), c}
+	}
+	s.Muted, s.Color, s.Bright, s.Dim = set.Is("voice.mute"), main, 0, 0
+	s.Speed = map[string]float64{"slow": .5, "normal": 1, "fast": 1.7}[set.Str("lights.speed")]
+	s.Listen, s.Think, s.Reply, s.Ring, s.Mute, s.Idle = style("lights.listen"), style("lights.think"), style("lights.reply"), style("lights.ring"), style("lights.mute"), style("lights.idle")
+	if set.Is("lights.on") {
+		s.Bright, s.Dim = set.Num("lights.bright")/100, set.Num("lights.idle_bright")/100
+		if set.Night(now) {
+			most := set.Num("lights.night") / 100
+			s.Bright, s.Dim = min(s.Bright, most), min(s.Dim, most)
+		}
+	}
 }
 
 // Lights shows it.
@@ -33,6 +66,7 @@ type Lights struct {
 	since  time.Time
 	volume float64
 	till   time.Time // the volume is shown until then
+	here   time.Time // and that it is this one, until then
 	wake   chan struct{}
 	round  float64
 }
@@ -52,7 +86,7 @@ func (l *Lights) Is(f func(*State)) {
 	l.mu.Lock()
 	was := l.is
 	f(&l.is)
-	if was.Phase != l.is.Phase || was.Ringing != l.is.Ringing {
+	if was.Phase != l.is.Phase || was.Ringing != l.is.Ringing || was.Idle.Show != l.is.Idle.Show {
 		l.since = time.Now()
 	}
 	l.mu.Unlock()
@@ -63,6 +97,14 @@ func (l *Lights) Is(f func(*State)) {
 func (l *Lights) Volume(v float64) {
 	l.mu.Lock()
 	l.volume, l.till = v, time.Now().Add(1500*time.Millisecond)
+	l.mu.Unlock()
+	l.poke()
+}
+
+// Here shows for a moment that it is this one, of several that look alike.
+func (l *Lights) Here() {
+	l.mu.Lock()
+	l.here = time.Now().Add(5 * time.Second)
 	l.mu.Unlock()
 	l.poke()
 }
@@ -79,6 +121,10 @@ func (l *Lights) Run(ctx context.Context) {
 		v := -1.
 		if now.Before(l.till) {
 			v = l.volume
+		}
+		if now.Before(l.here) {
+			s = State{Ringing: true, Bright: max(s.Bright, .6), Ring: Style{Show: "rainbow"}}
+			t = 2 * float64(now.UnixMilli()%60000) / 1000
 		}
 		l.mu.Unlock()
 		level := 0.
@@ -124,7 +170,59 @@ func same(a, b [][3]uint8) bool {
 
 const still, moving = time.Hour, 33 * time.Millisecond
 
-var red = [3]uint8{255, 24, 12}
+// Movement of light number i of n, t seconds after it began, with sound as loud as level: 0 to 1.
+func move(show string, i, n int, t, level float64) float64 {
+	// away is how far a light is from a place on the ring, 0 to 1 at the opposite side.
+	away := func(at float64) float64 {
+		d := math.Abs(math.Mod(float64(i)/float64(n)-at, 1))
+		return 2 * min(d, 1-d)
+	}
+	wave := func(every float64) float64 { return .5 - .5*math.Cos(2*math.Pi*t/every) }
+	if n < 3 && (show == "spin" || show == "wave" || show == "sparkle") {
+		return .15 + .85*wave(1.2) // there is nowhere to run
+	}
+	switch show {
+	case "gather": // it gathers at the front and then follows the voice
+		in := min(t/.3, 1)
+		return min((1-away(0)*(1-in*.75))*in, 1) * (.55 + .45*min(level*1.6, 1))
+	case "voice":
+		return .35 + .65*min(level*1.4, 1)
+	case "breathe":
+		return .25 + .75*wave(3.2)
+	case "spin":
+		k := 1 - away(math.Mod(t*.8, 1))
+		return .12 + .88*k*k*k
+	case "wave":
+		k := max(1-away(math.Mod(t*.4, 1)), 1-away(math.Mod(t*.4+.5, 1)))
+		return .1 + .9*math.Pow(k, 4)
+	case "sparkle":
+		// Each has a pace and a beginning of its own.
+		a, b := math.Mod(float64(i)*.618, 1), math.Mod(float64(i)*.382, 1)
+		k := .5 + .5*math.Sin(2*math.Pi*(t*(.5+.6*a)+b))
+		return .06 + .94*k*k*k
+	case "pulse":
+		return .25 + .75*(1-wave(1))
+	case "flash":
+		if math.Mod(t, .8) < .4 {
+			return 1
+		}
+		return .06
+	case "front":
+		if i > 0 {
+			return 0
+		}
+	}
+	return 1
+}
+
+// hue is a full color from around the circle, 0 to 1.
+func hue(at float64) (c [3]uint8) {
+	for j := range c {
+		d := math.Abs(math.Mod(at+float64(j)/3+1, 1) - .5) // 0 is the middle of its reach
+		c[j] = uint8(math.Round(255 * min(max(2-6*d, 0), 1)))
+	}
+	return c
+}
 
 // Frame is what n lights show at t seconds into a state, and how long that stays right. volume is -1
 // unless it is being set. The first light is the one at the front.
@@ -133,62 +231,54 @@ func Frame(s State, volume, t, level float64, n int) ([][3]uint8, time.Duration)
 	if n == 0 {
 		return out, still
 	}
-	put := func(i int, c [3]uint8, k float64) {
-		k = min(max(k, 0), 1) * s.Bright
-		k *= k // the eye sees the square root
-		for j := range c {
-			out[i][j] = uint8(math.Round(float64(c[j]) * k))
-		}
+	if s.Speed == 0 {
+		s.Speed = 1
 	}
-	all := func(c [3]uint8, k float64) {
+	show := func(y Style, bright float64) ([][3]uint8, time.Duration) {
 		for i := range out {
-			put(i, c, k)
+			c := y.Color
+			if y.Show == "rainbow" {
+				c = hue(float64(i)/float64(n) + t*s.Speed/12)
+			}
+			at := t * s.Speed
+			if y.Show == "gather" {
+				at = t // it must be there at once
+			}
+			k := min(max(move(y.Show, i, n, at, level), 0), 1) * bright
+			k *= k // the eye sees the square root
+			for j := range c {
+				out[i][j] = uint8(math.Round(float64(c[j]) * k))
+			}
 		}
-	}
-	// away is how far a light is from a place on the ring, 0 to 1 at the opposite side.
-	away := func(i int, at float64) float64 {
-		d := math.Abs(math.Mod(float64(i)/float64(n)-at, 1))
-		return 2 * min(d, 1-d)
+		if y.Show == "steady" || y.Show == "all" || y.Show == "front" {
+			return out, still
+		}
+		return out, moving
 	}
 	switch {
 	case s.Ringing:
-		s.Bright = max(s.Bright, .4)
-		all(s.Color, .25+.75*(.5+.5*math.Cos(2*math.Pi*t)))
-		return out, moving
+		return show(s.Ring, max(s.Bright, .4))
 	case volume >= 0:
-		s.Bright = max(s.Bright, .25)
 		lit := volume * float64(n)
 		for i := range out {
-			put(i, s.Color, min(max(lit-float64(i), 0), 1))
+			k := min(max(lit-float64(i), 0), 1) * max(s.Bright, .25)
+			for j := range s.Color {
+				out[i][j] = uint8(math.Round(float64(s.Color[j]) * k * k))
+			}
 		}
 		return out, still
 	case s.Phase == voice.Listening:
-		// It gathers at the front and then breathes with the voice.
-		in := min(t/.3, 1)
-		for i := range out {
-			put(i, s.Color, min((1-away(i, 0)*(1-in*.75))*in, 1)*(.55+.45*min(level*1.6, 1)))
-		}
-		return out, moving
+		return show(s.Listen, s.Bright)
 	case s.Phase == voice.Thinking:
-		at := math.Mod(t*.8, 1)
-		for i := range out {
-			k := 1 - away(i, at)
-			if n < 3 {
-				k = .5 + .5*math.Sin(t*5)
-			}
-			put(i, s.Color, .12+.88*k*k*k)
-		}
-		return out, moving
+		return show(s.Think, s.Bright)
 	case s.Phase == voice.Replying:
-		all(s.Color, .35+.65*min(level*1.4, 1))
-		return out, moving
-	case s.Muted:
-		s.Bright = max(s.Bright*.5, .18) // that nobody listens is always to be seen
-		all(red, 1)
-		return out, still
-	case s.Lost:
-		put(0, [3]uint8{255, 120, 0}, .5)
-		return out, still
+		return show(s.Reply, s.Bright)
+	case s.Muted: // that nobody listens is always to be seen
+		return show(s.Mute, max(s.Bright*.5, .18))
+	case s.Lost && s.Bright > 0:
+		return show(Style{"front", [3]uint8{255, 120, 0}}, s.Bright*.5)
+	case s.Idle.Show != "" && s.Idle.Show != "off" && s.Bright > 0:
+		return show(s.Idle, s.Dim)
 	}
 	return out, still
 }

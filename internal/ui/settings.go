@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/bruhautomation/openigor/internal/hw"
@@ -273,8 +274,11 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			}}, 0)
 		}
 		return h
-	case settings.Choice, settings.Many:
+	case settings.Choice, settings.Many, settings.Color:
 		is := s.Set.Str(id)
+		if d.Kind == settings.Color && strings.HasPrefix(is, "#") { // one made on the web page
+			d.Options = append(slices.Clone(d.Options), settings.Option{Value: is, Name: "Your own", Color: is})
+		}
 		picked := func(v string) bool {
 			if d.Kind == settings.Many {
 				return slices.Contains(strings.Split(is, ","), v)
@@ -282,7 +286,8 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			return v == is
 		}
 		// Many choices are folded away behind the one that is made.
-		if len(d.Options) > 8 && s.unfold != id {
+		fold := len(d.Options) > 8 && d.Kind != settings.Color
+		if fold && s.unfold != id {
 			h := 88 * u
 			now := is
 			for _, o := range d.Options {
@@ -311,7 +316,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		}
 		for _, o := range d.Options {
 			cw := paint.Width(plain, 26*u, o.Name) + 52*u
-			if id == "look.color" {
+			if o.Color != "" {
 				cw += 26 * u
 			}
 			if cx+cw > x+w-20*u && cx > x+24*u {
@@ -321,11 +326,11 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			cx += cw + 12*u
 		}
 		h := cy + 82*u - y
-		fold := part{id: id, r: s.box(x, y, w, h), key: key(h), draw: func(c *paint.Canvas) { card(c, h); name(c, w-60*u) }}
-		if len(d.Options) > 8 {
-			fold.tap = func() { s.click(.4); s.unfold = "" }
+		whole := part{id: id, r: s.box(x, y, w, h), key: key(h), draw: func(c *paint.Canvas) { card(c, h); name(c, w-60*u) }}
+		if fold {
+			whole.tap = func() { s.click(.4); s.unfold = "" }
 		}
-		row(fold, 0)
+		row(whole, 0)
 		for _, p := range chips {
 			on, cid := picked(p.Value), id+"="+p.Value
 			row(part{id: cid, r: s.box(p.x, p.y, p.w, 60*u), key: fmt.Sprint(on, y, s.lit(cid)), tap: func() {
@@ -346,10 +351,10 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 					fill, fg = k.accent, k.on
 				}
 				c.Round(p.x, p.y, p.w, 60*u, 30*u, s.press_(fill, cid))
-				if id == "look.color" { // a color shows itself
-					l := looks[p.Value]
-					c.Disc(p.x+30*u, p.y+30*u, 13*u, l.low)
-					c.Disc(p.x+30*u, p.y+30*u, 9*u, l.accent)
+				if p.Color != "" { // a color shows itself
+					n, _ := strconv.ParseUint(p.Color[1:], 16, 24)
+					c.Disc(p.x+30*u, p.y+30*u, 13*u, ink(0x0c0e0e))
+					c.Disc(p.x+30*u, p.y+30*u, 9*u, ink(uint32(n)))
 					c.Text(plain, 26*u, p.Name, p.x+52*u, p.y+30*u, 0, fg)
 					return
 				}
