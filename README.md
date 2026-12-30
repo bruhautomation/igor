@@ -1,6 +1,6 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo/openigor-dark.svg"><img src="docs/logo/openigor.svg" alt="OpenIgor" height="72"></picture>
 
-*Bring your old hardware back to life.*
+*Bring your old hardware back to life. It's Alive!*
 
 A Home Assistant voice assistant and wall panel system for hardware people already own: Echos, old tablets,
 old PCs and smart displays.
