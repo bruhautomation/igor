@@ -69,8 +69,10 @@ func (g *igor) entities() error {
 	}
 	if d.Power != nil {
 		num("battery", "Battery", "", "%", "battery", 0, diag)
-		num("battery_voltage", "Battery voltage", "", "V", "voltage", 2, diag)
-		num("battery_temperature", "Battery temperature", "", "°C", "temperature", 0, diag)
+		if b, err := d.Power.Battery(); err != nil || b.Volts > 0 { // Apple tells an app only how full it is
+			num("battery_voltage", "Battery voltage", "", "V", "voltage", 2, diag)
+			num("battery_temperature", "Battery temperature", "", "°C", "temperature", 0, diag)
+		}
 		if _, ok := d.Power.(hw.Keeper); ok {
 			text("battery_status", "Battery status", "mdi:battery-heart-variant", diag)
 		}

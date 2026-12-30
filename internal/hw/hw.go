@@ -195,6 +195,8 @@ type Host interface {
 	Facts() [][2]string
 	// Gone is closed when what this program is a guest of has ended.
 	Gone() <-chan struct{}
+	// Close lets go of it, and of all the hardware it does.
+	Close() error
 }
 
 // Upright is which edge points up, when one clearly does: tilted more than 30 degrees from flat, and not

@@ -6,7 +6,9 @@ package lan
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
+	"runtime"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -27,9 +29,17 @@ type Net struct {
 
 var told atomic.Pointer[Net]
 
+// Finds is set where the system looks names up by itself for any program, those ending in .local too. Apple's
+// do, and an app that sent such a question itself would need a permit from Apple.
+var Finds = runtime.GOOS == "darwin" || runtime.GOOS == "ios"
+
+// Announce, when it is set, has somebody else say on the network that there is a service here, until what it
+// gives is closed. Apple's systems do that only themselves.
+var Announce func(kind, name string, port int, text []string) (io.Closer, error)
+
 // Tell has everything here go by n from now on.
 func Tell(n Net) {
-	if told.Swap(&n) == nil {
+	if told.Swap(&n) == nil && !Finds {
 		var turn atomic.Uint32
 		net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			names := told.Load().Names

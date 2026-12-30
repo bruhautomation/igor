@@ -2,7 +2,6 @@ package main
 
 import (
 	"log/slog"
-	"os"
 	"strings"
 	"time"
 )
@@ -22,7 +21,7 @@ func (g *igor) guest() {
 		case <-g.dev.Host.Gone():
 			_ = g.set.Save()
 			g.stop()
-			time.AfterFunc(2*time.Second, func() { os.Exit(0) })
+			leave(2 * time.Second)
 		}
 	}()
 }

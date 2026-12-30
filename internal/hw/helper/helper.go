@@ -44,7 +44,7 @@ type hello struct {
 	Maker   string   `json:"maker"`
 	Model   string   `json:"model"`
 	Screen  [2]int   `json:"screen"` // as large as it is drawn, the way the panel is made
-	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory
+	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory, announce
 	Buttons []string `json:"buttons"`
 }
 
@@ -77,6 +77,7 @@ type news struct {
 type Link struct {
 	at   string
 	talk net.Conn
+	open lines
 	mu   sync.Mutex // one line at a time
 	gone chan struct{}
 
@@ -91,26 +92,72 @@ type Link struct {
 	facts         atomic.Pointer[[][2]string]
 }
 
-func dial(at, what string) (*net.UnixConn, error) {
-	c, err := net.DialTimeout("unix", at, 5*time.Second)
+// lines are the connections that are open.
+type lines struct {
+	sync.Mutex
+	all  map[net.Conn]bool
+	over bool
+}
+
+func (l *Link) dial(what string) (*net.UnixConn, error) {
+	u, err := l.call()
 	if err != nil {
 		return nil, err
 	}
-	u := c.(*net.UnixConn)
 	if _, err := io.WriteString(u, what+"\n"); err != nil {
-		u.Close()
+		_ = l.drop(u)
 		return nil, err
 	}
 	return u, nil
 }
 
-// Open asks the app at an address, "@name" or a path, what there is, and gives it as a device.
-func Open(at string) (*hw.Device, error) {
-	c, err := dial(at, "talk")
+// call opens one more connection, unless the link is closed.
+func (l *Link) call() (*net.UnixConn, error) {
+	c, err := net.DialTimeout("unix", l.at, 5*time.Second)
 	if err != nil {
 		return nil, err
 	}
-	l := &Link{at: at, talk: c, gone: make(chan struct{}), touch: make(chan hw.Touch, 256), keys: make(chan hw.Key, 16)}
+	l.open.Lock()
+	defer l.open.Unlock()
+	if l.open.over {
+		c.Close()
+		return nil, net.ErrClosed
+	}
+	if l.open.all == nil {
+		l.open.all = map[net.Conn]bool{}
+	}
+	l.open.all[c] = true
+	return c.(*net.UnixConn), nil
+}
+
+// drop closes one connection.
+func (l *Link) drop(c net.Conn) error {
+	l.open.Lock()
+	delete(l.open.all, c)
+	l.open.Unlock()
+	return c.Close()
+}
+
+// Close ends every connection to the app, for a program that begins anew without ending.
+func (l *Link) Close() error {
+	l.open.Lock()
+	defer l.open.Unlock()
+	l.open.over = true
+	for c := range l.open.all {
+		_ = c.Close()
+	}
+	l.open.all = nil
+	return nil
+}
+
+// Open asks the app at an address, "@name" or a path, what there is, and gives it as a device.
+func Open(at string) (*hw.Device, error) {
+	l := &Link{at: at, gone: make(chan struct{}), touch: make(chan hw.Touch, 256), keys: make(chan hw.Key, 16)}
+	c, err := l.dial("talk")
+	if err != nil {
+		return nil, err
+	}
+	l.talk = c
 	l.light.Store(math.Float64bits(math.NaN()))
 	r := bufio.NewReaderSize(c, 64<<10)
 	_ = c.SetReadDeadline(time.Now().Add(10 * time.Second))
@@ -123,7 +170,7 @@ func Open(at string) (*hw.Device, error) {
 		err = fmt.Errorf("the app speaks version %d and this program %d", h.Hello, Version)
 	}
 	if err != nil {
-		c.Close()
+		_ = l.Close()
 		return nil, err
 	}
 	_ = c.SetReadDeadline(time.Time{})
@@ -132,7 +179,7 @@ func Open(at string) (*hw.Device, error) {
 	if h.Screen[0] > 0 && h.Screen[1] > 0 {
 		s, err := openPicture(l, h.Screen[0], h.Screen[1], has("memory"))
 		if err != nil {
-			c.Close()
+			_ = l.Close()
 			return nil, err
 		}
 		d.Screen, d.Backlight, d.Touch = s, backlight{l}, l.touch
@@ -168,6 +215,9 @@ func Open(at string) (*hw.Device, error) {
 		}
 		return nil
 	}
+	if has("announce") {
+		lan.Announce = l.announce
+	}
 	first := make(chan struct{})
 	go l.listen(r, first)
 	select { // it says how things stand right after the hello
@@ -184,7 +234,9 @@ func (l *Link) listen(r *bufio.Reader, first chan struct{}) {
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
-			slog.Error("The app is gone", "err", err)
+			if !errors.Is(err, net.ErrClosed) {
+				slog.Error("The app is gone", "err", err)
+			}
 			return
 		}
 		var n news
@@ -264,6 +316,25 @@ func (l *Link) say(what string, v any) error {
 func (l *Link) Ask(key string, value any) error {
 	return l.say("ask", map[string]any{"key": key, "value": value})
 }
+
+// service is something the app is to say on the network, until it is told the same without a port.
+type service struct {
+	Type string   `json:"type"`
+	Name string   `json:"name"`
+	Port int      `json:"port"`
+	Text []string `json:"text"`
+}
+
+func (l *Link) announce(kind, name string, port int, text []string) (io.Closer, error) {
+	return silence{l, service{Type: kind, Name: name}}, l.say("announce", service{kind, name, port, text})
+}
+
+type silence struct {
+	l *Link
+	s service
+}
+
+func (s silence) Close() error { return s.l.say("announce", s.s) }
 
 // Facts are what the app has to say of itself, for people.
 func (l *Link) Facts() [][2]string {
@@ -357,14 +428,14 @@ func (s *speaker) Volume(v float64) error { return s.l.say("volume", v) }
 
 func (s *speaker) Close() error {
 	if s.c != nil {
-		return s.c.Close()
+		return s.l.drop(s.c)
 	}
 	return nil
 }
 
 func (s *speaker) Write(b []int16) (time.Time, error) {
 	if s.c == nil && time.Since(s.bad) > time.Second {
-		c, err := dial(s.l.at, "speaker")
+		c, err := s.l.dial("speaker")
 		if err != nil {
 			s.bad = time.Now()
 		} else {
@@ -377,7 +448,7 @@ func (s *speaker) Write(b []int16) (time.Time, error) {
 			return at, nil
 		}
 		slog.Warn("The app takes no sound", "err", err)
-		s.c.Close()
+		_ = s.l.drop(s.c)
 		s.c, s.bad = nil, time.Now()
 	}
 	// Everything else goes on at the same pace.
@@ -417,7 +488,7 @@ type mic struct {
 
 func (m *mic) Close() error {
 	if m.c != nil {
-		return m.c.Close()
+		return m.l.drop(m.c)
 	}
 	return nil
 }
@@ -431,7 +502,7 @@ func (m *mic) Read(b []int16) (time.Time, error) {
 		}
 		if err := m.more(); err != nil {
 			if m.c != nil {
-				m.c.Close()
+				_ = m.l.drop(m.c)
 			}
 			m.c, m.left = nil, nil
 			return time.Time{}, err
@@ -441,7 +512,7 @@ func (m *mic) Read(b []int16) (time.Time, error) {
 
 func (m *mic) more() error {
 	if m.c == nil {
-		c, err := dial(m.l.at, "mic")
+		c, err := m.l.dial("mic")
 		if err != nil {
 			return err
 		}

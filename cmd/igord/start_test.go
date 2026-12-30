@@ -1,7 +1,7 @@
 package main
 
 import (
-	"syscall"
+	"context"
 	"testing"
 	"time"
 )
@@ -10,15 +10,16 @@ import (
 func TestStart(t *testing.T) {
 	for _, kind := range []string{"1280x720", "ring12"} {
 		end := make(chan error, 1)
+		ctx, stop := context.WithCancel(t.Context())
 		go func() {
-			end <- run("", "", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "")
+			end <- run(ctx, "", "", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "")
 		}()
 		select {
 		case err := <-end:
 			t.Fatalf("%s did not start: %v", kind, err)
 		case <-time.After(2 * time.Second):
 		}
-		_ = syscall.Kill(syscall.Getpid(), syscall.SIGTERM)
+		stop()
 		select {
 		case err := <-end:
 			if err != nil {

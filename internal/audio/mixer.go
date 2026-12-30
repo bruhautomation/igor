@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
@@ -76,6 +77,7 @@ type Mixer struct {
 	out  hw.Speaker
 	mu   sync.Mutex
 	wake chan struct{}
+	over atomic.Bool
 
 	music, speech *stream
 	timed         Timed
@@ -104,6 +106,12 @@ func New(out hw.Speaker) *Mixer {
 	m := &Mixer{out: out, wake: make(chan struct{}, 1), duck: .15}
 	go m.run()
 	return m
+}
+
+// End has it play nothing more, for good.
+func (m *Mixer) End() {
+	m.over.Store(true)
+	m.nudge()
 }
 
 // Wake has it ask what plays, when it was asleep.
@@ -243,7 +251,7 @@ func (m *Mixer) run() {
 	out := make([]int16, piece)
 	mix := make([]float32, piece)
 	silent := 0
-	for {
+	for !m.over.Load() {
 		some := m.fill(mix)
 		if !some {
 			// A little silence after the last sound, so the end of it is not cut off.

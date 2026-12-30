@@ -296,3 +296,40 @@ func TestGone(t *testing.T) {
 		t.Error("100 ms of sound took", d)
 	}
 }
+
+// The app says on the network what it is asked to, until that is over; and a link that is closed leaves
+// nothing open and opens nothing more.
+func TestAnnounceAndClose(t *testing.T) {
+	defer func() { lan.Announce = nil }()
+	a := &app{has: `,"announce"`}
+	d := open(t, a)
+	if lan.Announce == nil {
+		t.Fatal("the app offers it, and it is not used")
+	}
+	over, err := lan.Announce("_x._tcp", "me", 7, []string{"a=b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, _ := soon(t, a.said, "announce")["announce"].(map[string]any); m["type"] != "_x._tcp" || m["name"] != "me" || m["port"] != 7. {
+		t.Error(m)
+	}
+	_ = over.Close()
+	if m, _ := soon(t, a.said, "silence")["announce"].(map[string]any); m["name"] != "me" || m["port"] != 0. {
+		t.Error(m)
+	}
+	if _, err := d.Mic.Read(make([]int16, 160)); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Host.Close(); err != nil {
+		t.Error(err)
+	}
+	soon(t, d.Host.Gone(), "end")
+	for range 2 {
+		if _, err := d.Mic.Read(make([]int16, 640)); err == nil {
+			t.Error("it still hears")
+		}
+	}
+	if n := len(d.Host.(*Link).open.all); n != 0 {
+		t.Errorf("%d connections are left", n)
+	}
+}

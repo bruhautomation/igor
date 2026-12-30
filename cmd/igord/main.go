@@ -133,15 +133,20 @@ func main() {
 	// Photos come and go by the megabyte; the rest is small.
 	debug.SetGCPercent(60)
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
-	if err := run(*device, *app, *state, *models, *port, *near, *music, *sim, *base, *in); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, *device, *app, *state, *models, *port, *near, *music, *sim, *base, *in); err != nil {
 		slog.Error("OpenIgor could not start", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(device, app, state, models, port, near, music, sim, base, in string) error {
+// leave ends the program some time after it was told to stop, in case something in it does not.
+var leave = func(after time.Duration) { time.AfterFunc(after, func() { os.Exit(0) }) }
+
+func run(ctx context.Context, device, app, state, models, port, near, music, sim, base, in string) error {
 	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}}
-	g.ctx, g.stop = signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	g.ctx, g.stop = context.WithCancel(ctx)
 	defer g.stop()
 	if err := os.MkdirAll(state, 0o700); err != nil {
 		return err
@@ -153,6 +158,7 @@ func run(device, app, state, models, port, near, music, sim, base, in string) er
 		if g.dev, err = helper.Open(app); err != nil {
 			return fmt.Errorf("the app at %s: %w", app, err)
 		}
+		defer g.dev.Host.Close()
 	} else {
 		f, err := profile.Read(device)
 		if err != nil {
@@ -166,7 +172,10 @@ func run(device, app, state, models, port, near, music, sim, base, in string) er
 		}
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "guest": d.Host != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil}
+	if d.Host != nil {
+		has["guest"], has[d.ID] = true, true
+	}
 	if k, ok := d.Power.(hw.Keeper); ok {
 		has["charge"], has["rest"] = true, k.Rests()
 	}
@@ -182,6 +191,7 @@ func run(device, app, state, models, port, near, music, sim, base, in string) er
 
 	if d.Speaker != nil {
 		g.mix = audio.New(d.Speaker)
+		defer g.mix.End()
 		g.mix.Volume(g.loud())
 		g.mix.Duck(g.set.Num("sound.duck") / 100)
 	}
@@ -240,9 +250,12 @@ func run(device, app, state, models, port, near, music, sim, base, in string) er
 	go g.watch()
 	go func() {
 		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
+		context.AfterFunc(g.ctx, func() { _ = srv.Close() })
 		for g.ctx.Err() == nil {
-			slog.Error("The web page ended", "err", srv.ListenAndServe())
-			time.Sleep(10 * time.Second)
+			if err := srv.ListenAndServe(); g.ctx.Err() == nil {
+				slog.Error("The web page ended", "err", err)
+				time.Sleep(10 * time.Second)
+			}
 		}
 	}()
 	if d.Keys != nil {
@@ -257,7 +270,7 @@ func run(device, app, state, models, port, near, music, sim, base, in string) er
 	if g.ears != nil {
 		go func() {
 			runtime.LockOSThread() // the microphone waits for nobody
-			_ = syscall.Setpriority(syscall.PRIO_PROCESS, syscall.Gettid(), -10)
+			hurried()
 			g.ears.Run(g.ctx, d.Mic)
 		}()
 	}
@@ -451,7 +464,7 @@ func (g *igor) hands() ui.Do {
 func (g *igor) again() {
 	_ = g.set.Save()
 	g.stop()
-	time.AfterFunc(3*time.Second, func() { os.Exit(0) })
+	leave(3 * time.Second)
 }
 
 // told is told how the conversation goes.
@@ -670,7 +683,7 @@ func (g *igor) watch() {
 		}
 		facts := [][2]string{}
 		if b := bat; b != nil {
-			facts = append(facts, [2]string{"Battery", fmt.Sprintf("%.2f V, %.0f °C", b.Volts, b.Celsius)})
+			facts = append(facts, [2]string{"Battery", state(*b)})
 		}
 		sig, heard := g.wifi()
 		if heard {
@@ -706,8 +719,10 @@ func (g *igor) watch() {
 			}
 			if bat != nil {
 				g.num["battery"].Set(float32(max(bat.Percent, 0)))
-				g.num["battery_voltage"].Set(float32(bat.Volts))
-				g.num["battery_temperature"].Set(float32(bat.Celsius))
+				if g.num["battery_voltage"] != nil {
+					g.num["battery_voltage"].Set(float32(bat.Volts))
+					g.num["battery_temperature"].Set(float32(bat.Celsius))
+				}
 			}
 			if v, ok := readNumber("/sys/class/thermal/thermal_zone0/temp"); ok && g.dev.Host == nil {
 				if v > 1000 {
@@ -722,6 +737,14 @@ func (g *igor) watch() {
 		case <-t.C:
 		}
 	}
+}
+
+// state is how the battery is, as far as the device says.
+func state(b hw.Battery) string {
+	if b.Volts == 0 {
+		return fmt.Sprintf("%d%%", max(b.Percent, 0))
+	}
+	return fmt.Sprintf("%.2f V, %.0f °C", b.Volts, b.Celsius)
 }
 
 func portOf(at string) int {

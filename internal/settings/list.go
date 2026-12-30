@@ -39,7 +39,7 @@ type Def struct {
 	// When hides it unless another setting has one of these values: "key=a|b".
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
-	// ring, and guest: a system of its own that this program is a guest of. "a|b" is one of them, "a&b" both.
+	// ring, and guest: a system of its own that this program is a guest of, also by its name: android, ios. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
 	Acts bool
@@ -249,12 +249,13 @@ var List = []Def{
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
 
-	{Key: "battery.plug", Group: "battery", Name: "This device charges as its own system decides", Help: "Android lets no app stop the charging. If this device is always plugged in, a smart plug can hold the battery between two levels: the OpenIgor app in Home Assistant sets that up.", Kind: Note, Default: "", Needs: "battery&guest"},
+	{Key: "battery.plug", Group: "battery", Name: "This device charges as its own system decides", Help: "Neither Android nor iPadOS and iOS let an app stop the charging. If this device is always plugged in, a smart plug can hold the battery between two levels: the OpenIgor app in Home Assistant sets that up.", Kind: Note, Default: "", Needs: "battery&guest"},
 
-	{Key: "app.boot", Group: "app", Name: "Start after a restart", Kind: Switch, Default: true, Needs: "guest"},
-	{Key: "app.front", Group: "app", Name: "Stay in front", Help: "For a device on the wall that does nothing else", Kind: Switch, Default: false, HA: true, Needs: "guest&screen"},
-	{Key: "app.off", Group: "app", Name: "When the screen goes off", Kind: Choice, Default: "dark", Needs: "guest&screen",
+	{Key: "app.boot", Group: "app", Name: "Start after a restart", Kind: Switch, Default: true, Needs: "android"},
+	{Key: "app.front", Group: "app", Name: "Stay in front", Help: "For a device on the wall that does nothing else", Kind: Switch, Default: false, HA: true, Needs: "android&screen"},
+	{Key: "app.off", Group: "app", Name: "When the screen goes off", Kind: Choice, Default: "dark", Needs: "android&screen",
 		Options: opts("dark", "Black, a touch wakes it", "off", "Off, its power button wakes it")},
+	{Key: "app.guided", Group: "app", Name: "Guided Access keeps it in front", Help: "Turn it on in the device's own settings, under Accessibility. Then, with OpenIgor open, press the top or side button three times. OpenIgor only listens while it is in front.", Kind: Note, Default: "", Needs: "ios"},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},

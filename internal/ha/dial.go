@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/bruhautomation/openigor/internal/lan"
 )
 
 // Peer, when it is set, gives an address to try for a name nobody answers to: Home Assistant's own, from
@@ -21,7 +23,7 @@ var found sync.Map // name → address
 func Dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	d := net.Dialer{Timeout: 8 * time.Second, KeepAlive: 20 * time.Second}
 	host, port, err := net.SplitHostPort(addr)
-	if err != nil || !strings.HasSuffix(strings.ToLower(host), ".local") {
+	if err != nil || lan.Finds || !strings.HasSuffix(strings.ToLower(host), ".local") {
 		return d.DialContext(ctx, network, addr)
 	}
 	if ip, ok := found.Load(host); ok {

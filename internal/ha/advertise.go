@@ -17,6 +17,9 @@ func (e ender) Close() error { e.Shutdown(); return nil }
 // advertise says on the network that the device is there. The library asks the system for the interfaces to
 // say it on, so where that is not told, the same words are said on those that are known otherwise.
 func advertise(c mdns.Config) (io.Closer, error) {
+	if lan.Announce != nil {
+		return lan.Announce(mdns.Service, c.Name, c.Port, words(c))
+	}
 	if !lan.Told() {
 		return mdns.Advertise(c)
 	}

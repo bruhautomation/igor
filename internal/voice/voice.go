@@ -200,6 +200,9 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 	for ctx.Err() == nil {
 		end, err := mic.Read(b)
 		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
 			if time.Since(troubled) > time.Minute {
 				slog.Error("The microphone gives nothing", "err", err)
 				troubled = time.Now()

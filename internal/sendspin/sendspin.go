@@ -6,6 +6,7 @@ package sendspin
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -124,7 +125,7 @@ func pause(ctx context.Context, d time.Duration) {
 // gives up a device it could not reach for some minutes until that is said anew, so while it is not
 // connected it is.
 func (p *Player) advertise(ctx context.Context, port int) {
-	var srv *zeroconf.Server
+	var srv io.Closer
 	had, last := "", time.Now()
 	for ctx.Err() == nil {
 		ips := p.Addresses()
@@ -137,10 +138,10 @@ func (p *Player) advertise(ctx context.Context, port int) {
 		if now := strings.Join(ips, " "); len(ips) > 0 && (now != had || time.Since(last) > again) {
 			last = time.Now()
 			if srv != nil {
-				srv.Shutdown()
+				_ = srv.Close()
 			}
 			var err error
-			if srv, err = zeroconf.RegisterProxy(p.Node, "_sendspin._tcp", "local.", port, p.Node, ips, []string{"path=" + path, "name=" + p.Name()}, lan.Links()); err != nil {
+			if srv, err = announce("_sendspin._tcp", p.Node, port, []string{"path=" + path, "name=" + p.Name()}, ips); err != nil {
 				srv = nil
 				slog.Warn("Music Assistant could not be told of this device", "err", err)
 			} else {
@@ -150,8 +151,23 @@ func (p *Player) advertise(ctx context.Context, port int) {
 		pause(ctx, 3*time.Second)
 	}
 	if srv != nil {
-		srv.Shutdown()
+		_ = srv.Close()
 	}
+}
+
+type ender struct{ *zeroconf.Server }
+
+func (e ender) Close() error { e.Shutdown(); return nil }
+
+func announce(kind, name string, port int, text, ips []string) (io.Closer, error) {
+	if lan.Announce != nil {
+		return lan.Announce(kind, name, port, text)
+	}
+	s, err := zeroconf.RegisterProxy(name, kind, "local.", port, name, ips, text, lan.Links())
+	if err != nil {
+		return nil, err
+	}
+	return ender{s}, nil
 }
 
 // server is one that connects. There is room for one at a time, unless the one there has gone silent.

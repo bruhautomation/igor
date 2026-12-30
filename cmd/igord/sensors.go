@@ -51,7 +51,10 @@ func (g *igor) senses() web.Senses {
 			if b.Percent < 0 {
 				s.Value, s.Unit, s.Say = b.Volts, "V", fmt.Sprintf("%.2f V", b.Volts)
 			}
-			more := []string{fmt.Sprintf("%.2f V", b.Volts)}
+			var more []string
+			if b.Volts > 0 {
+				more = append(more, fmt.Sprintf("%.2f V", b.Volts))
+			}
 			if t, ok := g.say["battery_status"]; ok && t.Get() != "" {
 				more = append(more, t.Get())
 			} else if b.Plugged {

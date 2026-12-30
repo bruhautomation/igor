@@ -38,29 +38,23 @@ func openPicture(l *Link, w, h int, share bool) (*picture, error) {
 	p := &picture{l: l, w: w, h: h, ready: make(chan bool, 1)}
 	fd, err := -1, error(nil)
 	if share && os.Getenv(plain) == "" {
-		if fd, err = unix.MemfdCreate("picture", unix.MFD_CLOEXEC); err == nil {
-			defer unix.Close(fd)
-			if err = unix.Ftruncate(fd, int64(4*w*h)); err == nil {
-				p.mem, err = unix.Mmap(fd, 0, 4*w*h, unix.PROT_READ|unix.PROT_WRITE, unix.MAP_SHARED)
-			}
-		}
-		if err != nil {
+		if fd, p.mem, err = shared(4 * w * h); err != nil {
 			slog.Info("This kernel shares no memory, so the picture is sent", "err", err)
-			p.mem = nil
+		} else {
+			defer unix.Close(fd)
 		}
 	}
-	c, err := net.DialTimeout("unix", l.at, 5*time.Second)
-	if err != nil {
+	if p.c, err = l.call(); err != nil {
 		return nil, err
 	}
-	p.c = c.(*net.UnixConn)
 	if p.mem != nil {
 		_, _, err = p.c.WriteMsgUnix([]byte("picture\n"), unix.UnixRights(fd), nil)
 	} else {
+		_ = p.c.SetWriteBuffer(1 << 20) // Apple's systems take only 8 KB at a time otherwise
 		_, err = p.c.Write([]byte("lines\n"))
 	}
 	if err != nil {
-		p.c.Close()
+		_ = l.drop(p.c)
 		return nil, err
 	}
 	go p.listen()
@@ -85,7 +79,7 @@ func (p *picture) listen() {
 func (p *picture) Size() (int, int)    { return p.w, p.h }
 func (p *picture) Ready() <-chan bool  { return p.ready }
 func (p *picture) Power(on bool) error { return p.l.say("screen", on) }
-func (p *picture) Close() error        { return p.c.Close() }
+func (p *picture) Close() error        { return p.l.drop(p.c) }
 
 func (p *picture) Show(c *image.RGBA, changed []image.Rectangle, t hw.Turn) error {
 	w, h := c.Rect.Dx(), c.Rect.Dy()
