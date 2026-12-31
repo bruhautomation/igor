@@ -46,7 +46,13 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 	no := func(string) {}
 	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}, Photo: photo}
 	p := &Preview{show: show, at: now, last: now}
-	do.Level = func() float64 { t := p.at.Sub(now).Seconds(); return .45 + .3*math.Sin(t*5) + .2*math.Sin(t*13) }
+	do.Level = func() float64 { // it waits for a moment, then somebody speaks
+		t := p.at.Sub(now).Seconds()
+		if show == "talk" && math.Mod(t, 7) < 2.2 {
+			return 0
+		}
+		return spoken(t)
+	}
 	s := New(&hw.Device{Screen: sheetGlass{w, h}, Backlight: noLamp{}}, set, do)
 	s.clock = func() time.Time { return p.at }
 	s.now, s.touched, s.Zone = now, now, now.Location()
@@ -82,6 +88,11 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		s.strip.set(s.strip.to)
 	}
 	return p
+}
+
+// spoken is how loud a sentence is: syllables, and words between short pauses.
+func spoken(t float64) float64 {
+	return math.Pow(math.Abs(math.Sin(t*11)), 1.5) * (.55 + .45*math.Sin(t*2.7)) * (.8 + .2*math.Sin(t*17))
 }
 
 // Frame is how it looks now. Between two of them its clock goes as fast as ours, up to half a second.

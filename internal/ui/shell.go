@@ -797,9 +797,9 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 	moving = s.saved.step(s.dt, 5) || moving
 	s.scroll()
 	s.level = s.Do.Level()
-	s.bars.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
 	if s.Call.Phase == kin.Off {
 		s.glow.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
+		s.bars.step(s.dt, s.Voice.Phase, &s.glow, s.Ringing != "")
 	}
 	s.lively = false
 

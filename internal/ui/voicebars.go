@@ -8,7 +8,7 @@ import (
 )
 
 // bars are five strokes that show a conversation: they move with the voice while it listens and while
-// it answers, and a wave goes through them while it thinks.
+// it answers, from the middle one outward, and a wave goes through them while it waits and while it thinks.
 type bars struct {
 	tall [5]float64 // 0 is a dot, 1 as high as they get
 	lit  [5]float64
@@ -17,21 +17,24 @@ type bars struct {
 
 var reach = [5]float64{.52, .82, 1, .74, .46}
 
-func (b *bars) step(dt float64, p voice.Phase, level float64, ringing bool) {
+func (b *bars) step(dt float64, p voice.Phase, l *light, ringing bool) {
 	b.t += dt
 	for i := range b.tall {
 		tall, lit := 0., 1.
 		x := float64(i)
+		level := l.past(math.Abs(x-2) * .07)
 		switch {
 		case ringing:
 			tall = .30 + .45*reach[i]*math.Pow(math.Max(0, math.Sin(b.t*5)), 2)
 		case p == voice.Listening:
-			tall = .05 + math.Min(level*1.5, 1)*reach[i]*(.72+.28*math.Sin(b.t*(9+x*1.7)+x*2))
+			wait := l.calm * (.5 + .5*math.Sin(b.t*2.6-math.Abs(x-2)*.9))
+			tall = .05 + math.Min(.12*wait+level+.5*l.flare, 1)*reach[i]*(.78+.22*math.Sin(b.t*(9+x*1.7)+x*2))
+			lit = 1 - .35*l.calm + .35*wait
 		case p == voice.Replying:
-			tall = .05 + math.Min(level*1.2, 1)*reach[i]*(.78+.22*math.Sin(b.t*(6+x)+x*1.8))
+			tall = .05 + level*reach[i]*(.78+.22*math.Sin(b.t*(6+x)+x*1.8))
 		case p == voice.Thinking:
 			w := math.Sin(b.t*4.2 - x*.85)
-			tall, lit = .10*math.Max(w, 0), .45+.55*math.Max(w, 0)
+			tall, lit = .22*math.Max(w, 0), .45+.55*math.Max(w, 0)
 		default:
 			lit = .4
 		}

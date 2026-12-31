@@ -79,6 +79,7 @@ type Engine struct {
 	halt   *ear
 	remake bool
 	level  float64
+	voice  vivid
 	erle   float64
 	said   func() // what to do once the reply was heard
 	last   string
@@ -155,6 +156,9 @@ func (e *Engine) Phrase() string {
 func (e *Engine) State() State   { e.mu.Lock(); defer e.mu.Unlock(); return e.is }
 func (e *Engine) Level() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.level }
 
+// Voice is how strongly somebody speaks now, 0 to 1, whatever the microphone is like.
+func (e *Engine) Voice() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.voice.now }
+
 // Health is what the listening costs and how well the echo goes, for the about page.
 func (e *Engine) Health() (share, echo float64, best map[string]float64) {
 	e.mu.Lock()
@@ -216,7 +220,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		next = end.Add(n * time.Second / hw.MicRate)
 		if e.Set.Is("voice.mute") {
 			e.mu.Lock()
-			e.level = 0
+			e.level, e.voice.now = 0, 0
 			e.mu.Unlock()
 			continue
 		}
@@ -242,6 +246,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		}
 		e.mu.Lock()
 		e.level += (loud - e.level) * .4
+		e.voice.hear(math.Sqrt(sum / n))
 		if e.remake {
 			e.remake, e.ears = false, nil
 			for _, w := range e.words {

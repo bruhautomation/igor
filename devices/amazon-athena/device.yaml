@@ -44,7 +44,7 @@ speaker:
   rate: 96000
   swap: true                       # the first channel is the right one
   never_stops: true                # each start sends the amplifier its whole tuning again, and it is silent until then
-  volume: { card: /dev/snd/controlC0, range_db: 45 }
+  volume: { card: /dev/snd/controlC0, range_db: 38 }
   before_opening:                  # without the first two it does not open
     - { name: I2S1_CH1 DL1_CH1, value: 1 }
     - { name: I2S1_CH2 DL1_CH2, value: 1 }

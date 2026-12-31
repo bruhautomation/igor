@@ -10,13 +10,21 @@ import (
 )
 
 // light is a conversation as moving light: a wave, an orb, or a glow along the edge of the screen. The
-// bars are the fourth way to show one.
+// bars are the fourth way to show one. Each has four stages: it flares up when it begins to listen, breathes
+// until somebody speaks, moves with the voice, and runs while it thinks.
 type light struct {
 	t     float64 // its clock, which goes faster while more happens
 	loud  float64 // how loud it is, smoothed
 	busy  float64 // 1 while it thinks
 	round float64 // how far the glow has run round the edge, 0 to 1
 	n     int
+	flare float64 // 1 when it begins to listen, and gone within a second
+	calm  float64 // 1 while it listens and nobody speaks yet
+	near  float64 // 1 when it hears somebody
+	was   voice.Phase
+	old   [64]float64 // how loud it was, 60 a second and rounded off, so that a voice travels
+	oldAt int
+	since float64
 	veil  [4]paint.Veil
 	rim   [4][]spot // where the dots of the glow are, which stays
 	rimOf image.Rectangle
@@ -28,20 +36,55 @@ func (l *light) step(dt float64, p voice.Phase, level float64, ringing bool) {
 	case ringing:
 		loud = .25 + .6*math.Pow(math.Max(0, math.Sin(l.t*4)), 2)
 	case p == voice.Listening || p == voice.Replying:
-		loud = math.Min(level*1.3, 1)
+		loud = math.Min(level*1.15, 1)
 	case p == voice.Thinking:
 		busy = 1
 	}
-	quick := 9. // up fast, down slowly, as a voice sounds
+	if p == voice.Listening && l.was != p && !ringing {
+		l.flare, l.near = 1, 0
+	}
+	l.was = p
+	l.flare *= math.Exp(-dt * 3.2)
+	if p == voice.Listening && level > .3 {
+		l.near += (1 - l.near) * math.Min(dt*9, 1)
+	} else {
+		l.near *= math.Exp(-dt * .9)
+	}
+	calm := 0.
+	if p == voice.Listening && !ringing {
+		calm = 1 - l.near
+	}
+	l.calm += (calm - l.calm) * math.Min(dt*6, 1)
+	quick := 20. // up fast, down slowly, as a voice sounds
 	if loud < l.loud {
-		quick = 3.5
+		quick = 6
 	}
 	l.loud += (loud - l.loud) * math.Min(dt*quick, 1)
 	l.busy += (busy - l.busy) * math.Min(dt*4, 1)
+	for l.since += dt; l.since >= 1./60; l.since -= 1. / 60 {
+		l.oldAt = (l.oldAt + 1) % len(l.old)
+		last := l.old[(l.oldAt+len(l.old)-1)%len(l.old)]
+		l.old[l.oldAt] = last + (l.loud-last)*.3
+		if l.since > 1 {
+			l.since = 1
+		}
+	}
 	l.t += dt * (1 + .9*l.loud + .5*l.busy)
 	l.round = math.Mod(l.round+dt*(.06+.42*l.busy), 1)
 	l.n++
 }
+
+// past is how loud it was some seconds ago, up to one.
+func (l *light) past(ago float64) float64 {
+	at := math.Min(math.Max(ago, 0)*60, float64(len(l.old)-2))
+	i := int(at)
+	f := at - float64(i)
+	n := len(l.old)
+	return l.old[(l.oldAt-i+n)%n]*(1-f) + l.old[(l.oldAt-i-1+n)%n]*f
+}
+
+// breath is slow, from 0 to 1, and only there while it waits for somebody to speak.
+func (l *light) breath() float64 { return l.calm * (.5 + .5*math.Sin(l.t*2.4)) }
 
 // tones are three colors beside each other: the one that was chosen, and one to each side of it.
 func (k look) tones(night bool) (a, b, c paint.Ink) {
@@ -132,7 +175,11 @@ func (l *light) wave(v *paint.Veil, k look, night bool) *paint.Veil {
 		k         paint.Ink
 	}
 	var all [4]ribbon
-	high := .10 + .78*l.loud + .12*l.busy
+	high := make([]float64, v.W) // the voice goes from the middle to both sides
+	for x := range high {
+		p := float64(x) / float64(v.W-1)
+		high[x] = .10 + .10*l.breath() + .16*l.near + .95*l.past(math.Abs(p-.5)*.3) + .10*l.busy + .45*l.flare
+	}
 	for i := range all {
 		r := ribbon{make([]float32, v.W), make([]float32, v.W), [4]paint.Ink{a, b, c, a}[i]}
 		n := float64(i)
@@ -141,7 +188,7 @@ func (l *light) wave(v *paint.Veil, k look, night bool) *paint.Veil {
 			env := math.Pow(math.Sin(p*math.Pi), 2.2)
 			y := math.Sin(p*(7+n*1.9)+l.t*(2.1+n*.55)+n*1.7) * .62
 			y += math.Sin(p*(13-n*1.3)-l.t*(1.6+n*.4)+n) * .30
-			r.at[x] = float32(y*env*high*(1-n*.17))*.43 + .5
+			r.at[x] = float32(y*env*math.Min(high[x], 1)*(1-n*.17))*.43 + .5
 			r.thick[x] = float32(.010+.012*env) * [4]float32{1, .8, .8, 2.6}[i]
 		}
 		all[i] = r
@@ -150,7 +197,8 @@ func (l *light) wave(v *paint.Veil, k look, night bool) *paint.Veil {
 	sides := make([]float32, v.W)
 	for i := range sides {
 		x := float32(i) / float32(v.W-1)
-		sides[i] = ease(0, .34, min(x, 1-x))
+		run := x - (float32(math.Mod(l.round*2, 1))*1.5 - .25) // while it thinks, a light runs along them
+		sides[i] = ease(0, .34, min(x, 1-x)) * (1 - .6*float32(l.busy)*(1-fall(run*run*22)))
 	}
 	v.Each(func(i int, x, y float32) paint.Ink {
 		i %= v.W
@@ -179,11 +227,21 @@ func (l *light) orb(v *paint.Veil, k look, night bool) *paint.Veil {
 		white = paint.Mix(a, white, .3)
 	}
 	loud, busy, t := float32(l.loud), float32(l.busy), float32(math.Mod(l.t, 2000*math.Pi))
-	wild := .35 + .9*loud + .35*busy
+	breath, flare := float32(l.breath()), float32(l.flare)
+	wild := .35 + 1.1*loud + .35*busy
+	var ring [65]float32 // the voice goes outward from it
+	for i := range ring {
+		ring[i] = float32(l.past(.10 + float64(i)/64*.5))
+	}
+	var run [256]float32 // while it thinks, a light runs round it
+	for i := range run {
+		ago := float32(math.Mod(l.round*2-float64(i)/256+3, 1))
+		run[i] = busy * max(fall(ago*4), ease(.86, 1, ago))
+	}
 	var far [256]float32 // how far it reaches in each direction
 	for i := range far {
 		at := float32(i) * 2 * math.Pi / 256
-		far[i] = (.50 + .02*qsin(t*1.6) + .17*loud) * (1 + wild*(.050*qsin(2*at+t*1.3)+.042*qsin(3*at-t*1.9)+.022*qsin(5*at+t*2.6)))
+		far[i] = (.44 + .02*qsin(t*1.6) + .05*breath + .23*loud + .08*flare) * (1 + wild*(.050*qsin(2*at+t*1.3)+.042*qsin(3*at-t*1.9)+.022*qsin(5*at+t*2.6)))
 	}
 	v.Each(func(_ int, x, y float32) paint.Ink {
 		x, y = x*2-1, y*2-1
@@ -195,7 +253,7 @@ func (l *light) orb(v *paint.Veil, k look, night bool) *paint.Veil {
 		i := int(at)
 		q := d / (far[i&255]*(1-at+float32(i)) + far[(i+1)&255]*(at-float32(i)))
 		body := 1 - ease(.93, 1.05, q)
-		around := fall((q-1)*4.2) * (.34 + .3*loud) * (1 - ease(.72, 1, d))
+		around := (fall((q-1)*4.2)*(.30+.14*breath+.25*loud+.4*flare+.6*run[i&255]) + .42*ring[int(d*64)]*(1-busy)) * (1 - ease(.72, 1, d))
 		// two slow streams of color inside it
 		p := .5 + .5*qsin(x*2.6+t*.9+1.3*qsin(y*2.4-t*.8))
 		m := .5 + .5*qsin(y*3.1-t*.7+1.1*qsin(x*2.1+t*.6))
@@ -232,16 +290,19 @@ func (l *light) edge(v *paint.Veil, n int, k look, night bool, r image.Rectangle
 		}
 	}
 	a, b, c := k.tones(night)
-	loud, busy, t := float32(l.loud), float32(l.busy), float32(math.Mod(l.t, 2000*math.Pi))
+	busy, t := float32(l.busy), float32(math.Mod(l.t, 2000*math.Pi))
+	breath, flare := float32(l.breath()), float32(l.flare)
 	var ks [1024]paint.Ink
 	var much, wide [1024]float32
 	for i := range ks {
 		at := float32(i) * 2 * math.Pi / 1024
 		swell := .5 + .28*qsin(at*3+t*1.4) + .22*qsin(at*5-t*2.1)
 		run := float32(math.Mod(l.round-float64(i)/1024+2, 1)) // how long ago the light ran past here
-		still := (.34 + .66*loud) * (.62 + .38*swell)
-		much[i] = still*(1-busy) + (.16+.84*max(fall(run*5), ease(.93, 1, run)))*busy
-		wide[i] = 17 + 34*loud*swell + 14*busy
+		// The voice comes in at the bottom and goes up both sides.
+		loud := float32(.3*l.near + .8*l.past(math.Abs(math.Mod(float64(i)/1024-.25+1.5, 1)-.5)*.4))
+		still := (.42 + .20*breath + .58*loud) * (.66 + .34*swell)
+		much[i] = min(still*(1-busy)+(.20+.80*max(fall(run*3.6), ease(.93, 1, run)))*busy+.55*flare, 1)
+		wide[i] = 18 + 10*breath + 50*loud*(.5+.5*swell) + 18*busy + 30*flare
 		ks[i] = paint.Mix(paint.Mix(a, b, .5+.5*qsin(at*2-t*.9)), c, .5+.5*qsin(at+t*.6))
 	}
 	spots := l.rim[n]

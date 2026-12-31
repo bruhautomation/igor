@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.18
+
+- **The listening displays move with your voice**, all four of them, also on devices with quiet microphones. Each flares up when it
+  begins to listen, breathes until you speak, follows your voice, and has a light that runs while it thinks. A light ring that
+  follows the voice does it better too.
+- **Echo Show 8**: the lower half of the volume is louder, so that beeps can be heard there. Full volume is what it was.
+
 ## 0.3.17
 
 - **Echo Show 8**: beeps are whole again. Its amplifier needs a moment each time sound begins, and the start of every beep, or all of

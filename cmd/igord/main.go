@@ -468,11 +468,11 @@ func (g *igor) hands() ui.Do {
 				return 0
 			}
 			if p := g.kin.Call.State().Phase; p == kin.Talking {
-				return max(g.mix.Level(), g.ears.Level())
+				return max(g.mix.Level(), g.ears.Voice())
 			} else if g.ears.State().Phase == voice.Replying || p == kin.Hearing {
 				return g.mix.Level()
 			}
-			return g.ears.Level()
+			return g.ears.Voice()
 		},
 		Photo: func(w, h int) *ui.Photo {
 			if r := g.album.Next(w, h); r != nil {
