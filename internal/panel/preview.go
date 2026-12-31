@@ -67,7 +67,7 @@ func (p *Panel) preview(w http.ResponseWriter, r *http.Request) {
 		set := settings.Memory(q.Set)
 		ctx, stop := context.WithCancel(context.Background())
 		photo := p.album(ctx, set, q.W, q.H, q.Show)
-		return ui.NewPreview(set, q.Show, q.W, q.H, time.Now(), nil, photo), stop
+		return ui.NewPreview(set, q.Show, q.W, q.H, time.Now(), nil, p.plan(set), photo), stop
 	})
 	s.mu.Lock()
 	m := s.is.Frame(time.Now())

@@ -64,6 +64,8 @@ func (s *Shell) drawSaver() (*image.RGBA, []image.Rectangle, time.Duration) {
 			g.it = &aurora{}
 		case "stars":
 			g.it = &stars{}
+		case "calendar":
+			g.it = &calendarSaver{}
 		case "dark":
 			g.it = dark{}
 		default:
@@ -96,7 +98,7 @@ func (s *Shell) drawSaver() (*image.RGBA, []image.Rectangle, time.Duration) {
 // saverInfo is the time and the weather over a screensaver.
 func (s *Shell) saverInfo(g *saving) (string, image.Rectangle, func(*paint.Canvas)) {
 	mode := s.Set.Str("saver.info")
-	if mode == "none" || g.kind == "clock" || g.kind == "dark" {
+	if mode == "none" || g.kind == "clock" || g.kind == "calendar" || g.kind == "dark" {
 		return "", image.Rectangle{}, nil
 	}
 	u, w, h := s.u, float32(s.w), float32(s.h)
@@ -113,6 +115,13 @@ func (s *Shell) saverInfo(g *saving) (string, image.Rectangle, func(*paint.Canva
 		wide = max(wide, paint.Width(plain, 28*u, line)+paint.Width(bold, 34*u, temp)+130*u)
 	}
 	tall := 190 * u
+	event, when, tone := "", "", ink(0)
+	if l := s.next(1); len(l) > 0 && s.Set.Is("saver.event") {
+		event, when, tone = l[0].Name, s.soon(l[0]), s.tint(l[0].Color, s.look)
+		event = paint.Fit(bold, 28*u, event, min(560*u, w-120*u-paint.Width(plain, 28*u, when)))
+		wide = max(wide, paint.Width(bold, 28*u, event)+paint.Width(plain, 28*u, when)+90*u)
+		tall += 50 * u
+	}
 	x, y := 34*u, h-tall-26*u
 	switch s.Set.Str("saver.info_at") {
 	case "right":
@@ -128,7 +137,7 @@ func (s *Shell) saverInfo(g *saving) (string, image.Rectangle, func(*paint.Canva
 	if s.night {
 		white = looks["night"].text
 	}
-	key := now + half + line + icon + temp + fmt.Sprint(s.night)
+	key := now + half + line + icon + temp + event + when + fmt.Sprint(s.night)
 	return key, s.box(x-60*u, y-50*u, wide+120*u, tall+100*u), func(c *paint.Canvas) {
 		if g.kind == "photos" { // enough shade to read it on snow
 			if at := [2]float32{wide, tall}; g.shade == nil || g.shaded != at {
@@ -145,6 +154,11 @@ func (s *Shell) saverInfo(g *saving) (string, image.Rectangle, func(*paint.Canva
 		if temp != "" {
 			c.Icon(icon, x+14*u+lw+44*u, ly, 40*u, white)
 			c.Text(bold, 32*u, temp, x+14*u+lw+74*u, ly, 0, white)
+		}
+		if event != "" {
+			c.Round(x+14*u, ly+34*u, 6*u, 32*u, 3*u, tone)
+			tw := c.Text(bold, 28*u, event, x+32*u, ly+50*u, 0, white)
+			c.Text(plain, 28*u, when, x+32*u+tw+18*u, ly+50*u, 0, white.At(.85))
 		}
 	}
 }

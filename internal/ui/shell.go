@@ -48,6 +48,7 @@ type Model struct {
 	Paired    bool // and has been at some time
 	Signed    bool // somebody signed in, for photos and the weather
 	Weather   *ha.Weather
+	Agenda    *ha.Agenda // what the chosen calendars hold
 	Media     Media
 	Timers    []Timer
 	Ringing   string // the name of what rings, or ""
@@ -141,9 +142,10 @@ type Shell struct {
 	strip     glide               // in pages
 	snaps     map[int]*image.RGBA // the room's pages as they were last seen, for while a new one is made
 
-	home, weather, sheet, sets, talk, calls view
-	under                                   [7]*paint.Canvas
-	underNo                                 int
+	home, weather, calendar, sheet, sets, talk, calls view
+	under                                             [7]*paint.Canvas
+	underNo                                           int
+	plan                                              planner
 
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
@@ -189,7 +191,7 @@ type Shell struct {
 }
 
 type page struct {
-	kind string // weather, home or room
+	kind string // calendar, weather, home or room
 	n    int
 }
 
@@ -284,7 +286,7 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.surf.Click = func(k float64) { s.click(k) }
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
-	s.home, s.weather, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}
+	s.home, s.weather, s.calendar, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}, view{}
 	s.saver, s.spare, s.warm = nil, nil, 0
 	s.roll = 0
 	s.fingers = map[int]*finger{}
@@ -517,9 +519,9 @@ func (s *Shell) beat() {
 		s.touched = now
 	}
 	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 {
-		s.panel.to, s.setting.to, s.picking = 0, 0, false
+		s.panel.to, s.setting.to, s.picking, s.plan = 0, 0, false, planner{}
 		if to := s.Set.Str("home.page"); to != "stay" && s.strip.to == math.Trunc(s.strip.to) {
-			kind := map[string]string{"clock": "home", "room": "room"}[to]
+			kind := map[string]string{"clock": "home", "calendar": "calendar", "room": "room"}[to]
 			for i, p := range s.pages {
 				if p.kind == kind && s.at().kind != kind {
 					s.strip.to = float64(i)
@@ -583,7 +585,7 @@ func (s *Shell) sleep(forced bool) {
 	s.waits = time.Time{}
 	s.forced, s.saver = forced, nil
 	s.saved.to = 1
-	s.panel.to, s.setting.to = 0, 0
+	s.panel.to, s.setting.to, s.plan = 0, 0, planner{}
 	if s.kind() == "dark" && !forced {
 		s.power(false)
 	}
@@ -664,7 +666,7 @@ func (s *Shell) Asleep() bool { return s.sleeping }
 // Off puts the screen out until it is touched.
 func (s *Shell) Off() { s.saved.to = 1; s.power(false) }
 
-// Show turns to a page by name: home, weather, room or a number.
+// Show turns to a page by name: home, weather, calendar, room or a number.
 func (s *Shell) Show(kind string) {
 	s.Wake()
 	s.panel.to, s.setting.to = 0, 0
@@ -690,6 +692,9 @@ func (s *Shell) at() page {
 // list makes the row of pages, and stays on the one that is up.
 func (s *Shell) list() {
 	var p []page
+	if s.Agenda != nil && s.Set.Is("calendar.page") {
+		p = append(p, page{"calendar", 0})
+	}
 	if s.Set.Is("weather.on") && s.Weather != nil {
 		p = append(p, page{"weather", 0})
 	}
@@ -951,6 +956,8 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
 	p := s.pages[i]
 	switch p.kind {
+	case "calendar":
+		return s.calendar.outOf(s.drawCalendar())
 	case "weather":
 		return s.weather.outOf(s.drawWeather())
 	case "home":

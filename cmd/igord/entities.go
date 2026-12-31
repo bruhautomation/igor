@@ -137,7 +137,7 @@ func (g *igor) entities() error {
 		button("slideshow_screensaver_show", "Show screensaver", "mdi:play-box", func() { g.post((*ui.Shell).Saver) })
 		button("slideshow_screensaver_hide", "Hide screensaver", "mdi:close-box", func() { g.post((*ui.Shell).Wake) })
 		err := g.house.Ents.AddActions(
-			&esphome.Action{Name: "show_page", Description: "Turns the screen to a page: home, weather, room or settings.", Args: []esphome.Arg{{Name: "page"}}, Run: func(c esphome.Call) (any, error) {
+			&esphome.Action{Name: "show_page", Description: "Turns the screen to a page: home, weather, calendar, room or settings.", Args: []esphome.Arg{{Name: "page"}}, Run: func(c esphome.Call) (any, error) {
 				p := strings.ToLower(strings.TrimSpace(c.String("page")))
 				g.post(func(s *ui.Shell) {
 					if p == "settings" {

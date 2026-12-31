@@ -1,5 +1,16 @@
 # Changes
 
+## 0.3.16
+
+- **Search** at the top of this page finds settings by what they are called or what they do, and you change them right there. It
+  finds devices, panels and wake words too. Press **/** to start.
+- **Home Assistant's calendars on the screens**: choose which ones under **Calendar**. They get a page of their own, one swipe
+  from the clock, with the month, the week and what is coming up. They can also be the screensaver, a line on any other
+  screensaver, and the next events on the home screen. The device has to be signed in to Home Assistant.
+- **House settings**: click the small house beside a setting, and every device should be set like that. Devices that differ get
+  a mark in the list, and **Use house settings** brings one back.
+- **Compare and match** is called **Compare settings** now, and is below the list of devices.
+
 ## 0.3.15
 
 - **Echo, 2nd generation (2017)**: Igor runs on it, and one that has TECHO5 moves over Wi-Fi.

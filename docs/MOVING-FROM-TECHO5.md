@@ -15,7 +15,7 @@ in the documentation.
 **What stays:** its name, its Wi-Fi, and its place in Home Assistant with the room and the automations that use it. Microphones
 that are off stay off.
 **What goes:** settings TECHO5 kept for itself, such as colors and which wake word it listens for. Set those again in the Igor app:
-**Compare and match** there gives it the settings of your other devices.
+**Compare settings** there gives it the settings of your other devices.
 **If it does not work out:** a device where Igor does not stay up goes back to TECHO5 by itself. On an Echo
 Show that takes up to 45 minutes.
 

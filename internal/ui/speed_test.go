@@ -17,7 +17,7 @@ func BenchmarkTalking(b *testing.B) {
 				b.Fatal(err)
 			}
 			_ = set.Set("voice.look", how)
-			p := NewPreview(set, "talk", 720, 1280, time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC), nil, nil)
+			p := NewPreview(set, "talk", 720, 1280, time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC), nil, nil, nil)
 			next := func() {
 				p.at = p.at.Add(33 * time.Millisecond)
 				p.s.touched = p.at

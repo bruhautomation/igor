@@ -28,7 +28,7 @@ func main() {
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Version: Version, Programs: *programs,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
@@ -40,9 +40,11 @@ func main() {
 			}
 		}
 		names, chosen := map[string][2]string{}, map[string]string{}
+		p.Agenda = nil
 		p.Choose = func(_ context.Context, entity, option string) error { chosen[entity] = option; return nil }
 		p.Lists = func(context.Context) (panel.Lists, error) {
-			return panel.Lists{"weather.of": {{Value: "weather.forecast_home", Name: "Home"}, {Value: "weather.cabin", Name: "The cabin"}},
+			return panel.Lists{"calendar.of": {{Value: "calendar.family", Name: "Family", Color: "#5b8def"}, {Value: "calendar.school", Name: "School", Color: "#f2b84b"}, {Value: "calendar.work", Name: "Work", Color: "#4fc4ae"}},
+				"weather.of":  {{Value: "weather.forecast_home", Name: "Home"}, {Value: "weather.cabin", Name: "The cabin"}},
 				"photos.from": {{Value: "photos", Name: "photos"}, {Value: "photos/summer", Name: "photos / summer"}}}, nil
 		}
 		p.Rename = func(_ context.Context, id, name, room string) (string, error) {

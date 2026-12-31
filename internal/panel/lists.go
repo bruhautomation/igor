@@ -3,6 +3,7 @@ package panel
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/web"
 )
@@ -80,6 +82,15 @@ func dress(is *web.State, f Found, lists Lists) {
 				s.Kind, s.Options = settings.Choice, l
 				if v, _ := s.Value.(string); !slices.ContainsFunc(l, func(o settings.Option) bool { return o.Value == v }) {
 					s.Options = append(slices.Clone(l), settings.Option{Value: v, Name: cmp.Or(v, "None") + map[bool]string{true: " (not there now)"}[v != ""]})
+				}
+			}
+			if l := lists[s.Key]; s.Kind == settings.Many && len(l) > 0 && s.Key == "calendar.of" {
+				s.Options = slices.Clone(l)
+				is, _ := s.Value.(string)
+				for _, v := range strings.Split(is, ",") {
+					if v != "" && !slices.ContainsFunc(l, func(o settings.Option) bool { return o.Value == v }) {
+						s.Options = append(s.Options, settings.Option{Value: v, Name: v + " (not there now)"})
+					}
 				}
 			}
 			out = append(out, s)
@@ -188,12 +199,22 @@ func (h House) Lists(ctx context.Context) (Lists, error) {
 	if err := t.ask("get_states", nil, false, &states); err != nil {
 		return nil, err
 	}
+	var plans []ha.Calendar
 	for _, s := range states {
+		if strings.HasPrefix(s.EntityID, "calendar.") {
+			plans = append(plans, ha.Calendar{ID: s.EntityID, Name: cmp.Or(s.Attributes.Name, s.EntityID)})
+		}
 		if strings.HasPrefix(s.EntityID, "weather.") {
 			out["weather.of"] = append(out["weather.of"], settings.Option{Value: s.EntityID, Name: cmp.Or(s.Attributes.Name, s.EntityID)})
 		}
 	}
-	slices.SortFunc(out["weather.of"], func(a, b settings.Option) int { return strings.Compare(a.Name, b.Name) })
+	ha.Tint(ctx, plans, t.asker())
+	for _, c := range plans {
+		out["calendar.of"] = append(out["calendar.of"], settings.Option{Value: c.ID, Name: c.Name, Color: c.Color})
+	}
+	for _, k := range []string{"weather.of", "calendar.of"} {
+		slices.SortFunc(out[k], func(a, b settings.Option) int { return strings.Compare(a.Name, b.Name) })
+	}
 	// the folders, and those in them
 	const root = "media-source://media_source/local/"
 	type folder struct{ id, name string }
@@ -224,6 +245,68 @@ func (h House) Lists(ctx context.Context) (Lists, error) {
 		todo = todo[1:]
 	}
 	return out, nil
+}
+
+// asker is this line for what the devices ask as well.
+func (t *talk) asker() ha.Asker {
+	return func(_ context.Context, cmd map[string]any) (json.RawMessage, error) {
+		what, _ := cmd["type"].(string)
+		var r json.RawMessage
+		err := t.ask(what, cmd, false, &r)
+		return r, err
+	}
+}
+
+// Agenda is what calendars hold, for a preview.
+func (h House) Agenda(ctx context.Context, ids []string) (*ha.Agenda, error) {
+	ctx, done := context.WithTimeout(ctx, 10*time.Second)
+	defer done()
+	t, err := h.call(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer t.c.Close()
+	var states []struct {
+		EntityID string `json:"entity_id"`
+	}
+	if err := t.ask("get_states", nil, false, &states); err != nil {
+		return nil, err
+	}
+	var all []ha.Calendar
+	for _, s := range states {
+		if strings.HasPrefix(s.EntityID, "calendar.") {
+			all = append(all, ha.Calendar{ID: s.EntityID})
+		}
+	}
+	ha.Tint(ctx, all, t.asker())
+	from, to := ha.Span(time.Now())
+	return ha.Events(ctx, slices.DeleteFunc(all, func(c ha.Calendar) bool { return !slices.Contains(ids, c.ID) }), from, to, t.asker())
+}
+
+// plan is that, kept for some minutes; nil has the preview make something up.
+func (p *Panel) plan(set *settings.Store) *ha.Agenda {
+	of := set.Str("calendar.of")
+	if of == "" || p.Agenda == nil {
+		return nil
+	}
+	p.mu.Lock()
+	is, at := p.plans[of], p.plansAt
+	p.mu.Unlock()
+	if is != nil && time.Since(at) < 5*time.Minute {
+		return is
+	}
+	a, err := p.Agenda(context.Background(), strings.Split(of, ","))
+	if err != nil {
+		slog.Info("No calendar for the preview", "why", err)
+		return nil
+	}
+	p.mu.Lock()
+	if time.Since(p.plansAt) > 5*time.Minute || len(p.plans) > 8 {
+		p.plans, p.plansAt = map[string]*ha.Agenda{}, time.Now()
+	}
+	p.plans[of] = a
+	p.mu.Unlock()
+	return a
 }
 
 // listed are the lists, asked for at most every other minute.

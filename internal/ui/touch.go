@@ -101,6 +101,8 @@ func (s *Shell) view(l layer) *view {
 			return &s.home
 		case "weather":
 			return &s.weather
+		case "calendar":
+			return &s.calendar
 		}
 	}
 	return nil
@@ -398,7 +400,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 				return
 			}
 			s.lastTap = now
-			if s.at().kind == "room" { // there a miss is only a miss
+			if k := s.at().kind; k == "room" || k == "calendar" { // there a miss is only a miss
 				return
 			}
 			if s.Set.Str("gesture.double") == "nothing" {
@@ -579,7 +581,7 @@ func (s *Shell) Act(what string) {
 		s.Wake()
 		s.panel.to = 1 - s.panel.to
 		s.setting.to = 0
-	case "home", "weather", "room":
+	case "home", "weather", "calendar", "room":
 		s.Show(what)
 	case "next", "previous":
 		s.Wake()

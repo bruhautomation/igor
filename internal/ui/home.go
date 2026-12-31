@@ -242,6 +242,7 @@ func (s *Shell) drawHome() []image.Rectangle {
 		icon2                 string
 		tap2                  func()
 		done                  float32
+		color                 string // of the calendar it is from
 	}
 	var cards []card
 	for i, t := range s.Timers {
@@ -269,6 +270,11 @@ func (s *Shell) drawHome() []image.Rectangle {
 	}
 	if len(cards) > most {
 		cards = cards[:most]
+	}
+	if s.House && s.Set.Is("calendar.home") {
+		for i, e := range s.next(most - len(cards)) {
+			cards = append(cards, card{id: fmt.Sprint("event", i), icon: "calendar", title: e.Name, line: s.soon(e), color: e.Color, tap: func() { s.Show("calendar") }})
+		}
 	}
 	if len(cards) == 0 {
 		hint := ""
@@ -301,10 +307,14 @@ func (s *Shell) drawHome() []image.Rectangle {
 		nextY := cardY
 		for _, cd := range cards {
 			cd, x0, cardY := cd, x, nextY
-			add(part{id: cd.id, r: s.box(x0, cardY, cw, 96*u), key: cd.icon + cd.title + cd.line + s.lit(cd.id), tap: cd.tap, draw: func(c *paint.Canvas) {
+			add(part{id: cd.id, r: s.box(x0, cardY, cw, 96*u), key: cd.icon + cd.title + cd.line + cd.color + s.lit(cd.id), tap: cd.tap, draw: func(c *paint.Canvas) {
 				c.Round(x0, cardY, cw, 96*u, 26*u, s.press_(k.card, cd.id))
 				c.Edge(x0, cardY, cw, 96*u, 26*u, 1.5*u, k.line)
-				if cd.id != "media" {
+				left := 96 * u
+				if cd.color != "" {
+					left = 48 * u
+					c.Round(x0+24*u, cardY+24*u, 7*u, 48*u, 3.5*u, s.tint(cd.color, k))
+				} else if cd.id != "media" {
 					c.Arc(x0+50*u, cardY+48*u, 28*u, 5*u, 0, 360, k.text.At(.14))
 					c.Arc(x0+50*u, cardY+48*u, 28*u, 5*u, 0, 360*cd.done, k.accent)
 					c.Icon(cd.icon, x0+50*u, cardY+48*u, 30*u, k.text)
@@ -312,12 +322,12 @@ func (s *Shell) drawHome() []image.Rectangle {
 					c.Disc(x0+50*u, cardY+48*u, 30*u, k.accent)
 					c.Icon(cd.icon, x0+50*u, cardY+48*u, 34*u, k.on)
 				}
-				room := cw - 120*u
+				room := cw - left - 24*u
 				if cd.icon2 != "" {
 					room -= 64 * u
 				}
-				c.Text(bold, 31*u, paint.Fit(bold, 31*u, cd.title, room), x0+96*u, cardY+34*u, 0, k.text)
-				c.Text(plain, 23*u, paint.Fit(plain, 23*u, cd.line, room), x0+96*u, cardY+67*u, 0, k.dim)
+				c.Text(bold, 31*u, paint.Fit(bold, 31*u, cd.title, room), x0+left, cardY+34*u, 0, k.text)
+				c.Text(plain, 23*u, paint.Fit(plain, 23*u, cd.line, room), x0+left, cardY+67*u, 0, k.dim)
 			}})
 			if cd.icon2 != "" {
 				bx := x0 + cw - 76*u

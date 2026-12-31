@@ -35,7 +35,7 @@ type Def struct {
 	Stops      []float64 // the only values, in order, where even steps would not do
 	None       string    // what 0 is called, where it means none
 	Options    []Option
-	// When hides it unless another setting has one of these values: "key=a|b".
+	// When hides it unless another setting has one of these values: "key=a|b"; "key=*" is any but none.
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
 	// ring, camera, near. "a|b" is one of them, "a&b" both.
@@ -48,6 +48,8 @@ type Def struct {
 	Own bool
 	// Uses is the sensor it goes by: light, motion, near or battery. The page of the sensors shows it too.
 	Uses string
+	// Open is one whose options are not all known here: it keeps what is none of them.
+	Open bool
 }
 
 // spans are the stops of a slider over time, in minutes: every one to 10, every fifth to an hour, every
@@ -87,6 +89,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"display", "Display", "sun", "Brightness, colors and rotation"},
 	{"night", "Night", "moon", "When it is night, and what changes then"},
 	{"home", "Home screen", "home", "Clock, weather and where it returns to"},
+	{"calendar", "Calendar", "calendar", "Home Assistant's calendars, and where they show"},
 	{"gestures", "Gestures", "hand", "What swipes and taps do"},
 	{"buttons", "Buttons", "power", "What the device's own buttons do"},
 	{"lights", "Lights", "sun", "The ring that shows it is listening"},
@@ -109,7 +112,7 @@ func opts(pairs ...string) (out []Option) {
 // wakes are what a touch on a screen that is resting can do.
 var wakes = opts("wake", "Wake the screen", "talk", "Wake it and listen", "home", "Wake it at the clock", "room", "Wake it at the room page", "panel", "Wake it with the quick panel")
 
-var savers = opts("photos", "Photos", "clock", "Clock", "aurora", "Aurora", "stars", "Stars")
+var savers = opts("photos", "Photos", "clock", "Clock", "aurora", "Aurora", "stars", "Stars", "calendar", "Calendar")
 
 func colors(l ...string) (out []Option) {
 	for i := 0; i < len(l); i += 3 {
@@ -139,6 +142,7 @@ var List = []Def{
 	{Key: "saver.bright", Group: "screensaver", Name: "Brightness", Help: "Compared to normal", Kind: Range, Default: 70., Min: 5, Max: 100, Step: 5, Unit: "%", When: "saver.on=true"},
 	{Key: "saver.info", Group: "screensaver", Name: "Time and weather on top", Kind: Choice, Default: "corner", When: "saver.on=true",
 		Options: opts("none", "Hide", "time", "Time only", "corner", "Time and weather")},
+	{Key: "saver.event", Group: "screensaver", Name: "Next event on top", Help: "Under the time, from the calendars", Kind: Switch, Default: false, When: "saver.info=time|corner"},
 	{Key: "saver.info_at", Group: "screensaver", Name: "Where", Kind: Choice, Default: "left", When: "saver.info=time|corner",
 		Options: opts("left", "Bottom left", "right", "Bottom right", "roam", "Moves around")},
 	{Key: "aurora.speed", Group: "screensaver", Name: "Aurora speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "saver.kind=aurora|mix"},
@@ -205,9 +209,17 @@ var List = []Def{
 	{Key: "weather.on", Group: "home", Name: "Weather", Kind: Switch, Default: true, Needs: "screen"},
 	{Key: "weather.of", Group: "home", Name: "Weather from", Help: "A weather entity in Home Assistant", Kind: Text, Default: "weather.forecast_home", When: "weather.on=true"},
 	{Key: "home.page", Group: "home", Name: "Go back to", Kind: Choice, Default: "clock", Needs: "screen",
-		Options: opts("clock", "The clock", "room", "The room's first page", "stay", "Wherever it was")},
-	{Key: "home.after", Group: "home", Name: "Go back after", Kind: Range, Default: 3., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", When: "home.page=clock|room"},
+		Options: opts("clock", "The clock", "calendar", "The calendar", "room", "The room's first page", "stay", "Wherever it was")},
+	{Key: "home.after", Group: "home", Name: "Go back after", Kind: Range, Default: 3., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", When: "home.page=clock|calendar|room"},
 	{Key: "cast.at", Group: "home", Name: "Room pages from", Help: "Where BRUH Cast is: address:port", Kind: Text, Default: "", Needs: "screen"},
+
+	{Key: "calendar.of", Group: "calendar", Name: "Calendars", Help: "From Home Assistant", Kind: Many, Default: "", Open: true, Needs: "screen"},
+	{Key: "calendar.page", Group: "calendar", Name: "Calendar page", Help: "One swipe away from the clock", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
+	{Key: "calendar.view", Group: "calendar", Name: "Opens with", Kind: Choice, Default: "month", When: "calendar.page=true", Needs: "screen",
+		Options: opts("month", "Month", "week", "Week", "next", "Coming up")},
+	{Key: "calendar.starts", Group: "calendar", Name: "Weeks start on", Kind: Choice, Default: "sunday", When: "calendar.page=true", Needs: "screen",
+		Options: opts("sunday", "Sunday", "monday", "Monday")},
+	{Key: "calendar.home", Group: "calendar", Name: "Next events on the home screen", Help: "Today's and tomorrow's", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
 
 	{Key: "gesture.top", Group: "gestures", Name: "Swipe down from the top", Kind: Choice, Default: "panel", Acts: true, Needs: "screen"},
 	{Key: "gesture.bottom", Group: "gestures", Name: "Swipe up from the bottom", Kind: Choice, Default: "home", Acts: true, Needs: "screen"},

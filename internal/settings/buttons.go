@@ -12,6 +12,7 @@ var acts = []action{
 	{"panel", "Quick panel", "screen"},
 	{"home", "Go home", "screen"},
 	{"weather", "Weather", "screen"},
+	{"calendar", "Calendar", "screen"},
 	{"room", "Room page", "screen"},
 	{"next", "Next page", "screen"},
 	{"previous", "Page before", "screen"},

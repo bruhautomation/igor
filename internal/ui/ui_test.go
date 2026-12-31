@@ -410,7 +410,7 @@ func TestPreview(t *testing.T) {
 		for _, show := range Shows {
 			for _, kind := range []string{"clock", "aurora", "stars", "photos"} {
 				set := settings.Memory(map[string]any{"saver.kind": kind, "night.saver": "same"})
-				p := NewPreview(set, show, size[0], size[1], at, nil, func(int, int) *Photo { return nil })
+				p := NewPreview(set, show, size[0], size[1], at, nil, nil, func(int, int) *Photo { return nil })
 				a := p.Frame(at.Add(time.Second))
 				b := p.Frame(at.Add(2 * time.Second))
 				if a.Rect.Dx() != size[0] || a.Rect.Dy() != size[1] {

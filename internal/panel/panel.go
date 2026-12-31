@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/pages"
@@ -36,7 +37,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js words.js icon.svg
+//go:embed style.css app.js panels.js words.js search.js house.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -52,6 +53,7 @@ type Panel struct {
 	Photos func(ctx context.Context, folder string, most int) ([][]byte, error)
 	Choose func(ctx context.Context, entity, option string) error // sets a choice Home Assistant keeps
 	Lists  func(context.Context) (Lists, error)                   // what settings can be chosen from
+	Agenda func(ctx context.Context, ids []string) (*ha.Agenda, error)
 
 	Version  string      // of the app, and so of the programs it brings
 	Programs string      // the folder they are in
@@ -69,6 +71,8 @@ type Panel struct {
 	kick    chan struct{} // look after the devices now
 	lists   Lists
 	listsAt time.Time
+	plans   map[string]*ha.Agenda // for previews, by which calendars
+	plansAt time.Time
 	words   words
 }
 
@@ -78,6 +82,7 @@ type kept struct {
 	Brain   string            `json:"brain,omitempty"`   // the key another app shows; see brain.go
 	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
 	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
+	House   map[string]any    `json:"house,omitempty"`   // how every device should be set; see standard.go
 }
 
 // Setup reads what was kept.
@@ -273,7 +278,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			order = append(order, k)
 		}
 	}
-	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
+	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version, "house": p.standards()})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -422,7 +427,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(page)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -490,6 +495,8 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("POST /api/apply", p.apply)
+	mux.HandleFunc("GET /api/house", p.house)
+	mux.HandleFunc("POST /api/house", p.house)
 	mux.HandleFunc("GET /api/sensors", p.sensors)
 	mux.HandleFunc("POST /api/ring", p.ring)
 	mux.HandleFunc("GET /api/screen/{id}", func(w http.ResponseWriter, r *http.Request) {

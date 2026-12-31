@@ -17,20 +17,34 @@ The list of devices can be sorted by room, name, model or status, which puts tho
 remembers it. Choose one device, several, or all of them. Everything you change is collected first and sent when you press
 **Apply**.
 
+- **Search** at the top finds a setting by its name or by what it does, and you change it right in the results. It finds devices,
+  panels and wake words too. **/** starts it, **Esc** closes it.
 - The small **i** beside a setting says what it does.
 - Settings are in sections: those that all the chosen devices have, then those only some have, such as devices with a
   screen or with a light ring.
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
-- **Compare and match** shows where a device is set differently from another one, or from most of them, and takes over what you
+- **House settings** are how every device should be set. Click the small house beside a setting to make it one. That changes no
+  device; the ones that differ get a mark in the list, and **Use house settings** there brings one back, once you press
+  **Apply**. All of them are in **House settings** below the list. Names, rooms and other things that belong to one
+  device cannot be house settings.
+- **Compare settings**, also below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
   leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
   place, such as the volume or a microphone that is off, is not ticked beforehand.
 - **Sign in** shows up for a screen that is not signed in to Home Assistant. It opens Home Assistant's own page, and gives the
-  device your photos and the weather.
+  device your photos, your calendars and the weather.
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
 **About** has each device's name and room, which change in Home Assistant too, its version, and updates.
+
+## Calendars
+
+Choose Home Assistant's calendars under **Calendar**, for the screens that should show them. Each keeps its color from Home
+Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
+**Next events on the home screen** puts the next ones under the clock. Under **Screensaver**, they can be the screensaver, or
+the next event a line on another one. The device reads them itself, so it has to be signed in to Home Assistant. It looks for changes
+every few minutes, and does not change events.
 
 ## Sensors
 

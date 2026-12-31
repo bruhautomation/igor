@@ -9,6 +9,7 @@ that may manage others. Bodies and answers are JSON. A refusal is `{"error": "a 
 - `GET /api/devices`: every device with `id`, `name`, `room`, `is` (its version, its settings `all` with their values and choices, `node`) and `why` when it cannot be reached.
 - `GET /api/device/{id}`: one of them, asked now.
 - `POST /api/apply` `{"devices": {"<id>": {"<setting>": value}}}`: changes settings, of many at once.
+- `GET /api/house`, `POST /api/house` `{"set": {"<setting>": value}}`: the house settings, how the owner wants every device to be; `null` lets one go. They change no device by themselves: the page marks those that differ. Use `apply` to bring one back.
 - `POST /api/name/{id}` `{"name": "Kitchen", "room": "<area id>"}`: its name and room.
 - `POST /api/find/{id}`: it chimes or lights up, to tell which one it is.
 - `POST /api/update/{id}`: brings it the version of the app. It goes on when you stop waiting.

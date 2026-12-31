@@ -52,6 +52,7 @@ type igor struct {
 	id    *ha.Identity
 	house *ha.Device
 	line  *ha.Client
+	plans atomic.Pointer[context.CancelFunc] // ends asking for the calendars
 	mix   *audio.Mixer
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
@@ -367,6 +368,38 @@ func (g *igor) lined(up bool) {
 			slog.Warn("No weather", "from", of, "err", err)
 		}
 	}
+	g.calendars()
+}
+
+// calendars follows the chosen ones, and lets go of those before.
+func (g *igor) calendars() {
+	if g.shell == nil {
+		return
+	}
+	ctx, stop := context.WithCancel(g.ctx)
+	if was := g.plans.Swap(&stop); was != nil {
+		(*was)()
+	}
+	var ids []string
+	if of := g.set.Str("calendar.of"); of != "" {
+		ids = strings.Split(of, ",")
+	} else {
+		g.post(func(s *ui.Shell) { s.Agenda = nil })
+	}
+	go g.line.Follow(ctx, ids, func() *time.Location { return time.Local }, func(all []ha.Calendar) {
+		var o []settings.Option
+		for _, c := range all {
+			o = append(o, settings.Option{Value: c.ID, Name: c.Name, Color: c.Color})
+		}
+		slices.SortFunc(o, func(a, b settings.Option) int { return strings.Compare(a.Name, b.Name) })
+		g.set.Offer("calendar.of", o)
+	}, func(a *ha.Agenda) {
+		g.post(func(s *ui.Shell) {
+			if ctx.Err() == nil {
+				s.Agenda = a
+			}
+		})
+	})
 }
 
 // hands is what the screen may do.
@@ -527,6 +560,12 @@ func (g *igor) changed(k string) {
 	case "cast.at":
 		if g.pages.change != nil {
 			g.pages.again()
+		}
+	case "calendar.of":
+		if g.line.Base() != "" {
+			g.calendars()
+		} else if g.set.Str(k) == "" {
+			g.post(func(s *ui.Shell) { s.Agenda = nil })
 		}
 	case "weather.of", "weather.on":
 		go func() {

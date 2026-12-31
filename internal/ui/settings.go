@@ -292,6 +292,18 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			}
 			return v == is
 		}
+		if len(d.Options) == 0 { // it is not known yet what there is
+			h, told := 96*u, "None there yet"
+			if !s.Signed {
+				told = "Sign in on the web page"
+			}
+			row(part{id: id, r: s.box(x, y, w, h), key: key(told), draw: func(c *paint.Canvas) {
+				card(c, h)
+				name(c, w*.5)
+				c.Text(plain, 26*u, paint.Fit(plain, 26*u, told, w*.45), x+w-28*u, y+h/2, 1, k.dim)
+			}}, 0)
+			return h
+		}
 		// Many choices are folded away behind the one that is made.
 		fold := len(d.Options) > 8 && d.Kind != settings.Color
 		if fold && s.unfold != id {
@@ -300,6 +312,17 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			for _, o := range d.Options {
 				if o.Value == is {
 					now = o.Name
+				}
+			}
+			if d.Kind == settings.Many {
+				var l []string
+				for _, o := range d.Options {
+					if picked(o.Value) {
+						l = append(l, o.Name)
+					}
+				}
+				if now = strings.Join(l, ", "); now == "" {
+					now = "None"
 				}
 			}
 			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.click(.4); s.unfold = id }, draw: func(c *paint.Canvas) {

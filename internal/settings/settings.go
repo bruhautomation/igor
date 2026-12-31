@@ -245,6 +245,15 @@ func (d *Def) clean(v any) (any, error) {
 			return nil, fmt.Errorf("%s: %q is not a color", d.Name, v)
 		}
 	case Many:
+		if v, ok := v.(string); ok && d.Open {
+			var out []string
+			for _, p := range strings.Split(v, ",") {
+				if p = strings.TrimSpace(p); p != "" && len(p) <= 120 && len(out) < 40 && !slices.Contains(out, p) {
+					out = append(out, p)
+				}
+			}
+			return strings.Join(out, ","), nil
+		}
 		if v, ok := v.(string); ok {
 			var out []string
 			for _, o := range d.Options {
@@ -484,7 +493,8 @@ func (s *Store) Shown(d Def) bool {
 	if up := s.def(key); up != nil && !s.Shown(*up) {
 		return false
 	}
-	return slices.Contains(strings.Split(want, "|"), fmt.Sprint(s.Get(key)))
+	is := fmt.Sprint(s.Get(key))
+	return want == "*" && is != "" || slices.Contains(strings.Split(want, "|"), is)
 }
 
 func (s *Store) text() string {

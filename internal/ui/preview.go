@@ -22,7 +22,7 @@ type Preview struct {
 }
 
 // Shows are what a preview can be of.
-var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "think", "reply", "weather"}
+var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "think", "reply", "weather", "calendar"}
 
 type sheetGlass struct{ w, h int }
 
@@ -37,7 +37,7 @@ type noLamp struct{}
 func (noLamp) Set(float64) error { return nil }
 
 // NewPreview makes one of a screen this large. photo is where the screensaver's pictures come from.
-func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, photo func(w, h int) *Photo) *Preview {
+func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, agenda *ha.Agenda, photo func(w, h int) *Photo) *Preview {
 	if show == "night" || show == "nightsaver" {
 		set.Nightfall(true)
 	} else {
@@ -54,6 +54,11 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 	if weather == nil {
 		s.Weather = sampleWeather(now)
 	}
+	if agenda != nil {
+		s.Agenda = agenda
+	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" {
+		s.Agenda = sampleAgenda(now)
+	}
 	p.s, s.waited = s, true
 	s.beat()
 	s.list()
@@ -69,8 +74,8 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		s.Voice = voice.State{Phase: voice.Thinking, Heard: "Turn on the lights in the kitchen"}
 	case "reply":
 		s.Voice = voice.State{Phase: voice.Replying, Heard: "Turn on the lights in the kitchen", Reply: "The kitchen lights are on."}
-	case "weather":
-		s.Show("weather")
+	case "weather", "calendar":
+		s.Show(show)
 		s.strip.set(s.strip.to)
 	default:
 		s.Show("home")
@@ -101,7 +106,7 @@ func (p *Preview) Frame(now time.Time) *image.RGBA {
 	}
 	out := image.NewRGBA(m.Rect)
 	copy(out.Pix, m.Pix)
-	if p.show != "home" && p.show != "weather" { // darker, the way it would be, yet still to be seen
+	if p.show != "home" && p.show != "weather" && p.show != "calendar" { // darker, the way it would be, yet still to be seen
 		if v := s.lampFor(p.show); v < 1 {
 			paint.On(out).Fill(out.Rect, paint.Hex(0).At(float32((1-v)*.5)))
 		}
