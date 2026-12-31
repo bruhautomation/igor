@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"maps"
@@ -37,7 +38,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js words.js search.js house.js icon.svg
+//go:embed style.css app.js panels.js words.js search.js house.js news.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -57,6 +58,7 @@ type Panel struct {
 
 	Version  string      // of the app, and so of the programs it brings
 	Programs string      // the folder they are in
+	News     string      // the file that says what is new in each version
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
 	mu      sync.Mutex
@@ -422,12 +424,23 @@ func murmur(t float64) float64 {
 // Handler is the page and all it needs.
 func (p *Panel) Handler() http.Handler {
 	mux := http.NewServeMux()
+	first := bytes.ReplaceAll(page, []byte("{{version}}"), []byte(html.EscapeString(p.Version)))
+	mux.HandleFunc("GET /CHANGELOG.md", func(w http.ResponseWriter, _ *http.Request) {
+		b, err := os.ReadFile(p.News)
+		if err != nil {
+			http.Error(w, "What is new could not be read.", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(page)
+		_, _ = w.Write(first)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)

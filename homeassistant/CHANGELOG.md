@@ -1,11 +1,16 @@
 # Changes
 
+## 0.4.1
+
+### App
+
+- **The version is in the header.** Click it for what is new, and for the version of Igor and of the firmware on every device. You
+  can choose to see only what is new in the app, on the devices or in their firmware.
+
 ## 0.4.0
 
-- **Igor is a whole system of its own on every device.** An Echo no longer needs anybody else's software underneath: Igor starts it, joins the
-  Wi-Fi, updates itself and goes back when a version does not run. Nothing of what was on it before stays.
-- **Installing takes one sentence or one command.** Tell Claude Code *"install Igor on the device I plugged in"*, or run
-  `python install.py`. There are ready images for the Echo Dot, the Echo and the Echo Show 8 now, so nobody has to build one.
+### Devices
+
 - **The intercom no longer howls or sends its own chime back.** Devices take turns, wait for the chime, and get quieter when they hear
   each other in the same room. Speak after the tone. All devices need this version for it.
 - **New touch sounds, like the keys of a keyboard:** Clicky, Tactile, Thock, Laptop and Typewriter.
@@ -21,11 +26,22 @@
 - **Sliders and knobs can go in steps** of 5, 10, 20, 25 or 50 percent, for lights, blinds and volumes, and for louder and quieter.
   **Sliders and knobs go in steps of** under **Gestures** is for a whole screen, and each part of a panel can have its own.
 
+### Firmware
+
+- **Igor is a whole system of its own on every device.** An Echo no longer needs anybody else's software underneath: Igor starts it, joins the
+  Wi-Fi, updates itself and goes back when a version does not run. Nothing of what was on it before stays.
+- **Installing takes one sentence or one command.** Tell Claude Code *"install Igor on the device I plugged in"*, or run
+  `python install.py`. There are ready images for the Echo Dot, the Echo and the Echo Show 8 now, so nobody has to build one.
+
 ## 0.3.19
+
+### App
 
 - **Update** and **Update all** work again. They did nothing in 0.3.16 to 0.3.18.
 
 ## 0.3.18
+
+### Devices
 
 - **The listening displays move with your voice**, all four of them, also on devices with quiet microphones. Each flares up when it
   begins to listen, breathes until you speak, follows your voice, and has a light that runs while it thinks. A light ring that
@@ -34,44 +50,65 @@
 
 ## 0.3.17
 
+### Devices
+
 - **Echo Show 8**: beeps are whole again. Its amplifier needs a moment each time sound begins, and the start of every beep, or all of
   a short one, was lost in it. The speaker now stays ready. When sound comes late, there is a short gap and not a long one, and
   **About** says how often that happened.
 
 ## 0.3.16
 
+### App
+
 - **Search** at the top of this page finds settings by what they are called or what they do, and you change them right there. It
   finds devices, panels and wake words too. Press **/** to start.
-- **Home Assistant's calendars on the screens**: choose which ones under **Calendar**. They get a page of their own, one swipe
-  from the clock, with the month, the week and what is coming up. They can also be the screensaver, a line on any other
-  screensaver, and the next events on the home screen. The device has to be signed in to Home Assistant.
 - **House settings**: click the small house beside a setting, and every device should be set like that. Devices that differ get
   a mark in the list, and **Use house settings** brings one back.
 - **Compare and match** is called **Compare settings** now, and is below the list of devices.
 
+### Devices
+
+- **Home Assistant's calendars on the screens**: choose which ones under **Calendar**. They get a page of their own, one swipe
+  from the clock, with the month, the week and what is coming up. They can also be the screensaver, a line on any other
+  screensaver, and the next events on the home screen. The device has to be signed in to Home Assistant.
+
 ## 0.3.15
 
-- **Echo, 2nd generation (2017)**: Igor runs on it.
+### App
+
 - **Compare and match** shows where a device is set differently from the others, or from one of them, and takes over what you
   tick. A new device gets the settings of your other ones this way.
 - **Signing in from this page**: a screen that has no photos and no weather yet has a **Sign in** button here. The device's code is
   not needed for it any more.
+- The box for saved sets is gone.
+
+### Devices
+
 - **When something comes close**, for tablets that can tell: wake the screen, listen, or show the clock, the room page or the quick
   panel. It is under **Screensaver**, does nothing until you choose, and Home Assistant gets it as a sensor.
 - **Aurora and Stars at night** have a speed and an intensity of their own, under **Night**.
 - **Night mode when the room is dark** can wait for 0 lux, no light at all. The slider now says “at most”.
-- The box for saved sets is gone.
+
+### Firmware
+
+- **Echo, 2nd generation (2017)**: Igor runs on it.
 
 ## 0.3.13
+
+### App
 
 - Installing a system file on an Echo says when it is done, where it went on saying “Starting the new version…”.
 
 ## 0.3.12
 
+### Devices
+
 - **Gestures with more fingers**: tap with two, three or four, and swipe three up, down, left or right. They do nothing until
   you choose what, under **Gestures**.
 
 ## 0.3.11
+
+### Devices
 
 - **Name and room can be changed on the device itself**: tap them under **About** and a keyboard comes up. Rooms Home Assistant
   has are there to choose. Home Assistant gets both when the device is signed in to it.
@@ -82,69 +119,111 @@
 
 ## 0.3.10
 
+### Devices
+
 - **Five sounds for a touch**: Click, Soft, Wood, Drop and Glass, under **Sound and touch**. You hear each one when you choose it.
 - **Night mode when the room is dark**: how long it has to stay dark, and how long bright, are two sliders now, from at once to
   30 minutes.
 
 ## 0.3.9
 
+### App
+
 - The page that asks for a device's code no longer says null.
 
 ## 0.3.8
 
+### App
+
+- The logo and the names say Igor. OpenIgor is still the name of the project.
+- Buttons, colors and sliders no longer cover the names of the settings in narrow windows.
+
+### Devices
+
+- **Sliders for the speed and the intensity** of the aurora and the stars. Still keeps them where they are.
+- A new startup screen: the i of the logo walks in.
+- **Signing a device in to Home Assistant works from another network too**, also where addresses are not from the private
+  ranges. The page then uses the device's address as a nip.io name for the way back.
+
+### Firmware
+
 - **The Echo Show 8's camera** can be used: turn it on under **Camera**, and see its picture there or in Home Assistant. It is
   off until you do, on only while somebody looks, and the screen shows a small camera then. Turning the microphone off
   turns the camera off too. The Echo needs a new system for it, not only a new program.
-- **Sliders for the speed and the intensity** of the aurora and the stars. Still keeps them where they are.
-- A new startup screen: the i of the logo walks in.
-- The logo and the names say Igor. OpenIgor is still the name of the project.
-- **Signing a device in to Home Assistant works from another network too**, also where addresses are not from the private
-  ranges. The page then uses the device's address as a nip.io name for the way back.
-- Buttons, colors and sliders no longer cover the names of the settings in narrow windows.
 
 ## 0.3.7
+
+### App
 
 - The list of devices can be sorted by room, name, model or status. By status puts those that cannot be reached first, then
   those with an update waiting. Your browser remembers the choice.
 
 ## 0.3.6
 
-- **Echo Show 8, 2nd generation** can be installed. Touch and buttons were not checked yet.
+### App
+
+- The program for the training computer says so when it cannot find the address.
+
+### Devices
+
 - A device tells Home Assistant only the address it can be reached at. The Echo Show also told that of its USB cable, and Home
   Assistant lost it.
-- The program for the training computer says so when it cannot find the address.
+
+### Firmware
+
+- **Echo Show 8, 2nd generation** can be installed. Touch and buttons were not checked yet.
 
 ## 0.3.5
 
+### App
+
 - **Wake words** is a new page: record a phrase of your own on your devices, train it on a PC at home, and every device gets
   it. A finished model from elsewhere can be added too. [How it works](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
-- **Echo Show 8, 2nd generation**: its screen, sound and light sensor work in a first try. Installing it is still being tested.
+
+### Devices
+
 - A microphone that was turned off stays off when the device starts again.
 - Every device has the right time zone from Home Assistant, also one that is not signed in for photos.
 
+### Firmware
+
+- **Echo Show 8, 2nd generation**: its screen, sound and light sensor work in a first try. Installing it is still being tested.
+
 ## 0.3.4
+
+### App
+
+- The weather and the photo folder are chosen from what Home Assistant has, and no longer typed.
+
+### Devices
 
 - **Listening display** on the Voice page: a glowing edge, waves, an orb, or the bars. All of them move with the voice, and
   the preview shows them listening, thinking and answering.
 - **Voice agent** for each wake word, chosen from the assistants that Home Assistant has. **When you stop talking** says how
   long it waits before it answers.
-- The weather and the photo folder are chosen from what Home Assistant has, and no longer typed.
 
 ## 0.3.3
 
+### App
+
 - **Sensors** is a new page: everything a device measures, live, with the settings that use it.
-- **Night mode when the room is dark** now says what that means. Set how dark is dark, see the light in the room beside it,
-  and how long it must stay so. The **Night** page tells what will change.
 - **Every setting is explained**: point at the small **i** beside it, or tap it. Each page says what it is for.
 - **Previews are much larger**, and a click shows them at full size. **On the screen now** is one of them.
 - Sliders for times go in single minutes to 10, then by 5 to an hour, then by 10 to 3 hours, and say **Never** where
   that is what 0 means.
-- **Screen rotation** takes the place of *Which way up*: automatic, or fixed in landscape or portrait.
 - **About** has a device's name, room, version and updates in one place. The pencil is gone.
 - A logo.
+
+### Devices
+
+- **Night mode when the room is dark** now says what that means. Set how dark is dark, see the light in the room beside it,
+  and how long it must stay so. The **Night** page tells what will change.
+- **Screen rotation** takes the place of *Which way up*: automatic, or fixed in landscape or portrait.
 - The Wi-Fi strength of an Echo Dot was shown as a wrong number.
 
 ## 0.3.2
+
+### Devices
 
 - **Two photos together** now looks ahead for a photo that goes with the one on show, so two landscape photos are
   stacked on an upright screen, and two portrait ones stand side by side on a wide one, much more often. Wide 16:9
@@ -154,21 +233,23 @@
 
 ## 0.3.1
 
+### App
+
+- The page opens faster when one of the devices is off.
+
+### Devices
+
 - A charge limit is only offered where the cable can run the device while charging is paused. On the Vizio remote it
   could not, so 0.3.0 wore the battery instead of sparing it. Its charger holds the battery at about 80% by itself.
-- The page opens faster when one of the devices is off.
 
 ## 0.3.0
 
-**Panels, without another app**
+### App
 
 - **Panels** is new: make the pages your screens show, right here. Start from what is in a room, drag and resize, add
   things by picking them from your home, and see it exactly as the screen draws it. Wide and upright, with undo.
 - BRUH Cast is no longer needed for room pages. A layout from it can be pasted in.
 - Weather, calendars and music players are new parts of a panel.
-
-**Setting up devices**
-
 - Change one device or many at once. Settings are grouped by the devices that have them, and where the chosen devices
   differ you can set each by itself. This takes the place of *Copy settings from*.
 - See what you choose before you apply it: the screensavers, the clock, night, and the ring.
@@ -176,8 +257,10 @@
 - Update the devices from here, or from Home Assistant's own update page. A version that does not start goes
   back to the one before by itself. This needs 0.3.0 on the device first, once, the way you installed it.
 - Works on a phone.
+- brAIn can manage the devices and the panels, if you have it.
+- The side bar now says **Igor**.
 
-**On the devices**
+### Devices
 
 - When several devices hear you, only the closest answers.
 - Intercom: talk to one device or to all of them, by a button, a swipe, or by voice.
@@ -191,22 +274,22 @@
 - Battery care for tablets that stay plugged in: a pause while the battery is warm, and a charge limit where the
   device can run from the cable meanwhile. The Vizio remote cannot, and is held at about 80% by its charger instead.
 
-**For other apps**
-
-- brAIn can manage the devices and the panels, if you have it.
-
-The side bar now says **Igor**.
-
 ## 0.2.2
+
+### App
 
 - The app no longer lists itself among the devices.
 
 ## 0.2.1
 
+### App
+
 - The page no longer moves about while you change things.
 - A speaker without a screen no longer brings along settings for one when you copy from it.
 
 ## 0.2.0
+
+### App
 
 - The first version: add devices, change settings on one or many, copy them between devices, save sets, and see the
   light ring before you apply it.

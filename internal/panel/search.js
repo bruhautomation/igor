@@ -9,7 +9,7 @@ const ALSO = {
   'cast.': 'dashboard panel', 'touch.step': 'increment percent snap volume brightness fader dial', 'gesture.': 'touch finger tap swipe slide press screensaver wake', 'button.': 'key press hardware', 'motion.': 'pick up lift tilt accelerometer', 'lights.': 'led ring', 'voice.mute': 'mute privacy', 'voice.': 'assistant speech listen wakeword', 'house.agent': 'assistant pipeline',
   'intercom.': 'call announce broadcast talk rooms', 'battery.': 'charging power', 'camera.': 'video picture privacy', 'sound.level': 'loudness louder quieter speaker', 'sound.': 'audio speaker noise haptic', 'music.': 'audio speaker sync multiroom',
 };
-const PAGES = { sensors: 'light lux motion position proximity temperature humidity pressure wifi signal battery readings', about: 'name rename room version update address ip system file install', intercom: 'call announce broadcast', lights: 'led ring', camera: 'video picture', calendar: 'agenda events appointments' };
+const PAGES = { sensors: 'light lux motion position proximity temperature humidity pressure wifi signal battery readings', about: 'name rename room version update address ip system firmware file install', intercom: 'call announce broadcast', lights: 'led ring', camera: 'video picture', calendar: 'agenda events appointments' };
 const flat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const terms = q => flat(q).split(/[^\p{L}\p{N}.%]+/u).filter(Boolean);
 // How well words fit: 0 when one of them is nowhere. parts are what to look in, the most telling first;

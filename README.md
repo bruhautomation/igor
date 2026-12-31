@@ -66,6 +66,7 @@ Code, with the device beside you:
   listen for it
 - **Live video on the device itself:** touch a camera and see it move. The device plays Home Assistant's stream with a decoder of its own,
   up to 1920x1080, without a browser in between
+- **What's new**, one click on the version in the header: for the app, every device and its firmware
 - **Panel:** clock, weather, media, timers, and pages for each room with lights, climate, music, calendars and cameras,
   which you make in an editor by dragging things into place
 - **Eight home screens**, from one big clock to the weather, today's plan or the whole week

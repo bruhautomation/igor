@@ -133,8 +133,11 @@ by** on the **Sound** page, or turn the player off there.
 This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the
 new version, and goes back to the one before by itself when it does not start properly.
 
-The **system** around the program changes rarely. A new one goes on over the cable, with `python install.py` as the first time, and
-keeps all settings. Who builds Igor themselves can sign one and send it over Wi-Fi: **Install a system file**, under **About**.
+**The version beside the name** at the top of the page opens **What's new**: the versions of the app, of Igor on every device and of the
+firmware under it, and what changed in each.
+
+The **firmware**, which is the system around the program, changes rarely. A new one goes on over the cable, with `python install.py` as the first time, and
+keeps all settings. Who builds Igor themselves can sign one and send it over Wi-Fi: **Install a firmware file**, under **About**.
 
 ## Batteries
 

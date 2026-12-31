@@ -3,5 +3,5 @@ FROM scratch
 ARG TARGETARCH
 COPY igorpanel-${TARGETARCH} /igorpanel
 COPY programs /programs
-COPY LICENSE NOTICE /
+COPY LICENSE NOTICE CHANGELOG.md /
 CMD ["/igorpanel"]

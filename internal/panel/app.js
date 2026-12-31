@@ -349,9 +349,9 @@ function about(sel) {
           if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
         } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
           el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
-        el('dl', {}, fact('Device', d.is.model), fact('Version', d.is.version + (d.is.update.system && d.is.update.system != d.is.version ? ' (system ' + d.is.update.system + ')' : '')), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.signed ? 'Signed in' : d.is.screen ? 'Not signed in' : '')),
+        el('dl', {}, fact('Device', d.is.model), fact('Igor', d.is.version), fact('Firmware', d.is.update.system), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.signed ? 'Signed in' : d.is.screen ? 'Not signed in' : '')),
         el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
-        d.is.update.can ? el('details', {}, el('summary', {}, 'Install a system file'), el('div', {}, el('small', {}, 'A whole system you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
+        d.is.update.can ? el('details', {}, el('summary', {}, 'Install a firmware file'), el('div', {}, el('small', {}, 'Firmware you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
   });
 }
 
@@ -440,7 +440,7 @@ async function bring(d, send, to) {
     if (s.startsWith('failed')) { tell('Not updated: ' + (s.replace(/^failed\s*/, '') || 'it went back to the version before'), true); await load(); return }
     if (s.startsWith('done') && (to ? j.is.version == to : j.is.version != was || i > 10)) { delete ups[d.id]; said = nameOf(d) + ' now runs ' + j.is.version + '.'; await load(); return }
     // Some devices settle a new system by themselves, and what was said before is gone with the restart.
-    if (!to && !s && j.is.update.system != sys && ++steady >= 10) { delete ups[d.id]; said = nameOf(d) + ' now has system ' + j.is.update.system + '.'; await load(); return }
+    if (!to && !s && j.is.update.system != sys && ++steady >= 10) { delete ups[d.id]; said = nameOf(d) + ' now has firmware ' + j.is.update.system + '.'; await load(); return }
     if (j.is.version != was) tell('Running ' + j.is.version + ', checking that it stays up…');
   }
   tell('It has not said how the update went.', true);

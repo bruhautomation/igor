@@ -10,7 +10,11 @@ Is it the right one? The 8 inch Show from 2021, model **A8H3N2** on the bottom. 
 
 ## With Claude
 
-Open this repository in Claude Code and say: *"Install Igor on the Echo Show I plugged in."* It does what follows with you.
+Plug the Show in, open [Claude Code](https://claude.com/claude-code) and paste:
+
+> Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
+
+It does what follows with you.
 
 ## By yourself
 
@@ -25,7 +29,15 @@ this unlock.
 3. **Leave the software that is on it.** Igor takes the tuning of the loudspeaker's amplifier from there, which protects the
    speaker and differs between Shows. Do not format or flash anything in TWRP yet.
 
-Then `python install.py`. If it says that the storage cannot be read, choose **Wipe, Format Data** in TWRP and run it again.
+Then go to Igor's folder, with the Show still plugged in:
+
+```
+git clone https://github.com/bruhautomation/igor
+cd igor
+python install.py
+```
+
+(`python3` on Mac and Linux.) If it says that the storage cannot be read, choose **Wipe, Format Data** in TWRP and run it again.
 
 *What was tested:* Igor was put on one Show, over Wi-Fi, from another Linux that ran on it. Not tested yet: beginning from TWRP.
 

@@ -23,12 +23,13 @@ func main() {
 	port := flag.String("web", ":8099", "the address it answers at")
 	dir := flag.String("data", "/data", "where it keeps its file")
 	programs := flag.String("programs", "/programs", "the folder of the programs for the devices")
+	news := flag.String("news", "/CHANGELOG.md", "the file that says what is new")
 	pretend := flag.String("devices", "", "for work on the panel, without Home Assistant: name=address=code,...")
 	house := flag.String("house", "", "for work on the panels, without Home Assistant: a file with a made-up house")
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
