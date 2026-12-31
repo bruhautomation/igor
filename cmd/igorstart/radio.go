@@ -184,7 +184,7 @@ func roms(folder string) (out []part, err error) {
 		if len(b) < 32 {
 			return nil, fmt.Errorf("%s is not whole", f)
 		}
-		copy(p.Where[:], b[24:28])
+		copy(p.Where[1:], b[25:28]) // the first byte is a count here too, and would move everything by as much
 		out = append(out, p)
 	}
 	return out, nil

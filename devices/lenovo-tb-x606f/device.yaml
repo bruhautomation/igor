@@ -1,5 +1,5 @@
-# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Nobody has run Igor on one yet. What is here comes from Lenovo's
-# kernel source and Android 10, and from others who ran a Linux of their own on it.
+# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Igor runs on one since 31 December 2026. What is not "measured" comes
+# from Lenovo's kernel source and Android 10, and from others who ran a Linux of their own on it.
 format: 1
 id: lenovo-tb-x606f
 name: Tab M10 FHD Plus
@@ -14,12 +14,12 @@ memory_mb: 2048                    # some have 4096
 storage_gb: 32                     # some have 64 or 128
 
 route: android
-status: described
+status: experimental
 needs_soldering: false
 erases_everything: true
 way_back:
   possible: true
-  how: Android stays in its own partitions; Lenovo's rescue tool writes all of it again
+  how: what started Android is kept, and the rest of it stays in its own partitions; Lenovo's rescue tool writes all of it again
   tested: unknown
   never: write the preloader, lk or tee1, or format all in a flashing tool
 
@@ -45,13 +45,20 @@ speaker:
   volume: { card: /dev/snd/controlC0, range_db: 40 }   # the program does the volume
   before_opening:
     - { name: Ext_Speaker_Amp_Switch, value: "Off" }
-  once_playing:                    # both amplifiers
+    - { name: Audio_Amp_L_Switch, value: "Off" }
+    - { name: Audio_Amp_R_Switch, value: "Off" }
+    - { name: Headset_PGAL_GAIN, value: "-2Db" }    # a first value, for both sides
+  once_playing:                    # the headphone output feeds both amplifiers
+    - { name: Audio_Amp_L_Switch, value: "On" }
+    - { name: Audio_Amp_R_Switch, value: "On" }
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
 microphone:
-  known_by: listed
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D1c
   count: 1                         # there are two; the second comes when the first is heard
+  buffer_frames: [1280, 5120]      # its driver takes no request that leaves these open
+  period_frames: 320
   gain: 4                          # a first value
   card: /dev/snd/controlC0
   before_opening:
@@ -66,14 +73,41 @@ buttons:
   names: [mtk-kpd]
   keys: { 116: power, 115: volume-up, 114: volume-down }
 mute: none
-sensors: none                      # behind a processor of their own, which the bootloader leaves asleep when it starts this way
+sensors:                           # behind a processor of their own; the chip's hooks switch them on
+  motion: { driver: file, path: /run/sensors/motion, one_g: 9807, right: x, up: y }   # as Android has them
+  light: { driver: file, path: /run/sensors/light }
+  near: { driver: file, path: /run/sensors/near }
 vibration: none
-camera: none                       # it has two, with no driver here
+camera:                            # a GC5035, in front, at a quarter of its points
+  driver: mediatek
+  place: 1
+  connector: 0
+  lanes: 2
+  size: [1296, 972]
+  first_colors: rggb
+  upright: landscape
+  longest_exposure: 6000           # lines, a tenth of a second at the most
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
+camera_behind:                     # an S5K4H7, on the back, at a quarter of its points
+  driver: mediatek
+  place: 0
+  connector: 2
+  lanes: 4
+  size: [1632, 1224]
+  first_colors: gbrg               # its test pattern says rggb, a real picture this
+  upright: landscape
+  lens: { path: /dev/MAINAF, motor: GT9768AF, far: 100, near: 800 }
+  longest_exposure: 7500
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
 
 bluetooth: { driver: file, path: /dev/stpbt, address: /run/radio/address }
 
 wifi:
-  known_by: listed
+  known_by: measured
   calibration: per-unit            # read from the tablet itself, at every start
   power_saving: unknown
   prefer: unknown

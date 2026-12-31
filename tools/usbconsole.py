@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A root console over USB. On Linux and Mac it is a serial port; Windows gives some devices its Android driver
-instead, and they are spoken to as they are, with no driver changed.
+"""A root console over USB. It is a serial port; to some devices Windows gives its Android driver instead, and
+they are spoken to as they are, with no driver changed.
 
     usbconsole.py                          which devices are there
     usbconsole.py <serial> run '<command>' [seconds]
@@ -162,8 +162,49 @@ class Windows(Talk):
                 raise OSError('the console takes nothing: error %d' % c.get_last_error())
 
 
+class Com(Talk):
+    """A serial port on Windows."""
+
+    def __init__(self, port):
+        k = self.k = c.WinDLL('kernel32', use_last_error=True)
+        k.CreateFileW.restype = w.HANDLE
+        k.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, c.c_void_p, w.DWORD, w.DWORD, w.HANDLE]
+        for f in (k.ReadFile, k.WriteFile):
+            f.argtypes = [w.HANDLE, c.c_void_p, w.DWORD, c.c_void_p, c.c_void_p]
+        for f in (k.SetCommTimeouts, k.GetCommState, k.SetCommState):
+            f.argtypes = [w.HANDLE, c.c_void_p]
+        k.EscapeCommFunction.argtypes, k.CloseHandle.argtypes = [w.HANDLE, w.DWORD], [w.HANDLE]
+        self.f = k.CreateFileW('\\\\.\\' + port, 0xC0000000, 0, None, 3, 0, None)
+        if self.f == w.HANDLE(-1).value:
+            raise OSError('%s cannot be opened: error %d. Another program may be using it' % (port, c.get_last_error()))
+        state = (c.c_ubyte * 28)()    # struct DCB: 8 bits, no parity, and every byte goes through as it is
+        k.GetCommState(self.f, state)
+        state[0:4], state[4:8], state[8:12] = [28, 0, 0, 0], list((115200).to_bytes(4, 'little')), [0x11, 0x10, 0, 0]
+        state[18:21] = [8, 0, 0]
+        k.SetCommState(self.f, state)
+        # Whatever is there at once, or the first that comes within 0.4 s. What nobody takes for 8 s is given up.
+        k.SetCommTimeouts(self.f, (w.DWORD * 5)(0xFFFFFFFF, 0xFFFFFFFF, 400, 0, 8000))
+        k.EscapeCommFunction(self.f, 5)    # somebody is listening
+
+    def close(self):
+        self.k.CloseHandle(self.f)
+
+    def read(self):
+        b, n = c.create_string_buffer(16384), w.DWORD()
+        if not self.k.ReadFile(self.f, b, len(b), c.byref(n), None):
+            raise OSError('the console is gone: error %d' % c.get_last_error())
+        return b.raw[:n.value]
+
+    def write(self, data):
+        n = w.DWORD()
+        for i in range(0, len(data), 4096):
+            part = data[i:i + 4096]
+            if not self.k.WriteFile(self.f, part, len(part), c.byref(n), None) or n.value != len(part):
+                raise OSError('the console takes nothing')
+
+
 class Port(Talk):
-    """Where the console is a serial port: Linux and Mac."""
+    """A serial port on Linux and Mac."""
 
     def __init__(self, serial):
         import termios
@@ -211,38 +252,55 @@ def ports():
     return out
 
 
+def values(path):
+    import winreg as r
+    try:
+        with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
+            return dict(r.EnumValue(k, i)[:2] for i in range(r.QueryInfoKey(k)[1]))
+    except OSError:
+        return {}
+
+
+def keys(path):
+    import winreg as r
+    try:
+        with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
+            return [r.EnumKey(k, i) for i in range(r.QueryInfoKey(k)[0])]
+    except OSError:
+        return []
+
+
+USB = r'SYSTEM\CurrentControlSet\Enum\USB'
+
+
+def com_ports():
+    """Windows' serial ports on USB that are there now: ((maker, product), the name of the entry, port)."""
+    here = set(values(r'HARDWARE\DEVICEMAP\SERIALCOMM').values())    # the registry also remembers those that are gone
+    for kind in keys(USB):
+        m = re.match(r'VID_(\w{4})&PID_(\w{4})', kind, re.I)
+        for one in keys(USB + '\\' + kind) if m else []:
+            port = values('%s\\%s\\%s\\Device Parameters' % (USB, kind, one)).get('PortName')
+            if port in here:
+                yield m.groups(), one, port
+
+
+def com_consoles():
+    """The consoles of ours among them, by serial number: that is the name of the entry the port's own hangs on."""
+    ours, out = r'%s\VID_1D6B&PID_0104' % USB, {}
+    whose = {values('%s\\%s' % (ours, s)).get('ParentIdPrefix', '').upper(): s.upper() for s in keys(ours)}
+    for kind, one, port in com_ports():
+        s = whose.get(one.upper().rpartition('&')[0])
+        if s and ('%s:%s' % kind).lower() == '1d6b:0104':
+            out[s] = port
+    return out
+
+
 def serial_ports(ids):
     """The serial ports whose USB maker and product is one of these, such as 303a:1001."""
     import glob, subprocess
     ids = {i.lower() for i in ids}
     if os.name == 'nt':
-        import winreg as r
-        out = []
-
-        def values(path):
-            try:
-                with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
-                    return [r.EnumValue(k, i)[:2] for i in range(r.QueryInfoKey(k)[1])]
-            except OSError:
-                return []
-
-        def keys(path):
-            try:
-                with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
-                    return [r.EnumKey(k, i) for i in range(r.QueryInfoKey(k)[0])]
-            except OSError:
-                return []
-
-        here = {v for _, v in values(r'HARDWARE\DEVICEMAP\SERIALCOMM')}    # the registry also remembers those that are gone
-        usb = r'SYSTEM\CurrentControlSet\Enum\USB'
-        for kind in keys(usb):
-            m = re.match(r'VID_(\w{4})&PID_(\w{4})', kind, re.I)
-            if m and ('%s:%s' % m.groups()).lower() in ids:
-                for one in keys(usb + '\\' + kind):
-                    port = dict(values('%s\\%s\\%s\\Device Parameters' % (usb, kind, one))).get('PortName')
-                    if port in here and port not in out:
-                        out.append(port)
-        return sorted(out)
+        return sorted({port for kind, one, port in com_ports() if ('%s:%s' % kind).lower() in ids})
     if sys.platform == 'darwin':    # a port does not say its maker here; that one is plugged in at all, the system does
         try:
             said = subprocess.run(['ioreg', '-p', 'IOUSB', '-l', '-w0'], capture_output=True, text=True, timeout=20).stdout
@@ -261,7 +319,17 @@ def serial_ports(ids):
     return out
 
 
-there, Console = (windows, Windows) if os.name == 'nt' else (ports, Port)
+def there():
+    return {**windows(), **com_consoles()} if os.name == 'nt' else ports()
+
+
+def Console(serial):
+    if os.name != 'nt':
+        return Port(serial)
+    coms = [p for s, p in com_consoles().items() if s.startswith(serial.upper())]
+    if len(coms) == 1 and not any(s.startswith(serial.upper()) for s in windows()):
+        return Com(coms[0])
+    return Windows(serial)
 
 
 def main():

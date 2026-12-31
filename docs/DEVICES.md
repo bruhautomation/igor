@@ -21,9 +21,9 @@ These have been started on real hardware. Their folders carry the proof.
 | Amazon Echo, 2nd generation | mt8163 | `devices/amazon-radar` |
 | Amazon Echo Show 8, 2nd generation (2021) | mt8183 | `devices/amazon-athena` |
 | Vizio XR6M10 remote | msm8916 | `devices/vizio-xr6m10` |
+| Lenovo Tab M10 FHD Plus, 2nd generation (TB-X606F) | mt6765 | `devices/lenovo-tb-x606f` |
 
-The Echo Dot 3 (`devices/amazon-crumpet`) and the Lenovo Tab M10 FHD Plus (`devices/lenovo-tb-x606f`) are prepared and were rehearsed
-without a device; they are in the list below.
+The Echo Dot 3 (`devices/amazon-crumpet`) is prepared and was rehearsed without a device; it is in the list below.
 
 ## Prepared: a head start for whoever has one
 

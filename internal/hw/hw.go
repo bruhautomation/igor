@@ -37,6 +37,7 @@ type Device struct {
 	Ring      Ring
 	Shutter   Shutter
 	Camera    Camera
+	Behind    Camera // a second one, on the back
 	Bluetooth *Radio
 	Jack      func() bool               // whether something is plugged into the headphone jack
 	Others    func() []Sense            // what else it measures
@@ -191,6 +192,12 @@ type Camera interface {
 	On() bool
 	// Stop turns it off at once.
 	Stop()
+}
+
+// Upright is a Camera whose pictures stand still while the device is turned.
+type Upright interface {
+	// Upright is how far its pictures have to be turned to the right while the screen is held so.
+	Upright(held Turn) Turn
 }
 
 // Buzzer shakes the device.

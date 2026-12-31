@@ -49,7 +49,7 @@ func TestRadioRoms(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	for i, job := range []uint32{0, 4, 3} {
-		if r[i].Order != job || r[i].Where != [4]byte{byte(i + 1), 2, 3, 0xf0} || !strings.HasPrefix(string(r[i].Path[:]), "soc1_0_ram_") {
+		if r[i].Order != job || r[i].Where != [4]byte{0, 2, 3, 0xf0} || !strings.HasPrefix(string(r[i].Path[:]), "soc1_0_ram_") {
 			t.Errorf("%v", r[i])
 		}
 	}
@@ -107,5 +107,14 @@ func TestDriverNumber(t *testing.T) {
 	}
 	if _, ok := number(list, "wmt"); ok {
 		t.Error("half a name will do")
+	}
+}
+
+func TestRequestNumbers(t *testing.T) {
+	if n := numbers(tellRom, 4); len(n) != 1 || n[0] != 0x4004a01f {
+		t.Errorf("%#x", n)
+	}
+	if n := numbers(tellRom, 8); len(n) != 2 || n[0] != 0x4004a01f || n[1] != 0x4008a01f {
+		t.Errorf("%#x", n)
 	}
 }

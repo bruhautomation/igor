@@ -66,28 +66,60 @@ func sensor(name string) string {
 
 type motion struct {
 	name   string
-	xs, ys string // which axis, and its sign, points right and up on the upright panel
+	path   string  // of a driver that gives all three in one file
+	one    float64 // what it gives for 1 g
+	xs, ys string  // which axis, and its sign, points right and up on the upright panel
 }
 
 // OpenMotion reads an accelerometer. x and y are the sensor's axes that point to the right and to the
 // top of the upright panel: "x", "-y" and so on.
-func OpenMotion(name, x, y string) hw.Motion { return motion{name, x, y} }
+func OpenMotion(name, x, y string) hw.Motion { return motion{name: name, xs: x, ys: y} }
 
-// read gives what pulls to the panel's right, to its top and out of its front, in g.
-func (m motion) read() (x, y, z float64, ok bool) {
+// OpenMotionFile reads one whose driver gives x, y and z in a file of its own, in hexadecimal. one is 1 g there.
+func OpenMotionFile(path string, one float64, x, y string) hw.Motion {
+	return motion{path: path, one: one, xs: x, ys: y}
+}
+
+// raw gives the sensor's own three axes in g.
+func (m motion) raw() (v [3]float64, ok bool) {
+	if m.path != "" {
+		b, _ := os.ReadFile(m.path)
+		f := strings.Fields(string(b))
+		if len(f) < 3 || m.one == 0 {
+			return v, false
+		}
+		for i := range v {
+			n, err := hexadecimal(f[i])
+			if err != nil {
+				return v, false
+			}
+			v[i] = n / m.one
+		}
+		return v, v != [3]float64{} // nothing pulls at one that sleeps
+	}
 	dir := sensor(m.name)
 	if dir == "" {
-		return 0, 0, 0, false
+		return v, false
 	}
 	scale, err := number(dir + "/in_accel_scale")
 	if err != nil || scale == 0 {
-		return 0, 0, 0, false
+		return v, false
 	}
-	var v [3]float64
 	for i, a := range []string{"x", "y", "z"} {
-		if v[i], err = number(dir + "/in_accel_" + a + "_raw"); err != nil {
-			return 0, 0, 0, false
+		n, err := number(dir + "/in_accel_" + a + "_raw")
+		if err != nil {
+			return v, false
 		}
+		v[i] = n * scale / 9.81
+	}
+	return v, true
+}
+
+// read gives what pulls to the panel's right, to its top and out of its front, in g.
+func (m motion) read() (x, y, z float64, ok bool) {
+	v, ok := m.raw()
+	if !ok {
+		return 0, 0, 0, false
 	}
 	axis := func(s string) (e [3]float64) {
 		sign := 1.
@@ -101,7 +133,7 @@ func (m motion) read() (x, y, z float64, ok bool) {
 	}
 	r, u := axis(m.xs), axis(m.ys)
 	f := [3]float64{r[1]*u[2] - r[2]*u[1], r[2]*u[0] - r[0]*u[2], r[0]*u[1] - r[1]*u[0]} // right and up make front
-	on := func(e [3]float64) float64 { return (e[0]*v[0] + e[1]*v[1] + e[2]*v[2]) * scale / 9.81 }
+	on := func(e [3]float64) float64 { return e[0]*v[0] + e[1]*v[1] + e[2]*v[2] }
 	return on(r), on(u), on(f), true
 }
 
@@ -174,11 +206,13 @@ type power struct {
 // volts when empty and full, for a rough percentage when the kernel gives none.
 func OpenPower(low, full float64) hw.Power { return &power{low: low, full: full} }
 
+var supplies = "/sys/class/power_supply"
+
 func (p *power) Battery() (b hw.Battery, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	b.Percent = -1
-	all, _ := filepath.Glob("/sys/class/power_supply/*")
+	all, _ := filepath.Glob(supplies + "/*")
 	found := false
 	for _, d := range all {
 		kind, _ := os.ReadFile(d + "/type")
@@ -186,6 +220,9 @@ func (p *power) Battery() (b hw.Battery, err error) {
 			b.Plugged = true
 		}
 		if strings.TrimSpace(string(kind)) != "Battery" {
+			continue
+		}
+		if v, err := number(d + "/voltage_now"); err == nil && v < 0 { // a gauge this model does not have
 			continue
 		}
 		found = true
@@ -197,7 +234,8 @@ func (p *power) Battery() (b hw.Battery, err error) {
 		if v, err := number(d + "/temp"); err == nil {
 			b.Celsius = v / 10
 		}
-		if v, err := number(d + "/capacity"); err == nil {
+		// Some kernels leave the counting to a program of the maker's, and say 0 without it.
+		if v, err := number(d + "/capacity"); err == nil && (v > 0 || p.full <= p.low || b.Volts < p.low+.1) {
 			b.Percent = int(v)
 		} else if p.full > p.low && b.Volts > 0 {
 			b.Percent = int(math.Round(100 * min(max((b.Volts-p.low)/(p.full-p.low), 0), 1)))

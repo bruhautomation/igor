@@ -330,6 +330,8 @@ var List = []Def{
 	{Key: "bluetooth.forget", Group: "bluetooth", Name: "Forget all phones", Help: "None of them can play here until it is paired again", Kind: Switch, Default: false, Needs: "bluetooth&speaker", When: "bluetooth.play=true"},
 
 	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
+	{Key: "camera.which", Group: "camera", Name: "Which camera", Help: "The one Home Assistant and this page see", Kind: Choice, Default: "front", HA: true, Needs: "cameras", When: "camera.on=true",
+		Options: opts("front", "Front", "back", "Back")},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 1, Unit: "%", Needs: "speaker"},
 	{Key: "sound.buzz", Group: "sound", Name: "Touch vibration", Kind: Choice, Default: "medium", Needs: "buzzer",

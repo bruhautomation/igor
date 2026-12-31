@@ -121,9 +121,11 @@ type File struct {
 	Sensors struct {
 		Motion struct {
 			Part  `yaml:",inline"`
-			Right string `yaml:"right"`
-			Up    string `yaml:"up"`
+			Right string  `yaml:"right"`
+			Up    string  `yaml:"up"`
+			One   float64 `yaml:"one_g"` // what a driver with a file of its own gives for 1 g
 		} `yaml:"motion"`
+		Near  Part              `yaml:"near"` // where the kernel does not list it like the others
 		Light Part              `yaml:"light"`
 		Or    []string          `yaml:"or_light"` // other files its light can be in
 		Names map[string]string `yaml:"names"`    // what the kernel's temperatures are, "-" for one that says nothing
@@ -148,17 +150,8 @@ type File struct {
 		Volts   [2]float64 `yaml:"volts"`
 		Rests   bool       `yaml:"rests"` // the cable runs the device while charging is paused
 	} `yaml:"battery"`
-	Camera struct {
-		Part   `yaml:",inline"`
-		Sensor string   `yaml:"sensor"`
-		Chain  []string `yaml:"behind_it"`
-		Size   [2]int   `yaml:"size"`
-		First  string   `yaml:"first_colors"`
-		Lines  int      `yaml:"longest_exposure"`
-		Gain   int      `yaml:"gain_of_one"`
-		Most   float64  `yaml:"most_gain"`
-		Black  int      `yaml:"black"`
-	} `yaml:"camera"`
+	Camera    Eye `yaml:"camera"`
+	Behind    Eye `yaml:"camera_behind"`
 	Bluetooth struct {
 		Driver  string `yaml:"driver"`
 		Path    string `yaml:"path"`
@@ -166,9 +159,29 @@ type File struct {
 	} `yaml:"bluetooth"`
 }
 
-func (f *File) camera() linux.Camera {
-	c := f.Camera
-	return linux.Camera{Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
+// Eye is a camera.
+type Eye struct {
+	Part      `yaml:",inline"`
+	Sensor    string     `yaml:"sensor"`
+	Chain     []string   `yaml:"behind_it"`
+	Place     int        `yaml:"place"`
+	Connector int        `yaml:"connector"`
+	Lanes     int        `yaml:"lanes"`
+	Pattern   bool       `yaml:"test_pattern"`
+	Size      [2]int     `yaml:"size"`
+	First     string     `yaml:"first_colors"`
+	Lines     int        `yaml:"longest_exposure"`
+	Gain      int        `yaml:"gain_of_one"`
+	Most      float64    `yaml:"most_gain"`
+	Black     int        `yaml:"black"`
+	Lens      linux.Lens `yaml:"lens"`
+	Upright   string     `yaml:"upright"`
+}
+
+func (c Eye) camera(screen [2]int, back bool) linux.Camera {
+	up, turns := hw.TurnTo(c.Upright, screen[0], screen[1])
+	return linux.Camera{Upright: up, Turns: turns, Back: back, Lens: c.Lens, Mediatek: c.Driver == "mediatek", Place: c.Place, Connector: c.Connector, Lanes: c.Lanes, Pattern: c.Pattern,
+		Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
 }
 
 // Read reads and checks a device's folder.
@@ -195,7 +208,7 @@ var generation = regexp.MustCompile(`(?i),? (\d+(st|nd|rd|th) generation|\(\d{4}
 func (f *File) ShortName() string { return cmp.Or(f.Short, generation.ReplaceAllString(f.Name, "")) }
 
 // parts are what may be just a word, "none" or "unknown", instead of a description.
-var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "bluetooth"}
+var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "camera_behind", "bluetooth"}
 
 // plain leaves out the parts that are just a word.
 func plain(doc *yaml.Node) *yaml.Node {
@@ -279,7 +292,10 @@ func (f *File) Check(folder string) error {
 	one("mute", f.Mute.Driver, "", "files", "switch", Firmware)
 	say(f.Mute.Driver != "switch" || f.Mute.Name != "", "mute: the name the kernel gives its button is needed")
 	say(f.Mute.Driver != "files" || f.Mute.Path != "", "mute: the file that holds its state is needed")
-	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
+	one("motion sensor", f.Sensors.Motion.Driver, "", "iio", "file")
+	say(f.Sensors.Motion.Driver != "file" || f.Sensors.Motion.Path != "" && f.Sensors.Motion.One != 0, "motion sensor: its file and its number for 1 g are needed")
+	one("proximity sensor", f.Sensors.Near.Driver, "", "file")
+	say(f.Sensors.Near.Driver != "file" || f.Sensors.Near.Path != "", "proximity sensor: its file is needed")
 	if m := f.Sensors.Motion; m.Driver != "" {
 		say(unmeasured(m.Right) == unmeasured(m.Up), "motion sensor: one direction is measured and the other is not")
 	}
@@ -293,11 +309,16 @@ func (f *File) Check(folder string) error {
 	one("light sensor", f.Sensors.Light.Driver, "", "iio", "file")
 	say(f.Sensors.Light.Driver != "file" || f.Sensors.Light.Path != "", "light sensor: its file is needed")
 	one("vibration", f.Vibration.Driver, "", "input")
-	if one("camera", f.Camera.Driver, "", "raw"); f.Camera.Driver == "raw" {
-		if err := f.camera().Check(); err != nil {
-			say(false, "camera: %v", err)
+	for what, c := range map[string]Eye{"camera": f.Camera, "camera_behind": f.Behind} {
+		if one(what, c.Driver, "", "raw", "mediatek"); c.Driver == "raw" || c.Driver == "mediatek" {
+			if err := c.camera(f.Screen.Size, false).Check(); err != nil {
+				say(false, "%s: %v", what, err)
+			}
+			_, ok := hw.TurnTo(c.Upright, f.Screen.Size[0], f.Screen.Size[1])
+			say(ok || c.Upright == "", "%s: upright is one of portrait, landscape, portrait-flipped, landscape-flipped", what)
 		}
 	}
+	say(f.Behind.Driver == "" || f.Camera.Driver != "", "camera_behind: a device's only camera is its camera")
 	one("battery", f.Battery.Driver, "", "sysfs", "report")
 	one("bluetooth", f.Bluetooth.Driver, "", "file", "kernel")
 	say(f.Bluetooth.Driver != "file" || f.Bluetooth.Path != "", "bluetooth: the path of its file is needed")
@@ -359,6 +380,12 @@ func (f *File) Open() *hw.Device {
 	}
 	if m := f.Sensors.Motion; m.Driver == "iio" && !unmeasured(m.Right) {
 		d.Motion = linux.OpenMotion(m.Name, m.Right, m.Up)
+	} else if m.Driver == "file" && !unmeasured(m.Right) {
+		if _, err := os.Stat(m.Path); err != nil {
+			lack("motion sensor", err)
+		} else {
+			d.Motion = linux.OpenMotionFile(m.Path, m.One, m.Right, m.Up)
+		}
 	}
 	if f.Sensors.Light.Driver == "iio" {
 		d.Light = linux.OpenLight(f.Sensors.Light.Name)
@@ -376,6 +403,13 @@ func (f *File) Open() *hw.Device {
 		}
 	}
 	d.Others, d.Near = linux.Others("", f.Sensors.Names), linux.OpenNear("")
+	if n := f.Sensors.Near; n.Driver == "file" {
+		if _, err := os.Stat(n.Path); err != nil {
+			lack("proximity sensor", err)
+		} else {
+			d.Near = linux.OpenNearFile(n.Path)
+		}
+	}
 	if f.Vibration.Driver == "input" {
 		d.Buzzer = linux.OpenBuzzer(f.Vibration.Name, time.Duration(f.Vibration.Least)*time.Millisecond)
 	}
@@ -407,8 +441,11 @@ func (f *File) Open() *hw.Device {
 			d.Shutter = s
 		}
 	}
-	if f.Camera.Driver == "raw" {
-		d.Camera = linux.OpenCamera(f.camera())
+	if f.Camera.Driver != "" {
+		d.Camera = linux.OpenCamera(f.Camera.camera(f.Screen.Size, false))
+	}
+	if f.Behind.Driver != "" {
+		d.Behind = linux.OpenCamera(f.Behind.camera(f.Screen.Size, true))
 	}
 	switch f.Bluetooth.Driver {
 	case "file":
@@ -456,8 +493,10 @@ func (f *File) Needs() (out []string) {
 	if f.Sensors.Light.Driver == "iio" {
 		add(linux.LightFiles(f.Sensors.Light.Name)...)
 	}
-	if f.Camera.Driver == "raw" {
-		add(f.camera().Files()...)
+	for _, c := range []Eye{f.Camera, f.Behind} {
+		if c.Driver != "" {
+			add(c.camera(f.Screen.Size, false).Files()...)
+		}
 	}
 	names := append(append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name), f.Touch.Or...)
 	add(linux.Inputs(names...)...)

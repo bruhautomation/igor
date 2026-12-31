@@ -64,6 +64,8 @@ Any part may be `none` or `unknown` instead of a description.
 | `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing`, `jack` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
+| `sensors.motion` | `file` | `path` of a file with x, y and z in hexadecimal, `one_g`: its number for 1 g, `right`, `up` |
+| `sensors.near` | `file` | `path` of a file with a number that grows as something comes closer. Those the kernel lists with the others need no entry |
 | `sensors.light` | `iio` | `name`. It may measure lux, or count red, green and blue |
 | `sensors.light` | `file` | `path` of a file with the lux. `sensors.or_light` lists other files, for models that come with one sensor or another |
 | `buttons` | | `names` of the input devices, `keys`: the kernel's numbers and our names |
@@ -75,6 +77,8 @@ Any part may be `none` or `unknown` instead of a description.
 | `battery` | `sysfs`, `report` | `present`, `volts` empty and full, `path` |
 | `bluetooth` | `file`, `kernel` | `path`, `address` |
 | `camera` | `raw` | `sensor` and `behind_it`: how the V4L2 names of the sensor and of what receives it begin and end. `size`, `first_colors` (`bggr`, `rggb`), `longest_exposure` in lines, `gain_of_one`, `most_gain`, `black` |
+| `camera` | `mediatek` | For MediaTek's kernels with `/dev/kd_camera_hw`: `place` the kernel has the sensor at, `connector` of the chip, `lanes`, and `size`, `first_colors` (also `gbrg`, `grbg`), `longest_exposure`, `gain_of_one`, `most_gain`, `black` as above. `test_pattern: true` shows the sensor's own bars instead of the room. `lens`: `path`, `motor` as the kernel's driver is called, and the positions `far` and `near` between which it looks for the focus |
+| `camera_behind` | the same | A second camera, on the back. A setting chooses which of the two sees. With `upright` (`portrait`, `landscape`, `portrait-flipped` or `landscape-flipped`), for any camera, its pictures turn with the device: it is how the screen stands when they are upright by themselves |
 
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels
