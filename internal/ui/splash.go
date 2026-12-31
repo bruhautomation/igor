@@ -180,7 +180,7 @@ func (p *splash) draw(s *Shell, c *paint.Canvas) bool {
 		on.Glow(hx, hy, (30+45*float32(f))*k, look.accent.At(.34*float32(f*(1-f)*4)))
 	}
 	if a := float32(smooth(lineAt, lineAt+.6, t)); a > 0 {
-		on.Text(plain, 27*u, "It’s alive.", float32(s.w)/2, y+215*k, .5, look.dim.At(a))
+		on.Text(plain, 27*u, "It’s alive!", float32(s.w)/2, y+215*k, .5, look.dim.At(a))
 	}
 	return true
 }
