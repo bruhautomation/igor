@@ -4,7 +4,7 @@
 # hardware to it, at the end of the kernel: the order to play the maker's own show on the ring of lights.
 #   bootset new <folder> <version>   puts another one there; leaves with 3 when it is the same
 #   bootset back                     goes back to the one before, and restarts
-#   bootset good                     forgets the one before
+#   bootset good                     forgets the one before, and takes that order out if it is still there
 # DATA and DEV say where the settings and the partitions are, when it is not Igor that runs (base/takeover).
 # For its test, BOOT_TEST is a folder with files in the place of the partitions.
 D=${BOOT_TEST:-${DATA:-/data}}/igor-os; SAY="bootopt=64S3,32N2,32N2 androidboot.selinux=permissive buildvariant=eng igor.installed"; OUT=play-boot-animation
@@ -33,5 +33,12 @@ back)
   echo "igor: back to the start-up system before" > /dev/kmsg; [ -n "$BOOT_TEST" ] || mount -o remount,rw /data
   write $D/boot.old && { rm -f $D/boot.sum; mv $D/boot.sum.old $D/boot.sum 2>/dev/null; rm -f $D/boot.old; }
   sync; [ -n "$BOOT_TEST" ] || { mount -o remount,ro /data; reboot -f; sleep 60; };;
-good) rm -f $D/boot.old $D/boot.sum.old;;
+good)
+  rm -f $D/boot.old $D/boot.sum.old
+  # It was put in by the system before, which may not have known of that order. Asking again reads it all once more.
+  s=$(cat $D/boot.sum 2>/dev/null); case $s in *-$OUT) ;; *)
+    if igorstart without $R $OUT > /dev/null; then
+      sync; [ -n "$BOOT_TEST" ] || echo 3 > /proc/sys/vm/drop_caches
+      [ "$(igorstart without $R $OUT)" = 0 ] && [ -n "$s" ] && echo "$s-$OUT" > $D/boot.sum
+    fi;; esac;;
 esac

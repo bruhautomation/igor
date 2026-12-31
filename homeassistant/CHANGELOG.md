@@ -1,5 +1,16 @@
 # Changes
 
+## 0.7.2
+
+### Devices
+
+- **An Echo with a ring of lights shows Igor's own start.** The ring fills in the color you chose for Igor, lights up once when it is
+  ready, and goes dark. This is for the Echo Dot and the Echo of the 2nd generation.
+- **Amazon's blue flashes at the start are gone** on both, from the second start after the update. The steady blue of the first
+  seconds stays: it belongs to the part of the Echo that Igor never touches.
+- This update changes the system under Igor, so the Echo restarts once and needs a few minutes. Leave it plugged in. If the new system
+  does not run, the one before comes back by itself.
+
 ## 0.7.1
 
 ### App

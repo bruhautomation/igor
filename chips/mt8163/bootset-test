@@ -41,6 +41,13 @@ sha256sum $T/a/initrd | cut -c1-64 > $T/igor-os/boot.sum
 sh $B new $T/a 3; ok "the same start-up system goes in again where the maker's show is still on" "[ $? = 0 ]"; kernel recovery
 ok "the order for it is gone, and nothing else" "[ \$(cmp -l $T/boot_a.kernel $T/recovery.kernel | awk '\$3 == 4' | wc -l) = 3 ] && [ \$(stat -c %s $T/boot_a.kernel) = \$(stat -c %s $T/recovery.kernel) ]"
 sh $B new $T/a 3; ok "and then it is the same" "[ $? = 3 ]"
-for f in boot_a boot_b; do head -c 9000 /dev/zero > $T/$f; done; echo three-in > $T/b/initrd
+# As a system before this one leaves it: put in with the order still there, and then found good.
+older() { igorstart bootimage -like $T/boot_a -initrd $T/a/initrd -most 65536 -cmdline "igor.installed" $T/older && dd if=$T/older of=$T/recovery conv=notrunc 2> /dev/null; sha256sum $T/a/initrd | cut -c1-64 > $T/igor-os/boot.sum; }
+older; cp $T/recovery $T/was; sh $B good; kernel recovery
+ok "a good one from before loses the order too" "[ \$(cmp -l $T/boot_a.kernel $T/recovery.kernel | awk '\$3 == 4' | wc -l) = 3 ] && [ \$(cmp -l $T/was $T/recovery | wc -l) -le 44 ]"
+sh $B new $T/a 3; ok "and is known as it is now" "[ $? = 3 ]"
+older; printf X | dd of=$T/recovery bs=1 seek=100 conv=notrunc 2> /dev/null; cp $T/recovery $T/was; s=$(cat $T/igor-os/boot.sum); printf Y | dd of=$T/recovery bs=1 seek=3000 conv=notrunc 2> /dev/null; cp $T/recovery $T/was
+sh $B good 2> /dev/null; ok "one that is not as it was made stays as it is" "cmp -s $T/was $T/recovery && [ \$(cat $T/igor-os/boot.sum) = $s ]"
+sh $B new $T/a 3 > /dev/null; for f in boot_a boot_b; do head -c 9000 /dev/zero > $T/$f; done; echo three-in > $T/b/initrd
 sh $B new $T/b 3; ok "without the maker's kernel, the one in use stays" "[ $? = 0 ] && grep -aq maker $T/recovery && grep -aq three-in $T/recovery"
 echo "bootset: $n checks"

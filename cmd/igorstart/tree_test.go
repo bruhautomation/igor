@@ -80,6 +80,43 @@ func TestOffBroken(t *testing.T) {
 	}
 }
 
+func TestTakeOut(t *testing.T) {
+	kernel := append(bytes.Repeat([]byte("kernel"), 3000), lightTree([2]string{"play", ""}, [2]string{"reg", "1234"})...)
+	k, start := keep(t, "kernel", kernel), keep(t, "initrd", bytes.Repeat([]byte("start"), 9001))
+	make := func(without ...string) string {
+		out := filepath.Join(t.TempDir(), "out")
+		if err := build(keep(t, "like", maker(0, []byte("another"))), k, start, "igor.installed a=b", nil, without, 1<<20, out); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile(out)
+		os.WriteFile(out, append(b, "what lies behind it in the partition"...), 0o600)
+		return out
+	}
+	there, want := make(), make("play")
+	n, err := takeOut(there, "play")
+	a, _ := os.ReadFile(there)
+	b, _ := os.ReadFile(want)
+	if err != nil || n < 1 || n > 3 || !bytes.Equal(a, b) {
+		t.Errorf("%d blocks written, %v; the same as one made without it: %v", n, err, bytes.Equal(a, b))
+	}
+	if n, err := takeOut(there, "play"); n != 0 || err != nil {
+		t.Errorf("a second time: %d, %v", n, err)
+	}
+	for _, at := range []int{100, 580, 2048, 2048 + len(kernel) + 1, 30000} { // the words for the kernel, the sum, the kernel, between the parts, the start-up system
+		p := make()
+		b, _ := os.ReadFile(p)
+		b[at] ^= 0x55
+		os.WriteFile(p, b, 0o600)
+		n, err := takeOut(p, "play")
+		if got, _ := os.ReadFile(p); err == nil || n != 0 || !bytes.Equal(got, b) {
+			t.Errorf("byte %d is another: %d blocks written, %v", at, n, err)
+		}
+	}
+	if _, err := takeOut(keep(t, "cut", a[:20000]), "play"); err == nil {
+		t.Error("one that is cut off was taken")
+	}
+}
+
 func TestBootImageOff(t *testing.T) {
 	kernel := append(bytes.Repeat([]byte("kernel"), 700), lightTree([2]string{"play", ""}, [2]string{"reg", "1234"})...)
 	out := filepath.Join(t.TempDir(), "out")

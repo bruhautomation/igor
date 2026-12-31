@@ -3,12 +3,14 @@
 //
 //	igorstart bootimage [flags] <out>      puts a kernel and a start-up system into the image a bootloader starts
 //	igorstart kernel <image> <out>         takes the kernel out of such an image
+//	igorstart without <image> <property>   takes a property out of the device tree in one that is in its place
 //	igorstart tuning <image> <board> <out>  takes the tuning of an Echo Show 8's speaker out of its maker's software
 //	igorstart radio <folder>               wakes the Wi-Fi of a chip that has it inside, and stays for as long as it is used
 package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -18,7 +20,7 @@ func main() {
 	log.SetFlags(0)
 	log.SetPrefix("igorstart: ")
 	if len(os.Args) < 3 {
-		log.Fatal("bootimage, kernel, tuning, radio or ring, see the source")
+		log.Fatal("bootimage, kernel, without, tuning, radio or ring, see the source")
 	}
 	switch what := os.Args[1]; what {
 	case "kernel":
@@ -32,6 +34,15 @@ func main() {
 		if err := os.WriteFile(os.Args[3], b.kernel, 0o600); err != nil {
 			log.Fatal(err)
 		}
+	case "without":
+		if len(os.Args) != 4 {
+			log.Fatal("without <image> <property>")
+		}
+		n, err := takeOut(os.Args[2], os.Args[3])
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(n)
 	case "tuning":
 		if len(os.Args) != 5 {
 			log.Fatal("tuning <image> <board> <out>")
