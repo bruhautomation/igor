@@ -12,8 +12,12 @@ import (
 
 // The i walks in, and the word is whole at the end. With WALK set to a folder every picture is kept there.
 func TestWalksIn(t *testing.T) {
-	b := newBench(t, 1280, 800, false)
+	b := newBench(t, 1280, 800)
 	n := 0
+	var heard []string
+	b.Do.Sound = func(key string) {
+		heard = append(heard, fmt.Sprintf("%s at %.1f s", key, b.at.Sub(b.splash.began).Seconds()))
+	}
 	for b.at.Sub(b.splash.began).Seconds() < splashT-.05 {
 		b.run(time.Nanosecond) // one picture
 		if os.Getenv("WALK") != "" {
@@ -31,13 +35,16 @@ func TestWalksIn(t *testing.T) {
 	if lit(-150, 50) {
 		t.Error("something stayed behind where it walked")
 	}
+	if len(heard) != 1 || heard[0] != "sound.start at 1.2 s" && heard[0] != "sound.start at 1.3 s" {
+		t.Errorf("it sounds like %v", heard)
+	}
 }
 
 // The sliders of the aurora and the stars: still stands still, fast moves more, and strong is brighter.
 func TestSaverSliders(t *testing.T) {
 	for _, kind := range []string{"aurora", "stars"} {
 		see := func(speed, strong float64) (moved, light float64) {
-			b := newBench(t, 640, 360, false)
+			b := newBench(t, 640, 360)
 			b.set("saver.kind", kind)
 			b.set("saver.info", "none")
 			b.set(kind+".speed", speed)
@@ -70,7 +77,7 @@ func TestSaverSliders(t *testing.T) {
 
 // Four times as fast is four times as far, in the same time.
 func TestSaverSpeed(t *testing.T) {
-	b := newBench(t, 640, 360, false)
+	b := newBench(t, 640, 360)
 	b.run(5 * time.Second)
 	far := func(speed float64) (sum float64) {
 		b.set("stars.speed", speed)

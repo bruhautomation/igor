@@ -9,7 +9,7 @@ import (
 // The name and the room can be written on the screen, on any shape of it.
 func TestWrites(t *testing.T) {
 	for _, size := range [][2]int{{1280, 800}, {800, 1280}, {1024, 600}, {480, 480}} {
-		b := newBench(t, size[0], size[1], false)
+		b := newBench(t, size[0], size[1])
 		told, asked := 0, 0
 		b.Do.Named, b.Do.Rooms = func() { told++ }, func() { asked++; b.Rooms = []string{"Den", "Kitchen", "Lab", "Living room", "Play room"} }
 		b.run(6 * time.Second)

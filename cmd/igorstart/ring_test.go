@@ -30,7 +30,7 @@ func kept(t *testing.T, path, set string) {
 
 func TestLook(t *testing.T) {
 	dir := t.TempDir()
-	if c, b, ok := look(dir); ok || c != ([3]uint8{0x28, 0xff, 0x96}) || b != .7 {
+	if c, b, ok := look(dir); ok || c != ([3]uint8{0x0e, 0xf0, 0x78}) || b != .7 {
 		t.Errorf("without settings: %v %v %v", c, b, ok)
 	}
 	kept(t, filepath.Join(dir, "state.old"), `{"lights.color":"blue","lights.bright":40}`)

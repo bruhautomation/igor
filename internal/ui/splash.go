@@ -9,13 +9,16 @@ import (
 )
 
 // The splash: the bent i of the logo walks in, stops at its place and nods, and the rest of the word is
-// there. It is over in under four seconds.
+// there. It is over in under four seconds. The sound of the start goes with it: a heart beats twice while the i
+// comes, on the first note it stands, and on the second one the word is there.
 
 const (
 	arrives = 1.75 // seconds
-	wordAt  = 1.8
-	lineAt  = 2.45
-	splashT = 3.6
+	soundAt = arrives - .52
+	dubAt   = soundAt + .2
+	wordAt  = arrives + .24
+	lineAt  = 2.7
+	splashT = 3.9
 
 	// in the logo's own units, in which a letter is 100 high
 	strokeW = 21.
@@ -25,7 +28,6 @@ const (
 
 type splash struct {
 	began time.Time
-	first bool
 	last  *paint.Canvas
 	back  *paint.Canvas
 	word  *paint.Canvas // the ground with the letters that do not walk
@@ -34,7 +36,7 @@ type splash struct {
 	lost  bool
 }
 
-func newSplash(now time.Time, first bool) *splash { return &splash{began: now, first: first} }
+func newSplash(now time.Time) *splash { return &splash{began: now} }
 
 func smooth(a, b, x float64) float64 {
 	t := min(max((x-a)/(b-a), 0), 1)
@@ -156,11 +158,9 @@ func (p *splash) draw(s *Shell, c *paint.Canvas) bool {
 		drawLetters(p.word, x, y, k, look.text)
 		p.lost = true
 	}
-	if t > arrives && !p.alive {
+	if t > soundAt && !p.alive {
 		p.alive = true
-		if p.first {
-			s.Do.Sound("sound.hello")
-		}
+		s.Do.Sound("sound.start")
 	}
 	on := c
 	if s.shown == c.RGBA && !p.lost {
@@ -169,13 +169,18 @@ func (p *splash) draw(s *Shell, c *paint.Canvas) bool {
 	p.lost = false
 	on.Copy(p.back.RGBA, 0, 0)
 	for i, l := range letters {
-		from := wordAt + .13*float64(i)
-		if a := float32(smooth(from, from+.45, t)); a > 0 {
+		from := wordAt + .07*float64(i)
+		if a := float32(smooth(from, from+.35, t)); a > 0 {
 			on.In(s.box(x+float32(l[0])*k, y-20*k, float32(l[1]-l[0])*k, 200*k).Intersect(on.Clip)).Blend(p.word.RGBA, 0, 0, a)
 		}
 	}
 	in := float32(smooth(0, .35, t))
 	hx, hy := walker(on, x, y, k, t, look.low, paint.Mix(look.low, look.text, in), paint.Mix(look.low, look.accent, in))
+	for _, at := range []float64{soundAt, dubAt} { // the heart
+		if b := smooth(at, at+.05, t) * (1 - smooth(at+.05, at+.2, t)); b > 0 {
+			on.Glow(hx, hy, 40*k, look.accent.At(.4*float32(b)))
+		}
+	}
 	if f := smooth(arrives, arrives+.9, t); f > 0 && f < 1 {
 		on.Glow(hx, hy, (30+45*float32(f))*k, look.accent.At(.34*float32(f*(1-f)*4)))
 	}

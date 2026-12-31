@@ -116,4 +116,71 @@ inline void ring_frame(const Shine &s, double volume, double t, double level, Rg
   }
 }
 
+// ---- The start: the same as internal/lights/start/start.go ----
+
+inline constexpr double START_LONGEST = 75, START_SOUND = .3, START_LUB = START_SOUND, START_DUB = START_SOUND + .2,
+                        START_LEAVE = START_SOUND + .52, START_MEET = START_SOUND + .76, START_FULL = START_MEET + .22,
+                        START_SHUT = START_MEET + 1.45, START_ENDS = START_SHUT + .35;
+
+inline double start_smooth(double x) {
+  x = std::min(std::max(x, 0.), 1.);
+  return x * x * (3 - 2 * x);
+}
+
+inline double start_beat(double x) { return x <= 0 ? 0 : start_smooth(x / .1) * std::exp(-std::max(x - .1, 0.) / .17); }
+
+inline double start_waits(double away, double step, double t) {
+  t = std::max(t, 0.);
+  double in = start_smooth((1.15 * (1 - std::exp(-t / 10)) - away) / step + 1);
+  double k = .16 + .1 * (1 - away), x = std::fmod(t, 1.4);
+  for (int half = 0; half < 2; half++) {
+    double at = x - half * .24 - .32 * away;
+    if (at < 0 && t > 1.4)
+      at += 1.4;
+    k = std::max(k, (half ? .7 : 1.) * start_beat(at) * (1 - .35 * away));
+  }
+  return k * in;
+}
+
+inline double start_ends(double away, double step, double done, double &white) {
+  double k = std::max(.75 * start_beat(done - START_LUB) * start_smooth((.2 - away) / step + 1),
+                      start_beat(done - START_DUB) * start_smooth((.4 - away) / step + 1));
+  white = 0;
+  if (done >= START_LEAVE && done < START_FULL) {
+    double x = std::min((done - START_LEAVE) / (START_MEET - START_LEAVE), 1.), d = x * x * (1 + step) - away;
+    if (d > -step)
+      k = std::max(k, start_smooth((d + step) / step) * (.45 + .55 * std::exp(-std::max(d, 0.) / .3)));
+  }
+  if (done >= START_MEET) {
+    double since = done - START_MEET;
+    k = std::max(k, start_smooth((since / (START_FULL - START_MEET) * (1 + step) - (1 - away)) / step));
+    white = .55 * std::exp(-since / .16) * start_smooth((away - .45) / .4);
+    if (done > START_FULL + .25) {
+      double shuts = (done - START_FULL - .25) / (START_SHUT - START_FULL - .25);
+      k *= start_smooth((1 + 2 * step - away - start_smooth(shuts) * (1 + 2 * step)) / (2 * step));
+      k = std::max(k, .8 * (1 - away) * start_smooth((step * .5 - away) / step + .5) *
+                          (1 - start_smooth((done - START_SHUT) / (START_ENDS - START_SHUT))));
+    }
+  }
+  return k;
+}
+
+/// What n lights show t seconds after the power came on; done is how long it has been ready, or below 0.
+inline void ring_start(const Rgb &color, double bright, double t, double done, Rgb *out, int n) {
+  double step = 2 / std::max(double(n), 2.);
+  bright = std::min(std::max(bright, 0.), 1.);
+  for (int i = 0; i < n; i++) {
+    double away = std::min(i, n - i) / std::max(n / 2., 1.), white = 0;
+    double k = start_waits(away, step, t) * std::min(bright, .6);
+    if (done >= 0) {
+      double in = std::min(done / START_SOUND, 1.);
+      k = k * (1 - in) * (1 - in) + start_ends(away, step, done, white) * std::min(bright, .8);
+    }
+    k = std::min(k, .8);
+    k *= k;  // the eye sees the square root
+    for (int j = 0; j < 3; j++)
+      out[i].c[j] = done >= START_ENDS ? 0 : uint8_t(std::lround((color.c[j] + (255 - color.c[j]) * white) * k));
+  }
+}
+
 }  // namespace esphome::igor

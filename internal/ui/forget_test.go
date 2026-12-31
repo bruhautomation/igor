@@ -8,7 +8,7 @@ import (
 // Home Assistant is only forgotten by two touches, soon after each other.
 func TestForget(t *testing.T) {
 	for _, size := range [][2]int{{1280, 800}, {480, 800}} {
-		b := newBench(t, size[0], size[1], false)
+		b := newBench(t, size[0], size[1])
 		n := 0
 		b.Do.Forget = func() { n++ }
 		b.run(5 * time.Second)

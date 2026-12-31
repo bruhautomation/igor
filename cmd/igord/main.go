@@ -57,6 +57,7 @@ type igor struct {
 	line  *ha.Client
 	plans atomic.Pointer[context.CancelFunc] // ends asking for the calendars
 	mix   *audio.Mixer
+	woke  sync.Once
 	shelf *audio.Library
 	radio radio
 	ears  *voice.Engine

@@ -243,7 +243,7 @@ An update is one of two kinds, so that a change to the program doesn't mean rebu
   tuning, is never in them: the installer takes it from the unit itself, and there it stays.
 
 On a device with a ring of lights, `base/init` shows the start from its first moment with `igorstart ring`, in the owner's color as soon as the
-settings can be read, and `igord` goes on with the same picture until the device can answer (`internal/lights/start`). What the ring shows before
+settings can be read, and `igord` goes on with the same picture until the device can answer (`internal/lights/start`). Its end moves with Igor's own sound, `sound.start`, as the splash does on a screen: who changes the times in one changes them in all three. What the ring shows before
 that is the bootloader's, which stays as it is. A maker's kernel may have a show of its own: `chips/mt8163/bootset` takes the order
 for it out of the device tree (`igorstart bootimage -without`). A new start-up system is put in by the one before it, so the new one looks
 again when it is accepted (`igorstart without`): one update is enough, and the show is gone from the start after that.

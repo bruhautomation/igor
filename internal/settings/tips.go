@@ -176,7 +176,7 @@ var tips = map[string]string{
 	"sound.battery":   "Plays once when the battery falls below 20% and nothing charges it.",
 	"sound.lost":      "Plays when the device has not reached Home Assistant for half a minute.",
 	"sound.back":      "Plays when it reaches Home Assistant again after that.",
-	"sound.hello":     "Plays once, after Igor was installed.",
+	"sound.start":     "Plays when the device has started. In night mode it starts without a sound.",
 	"sound.buzz":      "How strongly the device shakes when you touch something.",
 	"sound.ring":      "How loud alarms and timers are, whatever the volume is.",
 	"sound.duck":      "How loud music stays while you talk and it answers. 0% makes it silent, and 100% changes nothing.",

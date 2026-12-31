@@ -130,7 +130,7 @@ func TestRun(t *testing.T) {
 
 // The start goes on until the device is ready, ends by itself, and gives way to whatever there is to say.
 func TestStart(t *testing.T) {
-	color := [3]uint8{40, 255, 150}
+	color := [3]uint8{14, 240, 120}
 	now := time.Now()
 	begin := func(ago time.Duration) (*Lights, State) {
 		l := &Lights{}
@@ -144,10 +144,10 @@ func TestStart(t *testing.T) {
 		t.Errorf("after 20 s it shows %v", f)
 	}
 	l.ready = now
-	if f := l.starting(now.Add(400*time.Millisecond), s, false, 12); lit(f) != 12 {
+	if f := l.starting(now.Add(1400*time.Millisecond), s, false, 12); lit(f) != 12 {
 		t.Errorf("when it is ready it shows %v", f)
 	}
-	if l.starting(now.Add(2*time.Second), s, false, 12) != nil || l.starting(now, s, false, 12) != nil {
+	if l.starting(now.Add(3*time.Second), s, false, 12) != nil || l.starting(now, s, false, 12) != nil {
 		t.Error("it does not end, or begins again")
 	}
 	for what, change := range map[string]func(*State){
@@ -165,7 +165,7 @@ func TestStart(t *testing.T) {
 	if l, s := begin(20 * time.Second); l.starting(now, s, true, 12) != nil {
 		t.Error("it hides the volume")
 	}
-	if l, s := begin(76 * time.Second); lit(l.starting(now, s, false, 12)) == 0 || l.starting(now.Add(time.Second), s, false, 12) != nil {
+	if l, s := begin(76 * time.Second); lit(l.starting(now, s, false, 12)) == 0 || l.starting(now.Add(3*time.Second), s, false, 12) != nil {
 		t.Error("nothing gets ready, and it does not end")
 	}
 	l = &Lights{}

@@ -26,7 +26,7 @@ func TestFingers(t *testing.T) {
 		{3, 0, -200, 30 * time.Millisecond, "talk", false}, {3, 0, 200, 0, "mute", false}, {3, -200, 20, 0, "play", false}, {3, 200, 20, 0, "stop", false},
 		{2, 0, 200, 0, "", true},
 	} {
-		b := newBench(t, 1280, 800, false)
+		b := newBench(t, 1280, 800)
 		b.run(6 * time.Second)
 		for k, v := range ways {
 			b.set(k, v)
@@ -93,7 +93,7 @@ func TestTapsAtRest(t *testing.T) {
 				n, times, dy int
 				want         string
 			}{{1, 1, 0, "play"}, {1, 2, 0, "stop"}, {2, 1, 0, "mute"}, {3, 1, 0, "talk"}, {4, 1, 0, "restart"}, {3, 1, -200, "intercom"}, {1, 1, -200, ""}} {
-				b := newBench(t, 1280, 800, false)
+				b := newBench(t, 1280, 800)
 				b.run(6 * time.Second)
 				for k, v := range ways {
 					b.set(k, v)
@@ -151,7 +151,7 @@ func TestTapsBack(t *testing.T) {
 		{does: "screen", kind: "clock", rests: true, out: true}, {does: "nothing", kind: "clock"},
 		{does: "photo-next", kind: "photos", rests: true, turned: 1}, {does: "photo-next", kind: "clock"},
 	} {
-		b := newBench(t, 1280, 800, false)
+		b := newBench(t, 1280, 800)
 		b.run(6 * time.Second)
 		b.Do.Photo = somePhoto
 		turned := 0
@@ -182,7 +182,7 @@ func TestTapsBack(t *testing.T) {
 
 // Behind the screensaver there may be controls: two quick touches wake the screen, and do not reach them.
 func TestWakesOnly(t *testing.T) {
-	b := newBench(t, 1280, 800, false)
+	b := newBench(t, 1280, 800)
 	b.run(6 * time.Second)
 	b.set("gesture.tap", "nothing")
 	b.set("gesture.double", "nothing")
@@ -223,7 +223,7 @@ func TestSlides(t *testing.T) {
 		{key: "three", does: "volume", how: "saver", n: 3, dy: -278, vol: 80, bright: 50}, {key: "three", does: "bright", how: "saver", n: 3, dy: -278, vol: 40, bright: 90},
 		{key: "three", does: "volume", how: "off", n: 3, dy: -278, vol: 80, bright: 50},
 	} {
-		b := newBench(t, 1280, 800, false)
+		b := newBench(t, 1280, 800)
 		b.run(6 * time.Second)
 		for k, v := range map[string]any{"bright.auto": false, "bright.level": 50, "sound.level": 40, "saver.kind": "clock", "gesture.two.across": "nothing", "sound.click": true,
 			"gesture.three.up": "talk", "gesture.three.down": "mute", "gesture.three.right": "stop", "gesture.three.tap": "play", "gesture." + c.key: c.does} {
@@ -291,7 +291,7 @@ func TestSlides(t *testing.T) {
 
 // The device's own volume and brightness go in the steps somebody chose, from wherever they are.
 func TestSteps(t *testing.T) {
-	b := newBench(t, 1280, 800, false)
+	b := newBench(t, 1280, 800)
 	b.run(6 * time.Second)
 	b.set("bright.auto", false)
 	b.set("sound.level", 43)
@@ -342,7 +342,7 @@ func TestSteps(t *testing.T) {
 
 // A button on the screen goes down under the finger and comes up with it; a row in a list only once it was a tap.
 func TestPressAndLift(t *testing.T) {
-	b := newBench(t, 1280, 800, false)
+	b := newBench(t, 1280, 800)
 	b.run(6 * time.Second)
 	var got []string
 	b.Do.Tick = func(string, int, float64) { got = append(got, "down") }
@@ -387,7 +387,7 @@ func TestPressAndLift(t *testing.T) {
 
 // The sliders of the quick panel have notches of their own all the way, and the volume says how loud it is at the end.
 func TestPanelNotches(t *testing.T) {
-	b := newBench(t, 1280, 800, false)
+	b := newBench(t, 1280, 800)
 	b.set("sound.level", 20.)
 	b.run(6 * time.Second)
 	b.Act("panel")

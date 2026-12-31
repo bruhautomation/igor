@@ -24,7 +24,7 @@ func TestStyles(t *testing.T) {
 	for _, size := range [][2]int{{1280, 720}, {720, 1280}, {1280, 800}, {800, 1280}} {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			t.Parallel()
-			b := newBench(t, size[0], size[1], false)
+			b := newBench(t, size[0], size[1])
 			b.run(6 * time.Second)
 			agenda, weather := sampleAgenda(b.at), b.Weather
 			look := func(name string) {

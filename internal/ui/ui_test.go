@@ -52,7 +52,7 @@ type bench struct {
 	did    []string
 }
 
-func newBench(t *testing.T, w, h int, first bool) *bench {
+func newBench(t *testing.T, w, h int) *bench {
 	set, err := settings.Open(t.TempDir(), func(string) bool { return true }, "power", "volume-up", "volume-down")
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func newBench(t *testing.T, w, h int, first bool) *bench {
 	b.Shell = New(d, set, do)
 	b.Shell.clock = func() time.Time { return b.at }
 	b.Shell.now, b.Shell.touched = b.at, b.at
-	b.Shell.splash = newSplash(b.at, first)
+	b.Shell.splash = newSplash(b.at)
 	b.Zone, b.Version, b.Address, b.Code, b.Phrase = time.UTC, "0.1.0", "http://192.0.2.7", "123456", "Hey Igor"
 	b.House, b.Paired, b.Signed = true, true, true
 	_ = set.Set("device.name", "Workshop")
@@ -175,7 +175,7 @@ func TestScreens(t *testing.T) {
 	for _, size := range [][2]int{{1280, 720}, {720, 1280}} {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			t.Parallel()
-			b := newBench(t, size[0], size[1], false)
+			b := newBench(t, size[0], size[1])
 			b.set("look.turn", hw.Turn(0).Way(size[0], size[1]))
 			w, h := size[0], size[1]
 			for _, at := range []float64{.6, 1.1, 1.9, 3.6} {
@@ -344,7 +344,7 @@ func TestMonkey(t *testing.T) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
 			r := rand.New(rand.NewPCG(uint64(seed), 1))
-			b := newBench(t, 640, 360, false)
+			b := newBench(t, 640, 360)
 			b.Do.Photo = somePhoto
 			b.run(6 * time.Second)
 			for range 160 {
@@ -373,7 +373,7 @@ func TestMonkey(t *testing.T) {
 
 // Whatever a button can be given to do is done, in any state, and long lists of choices fold and unfold.
 func TestAct(t *testing.T) {
-	b := newBench(t, 1280, 720, false)
+	b := newBench(t, 1280, 720)
 	for _, d := range b.Set.Defs() {
 		if !d.Acts {
 			continue
@@ -439,7 +439,7 @@ func TestPreview(t *testing.T) {
 
 // The screensaver starts with a photo, not with something else until there is one.
 func TestSaverWaits(t *testing.T) {
-	b := newBench(t, 320, 180, false)
+	b := newBench(t, 320, 180)
 	b.run(4 * time.Second)
 	ready, asked := false, 0
 	red := image.NewRGBA(image.Rect(0, 0, 320, 180))
@@ -502,7 +502,7 @@ func TestHold(t *testing.T) {
 		{"held for nothing", "play", "nothing", true, true, ""},
 		{"held to go back to the screensaver", "play", "saver", true, true, ""},
 	} {
-		b := newBench(t, 1280, 720, false)
+		b := newBench(t, 1280, 720)
 		b.run(5 * time.Second)
 		b.set("gesture.double", "nothing")
 		b.set("gesture.tap", c.tap)

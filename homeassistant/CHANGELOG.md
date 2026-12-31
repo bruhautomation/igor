@@ -1,5 +1,18 @@
 # Changes
 
+## 0.9.3
+
+### Devices
+
+- **Igor has a sound of its own when a device starts**: two beats of a heart, then two notes with the rhythm of its name. A device with a
+  screen plays it with the start picture, in which the word now appears on the second note. A speaker plays it when it is ready to
+  answer. Choose another under Sounds, "When it starts", or none. In night mode a device starts without a sound.
+- **The ring starts with a heartbeat.** Each beat sends light from the front round both sides, farther and farther while the device gets ready.
+  Then two lights race round to the back, meet on the last note and light the whole ring, which closes again like an eye.
+- **The green of the ring is a little deeper.**
+- This changes the system under Igor on the Echo Dot and the Echo of the 2nd generation, so those restart once and need a few minutes. Leave
+  them plugged in.
+
 ## 0.9.2
 
 ### Devices

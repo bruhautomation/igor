@@ -263,7 +263,7 @@ type pace struct {
 }
 
 // Splash shows how it starts again.
-func (s *Shell) Splash() { s.Wake(); s.splash = newSplash(s.clock(), false) }
+func (s *Shell) Splash() { s.Wake(); s.splash = newSplash(s.clock()) }
 
 // Finger is a touch from elsewhere, in the picture's own pixels.
 func (s *Shell) Finger(t hw.Touch) { s.touches <- t }
@@ -428,7 +428,7 @@ func (s *Shell) Run(ctx context.Context) {
 	s.now = s.clock()
 	s.touched = s.now
 	if s.splash == nil {
-		s.splash = newSplash(s.now, !s.Paired)
+		s.splash = newSplash(s.now)
 	}
 	beat := time.NewTicker(200 * time.Millisecond)
 	defer beat.Stop()

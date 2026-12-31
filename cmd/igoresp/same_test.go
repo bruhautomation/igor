@@ -14,8 +14,8 @@ import (
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
+	"github.com/bruhautomation/openigor/internal/lights/start"
 	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
@@ -78,6 +78,35 @@ func TestRing(t *testing.T) {
 	for i, f := range want {
 		v := strings.Fields(got[i])
 		for j, c := range f {
+			for k := range c {
+				var x int
+				_, _ = fmt.Sscan(v[3*j+k], &x)
+				if math.Abs(float64(x)-float64(c[k])) > 1 {
+					t.Fatalf("case %d, light %d: %d instead of %d", i, j, x, c[k])
+				}
+			}
+		}
+	}
+}
+
+// Every light of the start is the same here and there.
+func TestStart(t *testing.T) {
+	r := rand.New(rand.NewSource(2))
+	var in strings.Builder
+	var want [][][3]uint8
+	for range 4000 {
+		c := [3]uint8{uint8(r.Intn(256)), uint8(r.Intn(256)), uint8(r.Intn(256))}
+		bright, at, done, n := float64(r.Intn(21))/20, r.Float64()*30, -1., []int{1, 2, 12, 24}[r.Intn(4)]
+		if r.Intn(2) == 0 {
+			done = r.Float64() * start.Ends
+		}
+		fmt.Fprintln(&in, "start", c[0], c[1], c[2], bright, at, done, n)
+		f, _ := start.Frame(c, bright, at, done, n)
+		want = append(want, f)
+	}
+	for i, line := range same(t, in.String()) {
+		v := strings.Fields(line)
+		for j, c := range want[i] {
 			for k := range c {
 				var x int
 				_, _ = fmt.Sscan(v[3*j+k], &x)
@@ -169,30 +198,25 @@ func TestTunes(t *testing.T) {
 	}
 	shelf := audio.Shelf("")
 	var in strings.Builder
-	for _, theme := range settings.Themes {
-		for _, key := range moments {
-			fmt.Fprintln(&in, "tune", file, theme.Value+"-"+settings.Part(key))
-		}
+	for _, name := range names() {
+		fmt.Fprintln(&in, "tune", file, name)
 	}
 	all := same(t, in.String())
-	for _, theme := range settings.Themes {
-		for _, key := range moments {
-			name := theme.Value + "-" + settings.Part(key)
-			want := slower(shelf.Sound(name))
-			got := strings.Fields(all[0])
-			all = all[1:]
-			if len(got) != len(want) {
-				t.Fatalf("%s: %d samples of %d", name, len(got), len(want))
-			}
-			is, off := 0., 0.
-			for i, w := range want {
-				var x int
-				_, _ = fmt.Sscan(got[i], &x)
-				is, off = is+float64(w)*float64(w), off+math.Pow(float64(x)-float64(w), 2)
-			}
-			if db := 10 * math.Log10(is/off); db < 18 {
-				t.Errorf("%s: only %.0f dB between the sound and what is wrong with it", name, db)
-			}
+	for _, name := range names() {
+		want := slower(shelf.Sound(name))
+		got := strings.Fields(all[0])
+		all = all[1:]
+		if len(got) != len(want) {
+			t.Fatalf("%s: %d samples of %d", name, len(got), len(want))
+		}
+		is, off := 0., 0.
+		for i, w := range want {
+			var x int
+			_, _ = fmt.Sscan(got[i], &x)
+			is, off = is+float64(w)*float64(w), off+math.Pow(float64(x)-float64(w), 2)
+		}
+		if db := 10 * math.Log10(is/off); db < 18 {
+			t.Errorf("%s: only %.0f dB between the sound and what is wrong with it", name, db)
 		}
 	}
 }
@@ -211,7 +235,7 @@ func TestDefs(t *testing.T) {
 	for _, d := range defs {
 		has[d.Key] = true
 	}
-	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "night.on", "lights.idle", "button.action.press", "sound.theme", "sound.step", "sound.mute", "sound.timer"} {
+	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "night.on", "lights.idle", "button.action.press", "sound.theme", "sound.start", "sound.step", "sound.mute", "sound.timer"} {
 		if !has[k] {
 			t.Errorf("%s is missing", k)
 		}

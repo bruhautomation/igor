@@ -286,7 +286,15 @@ void Igor::draw(light::AddressableLight &it) {
     for (int i = 0; i < n; i++)
       out[i] = i < lit ? Rgb{{120, 0, 0}} : Rgb{};
   } else {
-    ring_frame(this->shine_, volume, t, level, out, n);
+    const Shine &s = this->shine_;
+    if (!this->begun_) {  // the start ends for whatever there is to say
+      double done = this->ready_ != 0 ? (now - this->ready_) / 1000. : now / 1000. - START_LONGEST;
+      this->begun_ = done >= START_ENDS || volume >= 0 || s.phase != Phase::IDLE || s.ringing || s.muted || s.bright <= 0;
+      if (!this->begun_)
+        ring_start(s.color, s.bright, now / 1000., done, out, n);
+    }
+    if (this->begun_)
+      ring_frame(s, volume, t, level, out, n);
   }
   for (int i = 0; i < n; i++)
     it[(this->front_ + i) % n] = Color(out[i].c[0], out[i].c[1], out[i].c[2]);
@@ -685,7 +693,8 @@ const Sound *Igor::tune_(const char *key) {
 }
 
 void Igor::chime_(const char *key) {
-  if (strcmp(key, "sound.sorry") != 0 && this->set.is("night.quiet") && this->night())
+  // After a power cut at night nobody wants to hear that it is there again.
+  if ((strcmp(key, "sound.start") == 0 || (strcmp(key, "sound.sorry") != 0 && this->set.is("night.quiet"))) && this->night())
     return;
   if (const Sound *s = this->tune_(key))
     this->effect_(*s);
@@ -866,6 +875,16 @@ void Igor::loop() {
     this->up_ = up;
     this->away_ = now;
     this->dress_();
+  }
+  // It can answer once Home Assistant is there; one that nobody has added yet waits for that no longer.
+  if (this->ready_ == 0 && (up || (now > 20000 && network::is_connected()))) {
+    this->ready_ = now;
+    this->greeted_ = now > START_LONGEST * 1000;
+  }
+  if (this->ready_ != 0 && !this->greeted_ && passed(now, this->ready_, uint32_t(START_SOUND * 1000))) {
+    this->greeted_ = true;
+    if (!this->ringing_ && this->is_ == Phase::IDLE)
+      this->chime_("sound.start");
   }
   if (this->wants_start_ && !this->va_->is_running()) {
     this->wants_start_ = false;

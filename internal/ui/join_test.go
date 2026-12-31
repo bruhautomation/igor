@@ -10,7 +10,7 @@ import (
 // The first page says how to bring the device into a network, for as long as that is needed.
 func TestJoins(t *testing.T) {
 	for _, size := range [][2]int{{1280, 800}, {800, 480}, {720, 1280}} {
-		b := newBench(t, size[0], size[1], false)
+		b := newBench(t, size[0], size[1])
 		b.run(5 * time.Second)
 		is := setup.State{Phase: setup.Open, Network: "Echo Show 8 4F2A", Page: "http://192.168.4.1"}
 		b.Setting(is)

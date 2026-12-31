@@ -118,7 +118,7 @@ func opts(pairs ...string) (out []Option) {
 }
 
 // retired are settings there once were: what a touch does was another matter on the screensaver and at night.
-var retired = []string{"gesture.wake", "night.touch"}
+var retired = []string{"gesture.wake", "night.touch", "sound.hello"}
 
 // Retired says whether a setting is gone for good. What somebody chose for it means nothing any more.
 func Retired(key string) bool { return slices.Contains(retired, key) }
@@ -140,7 +140,7 @@ func colors(l ...string) (out []Option) {
 var (
 	tones = colors("green", "Green", "#4fd6a0", "teal", "Teal", "#5fd3dc", "blue", "Blue", "#7fb0ff", "violet", "Violet", "#c3a0ff",
 		"pink", "Pink", "#ff9ec6", "red", "Red", "#ff8d7d", "amber", "Amber", "#ffb066", "yellow", "Yellow", "#f2d479", "white", "White", "#dfe5e2")
-	lamps = colors("green", "Green", "#28ff96", "teal", "Teal", "#00dcdc", "blue", "Blue", "#3c82ff", "violet", "Violet", "#aa5aff",
+	lamps = colors("green", "Green", "#0ef078", "teal", "Teal", "#00dcdc", "blue", "Blue", "#3c82ff", "violet", "Violet", "#aa5aff",
 		"pink", "Pink", "#ff4696", "red", "Red", "#ff180c", "amber", "Amber", "#ff8c1e", "yellow", "Yellow", "#ffc814", "white", "White", "#ffebd7")
 	alike = append(opts("same", "The same"), lamps...)
 )
@@ -364,7 +364,7 @@ var List = []Def{
 	{Key: "sound.battery", Group: "sounds", Name: "When the battery is low", Kind: Choice, Default: "none", Needs: "speaker&battery", Sound: Tone, Options: themed("sound.battery", chimes)},
 	{Key: "sound.lost", Group: "sounds", Name: "When Home Assistant is gone", Kind: Choice, Default: "none", Needs: "speaker", Sound: Tone, Options: themed("sound.lost", chimes)},
 	{Key: "sound.back", Group: "sounds", Name: "When Home Assistant is back", Kind: Choice, Default: "none", Needs: "speaker", Sound: Tone, Options: themed("sound.back", chimes)},
-	{Key: "sound.hello", Group: "sounds", Name: "When it starts for the first time", Kind: Choice, Default: AsTheme, Needs: "speaker&screen", Sound: Tone, Options: themed("sound.hello", chimes)},
+	{Key: "sound.start", Group: "sounds", Name: "When it starts", Kind: Choice, Default: "igor", Needs: "speaker", Sound: Tone, Options: append(opts("igor", "Igor"), themed("sound.start", chimes)...)},
 
 	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "Igor", Own: true},
 	{Key: "device.room", Group: "about", Name: "Room", Kind: Text, Default: "", Own: true},

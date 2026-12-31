@@ -232,6 +232,8 @@ class Igor final : public Component {
   Shine shine_;
   int front_{0};
   uint32_t shone_{0}, volume_till_{0}, here_till_{0};
+  uint32_t ready_{0};  // when it could answer
+  bool greeted_{false}, begun_{false};  // the start was heard; the ring is done with it
 
   // The microphone's task.
   Vivid vivid_;

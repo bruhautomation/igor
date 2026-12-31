@@ -34,7 +34,7 @@ func TestCalendar(t *testing.T) {
 	for _, size := range [][2]int{{1280, 720}, {720, 1280}, {1280, 800}, {800, 1280}, {960, 480}} {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			t.Parallel()
-			b := newBench(t, size[0], size[1], false)
+			b := newBench(t, size[0], size[1])
 			b.run(5 * time.Second)
 			pages := len(b.pages)
 			if b.Show("calendar"); b.Shell.at().kind != "calendar" { // it says what is missing
@@ -118,7 +118,7 @@ func TestCalendar(t *testing.T) {
 }
 
 func TestWhen(t *testing.T) {
-	b := newBench(t, 320, 180, false) // Wednesday, June 17, 10:08
+	b := newBench(t, 320, 180) // Wednesday, June 17, 10:08
 	day := time.Date(2026, 6, 17, 0, 0, 0, 0, time.UTC)
 	at := func(d, h, m int) time.Time { return time.Date(2026, 6, 17+d, h, m, 0, 0, time.UTC) }
 	for _, c := range []struct {

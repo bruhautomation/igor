@@ -35,6 +35,15 @@ int main() {
       for (int i = 0; i < n; i++)
         printf("%d %d %d ", out[i].c[0], out[i].c[1], out[i].c[2]);
       printf("\n");
+    } else if (what == "start") {  // a color, how bright, the seconds since the power came on and since it was ready, how many
+      int c[3], n;
+      double bright, t, done;
+      std::cin >> c[0] >> c[1] >> c[2] >> bright >> t >> done >> n;
+      Rgb out[64];
+      ring_start(Rgb{{uint8_t(c[0]), uint8_t(c[1]), uint8_t(c[2])}}, bright, t, done, out, n);
+      for (int i = 0; i < n; i++)
+        printf("%d %d %d ", out[i].c[0], out[i].c[1], out[i].c[2]);
+      printf("\n");
     } else if (what == "asked") {
       std::string said, who;
       std::getline(std::cin >> std::ws, said);

@@ -19,7 +19,7 @@ func TestNear(t *testing.T) {
 		{wake: "wake", asleep: true}, {wake: "wake", off: true, asleep: true, awake: true},
 		{wake: "wake", evening: true}, {wake: "wake", night: true, evening: true, awake: true},
 	} {
-		b := newBench(t, 1280, 800, false)
+		b := newBench(t, 1280, 800)
 		b.run(6 * time.Second)
 		b.set("saver.kind", "clock")
 		b.set("night.saver", "same")

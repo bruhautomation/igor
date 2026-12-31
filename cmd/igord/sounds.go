@@ -74,7 +74,10 @@ func (g *igor) sound(key string) []int16 {
 
 // chime plays the sound of a moment. At night it keeps still, if that was wished for, unless something went wrong.
 func (g *igor) chime(key string) {
-	if g.mix == nil || key != "sound.sorry" && g.set.Is("night.quiet") && g.set.Night(time.Now()) {
+	if g.mix == nil {
+		return
+	}
+	if key == "sound.start" && !g.greets(time.Now()) || key != "sound.sorry" && g.set.Is("night.quiet") && g.set.Night(time.Now()) {
 		return
 	}
 	if key == "sound.step" && g.set.Str(key) == "tap" {
@@ -88,6 +91,22 @@ func (g *igor) chime(key string) {
 	} else {
 		g.mix.Effect(s)
 	}
+}
+
+// greets says whether the device may be heard as it starts. After a power cut at night nobody wants to hear that it is
+// there again. Without a network it may not know the time yet: then it keeps still, unless it has a battery and does
+// not start by itself.
+func (g *igor) greets(now time.Time) bool {
+	if g.timeless(now) {
+		return g.dev.Power != nil
+	}
+	return !g.set.Night(now)
+}
+
+// timeless says that whether it is night depends on the time, and nobody has told the device the time yet.
+func (g *igor) timeless(now time.Time) bool {
+	by := g.set.Str("night.by")
+	return now.Year() < 2026 && g.set.Is("night.on") && by != "always" && by != "dark"
 }
 
 // lift is a key on the screen that comes up again.

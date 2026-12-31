@@ -14,11 +14,17 @@ import (
 
 // moments are those the firmware has a sound for. It carries the themes, and no other sounds: there is no room for
 // all of them, nor for the owner's own.
-var moments = []string{"sound.step", "sound.heard", "sound.done", "sound.sorry", "sound.timer", "sound.call", "sound.open", "sound.close", "sound.mute", "sound.unmute"}
+var moments = []string{"sound.start", "sound.step", "sound.heard", "sound.done", "sound.sorry", "sound.timer", "sound.call", "sound.open", "sound.close", "sound.mute", "sound.unmute"}
+
+// begins is Igor's own sound for the start, which has no other choice here.
+const begins = "igor"
 
 // carried is a setting for a sound with only the choices that the firmware has.
 func carried(d settings.Def) settings.Def {
 	d.Options = slices.DeleteFunc(slices.Clone(d.Options), func(o settings.Option) bool {
+		if d.Key == "sound.start" {
+			return o.Value != begins && o.Value != "none"
+		}
 		_, _, is := settings.Themed(o.Value)
 		return !is && o.Value != settings.AsTheme && o.Value != "none"
 	})
@@ -32,20 +38,30 @@ const rate = 16000 // of the firmware's sounds, in one channel
 func sounds() ([]byte, error) {
 	shelf := audio.Shelf("")
 	var out []byte
-	for _, t := range settings.Themes {
-		for _, key := range moments {
-			name := t.Value + "-" + settings.Part(key)
-			s := shelf.Sound(name)
-			if s == nil {
-				return nil, fmt.Errorf("there is no sound %q", name)
-			}
-			pcm := slower(s)
-			first, b := pack(pcm)
-			out = append(append(out, byte(len(name))), name...)
-			out = append(append(binary.LittleEndian.AppendUint32(out, uint32(len(pcm))), first), b...)
+	for _, name := range names() {
+		s := shelf.Sound(name)
+		if s == nil {
+			return nil, fmt.Errorf("there is no sound %q", name)
 		}
+		pcm := slower(s)
+		first, b := pack(pcm)
+		out = append(append(out, byte(len(name))), name...)
+		out = append(append(binary.LittleEndian.AppendUint32(out, uint32(len(pcm))), first), b...)
 	}
 	return out, nil
+}
+
+// names are the sounds the firmware carries.
+func names() []string {
+	out := []string{begins}
+	for _, t := range settings.Themes {
+		for _, key := range moments {
+			if key != "sound.start" {
+				out = append(out, t.Value+"-"+settings.Part(key))
+			}
+		}
+	}
+	return out
 }
 
 // slower makes one channel at the firmware's rate out of a sound, without what is too high for that.

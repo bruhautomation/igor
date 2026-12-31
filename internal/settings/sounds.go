@@ -27,8 +27,11 @@ const AsTheme = "theme"
 
 // Part is what a theme calls its sound for a setting.
 func Part(key string) string {
-	if key == "sound.tap" {
+	switch key {
+	case "sound.tap":
 		return "press"
+	case "sound.start":
+		return "hello"
 	}
 	return strings.TrimPrefix(key, "sound.")
 }
