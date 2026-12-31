@@ -6,10 +6,14 @@ export PATH=/sbin:/bin:/usr/sbin:/usr/bin HOME=/root TERM=linux
 /bin/busybox mkdir -p /proc /sys /dev /mnt; /bin/busybox mount -t proc proc /proc; /bin/busybox --install -s
 mount -t sysfs sys /sys
 # Old makers' kernels do not fill /dev themselves.
-mount -t devtmpfs dev /dev 2>/dev/null || { mount -t tmpfs -o mode=755 dev /dev; mknod -m 666 /dev/null c 1 3; mknod -m 600 /dev/console c 5 1; mknod -m 600 /dev/kmsg c 1 11; mdev -s; echo /sbin/mdev > /proc/sys/kernel/hotplug; }
-mkdir -p /dev/pts /run /tmp /data /opt; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run; mount -t tmpfs tmp /tmp
-mount -t configfs none /sys/kernel/config 2>/dev/null
+mount -t devtmpfs dev /dev 2>/dev/null || { mount -t tmpfs -o mode=755 dev /dev; mknod -m 666 /dev/null c 1 3; mknod -m 600 /dev/console c 5 1; mknod -m 600 /dev/kmsg c 1 11; BARE=1; }
+mkdir -p /dev/pts /run /tmp /data /opt; mount -t tmpfs run /run; mount -t tmpfs tmp /tmp
 . /etc/igor/device.env       # DEVICE, NAME, SYSTEM, SETTINGS (partition names), ACM_*, RING
+# The ring of lights is the first thing anybody sees: from here until the program takes it over. It needs nothing of
+# what follows, and filling /dev takes two seconds on an old kernel, with the maker's own show on the ring.
+[ -n "$RING" ] && { igorstart ring /data/igor $RING 2>/dev/kmsg & }
+[ -z "$BARE" ] || { mdev -s; echo /sbin/mdev > /proc/sys/kernel/hotplug; }
+mount -t devpts devpts /dev/pts; mount -t configfs none /sys/kernel/config 2>/dev/null
 hostname igor
 say() { echo "igor: $*" > /dev/kmsg; }
 load() { [ -d /lib/modules ] && find /sys/devices -name uevent -exec grep -h "^MODALIAS=" {} + 2>/dev/null | cut -d= -f2- | sort -u | xargs -r modprobe -b -a -q 2>/dev/null; }
@@ -21,9 +25,6 @@ unit() {      # its serial number: the maker's own, or that of its storage
   SN=$(cat /proc/idme/serial /proc/device-tree/idme/serial/value 2>/dev/null | tr -dc 'A-Za-z0-9'); [ -n "$SN" ] || SN=$(cat /sys/block/mmcblk0/device/serial 2>/dev/null); SN=${SN#0x}
 }
 . /etc/igor/hooks            # what this device needs besides: early, late, and what goes in the place of gadget and address
-
-# The ring of lights is the first thing anybody sees: from here until the program takes it over.
-[ -n "$RING" ] && { igorstart ring /data/igor $RING 2>/dev/kmsg & }
 
 early
 load; sleep 1; load; mdev -s
