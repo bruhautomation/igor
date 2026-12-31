@@ -10,6 +10,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 
 	"github.com/bruhautomation/openigor/internal/lights"
+	"github.com/bruhautomation/openigor/internal/lights/start"
 )
 
 // light sets up the lights of a device that has some.
@@ -20,7 +21,19 @@ func (g *igor) light() {
 	g.lights = &lights.Lights{Ring: g.dev.Ring, Level: g.hands().Level}
 	g.lights.Setup()
 	g.lights.Is(g.lit)
+	// Later than this it is the program that begins anew, and not the device.
+	if on, ok := start.On(); ok && time.Since(on) < start.Longest {
+		g.lights.Start(on)
+	}
+	start.Take()
 	go g.lights.Run(g.ctx)
+}
+
+// awake says that the device is there for whoever wants something of it.
+func (g *igor) awake() {
+	if g.lights != nil {
+		g.lights.Ready()
+	}
 }
 
 func (g *igor) shine(f func(*lights.State)) {

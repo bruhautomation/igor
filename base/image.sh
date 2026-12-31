@@ -6,7 +6,7 @@ startup() {
   python3 tools/alpine.py $A "$WORK/linux.tar" busybox busybox-binsh alpine-baselayout-data musl wpa_supplicant e2fsprogs iw iptables iptables-legacy ca-certificates-bundle
   python3 tools/alpine.py $A "$WORK/tools.tar" busybox-static > /dev/null
   GOARCH=$ARCH go build -trimpath -ldflags "-s -w" -o "$WORK/igorstart" ./cmd/igorstart
-  { cat chips/$CHIP/device.env; echo "DEVICE=$D"; echo "NAME=\"$(sed -n 's/^name: *//p' devices/$D/device.yaml)\""; } > "$WORK/device.env"
+  { cat chips/$CHIP/device.env; echo "DEVICE=$D"; echo "NAME=\"$(sed -n 's/^name: *//p' devices/$D/device.yaml)\""; echo "RING=\"$(go run ./cmd/igorcheck -ring devices/$D)\""; } > "$WORK/device.env"
   python3 tools/initrd.py "$out" "$WORK/linux.tar" without=sbin/eapol_test without=usr/lib/engines without=usr/lib/ossl-modules without=etc/ssl/ct_log without=usr/lib/libnl-idiag without=usr/lib/libnl-xfrm without=etc/udhcpc \
     without=usr/sbin/xtables-nft without=usr/sbin/iptables without=usr/sbin/ip6tables without=usr/lib/libnftnl without=usr/lib/libmnl without=usr/share/xtables without=usr/share/iptables \
     only=usr/lib/xtables/libxt_standard.so,libxt_state.so,libxt_conntrack.so,libxt_tcp.so,libxt_udp.so,libxt_REDIRECT.so,libxt_NAT.so,libipt_icmp.so,libip6t_icmp6.so \

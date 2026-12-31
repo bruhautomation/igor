@@ -234,6 +234,10 @@ An update is one of two kinds, so that a change to the program doesn't mean rebu
   to install come with each release on GitHub. The app can carry them too, for the devices named in `homeassistant/systems.txt`. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
   tuning, is never in them: the installer takes it from the unit itself, and there it stays.
 
+On a device with a ring of lights, `base/init` shows the start from its first moment with `igorstart ring`, in the owner's color as soon as the
+settings can be read, and `igord` goes on with the same picture until the device can answer (`internal/lights/start`). What the ring shows before
+that is the maker's kernel, or the bootloader, which stays as it is.
+
 Nobody has to know the difference. A device shows one version, the program's, and one button brings what it needs: the system first when that is
 newer, then the program. An update is offered only when a part called Devices in the changelog is newer than the device.
 

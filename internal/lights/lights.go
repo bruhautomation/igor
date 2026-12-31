@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/lights/start"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
@@ -67,6 +68,8 @@ type Lights struct {
 	volume float64
 	till   time.Time // the volume is shown until then
 	here   time.Time // and that it is this one, until then
+	on     time.Time // when the power came on, for as long as the start is shown
+	ready  time.Time // when the device could answer
 	wake   chan struct{}
 	round  float64
 }
@@ -79,6 +82,39 @@ func (l *Lights) poke() {
 	case l.wake <- struct{}{}:
 	default:
 	}
+}
+
+// Start goes on with what the ring shows since the power came on, until Ready.
+func (l *Lights) Start(on time.Time) { l.on = on }
+
+// Ready says that the device can answer now.
+func (l *Lights) Ready() {
+	l.mu.Lock()
+	if l.ready.IsZero() {
+		l.ready = time.Now()
+	}
+	l.mu.Unlock()
+	l.poke()
+}
+
+// starting is what the ring shows of the start, or nil when that is over: it ends for whatever there is to say.
+func (l *Lights) starting(now time.Time, s State, busy bool, n int) [][3]uint8 {
+	if l.on.IsZero() {
+		return nil
+	}
+	if end := l.on.Add(start.Longest); l.ready.IsZero() && now.After(end) {
+		l.ready = end
+	}
+	done := -1.
+	if !l.ready.IsZero() {
+		done = now.Sub(l.ready).Seconds()
+	}
+	f, over := start.Frame(s.Color, s.Bright, now.Sub(l.on).Seconds(), done, n)
+	if over || busy || s.Phase != voice.Idle || s.Ringing || s.Muted || s.Bright <= 0 {
+		l.on = time.Time{}
+		return nil
+	}
+	return f
 }
 
 // Is says what to show from now on.
@@ -137,12 +173,16 @@ func (l *Lights) Run(ctx context.Context) {
 			s = State{Ringing: true, Bright: max(s.Bright, .6), Ring: Style{Show: "rainbow"}}
 			t = 2 * float64(now.UnixMilli()%60000) / 1000
 		}
+		begins := l.starting(now, s, v >= 0, n)
 		l.mu.Unlock()
 		level := 0.
 		if s.Phase == voice.Replying || s.Phase == voice.Listening {
 			level = l.Level()
 		}
 		is, wait := Frame(s, v, t, level, n)
+		if begins != nil {
+			is, wait = begins, start.Every
+		}
 		if first || !same(is, was) {
 			if err := l.Ring.Set(is); err != nil && !failed {
 				failed = true

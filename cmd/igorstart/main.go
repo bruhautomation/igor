@@ -18,7 +18,7 @@ func main() {
 	log.SetFlags(0)
 	log.SetPrefix("igorstart: ")
 	if len(os.Args) < 3 {
-		log.Fatal("bootimage, kernel, tuning or radio, see the source")
+		log.Fatal("bootimage, kernel, tuning, radio or ring, see the source")
 	}
 	switch what := os.Args[1]; what {
 	case "kernel":
@@ -57,6 +57,10 @@ func main() {
 		}
 	case "radio":
 		if err := radio(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+	case "ring":
+		if err := showRing(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
 	default:

@@ -245,6 +245,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.away.Store(!up && g.id.Paired())
 		g.linked(up)
 		g.shine(g.lit)
+		if up {
+			g.awake()
+		}
 		g.post(func(s *ui.Shell) {
 			s.House = up
 			s.Paired = s.Paired || up && g.id.Paired()
@@ -252,6 +255,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	}
 	g.line.Up = g.lined
 
+	if !g.id.Paired() { // Home Assistant does not know it yet, and it waits for being added
+		g.awake()
+	}
 	go g.line.Run(g.ctx)
 	go g.house.Run(g.ctx)
 	go g.album.Run(g.ctx)
