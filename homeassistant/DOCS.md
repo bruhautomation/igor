@@ -75,8 +75,6 @@ remembers it. Choose one device, several, or all of them. Everything you change 
 - **Compare devices**, below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
   leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
   place, such as the volume or a microphone that is off, is not ticked beforehand.
-- **Sign in** only shows up for a screen that is from before 0.5.0. Update it instead: newer ones get your photos, your calendars and
-  the weather through this app.
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
@@ -107,13 +105,15 @@ Two, three and four fingers can also slide: choose **Slide: volume** or **Slide:
 right, and the value follows your fingers. About the whole screen is all of it. With **Swipe: an action each way**, two more
 settings say what each direction does.
 
-Light sliders are **dynamic**: slide quickly and the light goes in steps of 10 percent, take your time and it goes in fives, go slowly
-and it goes one percent at a time, with more room for each. Below 10 percent it always goes one at a time. So you can slide to about
-where you want it, slow down, and dial it in without letting go.
+## Sliders
 
-**Sliders and knobs go in steps of** has lights, blinds and volumes on the screen's panels snap to 5, 10, 20, 25 or 50 percent
-instead, and its own volume and brightness too. Under **Panels**, a slider, a dial, a blind, a player or a volume button can have steps of
-its own, and all but the button can be dynamic. What something was set to elsewhere is shown as it is.
+Light sliders are **dynamic**: how fast you slide says how exact you want to be. A quick finger goes in steps of 10%, one that takes its time in
+5%, and a slow one goes one percent at a time, with more room for each. Below 10% it is always one percent at a time. So slide to about
+where you want the light, slow down, and dial it in without letting go.
+
+For fixed steps, choose 1, 5, 10, 20, 25 or 50% under **Gestures**, **Sliders and knobs go in steps of**. Lights, blinds and volumes on that screen
+then snap to them, and so do its own volume and brightness. In the panel editor, a slider, a dial, a blind, a player or a volume button can have
+steps of its own under **Goes in steps of**, and each of them but the button can be dynamic.
 
 ## Sensors
 
@@ -137,15 +137,15 @@ voice and a character of its own.
 
 ## Sounds
 
-**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with one press
-sound for every button
-and all the short tunes that belong to it. The triangle plays a little of each.
+**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument: one press sound
+that every button has, and the short tunes that belong to it. The triangle plays a little of it.
 
-Below it is one line for each moment in which a device makes a sound: when you press and let go, or swipe, when a
-device starts, when it starts to listen and has heard you, when something goes wrong, when a timer ends, when the intercom rings, when the microphone goes off, and more. All of
-them follow the theme until you choose something else, and the line under the theme brings those back that do not. The triangle plays what is chosen. Click the name to hear the others and choose one. The home page makes no sound when you touch it: what you touch lights up. A slider
-is heard as you take hold of it and let go. **Play on** plays them on a device
-instead of in your browser, which tells you best how they will sound.
+Below it is a line for each moment in which a device makes a sound, such as a press, a start, a timer that ends, or the intercom. Each follows
+the theme until you choose something else. Click its name to hear the others and choose one. The line under the theme brings back those
+that do not follow it.
+
+A slider is heard as you take hold of it and as you let go. The home page is silent: what you touch lights up. **Play on** plays the sounds
+on a device instead of in your browser, which tells you best how they will sound.
 
 **Add your own sound** takes any file your browser can play, such as an MP3 or a WAV, up to 30 seconds. It is made as loud as the
 others, silence at its ends is cut off, and every device gets it. Then you can choose it for any moment. Your sounds stay in this app and
@@ -203,8 +203,18 @@ phones** removes those that are paired.
 
 ## Power
 
-The **Power** page of a device's settings has **Restart**, and on tablets **Power off** and the battery's level. Unplug a tablet before you power it
-off: on the cable it starts again by itself. To start it, hold its power button. **Battery on the home screen** chooses how the level shows in the corner.
+On a device's screen, **Settings**, **Power** has **Restart**, and on tablets **Power off** and the battery's level. Both ask once more before they
+do it. They are on the device's own web page too, and **Restart or power off** can be given to a button or a swipe.
+
+Unplug a tablet before you power it off: on the cable, it starts again by itself. To start it, hold its power button.
+
+**Battery on the home screen** chooses what the corner shows: an icon, the percentage, both, or only when it runs low.
+
+### Batteries
+
+A tablet on the wall is always plugged in, and a battery that is kept full ages fast. Charging pauses while the battery is warm. On a device
+that can run from the cable meanwhile, you also set where charging stops and starts again. The Vizio remote cannot, so its charger holds the
+battery at about 80% instead. The device's own safety limits always hold, whatever is set here, and a battery that is low is always charged.
 
 ## Updates
 
@@ -216,13 +226,6 @@ what it had by itself when that does not start properly. After an app version th
 
 The Vizio remote gets a new system only from who built it, because the maker's own files are in it. Who builds Igor themselves signs one and
 sends it with **Install a file you built**, under **About**.
-
-## Batteries
-
-A tablet on the wall is always plugged in, and a battery that is kept full ages fast. The **Battery** page
-pauses charging while the battery is warm. On a device that can run from the cable meanwhile, it also sets where
-charging stops and starts again. The Vizio remote cannot, so its charger holds the battery at about 80% instead. The device's own safety limits always hold,
-whatever is set here, and a battery that is low is always charged.
 
 ## brAIn
 

@@ -2,149 +2,105 @@
 
 ## 0.9.7
 
+### App
+
+- **Sliders in a panel can be dynamic**, or go in fixed steps: choose it for a slider, a dial, a blind or a player in the panel editor.
+
 ### Devices
 
-- **A tablet shows its battery** in the corner of the home screen: as an icon, a percentage or both, or only when it runs low. Choose it under
-  **Power** in the settings.
-- **Restart and Power off are in the settings**, on the new **Power** page, with the battery's level. Both ask once more before they do it. They are
-  on the device's web page too, and a button or a swipe can open the page. Power off is there on devices with a battery.
-- **Every button has the same press sound.** Each sound theme had several recordings of a press, and every button got one of them, some much
-  louder than others. Now there is one for each theme, equally loud on every button. The same goes for the press sounds you choose yourself.
-- **Light sliders on a panel are dynamic.** A quick slide goes in steps of 10%, an unhurried one in 5%, and a slow one goes 1% at a time, with more
-  room for each. Below 10% it is always 1%. Under **Panels**, any slider, dial, blind or player can be dynamic or have fixed steps, and
-  **Gestures** has the choice for the whole screen.
-- A slider for several speakers or fans at once no longer jumps to 100%.
-- Unplug a tablet before you power it off: on the cable it starts again by itself.
-- **Restart** restarts the whole device. It used to restart only Igor. This and Power off need the system under Igor of this version too. Until a
-  device has that, Restart does what it did, and Power off is not there. Right after an update, Restart first waits up to a minute and a half for
-  the update to settle.
+- **Light sliders are dynamic.** Slide quickly to go in steps of 10%, take your time for 5%, and go slowly to set it to the percent. Below 10%
+  it always goes one percent at a time.
+- **Restart and Power off** are in the settings, on the new page **Power**, and on the device's web page. Both ask once more first. Power off is for
+  devices with a battery.
+- **A tablet shows its battery** in the corner of the home screen: an icon, the percentage, both, or only when it runs low.
+- **One press sound.** Every button sounds the same and equally loud, in every sound theme.
+- A slider for several speakers or fans moves them together instead of jumping to 100%.
 
 ## 0.9.6
 
 ### Devices
 
-- **The intercom no longer breaks up.** Two to fourteen times a second a piece of the voice came too late and was left out. A device now
-  waits as long as your Wi-Fi needs, usually less than a tenth of a second, and a missing piece fades instead of clicking.
-- **A voice stays loud.** One loud noise near a microphone could turn everybody down for the rest of the call and the calls after it, and a
-  long vowel could be taken for an echo, which cut the voice to a quarter. Neither happens any more.
-- **Rooms near each other hear each other well.** A device that heard a little of you through an open door played the call very quietly, or
-  took the line away from you. Now the device that hears you best has it. In one room, two devices are still quieter, so that they do not howl.
-- To speak while the other end is speaking you have to speak up a little. When they pause, you can simply talk.
-- Both ends need this version.
+- **The intercom is clear and steady.** A device waits for late pieces of a voice as long as your Wi-Fi needs, usually less than a tenth of a
+  second.
+- **A voice stays loud** for the whole call, also after a loud noise near the microphone.
+- **Rooms near each other hear each other well**, also through an open door. Two devices in one room play more quietly, so that they do not howl.
+- To speak while the other end is speaking, speak up a little. When they pause, just talk.
 
 ## 0.9.5
 
 ### Devices
 
-- **The intercom is as loud as a reply.** A voice went out the way the microphone took it, which is several times too quiet for a speaker. Now it
-  is made louder, more for somebody across the room than for somebody close by, and neither the room's noise nor a shout is. Two
-  devices that hear a little of each other through an open door no longer play each other almost silently. Both ends need this version.
-- **The home page makes no sounds.** The date, the weather and the events light up under your finger instead, so you see that they open something.
-- **A slider sounds as you take hold of it and as you let go**, like a key, and is silent on the way.
-- **A swipe that begins slowly on a button is silent too.** A button that you keep pressed is heard a little later for it.
-- **Next photo and Photo before react at once.** A device keeps the next three photos ready and the last two, and every press counts, up to
-  four in a row. Before, only one photo was ready, and presses were lost while the next one loaded.
+- **The intercom is as loud as a reply**, from near and from across the room.
+- **The home page is silent.** The date, the weather and the events light up under your finger.
+- **A slider sounds as you take hold of it and as you let go**, and is silent on the way.
+- **Next photo and Photo before react at once**, also to several presses in a row.
 - **A room's panel is one dot** at the bottom of the screen, however many pages it has.
 
 ## 0.9.4
 
 ### Devices
 
-- **A short, natural swipe turns the page.** Pages often sprang back, because a slow screen took a quick finger for a slow one, and a slow one had
-  to drag the page past the middle. Now a flick is enough, however short, or a fifth of the way without haste. A swipe may go in a curve, and
-  you can swipe again while the page still moves. The panel at the top opens and closes as easily.
-- **A swipe no longer sounds like a button.** One that began on a button clicked as the finger came down. Now a button is heard once it is
-  clear that you press it: as you let go, or a moment after you hold it.
-- **Sliders are silent.** The ticks under a moving slider or knob are gone, on the panels and at the top of the screen, and so is the choice
-  for them. The volume still says how loud it is, once, as you let go. A device that can vibrate lets you feel every tenth of the way.
+- **A short, natural swipe turns the page**, and opens and closes the panel at the top. You can swipe again while the page still moves.
+- **A swipe that begins on a button makes no press sound.**
+- **You feel every tenth of the way** on a slider, on a device that can vibrate.
 
 ## 0.9.3
 
 ### Devices
 
-- **Igor has a sound of its own when a device starts**: two beats of a heart, then two notes with the rhythm of its name. A device with a
-  screen plays it with the start picture, in which the word now appears on the second note. A speaker plays it when it is ready to
-  answer. Choose another under Sounds, "When it starts", or none. In night mode a device starts without a sound.
-- **The ring starts with a heartbeat.** Each beat sends light from the front round both sides, farther and farther while the device gets ready.
-  Then two lights race round to the back, meet on the last note and light the whole ring, which closes again like an eye.
-- **The green of the ring is a little deeper.**
-- This changes the system under Igor on the Echo Dot and the Echo of the 2nd generation, so those restart once and need a few minutes. Leave
-  them plugged in.
+- **Igor has a sound of its own when a device starts**: two beats of a heart, then two notes with the rhythm of its name. Choose another
+  under **Sounds**, "When it starts", or none. In night mode a device starts silently.
+- **The ring starts with a heartbeat**, and lights up all round when the device is ready. Its green is a little deeper.
 
 ## 0.9.2
 
 ### Devices
 
-- **A button on the screen always sounds the same.** Each press took the next of several recordings, so pressing one button again and again
-  changed its sound. Now every button has one of them and keeps it. Buttons beside each other can still differ a little, as on a keyboard, and
-  a tab sounds the same on every page.
 - A chart, thermostats or cameras with nothing chosen for them stay empty instead of stopping the screen.
 
 ## 0.9.1
 
 ### Devices
 
-- **Setup over your phone and the reset by hand reach the Echo Dot and the Echo of the 2nd generation.** 0.9.0 did not bring them the part
-  that does it, and could not have opened a network on them. This update changes the system under Igor, so the Echo restarts once and needs a
-  few minutes. Leave it plugged in.
-- **The Voice Preview Edition has the sound themes.** It follows the theme of the house, and you can choose another theme for each sound.
-  Turning its dial and moving its microphone switch make a sound now. It cannot play sounds you added yourself.
-- **The Lenovo Tab M10 FHD Plus keeps its speakers and microphone.** 0.9.0 lacked what they need. Both of its cameras work too: choose one
-  under Camera.
-- **A slider sounds like something that slides.** It clicked once for each tenth of the way, like a few presses of a button. Now light ticks run
-  into each other, in every theme, and the sliders for brightness and volume at the top of the screen have them too. The choice for it is
-  now called "When you move a slider".
-- **Swipes are silent**, unless you choose a sound under "When you swipe". Those are far quieter than before.
-- The start picture says "It’s alive!", with the exclamation mark it was missing.
+- **The Voice Preview Edition has the sound themes**, and its dial and microphone switch make a sound.
+- **Setup over your phone and the factory reset by hand** work on the Echo Dot and the Echo of the 2nd generation.
+- **The Lenovo Tab M10 FHD Plus** has its speakers, its microphone and both cameras.
+- **Swipes are silent**, unless you choose a sound under "When you swipe".
 
 ## 0.9.0
 
 ### App
 
-- **An update says what it brings.** Home Assistant's update window shows it in a sentence or two, with a link to the whole list. Until now
-  it was empty.
-- A firmware file you choose yourself for a Voice Preview Edition is taken now. Sent through Home Assistant, it was always refused.
+- **An update says what it brings**, in Home Assistant's update window.
+- You can send a firmware file of your own to a Voice Preview Edition.
 
 ### Devices
 
-- **Setup over your phone.** A device without a Wi-Fi network opens one of its own, named after itself. Join it with your phone, and a
-  page asks for yours. The same happens in a new house: it looks for the network it knows for three minutes, then opens its own.
-- **Factory reset by hand.** Hold both volume buttons for twelve seconds. A countdown shows on the screen or the ring; let go to stop
-  it. Everything is erased, and the device starts as if it were new.
-  It is also on the screen under Settings, About, and on the page a device shows in a browser. On a Voice Preview Edition, hold its
-  middle button for fifteen seconds.
-- **The Voice Preview Edition is heard every time.** After a start it spoke its first reply, and was silent for every one after that.
-- **The Voice Preview Edition takes updates over the network.** It refused all of them.
-- **New devices have names of their own**, such as "Echo Dot 4F2A", instead of all being called Igor. Yours keep theirs.
+- **Setup over your phone.** A device without a Wi-Fi network opens one of its own. Join it with your phone, and a page asks for yours. In a new
+  house, it looks for the network it knows for three minutes first.
+- **Factory reset by hand.** Hold both volume buttons for twelve seconds, or the middle button of a Voice Preview Edition for fifteen. A countdown
+  shows; let go to stop it. It is also under Settings, About, and on the device's web page.
+- **The Voice Preview Edition** speaks every reply, and takes updates over the network.
+- **New devices have names of their own**, such as "Echo Dot 4F2A".
 
 ## 0.8.1
 
 ### Devices
 
-- **An Echo with a ring of lights shows Igor's own start.** The ring fills in the color you chose for Igor, lights up once when it is
-  ready, and goes dark. This is for the Echo Dot and the Echo of the 2nd generation.
-- **Amazon's blue flashes at the start are gone** on both. The first start after the update still has them: unplug the Echo and plug it in
-  again once. The steady blue of the first seconds stays: it belongs to the part of the Echo that Igor never touches.
-- This update changes the system under Igor, so the Echo restarts once and needs a few minutes. Leave it plugged in. If the new system
-  does not run, the one before comes back by itself.
+- **An Echo with a ring of lights shows Igor's own start**, in the color you chose for Igor. The steady blue of the first seconds is Amazon's: it
+  belongs to the part of the Echo that Igor never touches.
 
 ## 0.8.0
 
 ### App
 
-- **Sound themes.** The page **Sounds** begins with one choice that sets everything you hear: Mechanical, Felt piano, Wood, Kalimba, Chimes
-  or Soft. Press the triangle to hear a little of each, in your browser or on a device.
-- Below it, every sound follows the theme until you choose something else for it: the same moment from another theme, one of the sounds there
-  were before, or a file of your own.
+- **Sound themes.** One choice on the page **Sounds** sets everything you hear: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. Press the
+  triangle to hear a little of each.
+- Every sound follows the theme until you choose something else for it: from another theme, one of the other sounds, or a file of your own.
 
 ### Devices
 
-- **Sounds that belong together.** A theme is one instrument in one key: what you hear when it starts to listen, when a timer ends and when
-  the intercom rings are now parts of one family, and equally loud.
-- **A press, a slider and a swipe no longer sound the same.** A press is a key. A slider or a knob has light notches. A swipe, such as
-  turning a page, is a soft brush, or nothing if you choose so.
-- What you had chosen yourself stays. What you had left alone now follows the theme, which is Mechanical at first.
-- The chime before an announcement is the theme's too. Home Assistant's own is still there to choose.
+- **Sounds that belong together.** A theme is one instrument in one key, from a press to a timer and the intercom, all equally loud.
 
 ## 0.7.1
 

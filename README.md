@@ -87,7 +87,7 @@ Code, with the device beside you:
 
 ## What it does
 
-- **Voice:** wake words on the device, Home Assistant's Assist behind them
+- **Voice:** wake words on the device, Home Assistant's Assist behind them. When several devices hear you, only the closest answers
 - **Wake words of your own:** record a phrase on your devices, [train it](docs/WAKE-WORDS.md) on a PC at home, and all of them
   listen for it
 - **Live video on the device itself:** touch a camera and see it move. The device plays Home Assistant's stream with a decoder of its own,
@@ -96,19 +96,19 @@ Code, with the device beside you:
 - **Panel:** clock, weather, media, timers, and pages for each room with lights, climate, music, calendars and cameras,
   which you make in an editor by dragging things into place
 - **Eight home screens**, from one big clock to the weather, today's plan or the whole week
+- **Sliders that follow your hand:** slide quickly for big steps, slowly for one percent at a time
 - **Gestures:** taps and swipes with one to four fingers do what you choose, and two, three or four fingers that slide turn the volume or the
   brightness
-- **Sound themes:** mechanical keys, felt piano, wood, kalimba, chimes or soft. One choice sets everything you hear, from a press
-  to listening, timers and the intercom, all from one instrument. Each sound can still be another one, or
-  a file of your own
+- **Sound themes:** mechanical keys, felt piano, wood, kalimba, chimes or soft. One choice sets everything you hear, from a press to
+  timers and the intercom. Any sound can be another one, or a file of your own
 - **A start of its own:** two beats of a heart and two notes, with the picture on a screen or the ring of lights
 - **Setup over your phone:** a device that finds no Wi-Fi it knows opens a network of its own, and a page there asks for yours. Holding both
   volume buttons for twelve seconds erases it, to give it away or start over
 - **Calendars:** Home Assistant's, as a month, a week or what is coming up, and as a screensaver
-- **Intercom:** talk from one device to another, or to all of them. Devices take turns, so that they do not hear themselves; when several hear
-  you, only the closest answers
+- **Intercom:** talk from one device to another, or to all of them, as loud and clear as a reply
 - **Music:** a Music Assistant player that keeps time with the others, on every device with a speaker
-- **Night and battery care:** dim, warm and quiet after dark; a charge limit for tablets that stay plugged in
+- **Night mode:** dim, warm and quiet after dark
+- **Made for tablets on a wall:** the battery's level on the home screen, a charge limit, and Restart and Power off in the settings
 - **Screensavers:** photos from Home Assistant, clocks, or dark, with every detail in the settings
 - **Hardware is yours to assign:** each button has a job for a press, a double press and a hold, and Home
   Assistant hears about all of them
