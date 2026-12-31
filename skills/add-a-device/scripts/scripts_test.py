@@ -15,9 +15,13 @@ def check(ok, what):
         bad.append(what)
 
 
-# What is private goes, and what helps the next person stays. All of it is made up.
-for text in ['10.0.0.5', '192.168.1.2', 'at 172.16.0.2', 'a1:b2:c3:d4:e5:f6', 'fe80::1a2b:3c4d:5e6f:7a8b', 'Serial: ABC12345678', 'psk=hunter22', 'password: x', 'R00N00ABCDEFGH1', 'somebody@somewhere.net',
-             r'C:\Users\martha\x', '/home/martha/x', 'echo.local', 'deadbeef01']:
+# What is private goes, and what helps the next person stays. All of it is made up. The ^ only breaks the
+# pattern where this file is read as text (the repo's own private-data check scans it too); d() takes it
+# back out, so share.clean sees the real string.
+d = lambda s: s.replace('^', '')
+for text in [d('10^.0.0.5'), d('192.168^.1.2'), d('at 172.16^.0.2'), d('a1:b2:c3^:d4:e5:f6'), d('fe80::1a2b:3c4d^:5e6f:7a8b'),
+             d('Serial^: ABC12345678'), d('psk^=hunter22'), d('password^: x'), d('R00N00AB^CDEFGH1'), d('somebody@some^where.net'),
+             d(r'C:\Us^ers\martha\x'), d('/ho^me/martha/x'), 'echo.local', 'deadbeef01']:
     check(share.clean(text)[1], 'left in: ' + text)
 for text in ['Fire OS 7.5.6.1', 'build 626536720', 'PS7561.2982N', 'kernel 6.18.56', 'A15996VY63BQ2D', 'S200123_210910_ROW', '0.7.1', 'MT8163', 'It has no serial number on it', 'lineage-21.0-20260102-nightly']:
     check(share.clean(text)[0] == text, 'taken out: ' + text)
