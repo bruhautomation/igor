@@ -150,17 +150,8 @@ type File struct {
 		Volts   [2]float64 `yaml:"volts"`
 		Rests   bool       `yaml:"rests"` // the cable runs the device while charging is paused
 	} `yaml:"battery"`
-	Camera struct {
-		Part   `yaml:",inline"`
-		Sensor string   `yaml:"sensor"`
-		Chain  []string `yaml:"behind_it"`
-		Size   [2]int   `yaml:"size"`
-		First  string   `yaml:"first_colors"`
-		Lines  int      `yaml:"longest_exposure"`
-		Gain   int      `yaml:"gain_of_one"`
-		Most   float64  `yaml:"most_gain"`
-		Black  int      `yaml:"black"`
-	} `yaml:"camera"`
+	Camera    Eye `yaml:"camera"`
+	Behind    Eye `yaml:"camera_behind"`
 	Bluetooth struct {
 		Driver  string `yaml:"driver"`
 		Path    string `yaml:"path"`
@@ -168,9 +159,26 @@ type File struct {
 	} `yaml:"bluetooth"`
 }
 
-func (f *File) camera() linux.Camera {
-	c := f.Camera
-	return linux.Camera{Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
+// Eye is a camera.
+type Eye struct {
+	Part      `yaml:",inline"`
+	Sensor    string   `yaml:"sensor"`
+	Chain     []string `yaml:"behind_it"`
+	Place     int      `yaml:"place"`
+	Connector int      `yaml:"connector"`
+	Lanes     int      `yaml:"lanes"`
+	Pattern   bool     `yaml:"test_pattern"`
+	Size      [2]int   `yaml:"size"`
+	First     string   `yaml:"first_colors"`
+	Lines     int      `yaml:"longest_exposure"`
+	Gain      int      `yaml:"gain_of_one"`
+	Most      float64  `yaml:"most_gain"`
+	Black     int      `yaml:"black"`
+}
+
+func (c Eye) camera() linux.Camera {
+	return linux.Camera{Mediatek: c.Driver == "mediatek", Place: c.Place, Connector: c.Connector, Lanes: c.Lanes, Pattern: c.Pattern,
+		Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
 }
 
 // Read reads and checks a device's folder.
@@ -197,7 +205,7 @@ var generation = regexp.MustCompile(`(?i),? (\d+(st|nd|rd|th) generation|\(\d{4}
 func (f *File) ShortName() string { return cmp.Or(f.Short, generation.ReplaceAllString(f.Name, "")) }
 
 // parts are what may be just a word, "none" or "unknown", instead of a description.
-var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "bluetooth"}
+var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "camera_behind", "bluetooth"}
 
 // plain leaves out the parts that are just a word.
 func plain(doc *yaml.Node) *yaml.Node {
@@ -298,11 +306,14 @@ func (f *File) Check(folder string) error {
 	one("light sensor", f.Sensors.Light.Driver, "", "iio", "file")
 	say(f.Sensors.Light.Driver != "file" || f.Sensors.Light.Path != "", "light sensor: its file is needed")
 	one("vibration", f.Vibration.Driver, "", "input")
-	if one("camera", f.Camera.Driver, "", "raw"); f.Camera.Driver == "raw" {
-		if err := f.camera().Check(); err != nil {
-			say(false, "camera: %v", err)
+	for what, c := range map[string]Eye{"camera": f.Camera, "camera_behind": f.Behind} {
+		if one(what, c.Driver, "", "raw", "mediatek"); c.Driver == "raw" || c.Driver == "mediatek" {
+			if err := c.camera().Check(); err != nil {
+				say(false, "%s: %v", what, err)
+			}
 		}
 	}
+	say(f.Behind.Driver == "" || f.Camera.Driver != "", "camera_behind: a device's only camera is its camera")
 	one("battery", f.Battery.Driver, "", "sysfs", "report")
 	one("bluetooth", f.Bluetooth.Driver, "", "file", "kernel")
 	say(f.Bluetooth.Driver != "file" || f.Bluetooth.Path != "", "bluetooth: the path of its file is needed")
@@ -425,8 +436,11 @@ func (f *File) Open() *hw.Device {
 			d.Shutter = s
 		}
 	}
-	if f.Camera.Driver == "raw" {
-		d.Camera = linux.OpenCamera(f.camera())
+	if f.Camera.Driver != "" {
+		d.Camera = linux.OpenCamera(f.Camera.camera())
+	}
+	if f.Behind.Driver != "" {
+		d.Behind = linux.OpenCamera(f.Behind.camera())
 	}
 	switch f.Bluetooth.Driver {
 	case "file":
@@ -474,8 +488,10 @@ func (f *File) Needs() (out []string) {
 	if f.Sensors.Light.Driver == "iio" {
 		add(linux.LightFiles(f.Sensors.Light.Name)...)
 	}
-	if f.Camera.Driver == "raw" {
-		add(f.camera().Files()...)
+	for _, c := range []Eye{f.Camera, f.Behind} {
+		if c.Driver != "" {
+			add(c.camera().Files()...)
+		}
 	}
 	names := append(append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name), f.Touch.Or...)
 	add(linux.Inputs(names...)...)

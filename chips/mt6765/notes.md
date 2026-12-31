@@ -19,8 +19,18 @@ Igor runs on one tablet with this chip, since 31 December 2026. Going back was o
 - `mdev` gives `/dev/stpbt` to root after the driver has made it, so its owner is in `mdev.conf`.
 - The microphone takes no request that leaves the size of the buffer or the period open.
 - USB: leave `cmode` of the controller as it is. With 2 the connection drops.
-- The cameras only answer with their clock on: `KDIMGSENSORIOC_X_SET_MCLK_PLL` first, then the search. Places count from 0. Their
-  pictures would need this chip's camera registers, which the driver only opens to a program.
+- The cameras only answer with their clock on: `KDIMGSENSORIOC_X_SET_MCLK_PLL` first, then the search. Places count from 0.
+- **Cameras.** The kernel's part ends at the sensor; a program sets up the receiver through `/dev/camera-isp`, and Igor's `mediatek`
+  camera driver does. Connector 0 ends at SENINF 1 (a second half at 2), connector 1 at 3 and connector 2 at 5, which the device tree does
+  not list. The kernel switches all their clocks on. Which one a sensor uses shows in SENINF's lane states (`0xa28`, `0xa2c`), and in the
+  size CAMSV measures (`0x538`). Some sensors' clock never rests: set the receiver up first and then start the sensor, or it is not seen.
+- CAMSV here is not like the one of the MT8365 in every number: ten bits packed are `1` in `PAK` (`0x4c`), and `2` is twelve. One point
+  at a time is right for up to 1632 x 1224 at 30 pictures a second. At 3264 x 2448 lines are lost, and two at a time gave half the lines.
+- Set the address translation of the camera's writers on before the first picture (`ISP_LARB_MMU_CTL`, request 36, larb 3). Without it a
+  wrong address would write anywhere in memory.
+- `test_pattern: true` has the sensor send its own bars. Find the way with that: nobody is photographed, and an error shows at once.
+- The speakers' amplifier can hang on the codec's headphone output. `MTK_AUDIO_SPEAKER_PATH` in the maker's `AudioParamOptions.xml` says so
+  (`int_hp_buf`): then `Audio_Amp_L_Switch` and `Audio_Amp_R_Switch` have to be on besides the amplifier's own switch.
 - The maker's 4.9 kernel cannot unpack xz, so the start-up system is gzip. It has no devtmpfs, squashfs or namespaces, and its own
   Bluetooth is not built in.
 - The screen is a framebuffer, `/dev/fb0`. Its light is in `/sys/class/leds/lcd-backlight`, not in `backlight`.

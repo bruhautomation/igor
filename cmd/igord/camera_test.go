@@ -41,3 +41,30 @@ func TestCamera(t *testing.T) {
 		t.Fatal("a device without one has one")
 	}
 }
+
+// Only the chosen one of two cameras sees, and the other goes off.
+func TestTwoCameras(t *testing.T) {
+	g := &igor{ctx: context.Background(), dev: pretend("640x400+camera")}
+	g.dev.Behind = &still{}
+	var err error
+	if g.set, err = settings.Open(t.TempDir(), func(w string) bool { return w == "camera" || w == "cameras" }); err != nil {
+		t.Fatal(err)
+	}
+	_ = g.set.Set("camera.on", true)
+	if _, err := g.picture(); err != nil || !g.dev.Camera.On() || g.dev.Behind.On() {
+		t.Fatal("the one in front does not see first", err)
+	}
+	_ = g.set.Set("camera.which", "back")
+	g.changed("camera.which")
+	if g.dev.Camera.On() {
+		t.Fatal("the one in front is still on")
+	}
+	if _, err := g.picture(); err != nil || g.dev.Camera.On() || !g.dev.Behind.On() {
+		t.Fatal("the one on the back does not see", err)
+	}
+	_ = g.set.Set("camera.on", false)
+	g.changed("camera.on")
+	if g.dev.Behind.On() {
+		t.Fatal("the one on the back is still on")
+	}
+}

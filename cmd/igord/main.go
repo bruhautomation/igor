@@ -179,7 +179,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.dev = f.Open()
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil}
 	if k, ok := d.Power.(hw.Keeper); ok {
 		has["charge"], has["rest"] = true, k.Rests()
 	}
@@ -612,8 +612,10 @@ func (g *igor) changed(k string) {
 		g.radio.changed()
 	case "camera.on", "voice.mute":
 		if g.dev.Camera != nil && g.sees() != nil {
-			g.dev.Camera.Stop()
+			g.blind()
 		}
+	case "camera.which":
+		g.blind()
 	case "sound.level":
 		if g.mix != nil {
 			g.radio.level(g.set.Num(k) / 100)

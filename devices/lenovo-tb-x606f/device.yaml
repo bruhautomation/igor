@@ -78,7 +78,30 @@ sensors:                           # behind a processor of their own; the chip's
   light: { driver: file, path: /run/sensors/light }
   near: { driver: file, path: /run/sensors/near }
 vibration: none
-camera: none                       # an S5K4H7 on the back and a GC5035 in front: both answer, with no driver here
+camera:                            # a GC5035, in front, at a quarter of its points
+  driver: mediatek
+  test_pattern: true
+  place: 1
+  connector: 0
+  lanes: 2
+  size: [1296, 972]
+  first_colors: rggb
+  longest_exposure: 6000           # lines, a tenth of a second at the most
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
+camera_behind:                     # an S5K4H7, on the back, at a quarter of its points
+  driver: mediatek
+  test_pattern: true
+  place: 0
+  connector: 2
+  lanes: 4
+  size: [1632, 1224]
+  first_colors: rggb
+  longest_exposure: 7500
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
 
 bluetooth: { driver: file, path: /dev/stpbt, address: /run/radio/address }
 

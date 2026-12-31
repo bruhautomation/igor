@@ -37,6 +37,7 @@ type Device struct {
 	Ring      Ring
 	Shutter   Shutter
 	Camera    Camera
+	Behind    Camera // a second one, on the back
 	Bluetooth *Radio
 	Jack      func() bool               // whether something is plugged into the headphone jack
 	Others    func() []Sense            // what else it measures

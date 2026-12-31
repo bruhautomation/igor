@@ -25,11 +25,16 @@ func point(line []byte, x int) int {
 
 // cell is the color of four points, two and two: red, both greens together, blue.
 func (c Camera) cell(a, b []byte, x int) (r, g, bl int) {
-	r, g, bl = point(a, x), point(a, x+1)+point(b, x), point(b, x+1)
-	if c.First == "bggr" {
-		r, bl = bl, r
+	p, q, s, t := point(a, x), point(a, x+1), point(b, x), point(b, x+1)
+	switch c.First {
+	case "bggr":
+		return t, q + s, p
+	case "gbrg":
+		return s, p + t, q
+	case "grbg":
+		return q, p + t, s
 	}
-	return r, g, bl
+	return p, q + s, t
 }
 
 const (
@@ -77,11 +82,14 @@ func (e *exposer) look(raw []byte) bool {
 func (e *exposer) meter(raw []byte) float64 {
 	const cols, rows = 8, 6
 	var sum, n [rows][cols]float64
-	row := e.row()
+	row, green := e.row(), 1
+	if e.First[0] == 'g' {
+		green = 0
+	}
 	for y := 0; y+1 < e.Size[1]; y += 16 {
 		for x := 0; x+4 <= e.Size[0]; x += 16 {
 			zy, zx := y*rows/e.Size[1], x*cols/e.Size[0]
-			sum[zy][zx] += max(float64(point(raw[y*row:], x+1)-e.Black), 0)
+			sum[zy][zx] += max(float64(point(raw[y*row:], x+green)-e.Black), 0)
 			n[zy][zx]++
 		}
 	}

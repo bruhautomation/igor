@@ -7,11 +7,29 @@ import (
 	"image/jpeg"
 	"time"
 
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/ui"
 )
 
 // The device's own camera. It is off until somebody turns it on in the settings, on only while a picture
 // is asked for, and then the screen shows a small sign.
+
+// eye is the camera that is chosen.
+func (g *igor) eye() hw.Camera {
+	if g.dev.Behind != nil && g.set.Str("camera.which") == "back" {
+		return g.dev.Behind
+	}
+	return g.dev.Camera
+}
+
+// blind stops both, the one that was chosen before too.
+func (g *igor) blind() {
+	for _, c := range []hw.Camera{g.dev.Camera, g.dev.Behind} {
+		if c != nil {
+			c.Stop()
+		}
+	}
+}
 
 // sees says why there is no picture to be had, or nil.
 func (g *igor) sees() error {
@@ -34,9 +52,9 @@ func (g *igor) picture() ([]byte, error) {
 	g.sign()
 	ctx, stop := context.WithTimeout(g.ctx, 5*time.Second)
 	defer stop()
-	m, err := g.dev.Camera.Picture(ctx)
+	m, err := g.eye().Picture(ctx)
 	if off := g.sees(); off != nil { // somebody turned it off in the meantime
-		g.dev.Camera.Stop()
+		g.blind()
 		return nil, off
 	}
 	if err != nil {
@@ -62,7 +80,7 @@ func (g *igor) sign() {
 				return
 			case <-time.After(400 * time.Millisecond):
 			}
-			if g.dev.Camera.On() {
+			if g.eye().On() {
 				calm = 0
 			}
 		}

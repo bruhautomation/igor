@@ -110,6 +110,7 @@ var tips = map[string]string{
 	"bluetooth.pair":   "Only while this is on can a new phone find this device. One phone is let in at a time, then it turns off.",
 	"bluetooth.forget": "For when you give the device away, or no longer know who is paired. It turns off again once that is done.",
 	"camera.on":        "Lets Home Assistant and the Igor page ask for pictures. It is on only while somebody looks, and a small camera shows on the screen then. Turning the microphone off turns the camera off too.",
+	"camera.which":     "Front looks at whoever stands before the screen, Back at what is behind the device. Only the chosen one is ever on.",
 
 	"lights.on":           "Lets the ring show what the device does. When off, it still lights for a closed microphone and for alarms.",
 	"lights.bright":       "How bright the ring is when it shows something.",

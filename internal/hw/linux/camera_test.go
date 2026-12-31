@@ -4,6 +4,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -20,13 +21,7 @@ func room(c Camera, light float64) []byte {
 			if x > 280 && x < 360 && y > 200 && y < 280 {
 				rgb = [3]float64{1.4, .15, .1}
 			}
-			i := 1
-			if y%2 == x%2 {
-				i = 0
-				if (y%2 == 0) == (c.First == "bggr") {
-					i = 2
-				}
-			}
+			i := strings.IndexByte("rgb", c.First[y%2*2+x%2])
 			n := uint16(min(float64(c.Black)+v*rgb[i], 1023))
 			at, bit := x/4*5+x%4*10/8, x%4*2
 			line[at] |= uint8(n << bit)
@@ -37,7 +32,7 @@ func room(c Camera, light float64) []byte {
 }
 
 func TestDevelop(t *testing.T) {
-	for _, first := range []string{"bggr", "rggb"} {
+	for _, first := range []string{"bggr", "rggb", "gbrg", "grbg"} {
 		c := lens
 		c.First = first
 		m := c.develop(room(c, 600))

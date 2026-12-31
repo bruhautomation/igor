@@ -77,6 +77,8 @@ Any part may be `none` or `unknown` instead of a description.
 | `battery` | `sysfs`, `report` | `present`, `volts` empty and full, `path` |
 | `bluetooth` | `file`, `kernel` | `path`, `address` |
 | `camera` | `raw` | `sensor` and `behind_it`: how the V4L2 names of the sensor and of what receives it begin and end. `size`, `first_colors` (`bggr`, `rggb`), `longest_exposure` in lines, `gain_of_one`, `most_gain`, `black` |
+| `camera` | `mediatek` | For MediaTek's kernels with `/dev/kd_camera_hw`: `place` the kernel has the sensor at, `connector` of the chip, `lanes`, and `size`, `first_colors` (also `gbrg`, `grbg`), `longest_exposure`, `gain_of_one`, `most_gain`, `black` as above. `test_pattern: true` shows the sensor's own bars instead of the room |
+| `camera_behind` | the same | A second camera, on the back. A setting chooses which of the two sees |
 
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels

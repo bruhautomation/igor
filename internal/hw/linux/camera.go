@@ -25,10 +25,16 @@ import (
 
 // Camera describes one.
 type Camera struct {
+	Mediatek  bool // on MediaTek's own kernel, mtkcam.go; what follows says where the sensor is there
+	Place     int  // its number for the sensor
+	Connector int  // of the chip
+	Lanes     int  // that the sensor uses
+	Pattern   bool // the sensor's own test pattern instead of what it sees
+
 	Sensor string   // how the sensor's name begins
 	Chain  []string // how the names of what is behind it end; the last one has the pictures
 	Size   [2]int   // of the raw picture
-	First  string   // the colors of its first four points, two and two: bggr or rggb
+	First  string   // the colors of its first four points, two and two: bggr, rggb, gbrg or grbg
 	Lines  int      // the longest a picture may take, in the sensor's lines
 	Gain   int      // the sensor's number for a gain of 1
 	Most   float64  // the most gain
@@ -51,14 +57,20 @@ var orders = map[string][2]uint32{"bggr": {0x3007, 0x41414270}, "rggb": {0x300f,
 
 // Check finds what is wrong with a description.
 func (c Camera) Check() error {
-	if c.Sensor == "" || len(c.Chain) == 0 {
+	if c.Mediatek {
+		if c.Place < 0 || c.Place > 7 || c.Connector < 0 || c.Connector > 2 || c.Lanes < 1 || c.Lanes > 4 {
+			return errors.New("its place, connector or lanes make no sense")
+		}
+	} else if c.Pattern {
+		return errors.New("this driver has no test pattern")
+	} else if c.Sensor == "" || len(c.Chain) == 0 {
 		return errors.New("the names of its parts are needed")
 	}
 	if c.Size[0] < 64 || c.Size[1] < 64 || c.Size[0]%4 != 0 || c.Size[1]%2 != 0 {
 		return fmt.Errorf("its size %v is no use", c.Size)
 	}
-	if _, ok := orders[c.First]; !ok {
-		return fmt.Errorf("the order of its colors %q is not bggr or rggb", c.First)
+	if _, ok := orders[c.First]; !ok && !(c.Mediatek && (c.First == "gbrg" || c.First == "grbg")) {
+		return fmt.Errorf("the order of its colors %q is not one this driver knows", c.First)
 	}
 	if c.Lines < 100 || c.Gain < 1 || c.Most < 1 || c.Black < 0 || c.Black > 512 {
 		return errors.New("lines, gain, most_gain or black is missing or makes no sense")
@@ -70,6 +82,9 @@ var videos = "/sys/class/video4linux"
 
 // Files are the nodes of its parts, the sensor first and the pictures last; nil when one is missing.
 func (c Camera) Files() (out []string) {
+	if c.Mediatek {
+		return []string{sensorDoor, receiveDoor, memoryDoor}
+	}
 	all, _ := filepath.Glob(videos + "/*")
 	find := func(is func(string) bool) (path, name string) {
 		for _, d := range all {
@@ -169,6 +184,17 @@ func (c *camera) On() bool {
 	}
 }
 
+// source is a camera that is open.
+type source interface {
+	start() error
+	// next waits a little for a raw picture. It is good until back is called.
+	next() (raw []byte, back func() error, err error)
+	// expose says how long the next pictures take, and how much what comes is raised.
+	expose(lines int, gain float64)
+	stop()
+	close()
+}
+
 // run has the camera on for as long as pictures are asked for, and a little longer.
 func (c *camera) run(ctx context.Context, asks chan chan shot, done chan struct{}) {
 	defer close(done)
@@ -202,7 +228,7 @@ func (c *camera) run(ctx context.Context, asks chan chan shot, done chan struct{
 	defer v.stop()
 	e := exposer{Camera: c.Camera, set: v.expose}
 	e.begin()
-	wanted, came := time.Now(), time.Now()
+	began, wanted, came := time.Now(), time.Now(), time.Now()
 	for n := 0; ctx.Err() == nil; {
 		for more := true; more; {
 			select {
@@ -230,7 +256,7 @@ func (c *camera) run(ctx context.Context, asks chan chan shot, done chan struct{
 		came = time.Now()
 		n++
 		calm := e.look(raw)
-		if len(waits) > 0 && (calm && n > 3 || n > 45) { // a dark room takes a while
+		if len(waits) > 0 && (calm && n > 3 || n > 45 || n > 3 && time.Since(began) > 3*time.Second) { // a dark room takes a while
 			tell(shot{m: c.develop(raw)})
 		}
 		if err := back(); err != nil {
@@ -262,7 +288,14 @@ func control(f *os.File, dir, nr uintptr, p unsafe.Pointer, size uintptr) error 
 	}
 }
 
-func (c Camera) open() (_ *video, err error) {
+func (c Camera) open() (source, error) {
+	if c.Mediatek {
+		return c.openMediatek()
+	}
+	return c.openVideo()
+}
+
+func (c Camera) openVideo() (_ source, err error) {
 	if unsafe.Sizeof(uintptr(0)) != 8 {
 		return nil, errors.New("this driver is for a processor of 64 bits")
 	}
@@ -357,7 +390,6 @@ func (v *video) start() error {
 
 func (v *video) stop() { t := int32(capture); _ = control(v.out(), 1, 19, unsafe.Pointer(&t), 4) }
 
-// next waits a little for a raw picture. It is good until back is called.
 func (v *video) next() (raw []byte, back func() error, err error) {
 	p := []unix.PollFd{{Fd: int32(v.out().Fd()), Events: unix.POLLIN}}
 	if n, err := unix.Poll(p, 200); n == 0 || errors.Is(err, unix.EINTR) {
@@ -378,7 +410,6 @@ func (v *video) next() (raw []byte, back func() error, err error) {
 	return v.maps[i][:size], func() error { v.pick(i); return v.give() }, nil
 }
 
-// expose says how long the next pictures take, and how much what comes is raised.
 func (v *video) expose(lines int, gain float64) {
 	for _, c := range [][2]uint32{{exposure, uint32(lines)}, {analog, uint32(gain * float64(v.Gain))}} {
 		if err := control(v.parts[0], 3, 28, unsafe.Pointer(&c), 8); err != nil {
