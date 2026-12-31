@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/settings"
@@ -40,15 +39,7 @@ func (g *igor) family(state, at string) {
 		}
 		return map[string]kin.Answer{"ask": kin.Ask, "auto": kin.AtOnce, "off": kin.Never}[g.set.Str("intercom.answer")]
 	}
-	k.Call.Voice = func(read func([]float32) (int, error), over func()) {
-		s, err := audio.Live(read)
-		if err != nil {
-			slog.Error("The call has no sound", "err", err)
-			over()
-			return
-		}
-		g.mix.Talker(s, func(bool) { over() })
-	}
+	k.Call.Voice = func(next func([]float32) bool, over func()) { g.mix.Talker(next, func(bool) { over() }) }
 	g.ears.Tap = k.Call.Say
 	g.ears.Mine = func(said string) bool {
 		if !g.set.Is("intercom.words") {

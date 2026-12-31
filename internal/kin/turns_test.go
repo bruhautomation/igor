@@ -42,6 +42,7 @@ type machine struct {
 	spoken []float64   // all its speaker gave
 	sent   []float64
 	inbox  [][]float32
+	told   []float64 // with each of them, how clearly the other hears somebody; 0 is nothing
 }
 
 type world struct {
@@ -117,8 +118,13 @@ func (w *world) run(pieces int) {
 				f[k] = float32(v)
 				m.sent = append(m.sent, float64(v))
 			}
+			how, tells := m.line.tells()
+			if !tells || w.one {
+				how = 0
+			}
 			for j, to := range w.all {
 				if j != i && (!w.one || i == 0) {
+					to.told = append(to.told, how)
 					to.inbox = append(to.inbox, append([]float32(nil), f...))
 				}
 			}
@@ -128,7 +134,10 @@ func (w *world) run(pieces int) {
 				continue
 			}
 			f := m.inbox[0]
-			m.inbox = m.inbox[1:]
+			if m.told[0] > 0 {
+				m.line.hears(m.told[0])
+			}
+			m.inbox, m.told = m.inbox[1:], m.told[1:]
 			if !m.old {
 				m.line.hear(f, false)
 			}
@@ -304,7 +313,7 @@ func TestOneRoom(t *testing.T) {
 			if old && gain > 1 && rest < 5000 {
 				t.Error("the old way is said to howl")
 			}
-			if !old && (rest > 5 || top > 2500) {
+			if !old && (rest > 5 || top > 6000) {
 				t.Error("it howls")
 			}
 		}
@@ -350,7 +359,7 @@ func TestEveryoneInEarshot(t *testing.T) {
 // Where a television never stops at one end, the other end still gets a word in.
 func TestWordIn(t *testing.T) {
 	t.Parallel()
-	for _, c := range [][2]float64{{.3, 1000}, {.8, 1500}, {.8, 2500}, {1.6, 4000}} { // how loud the speaker is at its own microphone, and the voice
+	for _, c := range [][2]float64{{.3, 1000}, {.8, 1900}, {.8, 2500}, {1.6, 4000}} { // how loud the speaker is at its own microphone, and the voice
 		w := newWorld(false, false, 2)
 		w.apart(c[0])
 		w.say(0, 1, speech(5, 13, 500))

@@ -18,18 +18,20 @@ const (
 	room  = 12 // that a room goes on sounding
 	there = 10 // from their last sound's coming to its being heard here
 	early = 3  // sent from before a voice was noticed, or its beginning would be missing
-	sure  = 10 // of a voice before one takes the line from the other
+	sure  = 12 // of a voice before one takes the line from the other
 	firm  = 50 // before that one can lose it again
 	shy   = 150
 	even  = 40 // who has had the line for less began at the same time
 
-	ringing  = .25 // of a sound that may come back
+	ringing  = .35 // of a sound that may come back
 	quietest = .1
-	over     = 3.  // times what is left of an echo is a voice
-	fades    = .75 // what a room keeps of a sound for 20 ms
-	aside    = .1  // how loud one in earshot plays
+	over     = 3.   // times what is left of an echo is a voice
+	fades    = .75  // what a room keeps of a sound for 20 ms
+	alike    = .5   // is what comes back to what was sent
+	rises    = 1.02 // every tenth of a second without it
+	certain  = 5    // times in a row, always as late: the vowels of one voice are alike too, but never for long
 
-	spoken = 3900. // how loud a voice is sent: as loud as a reply
+	spoken = 3500. // how loud a voice is sent: as loud as a reply
 	usual  = 350.  // what a microphone makes of one, until this one has heard somebody
 	utmost = 20.   // times louder
 	hush   = 900.  // but not so much that the room itself is loud: it goes out only as long as somebody speaks
@@ -44,10 +46,12 @@ func (t *talker) heard(level float64) {
 	if t.level == 0 {
 		t.level = usual
 	}
+	// It goes to what a fifth of a voice is louder than, in steps of the same size however far that is: a bang moves it
+	// little, and a while of speaking brings it back from anywhere.
 	if level > t.level {
-		t.level += (level - t.level) * .2
-	} else if level > t.level/6 { // less is the end of a word
-		t.level += (level - t.level) * .02
+		t.level *= 1.06
+	} else {
+		t.level /= 1.015
 	}
 }
 
@@ -104,21 +108,26 @@ type line struct {
 	shy             int
 	trust           float64 // what the canceller leaves of an echo, 1 for all of it
 	near            int
+	clear           float64 // how clearly somebody is heard here just now, over the room
+	clearer         float64 // and there, as they said
+	told            int     // for how long that holds
 	loud, leak      float64 // the speaker, as long as the room goes on sounding, and how much of that is left here
 	late            [early][]int16
 	open            float64
 
-	mic, sent, got trail
-	back, before   match
-	gain           float64 // of what is sent
-	aside          int     // still in earshot
-	heard          float64 // how loud it plays then: the better the voice itself is heard here, the quieter
-	n, in          int
+	mic, sent trail
+	back      match
+	gain      float64     // of what is sent
+	waits     int         // pieces of theirs that are still to be played
+	plays     float32     // the share of what comes that is played
+	went      [40]float64 // how loud that was, the last piece at the end
+	loop      int         // while it is certain that it comes back
+	n         int
 }
 
 // begin is a new call. What is known of the room stays.
 func (l *line) begin(first, only bool) {
-	*l = line{here: l.here, hum: l.hum, hiss: l.hiss, talks: l.talks, first: first, only: only, calm: calm, trust: 1, leak: 1, gain: 1}
+	*l = line{here: l.here, hum: l.hum, hiss: l.hiss, talks: l.talks, first: first, only: only, calm: calm, trust: 1, leak: 1, gain: 1, plays: 1}
 }
 
 // idle is a piece from the microphone while there is no call: that is how one gets to know the room.
@@ -160,11 +169,20 @@ func (l *line) say(s, raw []int16, played float64) []int16 {
 	} else if l.near = 0; l.tail > 0 {
 		l.tail--
 	}
-	l.shy = max(l.shy-1, 0)
+	l.shy, l.told = max(l.shy-1, 0), max(l.told-1, 0)
+	l.clear = max((level-1.5*l.leak*l.loud)/max(l.here.floor, 10), l.clear*.95) // an echo is nobody
 	voice := false
 	if l.tail == 0 || l.mine {
 		voice = l.here.voice(level)
 		l.hiss.voice(loudness(clean))
+	}
+	if l.loop > 0 { // what comes back from another speaker in this room is nobody speaking
+		l.loop--
+		at, back := len(l.went)-1-l.back.lag*thin/frame, 0.
+		for _, v := range l.went[max(at-1, 0):min(at+3, len(l.went))] {
+			back = max(back, v)
+		}
+		voice = voice && level > 1.5*l.back.gain*back
 	}
 	l.mic.add(s)
 	if l.theirs > 0 {
@@ -186,12 +204,12 @@ func (l *line) say(s, raw []int16, played float64) []int16 {
 		}
 		if over := l.run >= 5 && !(l.took && l.held < firm); l.left <= 0 {
 			l.mine = false
-		} else if over && (l.held > even || !l.first) {
+		} else if over && (l.held > even || l.yields()) {
 			l.mine, l.shy, l.open = false, shy, 0
 		}
-	case voice && l.tail == 0 && l.theirs == 0:
+	case voice && l.tail == 0 && l.theirs == 0 && !l.farther(.5):
 		l.mine, l.took, l.held, l.left = true, false, 0, pause
-	case l.near >= sure && l.trust < .3 && l.shy == 0:
+	case l.near >= sure && l.trust < .3 && l.shy == 0 && !l.farther(.5):
 		l.mine, l.took, l.held, l.left, l.near = true, true, 0, pause, 0
 	}
 	if l.mine && voice {
@@ -223,53 +241,62 @@ func (l *line) say(s, raw []int16, played float64) []int16 {
 		l.goes.heard(loudness(out))
 	}
 	l.sent.add(out)
+	copy(l.went[:], l.went[1:])
+	l.went[len(l.went)-1] = loudness(out)
 	if l.n++; l.mine && l.n%5 == 0 {
 		// What was sent and comes back 40 to 700 ms later came from another device's speaker.
-		if l.back.found(&l.mic, &l.sent, 80, 1400, .45) >= 2 {
-			l.gain = max(min(l.gain, ringing/(l.back.gain*up)), quietest/up)
+		if l.back.found(&l.mic, &l.sent, 80, 1400, alike) >= certain {
+			l.gain, l.loop = max(min(l.gain, ringing/(l.back.gain*up)), quietest/up), 100
 		} else {
-			l.gain = min(l.gain*1.04, 1)
+			l.gain = min(l.gain*rises, 1)
 		}
 	}
 	return out
 }
 
+// farther says that the other device hears somebody that much better than this one does. Through an open door it may well be
+// the same person, and then it is the other's turn.
+func (l *line) farther(share float64) bool { return l.told > 0 && l.clear < share*l.clearer }
+
+// yields is which of two that began at the same time lets the other go on.
+func (l *line) yields() bool {
+	if l.told > 0 && (l.farther(.7) || l.clear > 1.4*l.clearer) {
+		return l.farther(.7)
+	}
+	return !l.first
+}
+
+// tells is how clearly somebody is heard here, now and then while the other needs to know.
+func (l *line) tells() (float64, bool) { return l.clear, l.mine && l.n%3 == 0 }
+
+// hears is what the other tells.
+func (l *line) hears(clear float64) { l.clearer, l.told = clear, pause }
+
 // hear takes what comes from the other, and changes it to what is to be played. deaf is a microphone that
 // is off: then it is never this one's turn.
 func (l *line) hear(s []float32, deaf bool) {
-	b, sum := make([]int16, len(s)), 0.
-	for i, v := range s {
-		b[i] = int16(v)
+	sum := 0.
+	for _, v := range s {
 		sum += float64(v) * float64(v)
 	}
-	l.got.add(b)
 	if deaf {
 		l.mine, l.open = false, 0
 	}
 	if level := math.Sqrt(sum / float64(max(len(s), 1))); l.come.voice(level) {
 		l.comes.heard(level)
-		l.theirs = there
+		l.theirs = there + max(l.waits-least, 0)
 		l.run++
-		// What comes and was heard here up to half a second before was said in this room.
-		if l.in++; l.in%5 == 0 && !deaf && l.before.found(&l.got, &l.mic, 0, 1000, .35) >= 3 {
-			l.aside = 500
-			if l.talks.level == 0 {
-				l.talks.level = usual
-			}
-			own := math.Sqrt(sum/float64(max(len(s), 1))) / max(l.before.gain, 1e-3)
-			l.heard = min(max(aside*l.talks.level/max(own, 1), aside), 1)
-		}
-		l.aside = max(l.aside-1, 0)
 	}
-	g := float32(1)
+	want := float32(1)
 	if l.mine {
-		g = 0
-	} else if l.aside > 0 {
-		g = float32(l.heard)
+		want = 0
 	}
+	g, step := l.plays, (want-l.plays)/float32(max(len(s), 1)) // over a piece, or each turn would click
 	for i := range s {
+		g += step
 		s[i] *= g
 	}
+	l.plays = want
 }
 
 const (

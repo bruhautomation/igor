@@ -1,5 +1,18 @@
 # Changes
 
+## 0.9.6
+
+### Devices
+
+- **The intercom no longer breaks up.** Two to fourteen times a second a piece of the voice came too late and was left out. A device now
+  waits as long as your Wi-Fi needs, usually less than a tenth of a second, and a missing piece fades instead of clicking.
+- **A voice stays loud.** One loud noise near a microphone could turn everybody down for the rest of the call and the calls after it, and a
+  long vowel could be taken for an echo, which cut the voice to a quarter. Neither happens any more.
+- **Rooms near each other hear each other well.** A device that heard a little of you through an open door played the call very quietly, or
+  took the line away from you. Now the device that hears you best has it. In one room, two devices are still quieter, so that they do not howl.
+- To speak while the other end is speaking you have to speak up a little. When they pause, you can simply talk.
+- Both ends need this version.
+
 ## 0.9.5
 
 ### Devices

@@ -80,6 +80,7 @@ type Mixer struct {
 	wake chan struct{}
 
 	music, speech *stream
+	talk          *talk
 	timed         Timed
 	timedGain     float64
 	timedBuf      []int16
@@ -174,18 +175,23 @@ func (m *Mixer) Speech(s Source, done func(whole bool)) {
 	m.mu.Lock()
 	old := m.speech
 	m.speech = newStream(s, 40, done)
+	t := m.talk
+	m.talk = nil
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 	m.nudge()
 }
 
-// Talker plays a voice as it comes, with next to nothing read ahead, in place of speech.
-func (m *Mixer) Talker(s Source, done func(whole bool)) {
+// Talker plays a voice as it comes, in place of speech: next gives 20 ms of 16 kHz sound when they are due, until it
+// answers false.
+func (m *Mixer) Talker(next func([]float32) bool, done func(whole bool)) {
 	m.mu.Lock()
-	old := m.speech
-	m.speech = newStream(s, 2, done)
+	old, t := m.speech, m.talk
+	m.speech, m.talk = nil, &talk{next: next, done: done}
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 	m.nudge()
 }
 
@@ -210,10 +216,11 @@ func (m *Mixer) StopMusic() {
 
 func (m *Mixer) StopSpeech() {
 	m.mu.Lock()
-	old := m.speech
-	m.speech = nil
+	old, t := m.speech, m.talk
+	m.speech, m.talk = nil, nil
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 }
 
 // Effect plays a short sound at once.
@@ -320,9 +327,22 @@ func (m *Mixer) fill(mix []float32) bool {
 		}
 		some = true
 	}
+	if t := m.talk; t != nil {
+		if sum, on := t.add(mix); on {
+			own += sum
+			m.level += (min(math.Sqrt(sum/float64(len(mix)))/6000, 1) - m.level) * .5
+		} else {
+			m.talk, m.level = nil, 0
+			if t.done != nil {
+				go t.done(true)
+			}
+		}
+		some = true
+	}
+	talks := m.speech != nil || m.talk != nil
 	if s := m.music; s != nil && !s.paused {
 		want := 1.
-		if m.ducked || m.speech != nil || m.loop != nil {
+		if m.ducked || talks || m.loop != nil {
 			want = m.duck
 		}
 		select {
@@ -354,7 +374,7 @@ func (m *Mixer) fill(mix []float32) bool {
 			want := 1.
 			if m.music != nil && !m.music.paused {
 				want = 0
-			} else if m.ducked || m.speech != nil || m.loop != nil {
+			} else if m.ducked || talks || m.loop != nil {
 				want = m.duck
 			}
 			g, step := m.timedGain, (want-m.timedGain)/float64(piece)*.35

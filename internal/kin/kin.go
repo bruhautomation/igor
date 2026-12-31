@@ -55,6 +55,7 @@ const (
 	sound              // 20 ms of it
 	bye                // it is over
 	silence            // I am still there, my microphone is off
+	clarity            // how clearly somebody is heard here; one that does not know it lets it be
 )
 
 const mark = "igor1"

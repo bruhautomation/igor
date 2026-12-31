@@ -3,6 +3,7 @@ package kin
 import (
 	"context"
 	"math"
+	"math/rand"
 	"strings"
 	"sync"
 	"testing"
@@ -101,24 +102,25 @@ func TestCall(t *testing.T) {
 	a, b, c := all[0].Call, all[1].Call, all[2].Call
 	got := make(chan float64, 1000)
 	var once sync.Once // the first call is listened to
-	b.Voice = func(read func([]float32) (int, error), _ func()) {
+	b.Voice = func(next func([]float32) bool, _ func()) {
 		go func() {
 			f := make([]float32, frame)
-			for {
-				n, err := read(f)
-				if err != nil {
-					once.Do(func() { close(got) })
-					return
-				}
+			for next(f) {
 				sum := 0.
-				for _, v := range f[:n] {
+				for _, v := range f {
 					sum += math.Abs(float64(v))
 				}
+				if sum == 0 {
+					time.Sleep(time.Millisecond)
+					continue
+				}
 				select {
-				case got <- sum / float64(n):
+				case got <- sum / float64(len(f)):
 				default:
 				}
+				time.Sleep(5 * time.Millisecond)
 			}
+			once.Do(func() { close(got) })
 		}()
 	}
 	p, ok := all[0].Peer("room B")
@@ -160,13 +162,61 @@ func TestCall(t *testing.T) {
 	until(t, "it is refused", func() bool { return a.State().Note == "Device b did not answer" })
 }
 
-func TestQueueKeepsUp(t *testing.T) {
-	q := &queue{more: make(chan struct{}, 1), over: make(chan struct{})}
-	for range 50 {
+// However the network brings a voice, it comes out whole after a moment, and not much later than it must.
+func TestQueue(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	for name, late := range map[string]func(int) int{ // when a piece comes, in milliseconds after it was said
+		"evenly":       func(int) int { return 3 },
+		"by fours":     func(n int) int { return 3 + 20*(3-n%4) },
+		"unevenly":     func(int) int { return r.Intn(70) },
+		"now and then": func(n int) int { return map[bool]int{true: 150, false: 5}[n%400 == 200] },
+	} {
+		q := newQueue()
+		const long = 60 * 50
+		at := make([][]int, long+100)
+		last := 0
+		for n := range long {
+			last = max(last, 20*n+late(n)) // in their order
+			at[min(last/20, len(at)-1)] = append(at[min(last/20, len(at)-1)], n)
+		}
+		out, holes, behind := make([]float32, frame), 0, 0.
+		for now := range long {
+			for _, n := range at[now] {
+				f := make([]float32, frame)
+				if n%150 < 120 { // words, and a pause
+					for i := range f {
+						f[i] = float32(1000 + n)
+					}
+				}
+				q.put(f)
+			}
+			if !q.next(out) {
+				t.Fatal("it ended")
+			}
+			said := out[0] >= 1000 && out[0] == out[frame-1]
+			if said {
+				behind = float64(now - int(out[0]-1000))
+			}
+			if n := now - int(behind); now > 1500 && n%150 < 119 && n%150 > 1 && !said {
+				holes++
+			}
+		}
+		gaps, dropped := q.counts()
+		t.Logf("%s: %d gaps, %d left out, %d holes in the second half, %.0f ms late", name, gaps, dropped, holes, 20*behind)
+		if holes > 8 || behind > 11 {
+			t.Error("it has holes, or lags")
+		}
+	}
+	q := newQueue()
+	for range 100 {
 		q.put(make([]float32, frame))
 	}
-	if len(q.wait) > most {
+	if len(q.wait) > full {
 		t.Errorf("%d wait; the voice lags", len(q.wait))
+	}
+	q.Close()
+	if q.next(make([]float32, frame)) {
+		t.Error("it does not end")
 	}
 }
 

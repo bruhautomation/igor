@@ -158,9 +158,6 @@ func wav(r *bufio.Reader) (Source, error) {
 	}
 }
 
-// Live is a voice as it comes in: 16 kHz, one channel, samples as large as an int16's.
-func Live(read func([]float32) (int, error)) (Source, error) { return to48(hw.MicRate, 1, read) }
-
 // changer makes any rate and number of channels the speaker's.
 type changer struct {
 	read   func([]float32) (int, error)
