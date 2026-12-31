@@ -199,7 +199,7 @@ func (l *Lights) Run(ctx context.Context) {
 				s, v = State{Bright: 1, Dim: 1, Idle: Style{"pulse", s.Color}}, -1
 			}
 		}
-		begins := l.starting(now, s, v >= 0, n)
+		begins := l.starting(now, s, v >= 0 || l.open || l.tries || l.erasing, n)
 		l.mu.Unlock()
 		level := 0.
 		if s.Phase == voice.Replying || s.Phase == voice.Listening {

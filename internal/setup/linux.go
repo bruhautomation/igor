@@ -108,12 +108,22 @@ func (w *Wlan) Known() bool {
 }
 
 func (w *Wlan) Scan() []Network {
-	run("ifconfig", w.Card, "up")
-	for range 4 {
-		if n := seen(run("iw", "dev", w.Card, "scan")); len(n) > 0 {
+	// Right after the start the radio is not there yet, and then for some seconds deaf.
+	for range 60 {
+		if _, err := net.InterfaceByName(w.Card); err == nil {
+			break
+		}
+		time.Sleep(time.Second)
+	}
+	for i := range 8 {
+		run("ifconfig", w.Card, "up")
+		out := run("iw", "dev", w.Card, "scan")
+		if n := seen(out); len(n) > 0 {
 			w.near = n
 			return n
 		}
+		said, _, _ := strings.Cut(strings.TrimSpace(out), "\n")
+		slog.Info("No network was seen", "try", i+1, "said", said, "bytes", len(out))
 		time.Sleep(2 * time.Second)
 	}
 	return nil

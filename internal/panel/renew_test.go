@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -171,5 +173,45 @@ func TestTold(t *testing.T) {
 	}
 	if s := told("../../homeassistant/CHANGELOG.md"); s == "" || len([]rune(s)) > 255 {
 		t.Error(s)
+	}
+}
+
+// Home Assistant passes a file on without its size. A small device still gets the sum it asks for.
+func TestSum(t *testing.T) {
+	file := strings.Repeat("program ", 50000)
+	want := sha256.Sum256([]byte(file))
+	took := 0
+	d := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/update" {
+			_, _ = io.WriteString(w, `{"version":"0.5.0","node":"pe","update":{"can":true,"arch":"some-pe"}}`)
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		if string(b) != file || r.ContentLength != int64(len(file)) || r.Header.Get("X-Igor-Sum") != hex.EncodeToString(want[:]) {
+			t.Error(len(b), r.ContentLength, r.Header.Get("X-Igor-Sum"))
+		}
+		took++
+	}))
+	defer d.Close()
+	p := &Panel{Dir: t.TempDir(), Find: func(context.Context) ([]Found, error) {
+		return []Found{{ID: "a", Name: "PE", Address: strings.TrimPrefix(d.URL, "http://")}}, nil
+	}}
+	if err := p.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	p.kept.Keys["a"] = "key"
+	p.Handler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/devices", nil))
+	for _, size := range []int64{int64(len(file)), -1} {
+		r := httptest.NewRequest("POST", "/api/system/a", strings.NewReader(file))
+		r.ContentLength = size
+		r.Header.Set("X-Igor", "1")
+		w := httptest.NewRecorder()
+		p.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Error(size, w.Code, w.Body)
+		}
+	}
+	if took != 2 {
+		t.Error(took)
 	}
 }

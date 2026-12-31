@@ -30,12 +30,15 @@ type Choice struct {
 	SAE            bool
 }
 
+// key is the other way to write a password: the 64 digits that are made from it.
+var key = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
+
 // Good says what is wrong with a choice.
 func (c Choice) Good() error {
 	if c.Name == "" || len(c.Name) > 32 {
 		return errors.New("That is no name for a network.")
 	}
-	if n := len(c.Password); n > 0 && (n < 8 || n > 63) || strings.IndexFunc(c.Password, func(r rune) bool { return r < ' ' }) >= 0 {
+	if n := len(c.Password); n > 0 && (n < 8 || n > 63) && !key.MatchString(c.Password) || strings.IndexFunc(c.Password, func(r rune) bool { return r < ' ' }) >= 0 {
 		return errors.New("A Wi-Fi password has 8 to 63 characters.")
 	}
 	return nil
@@ -46,8 +49,11 @@ func (c Choice) Good() error {
 func (c Choice) block() string {
 	how := "key_mgmt=NONE"
 	if c.Password != "" {
-		k, _ := pbkdf2.Key(sha1.New, c.Password, []byte(c.Name), 4096, 32)
-		how = "psk=" + hex.EncodeToString(k)
+		how = "psk=" + strings.ToLower(c.Password)
+		if !key.MatchString(c.Password) {
+			k, _ := pbkdf2.Key(sha1.New, c.Password, []byte(c.Name), 4096, 32)
+			how = "psk=" + hex.EncodeToString(k)
+		}
 		if c.SAE {
 			how = "key_mgmt=SAE\n ieee80211w=2\n sae_password=\"" + c.Password + "\""
 		}

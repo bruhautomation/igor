@@ -66,26 +66,26 @@ func (s *Shell) drawJoin() []image.Rectangle {
 		side := 330 * u
 		x, y, tx, ty, tw, at := 70*u, (h-side)/2, 70*u+side+60*u, (h-side)/2+24*u, w-side-200*u, float32(0)
 		if !s.wide() {
-			x, y, tx, ty, tw, at = (w-side)/2, h*.10, w/2, h*.10+side+70*u, w-100*u, .5
+			x, y, tx, ty, tw, at = (w-side)/2, h*.18, w/2, h*.18+side+80*u, w-100*u, .5
 		}
 		if code, err := qr.Encode(invite(is.Network), qr.M); err == nil {
 			parts = append(parts, part{id: "code", r: s.box(x, y, side, side), key: is.Network, draw: func(c *paint.Canvas) {
 				c.Round(x, y, side, side, 22*u, paint.Hex(0xffffff))
-				dot := (side - 40*u) / float32(code.Size)
+				dot := (side - 56*u) / float32(code.Size)
 				for j := range code.Size {
 					for i := range code.Size {
 						if code.Black(i, j) {
-							x0, y0 := int(x+20*u+dot*float32(i)+.5), int(y+20*u+dot*float32(j)+.5)
-							x1, y1 := int(x+20*u+dot*float32(i+1)+.5), int(y+20*u+dot*float32(j+1)+.5)
+							x0, y0 := int(x+28*u+dot*float32(i)+.5), int(y+28*u+dot*float32(j)+.5)
+							x1, y1 := int(x+28*u+dot*float32(i+1)+.5), int(y+28*u+dot*float32(j+1)+.5)
 							c.Fill(image.Rect(x0, y0, x1, y1), paint.Hex(0))
 						}
 					}
 				}
 			}})
 		}
-		ty = words("title", bold, 40*u, "Connect me to your Wi-Fi", tx, ty, tw, at, 2, k.text) + 12*u
+		ty = words("title", bold, 40*u, "Connect me to your Wi-Fi", tx, ty, tw, at, 2, k.text) + 18*u
 		if is.Trouble != "" {
-			ty = words("trouble", plain, 26*u, is.Trouble, tx, ty, tw, at, 2, k.hot) + 10*u
+			ty = words("trouble", plain, 26*u, is.Trouble, tx, ty, tw, at, 2, k.hot) + 22*u
 		}
 		ty = words("how", plain, 27*u, "Scan the code with your phone, or choose this network in its Wi-Fi settings:", tx, ty, tw, at, 3, k.dim) + 6*u
 		ty = words("name", bold, 34*u, is.Network, tx, ty, tw, at, 1, k.accent) + 10*u
@@ -96,7 +96,7 @@ func (s *Shell) drawJoin() []image.Rectangle {
 			title, line = "Looking for your Wi-Fi", "The networks I know are tried once more."
 		}
 		words("title", bold, 42*u, title, w/2, h*.42, w-120*u, .5, 2, k.text)
-		words("line", plain, 28*u, line, w/2, h*.42+110*u, w-120*u, .5, 2, k.dim)
+		words("line", plain, 28*u, line, w/2, h*.42+78*u, w-120*u, .5, 2, k.dim)
 	}
 	if is.Known {
 		bw, bh := 250*u, 74*u

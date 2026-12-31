@@ -1,5 +1,23 @@
 # Changes
 
+## 0.9.0
+
+### App
+
+- **An update says what it brings.** Home Assistant's update window shows it in a sentence or two, with a link to the whole list. Until now
+  it was empty.
+- A firmware file you choose yourself for a Voice Preview Edition is taken now. Sent through Home Assistant, it was always refused.
+
+### Devices
+
+- **Setup over your phone.** A device without a Wi-Fi network opens one of its own, named after itself. Join it with your phone, and a
+  page asks for yours. The same happens in a new house: it looks for the network it knows for three minutes, then opens its own.
+- **Factory reset by hand.** Hold both volume buttons for twelve seconds. A countdown shows on the screen or the ring; let go to stop
+  it. Everything is erased, and the device starts as if it were new.
+  It is also on the screen under Settings, About, and on the page a device shows in a browser.
+- **The Voice Preview Edition is heard every time.** After a start it spoke its first reply, and was silent for every one after that.
+- **The Voice Preview Edition takes updates over the network.** It refused all of them.
+- **New devices have names of their own**, such as "Echo Dot 4F2A", instead of all being called Igor. Yours keep theirs.
 ## 0.8.1
 
 ### Devices

@@ -237,14 +237,21 @@ func (p *Panel) system(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, size, sum := io.Reader(r.Body), r.ContentLength, ""
-	if size > 0 && size <= 16<<20 { // a small device wants to know the sum before; a whole system is too large to keep
-		b, err := io.ReadAll(io.LimitReader(r.Body, size))
-		if err != nil || int64(len(b)) != size {
+	// A small device wants to know the sum before; a whole system is too large to keep. Home Assistant passes a file on
+	// without saying how large it is, so that is found out by reading.
+	const small = 16 << 20
+	if size <= small {
+		b, err := io.ReadAll(io.LimitReader(r.Body, small+1))
+		if err != nil || size > 0 && int64(len(b)) != size {
 			http.Error(w, "It did not arrive whole.", http.StatusBadRequest)
 			return
 		}
-		is := sha256.Sum256(b)
-		body, sum = bytes.NewReader(b), hex.EncodeToString(is[:])
+		if body = bytes.NewReader(b); len(b) <= small {
+			is := sha256.Sum256(b)
+			size, sum = int64(len(b)), hex.EncodeToString(is[:])
+		} else {
+			body = io.MultiReader(body, r.Body)
+		}
 	}
 	if err := p.send(r.Context(), f, body, size, sum); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)

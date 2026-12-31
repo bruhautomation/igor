@@ -11,6 +11,31 @@ A page in the side bar for all your Igor devices.
 3. Choose its room and press **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
    weather come to its screen through this app. Nobody types a key or signs a device in.
 
+### In another house, or on another Wi-Fi
+
+A device that does not find a network it knows opens one of its own after three minutes. A new one does so at once.
+
+1. On your phone, open the Wi-Fi settings and join the network with the device's name, such as **Echo Dot 4F2A**. It has no password. A
+   device with a screen shows a code to scan instead.
+2. A page opens by itself. If not, open `http://192.168.4.1`.
+3. Choose your Wi-Fi, type its password, and select **Join**. The device's own network goes away as it joins yours. If the password was
+   wrong, it comes back and says so.
+
+Then add the device to that house's Home Assistant. The networks it knew before are kept, so it also works again where it came from.
+
+If your router is off for a while, nothing opens: that happens only after a start.
+
+### Factory reset
+
+This erases everything on the device: its name, settings, networks and its link to Home Assistant. Igor itself stays.
+
+- **By hand:** hold both volume buttons for twelve seconds. After two seconds the screen or the ring counts down. Let go to stop. On a
+  device with one button, hold that one: 25 seconds on most, 15 on a Voice Preview Edition.
+- **On its screen:** Settings, About, **Factory reset**, touched twice.
+- **In a browser:** open the device's own address, **About**, **Factory reset**.
+
+It starts again and opens a network of its own. In Home Assistant, remove the old entry under Settings, Devices & services.
+
 ### Adding one again
 
 Remove a device from Home Assistant, or move to a new Home Assistant, and it shows up under **New on your network** again. Press

@@ -31,7 +31,8 @@ cd igor
 python install.py
 ```
 
-It says which device it found, asks before it goes on, and for your Wi-Fi if the device knows none. Then it saves what only that device has,
+It says which device it found, asks before it goes on, and for your Wi-Fi if the device knows none. Leave that empty and the device opens
+a network of its own, where you choose it with a phone. Then it saves what only that device has,
 puts Igor on it, and waits until it runs. (`python3` on Mac and Linux.)
 
 **Then Home Assistant.** Add the app, open **Igor** in the sidebar, choose the device's room and select **Add**. Without the app, the device shows

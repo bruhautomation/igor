@@ -16,7 +16,7 @@ let s={near:[]};
 function list(){m.replaceChildren(el('h1',{},'Choose your Wi-Fi'),el('p',{},s.name+' joins the network you choose.'),s.trouble?el('p',{role:'alert'},s.trouble):null,
  ...s.near.map(n=>el('button',{type:'button',onclick:()=>ask(n)},el('span',{},n.name),bars(n.signal>-55?4:n.signal>-67?3:n.signal>-78?2:1))),
  el('button',{type:'button',onclick:()=>ask(null)},el('span',{},'Another network')))}
-function ask(n){const name=el('input',{autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:32,id:'n'}),word=el('input',{type:'password',autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:63,id:'w'}),bad=el('p',{role:'alert'});
+function ask(n){const name=el('input',{autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:32,id:'n'}),word=el('input',{type:'password',autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:64,id:'w'}),bad=el('p',{role:'alert'});
  const go=async e=>{e.preventDefault();const to=n?n.name:name.value;bad.textContent='';
   try{const r=await fetch('/setup/join',{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify({Name:to,Password:word.value})});if(r.ok)done(to);else bad.textContent=await r.text()}catch{bad.textContent='The device did not answer. Is this phone still in its network?'}};
  m.replaceChildren(el('h1',{},n?n.name:'Another network'),el('form',{onsubmit:go},...(n?[]:[el('label',{htmlFor:'n'},'Name of the network'),name]),

@@ -608,7 +608,9 @@ esp_err_t Igor::word_(httpd_req_t *r) {
 
 esp_err_t Igor::renew_(httpd_req_t *r) {
   // It stands in the program, where another device looks for it before it takes this one's.
-  __attribute__((used)) static const char MINE[] = MARK IGOR_DEVICE ":" IGOR_VERSION ":";
+  // The compiler and the linker drop what nothing reads at run time, so it is read through a volatile pointer.
+  static const char MINE[] = MARK IGOR_DEVICE ":" IGOR_VERSION ":";
+  const char *volatile mark = MINE;
   std::string want = header(r, "X-Igor-Sum"), is = std::string(MARK) + this->device_ + ":", said;
   const esp_partition_t *p = esp_ota_get_next_update_partition(nullptr);
   bool busy = this->renewing_.exchange(true);
@@ -625,7 +627,7 @@ esp_err_t Igor::renew_(httpd_req_t *r) {
     this->renewing_ = false;
     return fail(r, status, say);
   };
-  if (p == nullptr || r->content_len < 200000 || r->content_len > p->size || want.size() != 64 || MINE[0] != 'I')
+  if (p == nullptr || r->content_len < 200000 || r->content_len > p->size || want.size() != 64 || *mark != 'I')
     return stop("400 Bad Request", "This is not a version for this device.");
   this->in_loop_([this]() {
     this->said_ = "taking";

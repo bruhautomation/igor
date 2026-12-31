@@ -101,6 +101,8 @@ For the Linux and Echo routes, and the PC image:
 - Settings are written rarely, only when they change. Old flash storage is often near the end of its life.
 - Where storage is badly worn, the whole system runs from memory.
 - Wi-Fi reconnects by itself. The device restarts if it is stuck.
+- A device that knows no network, or finds none it knows within three minutes of its start, opens one of its own (`internal/setup`).
+  Losing the Wi-Fi later opens nothing: a router that is off for an hour is no reason to let strangers choose another.
 - Any battery device needs charging limits in its profile. Old batteries kept full and warm can swell.
 
 How a device starts Igor (`base/`):
@@ -114,6 +116,12 @@ How a device starts Igor (`base/`):
   system left. Only then is that gone.
 - What a chip needs besides is in `chips/<id>/`: `hooks` for the start, `bootset` for where its bootloader looks, `chip` for what
   has to be saved from the unit first.
+
+**Setup and factory reset** belong to `igord -watch`, a small part that runs as root beside the program. It has the radio while the
+device's own network is open, serves the page that asks for the Wi-Fi, and lets a phone reach nothing else. It also watches the volume
+buttons and does the reset, so both work when the program does not. It tells the program what it does in `/run/igor-setup/state.json`.
+The reset removes the settings, what Home Assistant and apps left, and the Wi-Fi. The maker's files for the radio and the sound stay, and
+so does the system: it never writes to a system or start-up partition.
 
 `install.py` does all of that over a cable, and `tools/virtual.py` rehearses it on a device that is not there.
 
