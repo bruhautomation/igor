@@ -19,18 +19,19 @@ let on = new Set, tab = '', fresh = {}, open = new Set; // chosen devices, the p
 let said = '', busy = false, first = true, adding = '', word = '', only = '', ups = {}, stamp = Date.now();
 
 /* the devices and their settings */
-const chosen = () => devs.filter(d => on.has(d.id) && d.is);
+const chosen = () => atHouse ? [HOUSE] : devs.filter(d => on.has(d.id) && d.is);
 const nameOf = d => d.is ? d.is.name : d.name;
 const now = (d, k) => d.all.get(k)?.value;
 const val = (d, k) => fresh[d.id] && k in fresh[d.id] ? fresh[d.id][k] : now(d, k);
-const shown = (d, k) => { // whether it matters, as the others are set
+const shown = (d, k, v = val) => { // whether it matters, as the others are set
   const s = d.all.get(k); if (!s) return false; if (!s.when) return true;
   const [p, w] = s.when.split('=');
-  return !(d.all.has(p) && !shown(d, p)) && (w == '*' ? !!val(d, p) : w.split('|').includes(String(val(d, p))));
+  return !(d.all.has(p) && !shown(d, p, v)) && (w == '*' ? !!v(d, p) : w.split('|').includes(String(v(d, p))));
 };
 const changes = () => Object.values(fresh).reduce((n, s) => n + Object.keys(s).length, 0);
 function set(l, k, v) {
   if (k == 'sound.tap' && v) new Audio('api/tap/' + v).play().catch(() => { });
+  if (atHouse) { keep({ set: { [k]: v } }); return }
   for (const d of l) {
     if (!d.all.has(k)) continue;
     const f = fresh[d.id] ||= {};
@@ -45,11 +46,11 @@ async function load() {
   try { r = await fetch('api/devices') } catch { r = null }
   $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
-  const j = await r.json(); pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version; house = j.house || {};
+  const j = await r.json(); pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version; house = j.house || {}; usual = j.usual || {};
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
-  arrange();
+  arrange(); furnish();
   if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
-  for (const i of [...on]) if (!devs.some(d => d.id == i && d.is)) { on.delete(i); delete fresh[i] }
+  for (const i of [...on]) if (!ups[i] && !devs.some(d => d.id == i && d.is)) { on.delete(i); delete fresh[i] } // one that restarts for an update stays chosen
   $('sub').textContent = devs.length ? plural(devs.length, 'device') : ''; draw(); reshelve(); if ($('seek').value) others();
 }
 // every setting of the chosen devices, once
@@ -78,13 +79,14 @@ const say = (s, v) => s.kind == 'switch' ? (v ? 'On' : 'Off') : s.kind == 'range
   : s.kind == 'many' ? (String(v).split(',').map(x => (s.options.find(o => o.Value == x) || {}).Name || x).join(', ') || 'None') : (s.options || []).find(o => o.Value == v)?.Name || (v === '' ? 'Not set' : String(v));
 
 /* one setting */
+const mixed = () => atHouse ? 'Not set' : 'Mixed';
 function control(s, v, id, to) {
   const mix = v === undefined;
   if (s.kind == 'switch') { const a = el('input', { type: 'checkbox', id, checked: !!v, onchange: e => to(e.target.checked) }); a.indeterminate = mix; return a }
   if (s.kind == 'range') {
-    const o = el('output', {}, mix ? 'Mixed' : say(s, v)), l = s.stops, at = x => l ? l[+x] : +x, a = l ? 0 : +s.min, b = l ? l.length - 1 : +s.max;
+    const o = el('output', {}, mix ? mixed() : say(s, v)), l = s.stops, at = x => l ? l[+x] : +x, a = l ? 0 : +s.min, b = l ? l.length - 1 : +s.max;
     const now = mix ? (a + b) / 2 : l ? l.reduce((n, x, i) => Math.abs(x - v) < Math.abs(l[n] - v) ? i : n, 0) : v;
-    return el('span', { className: 'ctl' }, el('input', { type: 'range', id, min: a, max: b, step: l ? 1 : s.step || 1, value: now, 'aria-valuetext': mix ? 'Mixed' : say(s, v), oninput: e => { o.textContent = say(s, at(e.target.value)); e.target.setAttribute('aria-valuetext', o.textContent) }, onchange: e => to(at(e.target.value)) }), o);
+    return el('span', { className: 'ctl' }, el('input', { type: 'range', id, min: a, max: b, step: l ? 1 : s.step || 1, value: now, 'aria-valuetext': mix ? mixed() : say(s, v), oninput: e => { o.textContent = say(s, at(e.target.value)); e.target.setAttribute('aria-valuetext', o.textContent) }, onchange: e => to(at(e.target.value)) }), o);
   }
   if (s.kind == 'color') {
     const known = s.options.some(o => o.Value == v), c = s.options.find(o => o.Value == v)?.Color || (String(v)[0] == '#' ? v : '#ffffff');
@@ -92,7 +94,7 @@ function control(s, v, id, to) {
       ...s.options.map(o => el('button', { className: 'dot' + (o.Color ? '' : ' word'), title: o.Name, 'aria-label': o.Name, 'aria-pressed': String(o.Value == v), ...(o.Color ? { style: 'background:' + o.Color } : {}), onclick: () => to(o.Value) }, o.Color ? '' : o.Name)),
       el('span', { className: 'own' + (!mix && !known ? ' on' : ''), title: 'Any color' }, el('input', { type: 'color', id, 'aria-label': s.name + ': any color', value: c, onchange: e => to(e.target.value) })));
   }
-  if (s.kind == 'choice') return el('select', { id, onchange: e => to(e.target.value) }, mix ? el('option', { value: '', selected: true, disabled: true }, 'Mixed') : null, ...s.options.map(o => el('option', { value: o.Value, selected: o.Value === v }, o.Name)));
+  if (s.kind == 'choice') return el('select', { id, onchange: e => to(e.target.value) }, mix ? el('option', { value: '', selected: true, disabled: true }, mixed()) : null, ...s.options.map(o => el('option', { value: o.Value, selected: o.Value === v }, o.Name)));
   if (s.kind == 'many' && !s.options.length) return el('small', {}, 'Home Assistant has none yet');
   if (s.kind == 'many') return el('span', { className: 'many', role: 'group', 'aria-label': s.name }, ...s.options.map(o => el('label', {}, el('input', {
     type: 'checkbox', checked: !mix && String(v).split(',').includes(o.Value), onchange: e => {
@@ -101,7 +103,7 @@ function control(s, v, id, to) {
     }
   }), o.Color ? el('i', { className: 'tone', style: 'background:' + o.Color }) : null, o.Name)));
   if (s.kind == 'time') return el('input', { type: 'time', id, value: mix ? '' : clock(v), onchange: e => { if (!e.target.value) return; const [h, n] = e.target.value.split(':'); to(h * 60 + +n) } });
-  return el('input', { type: 'text', id, value: mix ? '' : v, placeholder: mix ? 'Mixed' : '', onchange: e => to(e.target.value.trim()) });
+  return el('input', { type: 'text', id, value: mix ? '' : v, placeholder: mix ? mixed() : '', onchange: e => to(e.target.value.trim()) });
 }
 // What something does, behind a small i: shown while the mouse is on it, or by a tap.
 const info = (name, t) => t ? el('button', { className: 'i', type: 'button', 'aria-label': 'About ' + name, 'data-tip': t }, icon(INFO)) : null;
@@ -120,7 +122,7 @@ addEventListener('click', e => { const b = tipAt(e); b?.className == 'i' ? tip(p
 addEventListener('keydown', e => { if (e.key == 'Escape' && tipOf) tip(null) }); addEventListener('scroll', () => tipOf && tip(null), { passive: true, capture: true });
 function row(m, where) {
   const s = m.def, one = m.on.length == 1, note = where ? [where] : [], each = !one && open.has(m.key), id = 'f-' + m.key;
-  if (m.value === undefined) {
+  if (m.value === undefined && !atHouse) {
     const by = new Map; for (const d of m.on) { const t = say(d.all.get(m.key), val(d, m.key)); by.set(t, [...(by.get(t) || []), nameOf(d)]) }
     note.push([...by].map(([t, l]) => t + ': ' + (l.length < 4 ? list(l) : plural(l.length, 'device'))).join(' · '));
   } else if (m.new) { const was = [...new Set(m.on.map(d => say(d.all.get(m.key), now(d, m.key))))]; note.push('Was ' + list(was)) }
@@ -190,11 +192,11 @@ const chip = (on, name, f) => el('button', { 'aria-pressed': String(on), onclick
 const again = () => { seen = null; draw() };
 // The preview stands beside the settings, or fills the window.
 function view(all, sel, quest) {
-  const box = $('view'), g = eye() ? sel.filter(d => now(d, 'camera.on')) : glassy(sel), ring = tab == 'lights', kinds = eye() ? [['camera', 'Now']] : LOOKS[tab];
+  const box = $('view'), g = eye() ? sel.filter(d => now(d, 'camera.on')) : glassy(sel), ring = tab == 'lights', kinds = eye() && atHouse ? null : eye() ? [['camera', 'Now']] : LOOKS[tab];
   if (quest || !(ring || kinds && g.length)) { $('all').className = ''; box.replaceChildren(); seen = null; run++; if (large()) $('big').close(); return }
   $('all').className = 'seen';
   if (ring) { drawRing(all, box); return }
-  const real = tab == 'display', may = [...kinds, ...(real ? [['real', 'On the screen now']] : [])];
+  const real = tab == 'display' && !atHouse, may = [...kinds, ...(real ? [['real', 'On the screen now']] : [])];
   if (!may.some(k => k[0] == look)) look = kinds[0][0];
   const d = g.find(x => x.id == lookAt) || g[0], [w, h] = eye() ? [4, 3] : shape(d), q = { set: looks(d), show: look, w, h, wide: large() ? 1280 : 800 }, key = JSON.stringify([d.id, q]);
   if (seen?.key == key && document.contains(seen.img) && seen.n == g.length && seen.tab == tab) return;
@@ -310,23 +312,24 @@ function listed() {
 }
 const search = el('input', { type: 'search', id: 'word', placeholder: 'Name, room or model', 'aria-label': 'Search devices', oninput: e => { word = e.target.value; draw() } });
 function side() {
-  const see = listed(), up = see.filter(d => d.is), every = up.length && up.every(d => on.has(d.id)), lots = devs.length > 7, sel = chosen();
+  const see = listed(), up = see.filter(d => d.is), every = !atHouse && up.length && up.every(d => on.has(d.id)), lots = devs.length > 7, sel = chosen();
   const chips = [...kinds.filter(k => devs.some(k[2]) && !devs.every(k[2])).map(k => [k[0], k[1]]), ...[...new Set(devs.map(d => d.room).filter(Boolean))].map(r => ['room:' + r, r])];
   const newer = devs.filter(d => d.newer && !ups[d.id]);
   return [
     el('button', { id: 'pick', 'aria-expanded': String($('side').classList.contains('open')), onclick: () => { $('side').classList.toggle('open'); draw() } }, el('span', {}, el('b', {}, editing(sel)), el('small', { style: 'display:block' }, sel.length ? sel.length < 4 ? list(sel.map(nameOf)) : sel.slice(0, 2).map(nameOf).join(', ') + ' and ' + (sel.length - 2) + ' more' : '')), el('span', { className: 'dim' }, $('side').classList.contains('open') ? 'Done' : 'Change')),
     waiting(),
-    newer.length ? el('section', { className: 'card tools note', 'aria-label': 'Updates' }, el('div', { className: 'line' }, el('span', {}, 'Version ' + version + ' is ready for ' + (newer.length == 1 ? nameOf(newer[0]) : plural(newer.length, 'device'))), el('button', { className: 'go soft', onclick: () => newer.forEach(renew) }, newer.length == 1 ? 'Update' : 'Update all'))) : null,
-    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), devs.length > 2 ? el('select', { id: 'sort', 'aria-label': 'Sort devices', title: 'By status: not reached first, then those with an update', onchange: e => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([v, [n]]) => el('option', { value: v, selected: v == by }, n))) : null, up.length > 1 ? el('button', { className: 'link', onclick: () => { for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
+    newer.length ? el('section', { className: 'card tools note', 'aria-label': 'Updates' }, el('div', { className: 'line' }, el('span', {}, 'An update is ready for ' + (newer.length == 1 ? nameOf(newer[0]) : plural(newer.length, 'device'))), el('button', { className: 'go soft', onclick: () => newer.forEach(renew) }, newer.length == 1 ? 'Update' : 'Update all'))) : null,
+    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), devs.length > 2 ? el('select', { id: 'sort', 'aria-label': 'Sort devices', title: 'By status: not reached first, then those with an update', onchange: e => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([v, [n]]) => el('option', { value: v, selected: v == by }, n))) : null, up.length > 1 ? el('button', { className: 'link', onclick: () => { atHouse = false; for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
       lots ? el('div', { className: 'find' }, search, chips.length > 1 ? el('div', { className: 'chips' }, ...chips.map(([v, n]) => el('button', { 'aria-pressed': String(only == v), onclick: () => { only = only == v ? '' : v; draw() } }, n))) : null) : null,
+      devs.some(d => d.is) ? houseRow() : null,
       el('div', { className: 'list' }, ...see.map(d => {
-        const c = on.has(d.id), u = ups[d.id];
-        return el('label', { className: 'dev' + (c ? ' on' : '') }, el('input', { type: 'checkbox', id: 'd-' + d.id, checked: c, disabled: !d.is, onchange: e => { e.target.checked ? on.add(d.id) : off(d); draw() } }),
-          el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem), houseFlag(d)));
+        const c = !atHouse && on.has(d.id), u = ups[d.id];
+        return el('label', { className: 'dev' + (c ? ' on' : '') }, el('input', { type: 'checkbox', id: 'd-' + d.id, checked: c, disabled: !d.is, onchange: e => { if (atHouse) { atHouse = false; on = new Set([d.id]) } else e.target.checked ? on.add(d.id) : off(d); draw() } }),
+          el('span', { style: 'min-width:0' }, el('b', {}, nameOf(d)), u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.is ? el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · ')) : el('small', { className: 'bad' }, 'Not reached: ' + d.problem)), houseFlag(d));
       }), see.length || !devs.length ? null : el('p', { className: 'dim', style: 'padding:.6rem .9rem' }, 'None match.')), houseFoot()),
   ].filter(Boolean);
 }
-const editing = sel => !sel.length ? 'No device chosen' : sel.length == 1 ? 'Editing ' + nameOf(sel[0]) : sel.length == devs.length ? 'Editing all ' + sel.length + ' devices' : 'Editing ' + sel.length + ' devices';
+const editing = sel => atHouse ? 'House settings' : !sel.length ? 'No device chosen' : sel.length == 1 ? 'Editing ' + nameOf(sel[0]) : sel.length == devs.length ? 'Editing all ' + sel.length + ' devices' : 'Editing ' + sel.length + ' devices';
 function off(d) { on.delete(d.id); delete fresh[d.id] }
 
 /* the devices themselves: name, room and version */
@@ -337,7 +340,7 @@ function about(sel) {
     const put = o => { const n = { ...(draft[i] || was), ...o }; n.name == was.name && n.room == was.room ? delete draft[i] : draft[i] = n; bad.textContent = ''; save.disabled = !draft[i]; other.hidden = n.room != '+' };
     const save = el('button', { className: 'go', disabled: !draft[i] }, 'Save'), bad = el('p', { className: 'bad', role: 'alert' }, w.bad || '');
     const other = el('input', { type: 'text', id: 'other-' + i, maxLength: 60, placeholder: 'Name of the room', 'aria-label': 'Name of the new room', hidden: w.room != '+', value: w.other || '', oninput: e => put({ other: e.target.value }) });
-    const state = u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.newer ? el('button', { className: 'soft go', onclick: () => renew(d) }, 'Update to ' + d.newer) : el('small', {}, d.is.update.can ? 'Version ' + d.is.version + ', up to date' : 'Needs one update over USB first');
+    const state = u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.newer ? el('button', { className: 'soft go', onclick: () => renew(d) }, 'Update') : el('small', {}, d.is.update.can ? 'Up to date' : 'Needs one update over USB first');
     const fact = (n, v) => v ? el('div', {}, el('dt', {}, n), el('dd', {}, v)) : null;
     return el('section', { className: 'card unit', 'aria-label': nameOf(d) },
       el('header', {}, el('div', {}, el('h2', {}, nameOf(d)), el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · '))), state,
@@ -349,10 +352,10 @@ function about(sel) {
           if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
         } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
           el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
-        el('dl', {}, fact('Device', d.is.model), fact('Igor', d.is.version), fact('Firmware', d.is.update.system), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
+        el('dl', {}, fact('Device', d.is.model), fact('Firmware', d.is.version), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
         el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
         keyed(d),
-        d.is.update.can ? el('details', {}, el('summary', {}, 'Install a firmware file'), el('div', {}, el('small', {}, 'Firmware you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
+        d.is.update.can ? el('details', {}, el('summary', {}, 'Install a file you built'), el('div', {}, el('small', {}, 'For those who build Igor themselves: a file that ends in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
   });
 }
 
@@ -386,7 +389,7 @@ function meter(v, below) {
 }
 async function measure() {
   const mine = ++sensing;
-  while (mine == sensing && ['sensors', 'night'].includes(tab) && chosen().length) {
+  while (mine == sensing && ['sensors', 'night'].includes(tab) && !atHouse && chosen().length) {
     if (!document.hidden && !$('main').hidden) try {
       const r = await fetch('api/sensors?of=' + chosen().map(d => encodeURIComponent(d.id)).join()); if (mine != sensing) return;
       if (r.ok) { senses = { ...senses, ...await r.json() }; const news = heardOf(); if (news != heardWas) { heardWas = news; draw(); return } for (const [e, make] of lives) e.replaceChildren(...make().filter(Boolean)) }
@@ -439,24 +442,34 @@ function night(sel) {
     el('section', {}, el('h2', {}, 'What changes at night'), el('p', {}, does.length ? (t => t[0].toUpperCase() + t.slice(1))(list(does)) + '.' : 'Nothing yet: choose it below.'), many ? el('small', {}, 'On ' + nameOf(d) + '.') : null));
 }
 
-async function renew(d) { await bring(d, () => post('api/update/' + encodeURIComponent(d.id), {}), d.newer) }
+// A device gets what it needs, one part after the other, until it has the newest version.
+async function renew(d) {
+  for (let n = 0, more = true; more && n < 3; n++) more = await bring(d, () => post('api/update/' + encodeURIComponent(d.id), {}), true);
+}
 async function system(d, f) { await bring(d, () => fetch('api/system/' + encodeURIComponent(d.id), { method: 'POST', headers: { 'X-Igor': '1', 'Content-Type': 'application/octet-stream' }, body: f })) }
-async function bring(d, send, to) {
+// It answers whether there is another part to come.
+async function bring(d, send, ours) {
   const tell = (t, bad) => { ups[d.id] = { said: t, bad }; draw() }, was = d.is.version, sys = d.is.update.system; let steady = 0;
-  tell('Sending the new version…'); let r; try { r = await send() } catch { r = null }
-  if (!r || !r.ok) { tell(r ? 'Not updated: ' + (await r.text()).trim() : 'The panel does not answer.', true); return }
-  tell('Starting the new version…');
+  const well = async v => { delete ups[d.id]; said = nameOf(d) + ' is up to date, with version ' + v + '.'; await load(); return false };
+  tell('Sending the update…'); let r; try { r = await send() } catch { r = null }
+  if (!r || !r.ok) { tell(r ? 'Not updated: ' + (await r.text()).trim() : 'The panel does not answer.', true); return false }
+  const got = ours ? await r.json() : null;
+  tell('Starting the update…');
   for (let i = 0; i < 100; i++) {
     await wait(3e3); let j = null; try { const q = await fetch('api/device/' + encodeURIComponent(d.id)); if (q.ok) j = await q.json() } catch { }
-    if (!j) continue;
+    if (!j) { steady = 0; continue }
     const s = j.is.update.said || '';
-    if (s.startsWith('failed')) { tell('Not updated: ' + (s.replace(/^failed\s*/, '') || 'it went back to the version before'), true); await load(); return }
-    if (s.startsWith('done') && (to ? j.is.version == to : j.is.version != was || i > 10)) { delete ups[d.id]; said = nameOf(d) + ' now runs ' + j.is.version + '.'; await load(); return }
-    // Some devices settle a new system by themselves, and what was said before is gone with the restart.
-    if (!to && !s && j.is.update.system != sys && ++steady >= 10) { delete ups[d.id]; said = nameOf(d) + ' now has firmware ' + j.is.update.system + '.'; await load(); return }
-    if (j.is.version != was) tell('Running ' + j.is.version + ', checking that it stays up…');
+    if (s.startsWith('failed')) { tell('Not updated: ' + (s.replace(/^failed\s*/, '') || 'it went back to the version before'), true); await load(); return false }
+    const there = !got ? j.is.version != was || j.is.update.system != sys || i > 10 : got.kind == 'system' ? j.is.update.system == got.version : j.is.version == got.version;
+    // Some devices settle a new system by themselves, and what was said before is gone with the restart. Before
+    // another part goes there, they get the time to go back.
+    if (there && (s.startsWith('done') || !s && got?.kind != 'program' && (!got || j.is.update.system != sys) && ++steady >= (j.newer && ours ? 90 : 10))) {
+      if (ours && j.newer) { d.is.version = j.is.version; d.is.update.system = j.is.update.system; return true }
+      return well(j.is.version);
+    }
+    if (there) tell('Started, checking that it stays up…');
   }
-  tell('It has not said how the update went.', true);
+  tell('It has not said how the update went.', true); return false;
 }
 
 /* devices that wait to be added */
@@ -467,7 +480,7 @@ async function joined(n, room, more = {}) {
   const had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room, ...more }) } catch { r = null }
   if (r && r.status == 423) { proving[n.id] = { ...await r.json(), room }; adding = ''; draw(); $('code-' + n.id)?.focus(); if (proving[n.id].needs == 'button') holding(n, room); return }
   delete proving[n.id]; adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x.id != n.id); draw();
-  if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare settings” gives it the settings of your other devices.'; draw() } find() }
+  if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { atHouse = false; on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Use house settings” in the list sets it like the others.'; draw() } find() }
 }
 async function holding(n, room) {
   while (proving[n.id]?.needs == 'button') {
@@ -529,6 +542,7 @@ function differences(to, from) {
   return { list: [...by.values()].sort((a, b) => pages.indexOf(a.def.group) - pages.indexOf(b.def.group) || at(a.key) - at(b.key)), split };
 }
 function compare() {
+  atHouse = false;
   const all = devs.filter(d => d.is), sel = chosen(), some = sel.length && sel.length < all.length, not = new Set(PLACE);
   const rest = l => all.filter(d => !l.includes(d));
   // With every device chosen, begin with the one that is the odd one out.
@@ -562,7 +576,7 @@ function compare() {
       for (const x of now_) if (!not.has(x.key)) for (const t of x.on) { const f = fresh[t.id] ||= {}; x.want === now(t, x.key) ? delete f[x.key] : f[x.key] = x.want; if (!Object.keys(f).length) delete fresh[t.id]; page ||= x.def.group }
       if (page) tab = page; said = ''; d.close(); draw();
     }
-  }, el('h2', {}, 'Compare settings'), el('p', { className: 'line match' }, 'Make', whom, 'like', like), box,
+  }, el('h2', {}, 'Compare devices'), el('p', { className: 'line match' }, 'Make', whom, 'like', like), box,
     el('div', { className: 'end' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), go)));
 }
 
@@ -570,7 +584,7 @@ function compare() {
 function draw() {
   tip(null); lives = []; const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
   for (const m of all) if (m.see && !groups.some(g => g.id == m.def.group)) groups.push({ id: m.def.group, name: m.def.page });
-  for (const [id, name] of [['sensors', 'Sensors'], ['about', 'About']]) if (sel.length && !groups.some(g => g.id == id)) groups.push({ id, name });
+  for (const [id, name] of [['sensors', 'Sensors'], ['about', 'About']]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name });
   groups.sort((a, b) => pages.indexOf(a.id) - pages.indexOf(b.id));
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   const quest = $('seek').value.trim();
@@ -583,10 +597,11 @@ function draw() {
     const bar = document.querySelector('nav')?.scrollLeft || 0;
     $('main').replaceChildren(
       el('div', { className: 'who' }, el('b', {}, editing(sel)), sel.length > 1 ? el('span', { className: 'dim' }, sel.length < 7 ? list(sel.map(nameOf)) : '') : null),
+      ...(atHouse ? [houseHead()] : []),
       el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
       lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
-      ...(['screensaver', 'home', 'calendar', 'about'].includes(tab) ? unsigned(sel) : []),
-      ...(tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
+      ...(!atHouse && ['screensaver', 'home', 'calendar', 'about'].includes(tab) ? unsigned(sel) : []),
+      ...(atHouse ? [] : tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
       ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
@@ -595,6 +610,7 @@ function draw() {
   const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
   $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
   for (const b of ['drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
+  $('undo').hidden = !undoing || said != undoing.said;
   if (at && at != document.activeElement?.id) $(at)?.focus({ preventScroll: true }); scrollTo(0, y);
 }
 $('drop').onclick = () => { fresh = {}; said = ''; draw() };

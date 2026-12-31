@@ -57,17 +57,17 @@ unlocked device goes back by itself to what it had right before.
 
 | | Echo Dot 2 | Echo Show 8 | Echo 2 | Voice PE | Vizio |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **Wake words and voice** | ● | ● | ◐ | ○ | ● |
+| **Wake words and voice** | ● | ● | ● | ○ | ● |
 | **Speaker, music, chimes** | ● | ● | ● | ◐ | ● |
 | **Screen with panels** | – | ● | – | – | ● |
-| **Touch** | – | ◐ | – | – | ● |
+| **Touch** | – | ● | – | – | ● |
 | **Live video from cameras** | – | ● | – | – | ● |
 | **Ring of lights** | ● | – | ● | ○ | – |
-| **Buttons you can assign** | ◐ | ◐ | ◐ | ◐ | ● |
-| **Microphones off by a switch** | ● | ◐ | ● | ◐ | – |
+| **Buttons you can assign** | ● | ● | ● | ● | ● |
+| **Microphones off by a switch** | ● | ● | ● | ◐ | – |
 | **Light sensor** | ○ | ● | ● | – | ● |
 | **Motion sensor** | – | – | – | – | ● |
-| **Camera of its own** | – | ◐ | – | – | – |
+| **Camera of its own** | – | ● | – | – | – |
 | **Updates over Wi-Fi** | ● | ● | ● | ◐ | ● |
 | **Bluetooth** | ○ | ○ | ○ | ○ | ○ |
 
@@ -87,7 +87,7 @@ Code, with the device beside you:
   listen for it
 - **Live video on the device itself:** touch a camera and see it move. The device plays Home Assistant's stream with a decoder of its own,
   up to 1920x1080, without a browser in between
-- **What's new**, one click on the version in the header: for the app, every device and its firmware
+- **What's new**, one click on the version in the header: for the app and for every device
 - **Panel:** clock, weather, media, timers, and pages for each room with lights, climate, music, calendars and cameras,
   which you make in an editor by dragging things into place
 - **Eight home screens**, from one big clock to the weather, today's plan or the whole week
@@ -103,7 +103,7 @@ Code, with the device beside you:
 - **Hardware is yours to assign:** each button has a job for a press, a double press and a hold, and Home
   Assistant hears about all of them
 - **Settings** on the device, on a web page and in Home Assistant, always the same ones; house settings say how every device
-  should be, and mark the ones that differ
+  should be, show what differs, and bring a device back with one click
 - **All devices at once:** the [Home Assistant app](homeassistant) adds new devices, updates them, edits their panels, and
   changes colors, lights and everything else on as many of them as you like
 - **Gentle on old flash:** the system runs from memory and writes only when a setting changes

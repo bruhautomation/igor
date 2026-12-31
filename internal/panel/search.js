@@ -48,13 +48,13 @@ function found(q, all, sel, groups) {
   const lead = (kind, name, f) => go.push(el('button', { onclick: () => goto_(f) }, el('small', {}, kind), name));
   for (const g of groups) if (fit(l, [g.name, PAGES[g.id], lines[g.id]])) lead('Page', g.name, () => { tab = g.id; draw() });
   // A device is chosen alone, but what waits to be applied to others is not lost for it.
-  for (const d of devs) if (d.is && fit(l, [nameOf(d), d.room, d.is.model])) lead('Device', nameOf(d), () => { on = new Set([d.id, ...Object.keys(fresh)]); draw() });
+  for (const d of devs) if (d.is && fit(l, [nameOf(d), d.room, d.is.model])) lead('Device', nameOf(d), () => { atHouse = false; on = new Set([d.id, ...Object.keys(fresh)]); draw() });
   for (const p of book?.panels || []) if (fit(l, [p.name, 'Panels', p.doc?.room, (p.doc?.pages || []).map(x => x.name).join(' ')])) lead('Panel', p.name, () => { turn('panels'); edit(p) });
   if (fit(l, ['Panels', 'dashboard room pages editor layout'])) lead('Go to', 'Panels', () => turn('panels'));
   for (const w of lex?.words || []) if (fit(l, [w.phrase, 'Wake words'])) lead('Wake word', w.phrase, () => turn('words'));
   if (fit(l, ['Wake words', 'train record phrase wakeword'])) lead('Go to', 'Wake words', () => turn('words'));
-  if (fit(l, ['Compare settings', 'difference align copy match same'])) if (devs.filter(d => d.is).length > 1) lead('Go to', 'Compare settings', () => { draw(); compare() });
-  if (fit(l, ['House settings', 'default standard everywhere all devices same'])) lead('Go to', 'House settings', () => { draw(); houses() });
+  if (fit(l, ['Compare devices', 'difference align copy match same'])) if (devs.filter(d => d.is).length > 1) lead('Go to', 'Compare devices', () => { draw(); compare() });
+  if (fit(l, ['House settings', 'default standard everywhere all devices same'])) lead('Go to', 'House settings', () => visit(true));
 
   out.push(el('div', { className: 'who' }, el('b', {}, 'Results for “' + q + '”'), sel.length ? el('span', { className: 'dim' }, editing(sel)) : null, el('button', { className: 'link', onclick: () => { clear_(); draw() } }, 'Close search')));
   if (go.length) out.push(el('div', { className: 'leads', role: 'group', 'aria-label': 'Go to' }, ...go.slice(0, 12)));

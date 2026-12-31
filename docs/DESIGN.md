@@ -231,8 +231,11 @@ An update is one of two kinds, so that a change to the program doesn't mean rebu
 - **Program:** Igor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
   so app and devices have one version. It takes seconds, without a restart of the device.
 - **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. Images
-  to install come with each release on GitHub. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
+  to install come with each release on GitHub. The app can carry them too, for the devices named in `homeassistant/systems.txt`. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
   tuning, is never in them: the installer takes it from the unit itself, and there it stays.
+
+Nobody has to know the difference. A device shows one version, the program's, and one button brings what it needs: the system first when that is
+newer, then the program. An update is offered only when a part called Devices in the changelog is newer than the device.
 
 Rules:
 

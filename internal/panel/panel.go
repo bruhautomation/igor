@@ -70,7 +70,10 @@ type Panel struct {
 	slow    *http.Client      // for what takes long: a new version
 	told    map[string]string // what a device was told of the house last
 	when    map[string]time.Time
-	going   map[string]string // devices a new version is on its way to
+	going   map[string]string    // devices a new version is on its way to
+	changed string               // the newest version with something new for the devices
+	wishes  map[string]*wish     // Install was pressed in Home Assistant
+	based   map[string]time.Time // when a device was sent a system
 	seen    previews
 	kick    chan struct{} // look after the devices now
 	lists   Lists
@@ -88,6 +91,7 @@ type kept struct {
 	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
 	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
 	House   map[string]any    `json:"house,omitempty"`   // how every device should be set; see standard.go
+	Loose   []string          `json:"loose,omitempty"`   // what every device sets for itself, though a house begins with it
 	Mine    map[string]string `json:"mine,omitempty"`    // the keys again, by hardware address: that stays when a device leaves Home Assistant
 }
 
@@ -99,6 +103,7 @@ func (p *Panel) Setup() error {
 	p.http, p.slow = &http.Client{Timeout: 6 * time.Second, CheckRedirect: stay}, &http.Client{Timeout: 15 * time.Minute, CheckRedirect: stay}
 	p.kick = make(chan struct{}, 1)
 	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
+	p.changed, p.wishes, p.based = changed(p.News), map[string]*wish{}, map[string]time.Time{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {
 		err = json.Unmarshal(b, &p.kept)
@@ -284,7 +289,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			order = append(order, k)
 		}
 	}
-	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version, "house": p.standards()})
+	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version, "house": p.standards(), "usual": usual()})
 }
 
 func answer(w http.ResponseWriter, v any) {

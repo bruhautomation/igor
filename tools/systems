@@ -1,0 +1,12 @@
+#!/bin/bash
+# Gets the systems that the Igor app in Home Assistant brings to devices over Wi-Fi, one for each kind of device:
+#   tools/systems <out folder> [list]
+# The list names the file of each and its sum. The devices take only what is signed, see docs/DESIGN.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."; OUT=${1:?out folder}; LIST=${2:-homeassistant/systems.txt}; mkdir -p "$OUT"
+while read -r device sum url rest; do
+  case $device in ''|'#'*) continue ;; esac
+  [ -f "devices/$device/device.yaml" ] && [ ${#sum} = 64 ] && [ -n "$url" ] && [ -z "$rest" ] || { echo "$LIST: not a line for a device: $device" >&2; exit 1; }
+  curl -fsSL --retry 3 -o "$OUT/system-$device.igor" "$url"
+  echo "$sum  $OUT/system-$device.igor" | sha256sum -c -
+done < "$LIST"

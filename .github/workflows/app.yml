@@ -3,7 +3,7 @@ name: app
 on:
   push:
     branches: [main]
-    paths: [homeassistant/**, cmd/**, internal/**, base/models/**, devices/*/device.yaml, devices/*/firmware.yaml, base/esp/**, tools/programs, tools/build-esp, go.mod, .github/workflows/app.yml]
+    paths: [homeassistant/**, cmd/**, internal/**, base/models/**, devices/*/device.yaml, devices/*/firmware.yaml, base/esp/**, tools/programs, tools/systems, tools/build-esp, go.mod, .github/workflows/app.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,8 @@ jobs:
           cp LICENSE NOTICE homeassistant/
           # The app brings its own version of the program to the devices.
           bash tools/programs "$version" homeassistant/programs
+          # The system under it too, for devices where that has changed.
+          bash tools/systems homeassistant/programs
           # And the firmware for those that are no computers.
           for f in devices/*/firmware.yaml; do
             d=${f%/firmware.yaml}; id=${d##*/}

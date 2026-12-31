@@ -40,11 +40,13 @@ remembers it. Choose one device, several, or all of them. Everything you change 
   screen or with a light ring.
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
-- **House settings** are how every device should be set. Click the small house beside a setting to make it one. That changes no
-  device; the ones that differ get a mark in the list, and **Use house settings** there brings one back, once you press
-  **Apply**. All of them are in **House settings** below the list. Names, rooms and other things that belong to one
-  device cannot be house settings.
-- **Compare settings**, also below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
+- **House settings**, at the top of the list, are how every device should be set. They begin with Igor's defaults, and you change them on
+  the same pages as a device. That is saved at once and changes no device. The small house beside a setting there says that it is the same for all of them; click it
+  to let each device have its own. Names and rooms are never house settings, and the volume, the microphone, the camera and where things come from only are
+  when you make them so.
+- **A device that differs** says so in the list, such as **1 setting differs**. Click that to see which, and what it would become. **Use house
+  settings** sets it at once, and **Undo** at the bottom takes it back.
+- **Compare devices**, below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
   leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
   place, such as the volume or a microphone that is off, is not ticked beforehand.
 - **Sign in** only shows up for a screen that is from before 0.5.0. Update it instead: newer ones get your photos, your calendars and
@@ -145,14 +147,14 @@ by** on the **Sound** page, or turn the player off there.
 
 ## Updates
 
-This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the
-new version, and goes back to the one before by itself when it does not start properly.
+Each device has one version. When something is new for it, the list says so: press **Update** or **Update all**, or use Home Assistant's update page.
+That brings everything the device needs. Most updates take seconds; one of the system under Igor restarts the device. A device tries what is new, and goes back to
+what it had by itself when that does not start properly. After an app version that changed nothing on the devices, there is nothing to update.
 
-**The version beside the name** at the top of the page opens **What's new**: the versions of the app, of Igor on every device and of the
-firmware under it, and what changed in each.
+**The version beside the name** at the top of the page opens **What's new**: the version of the app and of every device, and what changed.
 
-The **firmware**, which is the system around the program, changes rarely. A new one goes on over the cable, with `python install.py` as the first time, and
-keeps all settings. Who builds Igor themselves can sign one and send it over Wi-Fi: **Install a firmware file**, under **About**.
+The Vizio remote gets a new system only from who built it, because the maker's own files are in it. Who builds Igor themselves signs one and
+sends it with **Install a file you built**, under **About**.
 
 ## Batteries
 

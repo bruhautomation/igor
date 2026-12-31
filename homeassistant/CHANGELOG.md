@@ -1,5 +1,18 @@
 # Changes
 
+## 0.5.1
+
+### App
+
+- **One version for each device, and one button.** There is no more telling Igor from its firmware: a device has a version, and **Update**
+  brings everything it needs. **Update ready** shows only when something is new for that device, not each time this app has a new version.
+- **See what differs from the house settings.** A device that is set differently says so on one line. Click it for the
+  settings, what they are on the device and what they are for the house. **Use house settings** sets them right away, and **Undo** takes that back.
+- **House settings begin with what Igor would choose**, so there is nothing to fill in first. They are the first entry in the list of devices, and you
+  change them on the same pages as a device. What you had set for the house stays.
+- What depends on the place is no house setting unless you make it one: the volume, a microphone that is off, the camera, and
+  where photos, calendars and the weather come from.
+
 ## 0.5.0
 
 ### App
@@ -32,8 +45,8 @@
 
 ### App
 
-- **The version is in the header.** Click it for what is new, and for the version of Igor and of the firmware on every device. You
-  can choose to see only what is new in the app, on the devices or in their firmware.
+- **The version is in the header.** Click it for what is new, and for the version on every device. You can choose to see only
+  what is new in the app or on the devices.
 
 ## 0.4.0
 
@@ -53,9 +66,6 @@
   left and right, choose a slide that the value follows, or a swipe with an action each way. Swipes you set stay as they are.
 - **Sliders and knobs can go in steps** of 5, 10, 20, 25 or 50 percent, for lights, blinds and volumes, and for louder and quieter.
   **Sliders and knobs go in steps of** under **Gestures** is for a whole screen, and each part of a panel can have its own.
-
-### Firmware
-
 - **Igor is a whole system of its own on every device.** An Echo no longer needs anybody else's software underneath: Igor starts it, joins the
   Wi-Fi, updates itself and goes back when a version does not run. Nothing of what was on it before stays.
 - **Installing takes one sentence or one command.** Tell Claude Code *"install Igor on the device I plugged in"*, or run
@@ -116,9 +126,6 @@
   panel. It is under **Screensaver**, does nothing until you choose, and Home Assistant gets it as a sensor.
 - **Aurora and Stars at night** have a speed and an intensity of their own, under **Night**.
 - **Night mode when the room is dark** can wait for 0 lux, no light at all. The slider now says “at most”.
-
-### Firmware
-
 - **Echo, 2nd generation (2017)**: Igor runs on it.
 
 ## 0.3.13
@@ -172,9 +179,6 @@
 - A new startup screen: the i of the logo walks in.
 - **Signing a device in to Home Assistant works from another network too**, also where addresses are not from the private
   ranges. The page then uses the device's address as a nip.io name for the way back.
-
-### Firmware
-
 - **The Echo Show 8's camera** can be used: turn it on under **Camera**, and see its picture there or in Home Assistant. It is
   off until you do, on only while somebody looks, and the screen shows a small camera then. Turning the microphone off
   turns the camera off too. The Echo needs a new system for it, not only a new program.
@@ -196,9 +200,6 @@
 
 - A device tells Home Assistant only the address it can be reached at. The Echo Show also told that of its USB cable, and Home
   Assistant lost it.
-
-### Firmware
-
 - **Echo Show 8, 2nd generation** can be installed. Touch and buttons were not checked yet.
 
 ## 0.3.5
@@ -212,9 +213,6 @@
 
 - A microphone that was turned off stays off when the device starts again.
 - Every device has the right time zone from Home Assistant, also one that is not signed in for photos.
-
-### Firmware
-
 - **Echo Show 8, 2nd generation**: its screen, sound and light sensor work in a first try. Installing it is still being tested.
 
 ## 0.3.4

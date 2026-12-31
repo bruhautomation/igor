@@ -1,0 +1,2 @@
+# The systems this app brings to devices over Wi-Fi: <device> <sha256> <address of its .igor file>
+# None is needed today: nothing under Igor has changed since 0.4.0.

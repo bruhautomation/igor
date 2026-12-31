@@ -29,6 +29,7 @@ type renewal struct {
 	base string // the folder of the system
 	in   string // where a parcel is left; "" where nobody would pick it up
 	is   string // the version of the system
+	id   string // the kind of device
 
 	mu     sync.Mutex
 	latest string // the newest there is, as the panel says
@@ -65,9 +66,9 @@ func take(parcel, kind, to, device string) error {
 	return err
 }
 
-func (g *igor) renewals(base, in string) {
+func (g *igor) renewals(base, in, id string) {
 	r := &g.renew
-	r.base, r.in, r.is = base, in, Version
+	r.base, r.in, r.id, r.is = base, in, id, Version
 	if b, err := os.ReadFile(filepath.Join(base, "version")); err == nil {
 		r.is = strings.TrimSpace(string(b))
 	}
@@ -81,7 +82,7 @@ func (g *igor) renewals(base, in string) {
 func (r *renewal) state() web.Update {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	u := web.Update{Arch: runtime.GOARCH, System: r.is, Can: r.in != "", Wants: r.wants && time.Since(r.since) < 10*time.Minute}
+	u := web.Update{Arch: runtime.GOARCH, Device: r.id, System: r.is, Can: r.in != "", Wants: r.wants && time.Since(r.since) < 10*time.Minute}
 	if r.in != "" {
 		b, _ := os.ReadFile(filepath.Join(r.in, "said"))
 		u.Said = strings.TrimSpace(string(b))

@@ -2,8 +2,6 @@ package panel
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,15 +9,12 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/update"
 	"github.com/bruhautomation/openigor/internal/web"
 )
 
@@ -90,7 +85,7 @@ func (p *Panel) round(ctx context.Context) {
 	p.own(all)
 	key := p.kept.Kin
 	p.mu.Unlock()
-	h := house{Latest: p.Version}
+	h := house{}
 	h.Key = key
 	if p.Sun != nil {
 		h.Rise, h.Set, h.Zone, _ = p.Sun(ctx)
@@ -111,6 +106,11 @@ func (p *Panel) round(ctx context.Context) {
 			continue
 		}
 		to := h
+		n, more := p.next(s)
+		to.Latest = s.Version // Home Assistant is told of an update only when this device gets something from it
+		if more {
+			to.Latest = p.Version
+		}
 		to.Peers = []kin.Peer{}
 		for _, q := range peers {
 			if q.ID != s.Node {
@@ -124,9 +124,9 @@ func (p *Panel) round(ctx context.Context) {
 		wg.Go(func() { p.tell(ctx, f, to) })
 		wg.Go(func() { p.agree(ctx, f, s) })
 		wg.Go(func() { p.share(ctx, f, s) })
-		if s.Update.Wants && p.newer(s) {
+		if p.wished(f.ID, s.Update, more) {
 			wg.Go(func() {
-				if err := p.bring(ctx, f, s); err != nil {
+				if err := p.bring(ctx, f, n); err != nil {
 					slog.Warn("A new version could not be brought", "to", f.Name, "err", err)
 				}
 			})
@@ -153,39 +153,14 @@ func (p *Panel) tell(ctx context.Context, f Found, h house) {
 	p.mu.Unlock()
 }
 
-func (p *Panel) program(arch string) string {
-	if p.Programs == "" || arch == "" || strings.ContainsAny(arch, `/\.`) {
-		return ""
-	}
-	at := filepath.Join(p.Programs, "program-"+arch+".igor")
-	if _, err := os.Stat(at); err != nil {
-		return ""
-	}
-	return at
-}
-
-func (p *Panel) newer(s *web.State) bool {
-	return s.Update.Can && update.Newer(p.Version, s.Version) && p.program(s.Update.Arch) != ""
-}
-
 // fresh says what there is to say about its version.
 func (p *Panel) fresh(o *one) {
-	if o.Is != nil && p.newer(o.Is) {
-		o.Newer = p.Version
+	if n, ok := p.next(o.Is); ok {
+		o.Newer = n.Version
 	}
 	p.mu.Lock()
 	o.Going = p.going[o.ID]
 	p.mu.Unlock()
-}
-
-// bring sends a device the program for its kind of processor.
-func (p *Panel) bring(ctx context.Context, f Found, s *web.State) error {
-	b, err := os.ReadFile(p.program(s.Update.Arch))
-	if err != nil {
-		return errors.New("this app has no program for it")
-	}
-	sum := sha256.Sum256(b)
-	return p.send(ctx, f, strings.NewReader(string(b)), int64(len(b)), hex.EncodeToString(sum[:]))
 }
 
 // send passes a new version on as it comes. What it is, the device finds out and checks.
@@ -244,20 +219,6 @@ func (p *Panel) look(w http.ResponseWriter, r *http.Request) {
 		o := one{ID: f.ID, Name: f.Name, Room: f.Room, Area: f.Area, Address: f.Address, Is: s}
 		p.fresh(&o)
 		answer(w, o)
-	}
-}
-
-func (p *Panel) renew(w http.ResponseWriter, r *http.Request) {
-	f, s, ok := p.reach(w, r)
-	if !ok {
-		return
-	}
-	if !p.newer(s) {
-		http.Error(w, "There is nothing newer for it.", http.StatusConflict)
-		return
-	}
-	if err := p.bring(context.WithoutCancel(r.Context()), f, s); err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
 	}
 }
 

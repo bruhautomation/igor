@@ -214,11 +214,12 @@ type Dark struct {
 
 // Update is what there is to say about new versions.
 type Update struct {
-	Arch   string `json:"arch,omitempty"`  // the kind of processor its programs are for
-	System string `json:"system"`          // the version of what is under the program
-	Can    bool   `json:"can"`             // it takes them over the network
-	Wants  bool   `json:"wants,omitempty"` // somebody pressed Install in Home Assistant
-	Said   string `json:"said,omitempty"`  // how the last one went: taking, starting, restarting, done or failed, and more
+	Arch   string `json:"arch,omitempty"`   // the kind of processor its programs are for
+	Device string `json:"device,omitempty"` // the kind of device, for a system of its own
+	System string `json:"system"`           // the version of what is under the program
+	Can    bool   `json:"can"`              // it takes them over the network
+	Wants  bool   `json:"wants,omitempty"`  // somebody pressed Install in Home Assistant
+	Said   string `json:"said,omitempty"`   // how the last one went: taking, starting, restarting, done or failed, and more
 }
 
 // state answers with the settings that matter now, or with ?all=1 every one the device has.

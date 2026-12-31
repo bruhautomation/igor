@@ -7,17 +7,16 @@ The cylinder with a ring of twelve lights and a cover that comes off. Igor repla
 
 | Part | Works | Notes |
 |---|---|---|
-| Seven microphones | Not tested | They are found and start |
+| Seven microphones | Yes | Hears and answers. With loud music of its own: not measured yet |
 | Speaker | Yes | With the maker's own sound filter, read from the unit. Heard by a microphone in the same room |
 | Light ring | Yes | Every color and movement can be chosen |
-| Volume and action buttons | Yes | Each can be given other jobs. The action button is not tested |
+| Volume and action buttons | Yes | Each can be given other jobs. |
 | Microphone button | Yes | |
 | Wi-Fi | Yes | WPA2. WPA3 does not work |
 | Light sensor | Yes | Night mode can go by it |
 | Bluetooth | No | |
 
-One is in use, since December 2026. Nobody has pressed the real buttons in a test yet: the volume buttons were tested by sending their
-signals.
+One is in use, since December 2026.
 
 ## What to know
 

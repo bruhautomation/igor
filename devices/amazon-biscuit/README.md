@@ -14,11 +14,11 @@ The small round Echo with a flat top and a ring of twelve lights. Igor replaces 
 | Microphone button | Yes | It cuts the microphones itself |
 | Wi-Fi | Yes | WPA2. WPA3 does not work |
 | Bluetooth | No | |
-| Light sensor | No | There is no driver here for it yet |
+| Light sensor | No | It has one, but there is no driver here for it yet |
 
 It uses about 25 MB of its 512 MB of memory, and answers about 20 seconds after it starts.
 
-Three are in use, since December 2026. Nobody has pressed the real buttons in a test yet: they were tested by sending their signals.
+Three are in use, since December 2026.
 
 ## What to know
 

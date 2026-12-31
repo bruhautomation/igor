@@ -40,7 +40,7 @@ func TestAppMayReadTheNews(t *testing.T) {
 	}
 }
 
-// Each line of the news belongs to the app, the devices or their firmware, and the newest is this version.
+// Each line of the news belongs to the app or the devices, and the newest is this version.
 func TestNewsAreSorted(t *testing.T) {
 	b, err := os.ReadFile(newsFile)
 	if err != nil {
@@ -65,7 +65,7 @@ func TestNewsAreSorted(t *testing.T) {
 		case strings.HasPrefix(l, "## "):
 			in, part = l, ""
 		case strings.HasPrefix(l, "### "):
-			if part = l[4:]; part != "App" && part != "Devices" && part != "Firmware" {
+			if part = l[4:]; part != "App" && part != "Devices" {
 				t.Errorf("line %d: %s is no part", i+1, part)
 			}
 		case in != "" && l != "" && part == "":

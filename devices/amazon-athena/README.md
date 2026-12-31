@@ -11,14 +11,14 @@ Or do it yourself: [take the lock off, once](install.md), then `python install.p
 | Part | Works | Notes |
 |---|---|---|
 | Screen | Yes | On its long side, with every listening display |
-| Four microphones | Yes | They heard the Echo's own speaker in a test |
+| Four microphones | Yes | Hears the wake word |
 | Speaker | Yes | With this unit's own tuning, which protects it |
 | Light sensor | Yes | The lux are not calibrated |
 | Wi-Fi | Yes | |
-| Live cameras | Yes | As video, decoded on the Echo, up to 1920x1080. The decoder was tested on a computer that acts like its processor, not timed on the Echo |
-| Touch | Not checked | Nobody has touched it in a test yet |
-| Volume buttons, microphone button | Not checked | |
-| Camera | Not checked | Still pictures, 1056x784. Off until you turn it on. The microphone button cuts it too |
+| Live cameras | Yes | As video, decoded on the Echo, up to 1920x1080 |
+| Touch | Yes | Taps, swipes and slides |
+| Volume buttons, microphone button | Yes | The volume buttons can be given other jobs |
+| Camera | Yes | A moving picture in Home Assistant, 1056x784. Off until you turn it on. The microphone button cuts it too |
 | Bluetooth | No | |
 
 One is in use, since December 2026.

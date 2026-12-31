@@ -176,7 +176,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.mix.Volume(g.loud())
 		g.mix.Duck(g.set.Num("sound.duck") / 100)
 	}
-	g.renewals(base, in)
+	g.renewals(base, in, d.ID)
 	g.line = ha.NewClient(state)
 	g.house = ha.NewDevice(g.id, g.set)
 	ha.Peer = g.house.Peer

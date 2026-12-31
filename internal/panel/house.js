@@ -1,71 +1,85 @@
 'use strict';
-/* house settings: how every device should be set. They change nothing by themselves: devices that differ get
-   a mark in the list, and are brought back when somebody wants that */
+/* house settings: how every device should be set. They begin with what Igor would choose and are changed like
+   those of a device, on the same pages. They change nothing by themselves: devices that differ get a mark in
+   the list, and take them over when somebody wants that */
 
 const HOME = 'M4 11l8-7l8 7M6 9.5V20h12V9.5';
+let atHouse = false, usual = {}, undoing = null; // whether the pages show the house; what it begins with; how to take the last change back
+// The house, as the pages see it: one more device, with every setting that any device here has.
+const HOUSE = { id: 'house', room: '', is: { name: 'House settings', model: '', groups: [], update: {} }, all: new Map };
+function furnish() {
+  HOUSE.all = new Map;
+  for (const d of devs) for (const [k, s] of d.is ? d.all : []) {
+    if (s.own) continue;
+    const h = HOUSE.all.get(k); if (!h) { HOUSE.all.set(k, { ...s, options: [...(s.options || [])], value: house[k] }); continue }
+    for (const o of s.options || []) if (!h.options.some(x => x.Value == o.Value)) h.options.push(o);
+  }
+  const g = devs.find(d => d.is?.screen); HOUSE.is.screen = !!g; HOUSE.is.glass = g?.is.glass;
+}
+function visit(yes) { atHouse = yes; clear_(); said = ''; if ($('all').hidden) turn('settings'); draw() }
+
 // Whether a device can be set to a value at all: not every one has the same buttons or wake words.
 const holds = (s, v) => s.kind == 'switch' ? typeof v == 'boolean' : s.kind == 'range' || s.kind == 'time' ? typeof v == 'number' && v >= s.min && (v <= s.max || s.kind == 'time')
   : typeof v == 'string' && (!['choice', 'many'].includes(s.kind) || (s.kind == 'many' ? v.split(',') : [v]).every(x => s.kind == 'many' && !x || (s.options || []).some(o => o.Value === x)));
 const alike = (s, a, b) => a === b || s.kind == 'many' && same(String(a).split(',').filter(Boolean), String(b).split(',').filter(Boolean));
-const strays = (d, k) => { const s = d.all?.get(k); return !!s && !s.own && k in house && holds(s, house[k]) && !alike(s, val(d, k), house[k]) };
-const odd = d => d.is ? Object.keys(house).filter(k => strays(d, k) && shown(d, k)) : [];
+const strays = (d, k, v = now) => { const s = d.all?.get(k); return !!s && !s.own && k in house && holds(s, house[k]) && !alike(s, v(d, k), house[k]) };
+// What differs, as far as it matters: as the device is set, or once it is set like the house.
+const after = (d, k) => strays(d, k) ? house[k] : now(d, k);
+const odd = d => { if (!d.is) return []; const at = k => { const i = order.indexOf(k); return i < 0 ? 1e3 : i };
+  return Object.keys(house).filter(k => strays(d, k) && (shown(d, k, now) || shown(d, k, after))).sort((a, b) => pages.indexOf(d.all.get(a).group) - pages.indexOf(d.all.get(b).group) || at(a) - at(b)) };
 
-async function keep(set_) {
-  let r; try { r = await post('api/house', { set: set_ }) } catch { r = null }
-  if (r?.ok) house = (await r.json()).house; else said = r ? await r.text() : 'The panel does not answer.';
+async function keep(q) {
+  let r; try { r = await post('api/house', q) } catch { r = null }
+  if (r?.ok) { house = (await r.json()).house; said = ''; furnish() } else said = r ? await r.text() : 'The panel does not answer.';
   draw(); return !!r?.ok;
 }
-// Gives devices the house settings. As everything else, it is applied with the others.
-function toHouse(l, keys = Object.keys(house)) {
-  let page = '';
-  for (const d of l) for (const k of keys) if (strays(d, k)) {
-    const s = d.all.get(k), f = fresh[d.id] ||= {}; if (shown(d, k)) page ||= s.group;
-    alike(s, now(d, k), house[k]) ? delete f[k] : f[k] = house[k]; if (!Object.keys(f).length) delete fresh[d.id];
-  }
-  on = new Set([...on, ...l.map(d => d.id)]); said = ''; return page;
+// Sets devices at once, without Apply: somebody has seen what changes and pressed the button for it.
+async function force(sets, done, back) {
+  const l = devs.filter(d => sets[d.id]), was = {}; undoing = null; said = 'Setting ' + (l.length == 1 ? nameOf(l[0]) : plural(l.length, 'device')) + '…'; draw();
+  for (const d of l) was[d.id] = Object.fromEntries(Object.keys(sets[d.id]).map(k => [k, now(d, k)]));
+  let r; try { r = await post('api/apply', { devices: sets }) } catch { r = null }
+  if (!r?.ok) { said = r ? await r.text() : 'The panel does not answer.'; draw(); return }
+  const got = await r.json(), bad = l.map(d => [d, got[d.id]?.problem || Object.values(got[d.id]?.bad || {}).join(', ')]).filter(x => x[1]);
+  for (const d of l) for (const k in sets[d.id]) if (fresh[d.id]) { delete fresh[d.id][k]; if (!Object.keys(fresh[d.id]).length) delete fresh[d.id] }
+  await load(); said = bad.length ? bad.map(([d, t]) => nameOf(d) + ': ' + t).join('. ') + '.' : done;
+  if (back && bad.length < l.length) undoing = { said, sets: was }; draw();
 }
-function useHouse(d) { on = new Set([d.id, ...Object.keys(fresh)]); const p = toHouse([d]); if (p) tab = p; clear_(); draw() }
+const conform = l => force(Object.fromEntries(l.map(d => [d.id, Object.fromEntries(odd(d).map(k => [k, house[k]]))])), (l.length == 1 ? nameOf(l[0]) + ' uses' : plural(l.length, 'device') + ' use') + ' the house settings now.', true);
+$('undo').onclick = () => { const u = undoing; if (u) force(u.sets, 'Set back to how it was.') };
 
-// The small house beside a setting, and what it says below.
-function houseMark(m) {
-  if (m.def.own) return null; const is = m.key in house;
-  return el('button', { className: 'i home', type: 'button', id: 'h-' + m.key, 'aria-pressed': String(is), 'aria-label': m.def.name + ': house setting', 'data-tip': is ? 'A house setting: devices that are set differently are marked. Click to let every device be as it is.' : 'Make this a house setting: every device should be set like this, and those that are not get a mark.', onclick: () => {
-    tip(null); if (is) return keep({ [m.key]: null });
-    if (m.value !== undefined) return keep({ [m.key]: m.value });
-    const vals = [...new Set(m.on.map(d => val(d, m.key)))]; // they differ: which one is it to be
-    const d = dialog(false, el('div', { className: 'pickone' }, el('h2', {}, m.def.name), el('p', {}, 'Which is the house setting?'), el('div', { className: 'chips' }, ...vals.map(v => el('button', { onclick: () => { d.close(); keep({ [m.key]: v }) } }, say(m.def, v)))), el('div', { className: 'end' }, el('button', { onclick: () => d.close() }, 'Cancel'))));
-  } }, icon(HOME));
-}
-function houseNote(m) {
-  if (!(m.key in house) || m.def.own) return null; const off_ = m.on.filter(d => strays(d, m.key));
-  if (!off_.length) return m.on.every(d => alike(d.all.get(m.key), val(d, m.key), house[m.key])) ? el('small', { className: 'ofhouse' }, 'House setting') : el('small', {}, 'House setting: ' + say(m.def, house[m.key]) + '. Not possible here');
-  return el('small', { className: 'ofhouse' }, 'House setting: ' + say(m.def, house[m.key]) + ' ', el('button', { className: 'link', onclick: () => { toHouse(off_, [m.key]); draw() } }, 'Use it'),
-    m.value !== undefined ? ' · ' : null, m.value !== undefined ? el('button', { className: 'link', onclick: () => keep({ [m.key]: m.value }) }, 'Make “' + say(m.def, m.value) + '” the house setting') : null);
-}
-// The mark in the list of devices.
+// In the list of devices: what differs, and the way to change that, on one line.
 function houseFlag(d) {
-  const n = odd(d).length; if (!n) return null;
-  return el('small', { className: 'flag' }, plural(n, 'setting') + (n == 1 ? ' differs ' : ' differ '), el('button', { className: 'link', type: 'button', title: 'Give ' + nameOf(d) + ' the house settings: ' + odd(d).map(k => d.all.get(k).name).join(', '), onclick: e => { e.preventDefault(); useHouse(d) } }, 'Use house settings'));
+  const n = odd(d).length; if (!n || ups[d.id]) return null;
+  return el('small', { className: 'flag' }, el('button', { className: 'link', type: 'button', id: 'odd-' + d.id, 'aria-label': nameOf(d) + ': ' + plural(n, 'setting') + (n == 1 ? ' differs' : ' differ') + ' from the house settings. Show', title: 'See what differs', onclick: e => { e.preventDefault(); differing(d) } }, plural(n, 'setting') + (n == 1 ? ' differs' : ' differ')), ' · ',
+    el('button', { className: 'link', type: 'button', 'aria-label': 'Use the house settings on ' + nameOf(d), onclick: e => { e.preventDefault(); conform([d]) } }, 'Use house settings'));
 }
-const houseFoot = () => devs.filter(d => d.is).length < 2 && !Object.keys(house).length ? null : el('div', { className: 'foot' },
-  el('button', { className: 'link', id: 'houses', onclick: houses }, 'House settings' + (Object.keys(house).length ? ' (' + Object.keys(house).length + ')' : '')),
-  devs.filter(d => d.is).length > 1 ? el('button', { className: 'link', id: 'compare', title: 'See where devices are set differently, and make one like the others', onclick: compare }, 'Compare settings') : null);
+function differing(d) {
+  const l = odd(d); let page = '';
+  const box = dialog(true, el('div', { className: 'pickone' }, el('h2', {}, nameOf(d) + ': ' + plural(l.length, 'setting') + (l.length == 1 ? ' differs' : ' differ')),
+    el('div', { className: 'diff' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Setting', 'On ' + nameOf(d), 'House setting'].map(t => el('th', { scope: 'col' }, t)))),
+      el('tbody', {}, ...l.flatMap(k => { const s = d.all.get(k), head = s.page != page; page = s.page; return [head ? el('tr', {}, el('th', { colSpan: 3, scope: 'colgroup' }, page)) : null, el('tr', {}, el('th', { scope: 'row' }, s.name), el('td', {}, say(s, now(d, k))), el('td', {}, say(s, house[k])))] }).filter(Boolean)))),
+    el('div', { className: 'end' }, el('button', { className: 'soft', onclick: () => box.close() }, 'Close'), el('button', { onclick: () => { box.close(); visit(true) } }, 'Change the house settings'), el('button', { className: 'go', onclick: () => { box.close(); conform([d]) } }, 'Use house settings'))));
+}
+// Above the devices: the way to the house itself.
+const houseRow = () => el('button', { id: 'houses', className: 'dev house' + (atHouse ? ' on' : ''), 'aria-pressed': String(atHouse), onclick: () => visit(!atHouse) }, icon(HOME), el('span', {}, el('b', {}, 'House settings'), el('small', {}, 'How every device should be set')));
+const houseFoot = () => devs.filter(d => d.is).length < 2 ? null : el('div', { className: 'foot' }, el('button', { className: 'link', id: 'compare', title: 'See where devices are set differently from each other', onclick: compare }, 'Compare devices'));
+// What the page of the house begins with.
+function houseHead() {
+  const l = devs.filter(d => odd(d).length);
+  return el('section', { className: 'card housing' }, el('div', {}, el('b', {}, 'How every device should be set'), el('small', {}, 'It starts with Igor’s defaults. Changes here are saved at once, and no device changes until you say so.')),
+    el('div', { className: 'line' }, l.length ? el('button', { className: 'go soft', onclick: () => conform(l) }, l.length == 1 ? 'Use on ' + nameOf(l[0]) : 'Use on ' + plural(l.length, 'device') + ' that differ') : el('small', {}, 'Every device is set like this.'), el('button', { onclick: () => visit(false) }, 'Done')));
+}
 
-// All of them at once.
-function houses() {
-  const box = el('div', { className: 'diff houses' }), all = el('button', { className: 'go', onclick: () => { const p = toHouse(devs.filter(d => odd(d).length)); if (p) tab = p; d.close(); draw() } }, 'Use them everywhere');
-  function show() {
-    const at = k => { const i = order.indexOf(k); return i < 0 ? 1e3 : i }, keys = Object.keys(house).map(k => [k, devs.find(d => d.all.has(k))?.all.get(k)]);
-    keys.sort((a, b) => pages.indexOf(a[1]?.group) - pages.indexOf(b[1]?.group) || at(a[0]) - at(b[0])); let page = ''; const out = [];
-    for (const [k, s] of keys) {
-      if ((s?.page || 'Not reached now') != page) out.push(el('h3', {}, page = s?.page || 'Not reached now'));
-      const l = devs.filter(d => d.is && strays(d, k) && shown(d, k));
-      out.push(el('div', { className: 'one' }, el('b', {}, s?.name || k, l.length ? el('small', { className: 'flag' }, 'Different on ' + list(l.map(nameOf))) : null), el('span', {}, s ? say(s, house[k]) : String(house[k])),
-        el('button', { className: 'icon', title: 'No longer a house setting', 'aria-label': (s?.name || k) + ': no longer a house setting', onclick: async () => { await keep({ [k]: null }); show() } }, icon(CLOSE))));
-    }
-    if (!keys.length) out.push(el('p', { className: 'dim' }, 'There are none yet. Click the small house beside a setting, and every device should be set like that.'));
-    box.replaceChildren(...out); all.hidden = !devs.some(d => odd(d).length);
-  }
-  show();
-  const d = dialog(true, el('div', { className: 'pickone' }, el('h2', {}, 'House settings'), el('p', { className: 'dim' }, 'How every device should be set. Devices that differ are marked in the list, and change only when you say so.'), box, el('div', { className: 'end' }, el('button', { onclick: () => d.close() }, 'Close'), all)));
+// Beside a setting of the house: whether it is one, or each device has its own.
+function houseMark(m) {
+  if (!atHouse) return null; const is = m.key in house;
+  return el('button', { className: 'i home', type: 'button', id: 'h-' + m.key, 'aria-pressed': String(is), 'aria-label': m.def.name + ': the same on every device', 'data-tip': is ? 'Every device should be set like this. Click to let each device have its own.' : 'Each device has its own. ' + (m.key in usual ? 'Click' : 'Choose something') + ' to set it for the house.', onclick: () => { tip(null); if (is) keep({ set: { [m.key]: null } }); else if (m.key in usual) keep({ reset: [m.key] }) } }, icon(HOME));
+}
+// Below a setting: where it differs from the house, and in the house, from what Igor would choose.
+function houseNote(m) {
+  if (m.def.own) return null;
+  if (atHouse) return !(m.key in house) ? el('small', {}, 'Each device has its own') : m.key in usual && !alike(m.def, house[m.key], usual[m.key]) ? el('small', {}, 'Igor’s default: ' + say(m.def, usual[m.key]) + ' ', el('button', { className: 'link', onclick: () => keep({ reset: [m.key] }) }, 'Use it')) : null;
+  const off_ = m.on.filter(d => strays(d, m.key, val)); if (!off_.length) return null;
+  return el('small', { className: 'ofhouse' }, 'House setting: ' + say(m.def, house[m.key]) + ' ', el('button', { className: 'link', onclick: () => set(off_, m.key, house[m.key]) }, 'Use it'),
+    m.value !== undefined ? ' · ' : null, m.value !== undefined ? el('button', { className: 'link', onclick: () => keep({ set: { [m.key]: m.value } }) }, 'Make “' + say(m.def, m.value) + '” the house setting') : null);
 }
