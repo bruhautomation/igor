@@ -20,12 +20,17 @@ import (
 )
 
 // The sounds that come with Igor. In keys, a file is some takes of one key: down, up, down, up, each as long
-// as the others. In tones, a file is one sound. Where they come from is in NOTICE.
+// as the others. In tones, a file is one sound. In themes is a directory for each theme: press is a key like
+// those, notch and swipe are takes that only go one way, and the rest are sounds, called what settings.Part
+// calls them. Where they all come from is in NOTICE.
 //
 //go:embed sounds
 var shipped embed.FS
 
-const take = hw.Rate * 9 / 100 // samples of a take in a file of keys
+const (
+	take = hw.Rate * 9 / 100 // samples of a take in a file of keys, or of notches
+	pass = hw.Rate / 5       // and of swipes
+)
 
 // Longest is how long a sound of the owner's own may be, and Most how many of them a device keeps.
 const (
@@ -83,8 +88,12 @@ func (l *Library) File(id string) (b []byte, kind string) {
 	if strings.ContainsAny(id, "/\\.") {
 		return nil, ""
 	}
+	at := "sounds/tones/" + id
+	if theme, part, is := settings.Themed(id); is {
+		at = "sounds/themes/" + theme + "/" + part
+	}
 	for end, kind := range map[string]string{".flac": "audio/flac", ".mp3": "audio/mpeg"} {
-		if b, err := shipped.ReadFile("sounds/tones/" + id + end); err == nil {
+		if b, err := shipped.ReadFile(at + end); err == nil {
 			return b, kind
 		}
 	}
@@ -148,7 +157,13 @@ func all(b []byte) ([]int16, error) {
 	return out, nil
 }
 
-// takes are those of a key.
+// ways says whether that is the name of takes that only go one way.
+func ways(name string) bool {
+	_, part, is := settings.Themed(name)
+	return is && (part == settings.Notch || part == settings.Swipe)
+}
+
+// takes are those of a key, of a notch or of a swipe.
 func (l *Library) takes(name string) [][]int16 {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -156,10 +171,25 @@ func (l *Library) takes(name string) [][]int16 {
 		return t
 	}
 	var out [][]int16
-	if b, err := shipped.ReadFile("sounds/keys/" + name + ".flac"); err == nil {
+	at, long := "sounds/keys/"+name, take
+	if theme, part, is := settings.Themed(name); is {
+		switch part {
+		case settings.Swipe:
+			long = pass
+			fallthrough
+		case settings.Notch, settings.Press:
+			at = "sounds/themes/" + theme + "/" + part
+		default: // a sound, and no takes
+			return nil
+		}
+	}
+	if name == "mechanical-press" {
+		at = "sounds/keys/clicky"
+	}
+	if b, err := shipped.ReadFile(at + ".flac"); err == nil {
 		if src, err := Decode(bytes.NewReader(b)); err == nil {
 			for {
-				t := make([]int16, 2*take)
+				t := make([]int16, 2*long)
 				n := 0
 				for n < len(t) {
 					k, err := src.Read(t[n:])
@@ -187,7 +217,11 @@ func (l *Library) key(name string, up int, loud float64) []int16 {
 	if up == 0 {
 		l.n++ // another take each time, or a quick row of them would rattle like a machine
 	}
-	s := all[(l.n*2+up)%len(all)]
+	at := l.n*2 + up
+	if ways(name) {
+		at = l.n
+	}
+	s := all[at%len(all)]
 	l.mu.Unlock()
 	return softer(s, loud)
 }
@@ -204,7 +238,7 @@ func softer(s []int16, loud float64) []int16 {
 	return out
 }
 
-// Press is a key going down, 0 to 1 loud, or a sound of the owner's own in its place.
+// Press is a key going down, a notch or a swipe, 0 to 1 loud, or a sound of the owner's own in its place.
 func (l *Library) Press(name string, loud float64) []int16 {
 	if s := l.key(name, 0, loud); s != nil {
 		return s
@@ -216,7 +250,9 @@ func (l *Library) Press(name string, loud float64) []int16 {
 // comes up.
 func (l *Library) Release(name, down string) []int16 {
 	if name == "same" {
-		return l.key(down, 1, 1)
+		if name = down; settings.OwnSound(down) || ways(down) {
+			return nil
+		}
 	}
 	if s := l.key(name, 1, 1); s != nil {
 		return s
@@ -224,13 +260,45 @@ func (l *Library) Release(name, down string) []int16 {
 	return l.Sound(name)
 }
 
-// Both is a key as somebody hears who tries it: down, and up a moment later.
+// Both is a key as somebody hears who tries it: down, and up a moment later. A notch is heard as some of them
+// in a row.
 func (l *Library) Both(name string) []int16 {
+	if _, part, _ := settings.Themed(name); ways(name) && part == settings.Notch {
+		var out []int16
+		for _, k := range []float64{.45, .45, .45, .45, .65, 1} {
+			out = append(out, l.key(name, 0, k)...)
+		}
+		return out
+	} else if ways(name) {
+		return l.key(name, 0, 1)
+	}
 	down, up := l.key(name, 0, 1), l.key(name, 1, 1)
 	if down == nil {
 		return l.Sound(name)
 	}
 	return append(append(down, make([]int16, 2*hw.Rate*4/100)...), up...)
+}
+
+// Taste is a theme as somebody hears who tries it: a press, some notches, the start and the end of listening,
+// and a message.
+func (l *Library) Taste(theme string) (out []int16) {
+	at := 0 // samples
+	put := func(s []int16, rest time.Duration) {
+		if need := 2*at + len(s); need > len(out) {
+			out = append(out, make([]int16, need-len(out))...)
+		}
+		for i, v := range s {
+			out[2*at+i] = int16(min(max(int(out[2*at+i])+int(v), -32768), 32767))
+		}
+		at += int(rest * hw.Rate / time.Second)
+	}
+	put(l.Both(theme+"-press"), 420*time.Millisecond)
+	put(l.Both(theme+"-press"), 520*time.Millisecond)
+	put(l.Both(theme+"-notch"), 760*time.Millisecond)
+	put(l.Sound(theme+"-heard"), 950*time.Millisecond)
+	put(l.Sound(theme+"-done"), 950*time.Millisecond)
+	put(l.Sound(theme+"-note"), 0)
+	return out
 }
 
 // Loop is a sound to repeat. One of the owner's own gets a rest at its end.

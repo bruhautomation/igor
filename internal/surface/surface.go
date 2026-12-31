@@ -64,12 +64,19 @@ type control struct {
 	sentAt          float64
 }
 
+// What a finger feels and hears. Each has a sound of its own: the setting "sound." and this.
+const (
+	Tap   = "tap"   // a key, a switch or a tile goes down
+	Notch = "notch" // a slider or a knob is taken hold of, or passes a notch
+	Swipe = "swipe" // a page goes by
+)
+
 // Surface is the controls and their canvas.
 type Surface struct {
 	Canvas *image.RGBA // the page that is up; every page has its own
-	// Click is a key that goes down, or a notch passed under a finger, 0 to 1 strong; Lift is the key coming up
-	// again. Send is a command for the house.
-	Click func(k float64)
+	// Click is a key that goes down (Tap), or a notch that passes under a finger (Notch), 0 to 1 strong; Lift is
+	// the key coming up again. Send is a command for the house.
+	Click func(what string, k float64)
 	Lift  func()
 	Send  func(Command)
 	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
@@ -118,7 +125,7 @@ func New(w, h int) *Surface {
 	born := time.Now()
 	return &Surface{
 		seconds: func() float64 { return time.Since(born).Seconds() },
-		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Click: func(float64) {}, Lift: func() {}, Send: func(Command) {},
+		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Click: func(string, float64) {}, Lift: func() {}, Send: func(Command) {},
 		ready: make(chan *look, 16), of: new(atomic.Pointer[string]), byID: map[string]*control{},
 		places: map[string]*spring{}, groups: map[string]int{}, fingers: map[int]*finger{},
 		charts: map[string]*Chart{}, thermo: map[string]*thermo{}, flipped: map[string]bool{},

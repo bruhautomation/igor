@@ -1,5 +1,23 @@
 # Changes
 
+## 0.8.0
+
+### App
+
+- **Sound themes.** The page **Sounds** begins with one choice that sets everything you hear: Mechanical, Felt piano, Wood, Kalimba, Chimes
+  or Soft. Press the triangle to hear a little of each, in your browser or on a device.
+- Below it, every sound follows the theme until you choose something else for it: the same moment from another theme, one of the sounds there
+  were before, or a file of your own.
+
+### Devices
+
+- **Sounds that belong together.** A theme is one instrument in one key: what you hear when it starts to listen, when a timer ends and when
+  the intercom rings are now parts of one family, and equally loud.
+- **A press, a slider and a swipe no longer sound the same.** A press is a key. A slider or a knob has light notches. A swipe, such as
+  turning a page, is a soft brush, or nothing if you choose so.
+- What you had chosen yourself stays. What you had left alone now follows the theme, which is Mechanical at first.
+- The chime before an announcement is the theme's too. Home Assistant's own is still there to choose.
+
 ## 0.7.1
 
 ### App

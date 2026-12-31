@@ -12,6 +12,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/surface"
 )
 
 // The settings are drawn from the one list in package settings: a new entry there is a new row here.
@@ -257,7 +258,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			}
 			_ = s.Set.Set(id, to)
 			if is := s.Set.Num(id); is != was {
-				s.click(map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
+				s.click(surface.Notch, map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
 			}
 		}, draw: func(c *paint.Canvas) {
 			card(c, h)

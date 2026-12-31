@@ -3,6 +3,7 @@ package audio
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"io"
 	"math"
 	"slices"
@@ -267,6 +268,7 @@ func TestKeys(t *testing.T) {
 		if d.Key != "sound.tap" {
 			continue
 		}
+		d.Options = slices.DeleteFunc(slices.Clone(d.Options), func(o settings.Option) bool { return o.Value == settings.AsTheme || o.Value == "none" })
 		for _, now := range d.Was {
 			if l.Press(now, 1) == nil {
 				t.Errorf("an old choice has become %q", now)
@@ -315,7 +317,7 @@ func TestSounds(t *testing.T) {
 		}
 		n++
 		for _, o := range d.Options {
-			if o.Value == "none" || o.Value == "home" || o.Value == "tap" {
+			if o.Value == "none" || o.Value == "home" || o.Value == "tap" || o.Value == settings.AsTheme {
 				continue
 			}
 			s := l.Sound(o.Value)
@@ -430,5 +432,90 @@ func TestSaid(t *testing.T) {
 	}
 	if first, then := m.Said(at.Add(20*time.Millisecond)), m.Said(at.Add(40*time.Millisecond)); first != 0 || then < 500 {
 		t.Error(first, then)
+	}
+}
+
+// Every theme has a sound for everything that can have one, no two themes have the same, and all are about as loud
+// as each other on a small speaker, so that another theme never comes as a shock.
+func TestThemes(t *testing.T) {
+	l := Shelf("")
+	loud := func(s []int16, ms int) float64 { // the loudest stretch, above 350 Hz
+		k, y, was, most, sum := math.Exp(-2*math.Pi*350/hw.Rate), 0., 0., 0., 0.
+		n := hw.Rate * ms / 1000
+		q := make([]float64, len(s)/2)
+		for i := range q {
+			v := float64(s[2*i]) / 32768
+			y = k * (y + v - was)
+			was = v
+			q[i] = y * y
+			if sum += q[i]; i >= n {
+				sum -= q[i-n]
+			}
+			most = max(most, sum/float64(n))
+		}
+		return math.Sqrt(most)
+	}
+	for _, d := range settings.List {
+		if d.Sound == "" || d.Sound == settings.Theme || d.Sound == settings.Release {
+			continue
+		}
+		low, high, seen := math.Inf(1), 0., map[string]bool{}
+		for _, th := range settings.Themes {
+			id := th.Value + "-" + settings.Part(d.Key)
+			if !slices.ContainsFunc(d.Options, func(o settings.Option) bool { return o.Value == id }) {
+				t.Errorf("%s cannot be chosen for %s", id, d.Key)
+			}
+			var s []int16
+			ms := 100
+			switch d.Sound {
+			case settings.Press, settings.Notch, settings.Swipe:
+				ms = 10
+				s = l.Press(id, 1)
+				if n := len(l.takes(id)); n < 4 {
+					t.Errorf("%s: only %d takes", id, n)
+				} else if slices.Equal(l.Press(id, 1), l.Press(id, 1)) {
+					t.Errorf("%s sounds like a machine", id)
+				}
+				if len(l.Both(id)) <= len(s)/2 {
+					t.Errorf("%s cannot be tried", id)
+				}
+			case settings.Loop:
+				if s = l.Loop(id); len(s) > 0 && Long(s) < time.Second {
+					t.Errorf("%s leaves no rest between its rounds", id)
+				}
+			default:
+				if s = l.Sound(id); Long(s) > 3*time.Second {
+					t.Errorf("%s takes %v", id, Long(s))
+				}
+			}
+			if len(s) == 0 {
+				t.Errorf("there is no %s", id)
+				continue
+			}
+			if p := peak(s); p > 30000 {
+				t.Errorf("%s is close to clipping: %d", id, p)
+			}
+			if h := fmt.Sprint(s[:min(len(s), 4000)]); seen[h] {
+				t.Errorf("%s is like another theme's", id)
+			} else {
+				seen[h] = true
+			}
+			v := loud(s, ms)
+			low, high = min(low, v), max(high, v)
+		}
+		if t.Logf("%s: %.3f to %.3f loud", d.Key, low, high); high > 1.8*low {
+			t.Errorf("%s is from %.3f to %.3f loud", d.Key, low, high)
+		}
+	}
+	for _, th := range settings.Themes {
+		if s := l.Taste(th.Value); Long(s) < 3*time.Second || Long(s) > 6*time.Second {
+			t.Errorf("the taste of %s takes %v", th.Name, Long(s))
+		}
+		if s := l.Release("same", th.Value+"-press"); s == nil {
+			t.Errorf("%s does not come up again", th.Name)
+		}
+	}
+	if l.Release("same", "felt-notch") != nil {
+		t.Error("a notch came up again")
 	}
 }

@@ -13,7 +13,51 @@ const (
 	Release = "release" // and coming up
 	Tone    = "tone"    // a short sound
 	Loop    = "loop"    // one that goes on until somebody stops it
+	Notch   = "notch"   // the detent of a slider or a knob
+	Swipe   = "swipe"   // something going by under a finger
+	Theme   = "theme"   // a whole set of sounds
 )
+
+// Themes are sets of sounds that belong together: one instrument, one key, the same short tunes, and a press,
+// a notch and a swipe to go with them. The sound of a theme for one thing is "felt-timer": see Part.
+var Themes = opts("mechanical", "Mechanical", "felt", "Felt piano", "wood", "Wood", "kalimba", "Kalimba", "chimes", "Chimes", "soft", "Soft")
+
+// AsTheme is the choice of every single sound that leaves it to the theme.
+const AsTheme = "theme"
+
+// Part is what a theme calls its sound for a setting.
+func Part(key string) string {
+	if key == "sound.tap" {
+		return "press"
+	}
+	return strings.TrimPrefix(key, "sound.")
+}
+
+// themed are the choices of a setting: the theme's own, none, the same moment in each of the themes, and more.
+func themed(key string, more ...[]Option) []Option {
+	out := slices.Concat(opts(AsTheme, "From the theme"), none)
+	for _, t := range Themes {
+		out = append(out, Option{Value: t.Value + "-" + Part(key), Name: t.Name})
+	}
+	return append(out, slices.Concat(more...)...)
+}
+
+// Themed says whether that is the name of a sound of a theme, and which part of it.
+func Themed(id string) (theme, part string, is bool) {
+	theme, part, is = strings.Cut(id, "-")
+	return theme, part, is && slices.ContainsFunc(Themes, func(o Option) bool { return o.Value == theme })
+}
+
+// Sound is the sound that was chosen for something, by its name in the library; "none" for none.
+func (s *Store) Sound(key string) string { return s.Named(key, s.Str(key)) }
+
+// Named is what a choice for that setting comes to now.
+func (s *Store) Named(key, v string) string {
+	if v == AsTheme {
+		return s.Str("sound.theme") + "-" + Part(key)
+	}
+	return v
+}
 
 var none = opts("none", "No sound")
 
@@ -45,7 +89,7 @@ func (s *Store) OfferSounds(own []Option) {
 	s.mu.Lock()
 	for i := range s.defs {
 		d := &s.defs[i]
-		if d.Sound == "" {
+		if d.Sound == "" || d.Sound == Theme {
 			continue
 		}
 		d.Options = append(slices.DeleteFunc(slices.Clone(d.Options), func(o Option) bool { return OwnSound(o.Value) }), own...)

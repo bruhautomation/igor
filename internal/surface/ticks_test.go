@@ -7,7 +7,12 @@ import (
 
 func TestEveryNotchClicks(t *testing.T) {
 	var got []float64
-	s := &Surface{Click: func(k float64) { got = append(got, k) }}
+	s := &Surface{Click: func(what string, k float64) {
+		if what != Notch {
+			t.Errorf("a notch sounds like a %s", what)
+		}
+		got = append(got, k)
+	}}
 	for _, c := range []struct {
 		name string
 		do   func()

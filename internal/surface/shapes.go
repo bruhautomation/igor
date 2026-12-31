@@ -456,7 +456,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 		if c != nil && c.gone && !press {
 			return nil
 		}
-		s.Click(1)
+		s.Click(Tap, 1)
 		s.down = m
 		return &finger{
 			tap: func() {
@@ -491,7 +491,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 		}
 	}
 	if f != nil && press {
-		f.tap = func() { s.Click(.9); s.press(m.e) }
+		f.tap = func() { s.Click(Tap, .9); s.press(m.e) }
 	}
 	return f
 }
@@ -501,7 +501,7 @@ func (m *made) warmth(s *Surface, c *control, x, y float64) *finger {
 	if c.gone || !c.Warm {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Notch, .35)
 	c.held++
 	w0, prev, turn := c.w, math.Atan2(y-m.cy, x-m.cx), 0.0
 	run := m.e.Span * m.kx

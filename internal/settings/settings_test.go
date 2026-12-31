@@ -52,7 +52,7 @@ func TestStore(t *testing.T) {
 		set, get any
 	}{
 		{"saver.after", 7.4, 7.}, {"saver.after", 900., 180.}, {"saver.kind", "stars", "stars"}, {"saver.mix", "stars,nonsense,photos", "photos,stars"},
-		{"night.from", -30., 1410.}, {"device.name", "  Lab ", "Lab"}, {"sound.tap", "wood", "thock"}, {"saver.on", false, false},
+		{"night.from", -30., 1410.}, {"device.name", "  Lab ", "Lab"}, {"sound.tap", "wood", "thock"}, {"sound.theme", "wood", "wood"}, {"saver.on", false, false},
 	} {
 		if err := s.Set(c.key, c.set); err != nil || s.Get(c.key) != c.get {
 			t.Errorf("%s: set %v, got %v %v", c.key, c.set, s.Get(c.key), err)
@@ -61,7 +61,7 @@ func TestStore(t *testing.T) {
 	if s.Set("saver.kind", "nonsense") == nil || s.Set("nonsense", 1.) == nil || s.Set("saver.on", 3.) == nil {
 		t.Error("nonsense was taken")
 	}
-	if want := 9; strings.Count(told, " ") != want-1 {
+	if want := 10; strings.Count(told, " ") != want-1 {
 		t.Errorf("told of %q", told)
 	}
 	for _, d := range s.Defs() {

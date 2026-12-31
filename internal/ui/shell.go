@@ -69,10 +69,10 @@ type Do struct {
 	Cancel  func()
 	Quiet   func() // the alarm
 	Music   func(what string)
-	Tick    func(k float64)           // a key goes down, or a notch passes
-	Lift    func(after time.Duration) // the key comes up again
-	Sound   func(name string)         // the sound of a moment, by its setting
-	Try     func(key string)          // what was just chosen for one, to hear it
+	Tick    func(what string, k float64) // a finger did something to be heard: surface.Tap, Notch or Swipe
+	Lift    func(after time.Duration)    // the key comes up again
+	Sound   func(name string)            // the sound of a moment, by its setting
+	Try     func(key string)             // what was just chosen for one, to hear it
 	Level   func() float64
 	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
 	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
@@ -290,7 +290,7 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
-	s.surf.Click, s.surf.Lift = func(k float64) { s.click(k) }, func() { s.lift(0) }
+	s.surf.Click, s.surf.Lift = s.click, func() { s.lift(0) }
 	s.surf.Stride = s.Set.Stride()
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
@@ -341,15 +341,16 @@ func (s *Shell) lift(after time.Duration) {
 // stepped lets somebody hear how loud it is now.
 func (s *Shell) stepped() {
 	if s.Set.Str("sound.step") == "tap" {
-		s.click(.6)
+		s.click(surface.Tap, .6)
 	} else {
 		s.Do.Sound("sound.step")
 	}
 }
 
-func (s *Shell) click(k float64) {
+// click is one of surface.Tap, Notch and Swipe, 0 to 1 strong.
+func (s *Shell) click(what string, k float64) {
 	if s.loudly() {
-		s.Do.Tick(k)
+		s.Do.Tick(what, k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {
 		s.dev.Buzzer.Buzz(time.Duration(b[0]+b[1]*k*k) * time.Millisecond)

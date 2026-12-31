@@ -11,6 +11,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/surface"
 )
 
 // Which sound a device makes, and when. The settings say which; internal/audio has them.
@@ -21,10 +22,22 @@ func (g *igor) shelve(state string) {
 	g.offer()
 	go func() {
 		for _, d := range g.set.Moments() {
-			g.shelf.Sound(g.set.Str(d.Key))
+			g.shelf.Sound(g.set.Sound(d.Key))
 		}
-		g.shelf.Press(g.set.Str("sound.tap"), 0)
+		for _, k := range []string{surface.Tap, surface.Notch, surface.Swipe} {
+			g.shelf.Press(g.set.Sound("sound."+k), 0)
+		}
 	}()
+}
+
+// touched plays what a finger did: surface.Tap, Notch or Swipe.
+func (g *igor) touched(what string, k float64) {
+	if g.mix == nil {
+		return
+	}
+	if s := g.shelf.Press(g.set.Sound("sound."+what), k); s != nil {
+		g.mix.Effect(s)
+	}
 }
 
 // offer has the settings know the owner's own sounds.
@@ -48,7 +61,7 @@ func (g *igor) sound(key string) []int16 {
 	if g.set.Kind(key) == settings.Loop {
 		get = g.shelf.Loop
 	}
-	id := g.set.Str(key)
+	id := g.set.Sound(key)
 	if id == "none" || id == "" {
 		return nil
 	}
@@ -56,7 +69,7 @@ func (g *igor) sound(key string) []int16 {
 		return s
 	}
 	was, _ := g.set.Default(key).(string)
-	return get(was)
+	return get(g.set.Named(key, was))
 }
 
 // chime plays the sound of a moment. At night it keeps still, if that was wished for, unless something went wrong.
@@ -65,7 +78,7 @@ func (g *igor) chime(key string) {
 		return
 	}
 	if key == "sound.step" && g.set.Str(key) == "tap" {
-		g.mix.Effect(g.shelf.Press(g.set.Str("sound.tap"), .6))
+		g.touched(surface.Tap, .6)
 		return
 	}
 	if s := g.sound(key); s == nil {
@@ -82,7 +95,7 @@ func (g *igor) lift(after time.Duration) {
 	if g.mix == nil {
 		return
 	}
-	s := g.shelf.Release(g.set.Str("sound.let"), g.set.Str("sound.tap"))
+	s := g.shelf.Release(g.set.Str("sound.let"), g.set.Sound("sound.tap"))
 	if s == nil {
 		return
 	}
@@ -116,8 +129,14 @@ func (g *igor) sounded(k string) {
 		} else {
 			g.chime("sound.unmute")
 		}
+	case k == "sound.theme":
+		go func() {
+			for _, d := range g.set.Moments() {
+				g.shelf.Sound(g.set.Sound(d.Key))
+			}
+		}()
 	case strings.HasPrefix(k, "sound.") && g.set.Kind(k) != "":
-		go g.shelf.Sound(g.set.Str(k))
+		go g.shelf.Sound(g.set.Sound(k))
 	}
 }
 
@@ -160,11 +179,13 @@ func (g *igor) try(id, kind string) error {
 	var s []int16
 	switch {
 	case id == "none" || id == "":
+	case kind == settings.Theme:
+		s = g.shelf.Taste(id)
 	case id == "same" || kind == settings.Release:
-		s = g.shelf.Release(id, g.set.Str("sound.tap"))
-	case kind == settings.Press || id == "tap":
+		s = g.shelf.Release(id, g.set.Sound("sound.tap"))
+	case kind == settings.Press || kind == settings.Notch || kind == settings.Swipe || id == "tap":
 		if id == "tap" {
-			id = g.set.Str("sound.tap")
+			id = g.set.Sound("sound.tap")
 		}
 		s = g.shelf.Both(id)
 	case id == "home":

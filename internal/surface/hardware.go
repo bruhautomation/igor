@@ -198,7 +198,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 	if c.gone {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Notch, .35)
 	c.held++
 	v0, w0, decided, side := c.v, c.w, false, false
 	to := v0
@@ -219,7 +219,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 			s.drag(c, to)
 		},
 		tap: func() {
-			s.Click(.9)
+			s.Click(Tap, .9)
 			s.lit = ""
 			to = c.other(stride)
 			s.drag(c, to)
@@ -241,7 +241,7 @@ func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 			v /= 100
 		}
 		if v != was {
-			s.Click(1)
+			s.Click(Tap, 1)
 		}
 		return v
 	}
@@ -260,7 +260,7 @@ func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 			}
 			for i != to {
 				i += math.Copysign(1, to-i)
-				s.Click(map[bool]float64{true: 1, false: .75}[i < .5 || i > float64(c.Steps)-.5])
+				s.Click(Notch, map[bool]float64{true: 1, false: .75}[i < .5 || i > float64(c.Steps)-.5])
 			}
 		}
 		return v
@@ -320,7 +320,7 @@ func (s *Surface) drop(c *control, from, to float64) {
 }
 
 func (f *fader) grabAll(s *Surface, of []*control) *finger {
-	s.Click(.35)
+	s.Click(Notch, .35)
 	s.groups[f.id]++
 	from, sum, most := make([]float64, len(of)), 0.0, 0.0
 	for i, c := range of {
@@ -359,7 +359,7 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 			}
 		},
 		tap: func() {
-			s.Click(.9)
+			s.Click(Tap, .9)
 			s.lit = ""
 			some := false
 			for _, c := range of {
@@ -504,7 +504,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 	if c.gone {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Notch, .35)
 	c.held++
 	angle := func(x, y float64) float64 { return math.Atan2(y-cy, x-cx) * 180 / math.Pi }
 	v0 := c.v
@@ -525,7 +525,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 			}
 		},
 		tap: func() {
-			s.Click(1)
+			s.Click(Tap, 1)
 			s.lit = ""
 			to = c.other(stride)
 			s.drag(c, to)
@@ -704,7 +704,7 @@ func (b *slide) grab(s *Surface, x, y float64) *finger {
 	if at, _, _ := b.state(s); x < float64(at)-8*s.look.u || x > float64(at)+b.gripW+8*s.look.u {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Notch, .35)
 	from := 1 - min(c.v, 1)
 	c.slide = from
 	c.held++
@@ -722,7 +722,7 @@ func (b *slide) grab(s *Surface, x, y float64) *finger {
 			c.slide = -1
 			c.held--
 			if open != (from == 1) {
-				s.Click(1)
+				s.Click(Tap, 1)
 				s.set(c, map[bool]float64{true: 0, false: 1}[open])
 				c.calm = s.now + 8
 			}
@@ -780,7 +780,7 @@ func (y *switches) draw(s *Surface, on *image.RGBA) {
 func (y *switches) grab(s *Surface, px, py float64) *finger {
 	for i, b := range y.each {
 		if c := s.thing(y.e.Of[i]); b.has(px, py) && !c.gone {
-			s.Click(.8)
+			s.Click(Tap, .8)
 			return &finger{tap: func() { s.set(c, c.other(0)); s.lit = "" }}
 		}
 	}
@@ -894,7 +894,7 @@ func (k *key) grab(s *Surface, x, y float64) *finger {
 	if !k.hit.has(x, y) {
 		return nil
 	}
-	s.Click(1)
+	s.Click(Tap, 1)
 	s.down = k
 	return &finger{
 		tap: func() { s.press(k.e) },
