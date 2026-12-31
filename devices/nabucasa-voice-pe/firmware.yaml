@@ -255,7 +255,7 @@ light:
     gamma_correct: 1.0
     default_transition_length: 0ms
     power_supply: ring_power
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF         # dark until Igor draws on it
     effects:
       - addressable_lambda:
           name: Igor
@@ -388,6 +388,7 @@ igor:
   clock: hours
   slide: slide
   event: pressed
+  strip: ring                        # its effect has to be called Igor
   front: 1                           # the light by the speaker, counted along the strip
   texts: { ip: ip, code: code, last_heard: last_heard, last_reply: last_reply, next_timer: next_timer, intercom: intercom }
   numbers: { timers: timers, heat: heat }

@@ -84,6 +84,15 @@ void Igor::setup() {
   this->loud_();
   this->dress_();
   this->show_ring_();
+  if (this->strip_ != nullptr) {  // from here on draw() says what the lights show; without its effect they stay as they are
+    auto call = this->strip_->make_call();
+    call.set_state(true);
+    call.set_brightness(1);
+    call.set_rgb(1, 1, 1);
+    call.set_effect("Igor");
+    call.set_transition_length(0);
+    call.perform();
+  }
   std::string was;
   if (nvs_load("renewed", was)) {
     this->said_ = was == this->version_ ? "failed: the new version did not start" : "done";

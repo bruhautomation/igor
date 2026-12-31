@@ -79,6 +79,7 @@ class Igor final : public Component {
   void set_sync(sendspin_::SendspinHub *h) { this->sync_ = h; }
   void set_clock(time::RealTimeClock *c) { this->clock_ = c; }
   void set_slide(binary_sensor::BinarySensor *b) { this->slide_ = b; }
+  void set_strip(light::LightState *s) { this->strip_ = s; }
   void set_event(event::Event *e) { this->event_ = e; }
   void set_text(const char *what, text_sensor::TextSensor *t) { this->texts_[what] = t; }
   void set_number(const char *what, sensor::Sensor *s) { this->numbers_[what] = s; }
@@ -169,6 +170,7 @@ class Igor final : public Component {
   size_t list_size_{0}, page_size_{0};
   microphone::Microphone *mic_{nullptr};
   micro_wake_word::MicroWakeWord *mww_{nullptr};
+  light::LightState *strip_{nullptr};
   voice_assistant::VoiceAssistant *va_{nullptr};
   media_player::MediaPlayer *player_{nullptr};
   mixer_speaker::SourceSpeaker *music_{nullptr};

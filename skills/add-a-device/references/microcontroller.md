@@ -84,5 +84,7 @@ would write the old firmware again, so the owner should not install it.
 `scripts/selftest.py` needs a key file that such a device does not have. Use its page instead, with the code that Home
 Assistant shows as **Settings code**, and go through [testing.md](testing.md) by hand, the table for devices without a screen too. Watch the serial port
 while you do: a device that restarts by itself says why there. That record stays until the power is cut, so compare its address
-and its build before you take an old one for a new one. Compare what Home Assistant shows for each
+and its build before you take an old one for a new one. Look at the lights first: they have to be dark while nothing
+happens and red while the microphones are off. A ring that shows one plain color all the time is not drawn on (`strip` in the block `igor:`), and
+hides that the mute slide is on. Compare what Home Assistant shows for each
 setting with the device's page too: they come by different ways.

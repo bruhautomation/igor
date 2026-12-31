@@ -5,6 +5,7 @@ from esphome.components import (
     api,
     binary_sensor,
     event,
+    light,
     media_player,
     micro_wake_word,
     microphone,
@@ -54,6 +55,7 @@ PARTS = {
     "clock": time.RealTimeClock,
     "slide": binary_sensor.BinarySensor,
     "event": event.Event,
+    "strip": light.LightState,
 }
 
 CONFIG_SCHEMA = cv.All(
@@ -70,7 +72,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required("texts"): {cv.Required(k): cv.use_id(text_sensor.TextSensor) for k in TEXTS},
             cv.Required("numbers"): {cv.Required(k): cv.use_id(sensor.Sensor) for k in NUMBERS},
             **{
-                (cv.Optional if k in ("slide", "sync", "event") else cv.Required)(k): cv.use_id(v)
+                (cv.Optional if k in ("slide", "sync", "event", "strip") else cv.Required)(k): cv.use_id(v)
                 for k, v in PARTS.items()
             },
         }
