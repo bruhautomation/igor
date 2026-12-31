@@ -1,9 +1,9 @@
 ---
 name: add-a-device
-description: Bring an old Echo, tablet, smart display or PC to life as an OpenIgor voice assistant and wall panel for Home Assistant, and share the result. Use this whenever somebody wants to add, port, unlock, root, flash, install or test a device for OpenIgor, asks "can my old tablet run this?", or continues such work. Covers identifying the device, judging whether it is worth it, finding a published unlock, backup, first start, each piece of hardware, installing, testing and the pull request.
+description: Bring an old Echo, tablet, smart display or PC to life as an Igor voice assistant and wall panel for Home Assistant, and share the result. Use this whenever somebody wants to add, port, unlock, root, flash, install or test a device for Igor, asks "can my old tablet run this?", or continues such work. Covers identifying the device, judging whether it is worth it, finding a published unlock, backup, first start, each piece of hardware, installing, testing and the pull request.
 ---
 
-# Add a device to OpenIgor
+# Add a device to Igor
 
 You take somebody from "I have this old thing in a drawer" to a device that works, is tested and is shared.
 Assume they can plug in a cable and follow clear steps, and do not know what a bootloader is. Explain a term
@@ -79,7 +79,7 @@ go run ./cmd/igorcheck devices/<id>
 
 **Facts, not guesses.** What nobody checked is `unknown`. `known_by` says `measured` (tried on a
 real one), `listed` (the kernel names it, nobody tried it), `vendor`, `reported` or `unknown`. A folder that only collects facts has `status: described` and no badges; it becomes `experimental`
-when OpenIgor runs on a real one.
+when Igor runs on a real one.
 
 ## When to say no
 

@@ -38,6 +38,11 @@ type ask struct {
 	w, h   int
 }
 
+type over struct {
+	run    context.Context
+	played bool
+}
+
 // Setup makes it ready to run.
 func (p *Player) Setup() { p.want = make(chan ask, 1) }
 
@@ -61,7 +66,8 @@ func (p *Player) Want(camera string, w, h int) {
 func (p *Player) Run(ctx context.Context) {
 	refuse := map[string]time.Time{}
 	var is ask
-	stop, ended := func() {}, make(chan bool)
+	var now context.Context // of what plays; another one's end means nothing any more
+	stop, ended := func() {}, make(chan over)
 	defer func() { stop() }()
 	var again <-chan time.Time
 	begin := func() {
@@ -75,7 +81,7 @@ func (p *Player) Run(ctx context.Context) {
 			return
 		}
 		run, end := context.WithCancel(ctx)
-		stop = end
+		now, stop = run, end
 		go func(a ask) {
 			n, err := p.play(run, a)
 			if run.Err() != nil {
@@ -83,7 +89,7 @@ func (p *Player) Run(ctx context.Context) {
 			}
 			slog.Info("No live video of this camera now", "camera", a.camera, "after", n, "why", err)
 			select {
-			case ended <- n > 0:
+			case ended <- over{run, n > 0}:
 			case <-run.Done():
 			}
 		}(is)
@@ -97,8 +103,11 @@ func (p *Player) Run(ctx context.Context) {
 				is = a
 				begin()
 			}
-		case played := <-ended:
-			refuse[is.camera] = time.Now().Add(map[bool]time.Duration{true: 3 * time.Second, false: 5 * time.Minute}[played])
+		case o := <-ended:
+			if o.run != now || o.run.Err() != nil {
+				continue
+			}
+			refuse[is.camera] = time.Now().Add(map[bool]time.Duration{true: 3 * time.Second, false: 5 * time.Minute}[o.played])
 			begin()
 		case <-again:
 			begin()

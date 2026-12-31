@@ -1,0 +1,75 @@
+---
+name: install-igor
+description: Install Igor on an Echo, Echo Show, tablet or other supported device that is plugged into this computer, from identifying it to seeing it in Home Assistant. Use this whenever somebody asks to install, flash, set up or put Igor on a device, says they plugged one in, or an installation stopped half way.
+---
+
+# Install Igor
+
+Take somebody from "I plugged it in" to a device that answers in Home Assistant. `install.py` does the work. You run it,
+read what it says, and help with the one part a program cannot do: taking off the maker's lock, once.
+
+Do everything yourself that you can. Ask for one thing at a time, in plain words. They may never have opened a terminal.
+
+## 1. What is plugged in
+
+```
+python install.py --check
+```
+
+(`python3` on Mac and Linux. If Python is missing, offer to install it.) It changes nothing. It answers with one of these:
+
+| It says | Go to |
+|---|---|
+| A device's name and "It is ready" | step 3 |
+| A device's name and that it has to be unlocked | step 2 |
+| That it does not know the device | [add-a-device](../add-a-device/SKILL.md), and say so |
+| That nothing is plugged in | Another cable first: many only charge. Then another port, without a hub |
+
+`python install.py --devices` lists what it can install on. Ask for the model number on the bottom when in doubt. Two
+devices that look alike can differ inside.
+
+## 2. Taking the maker's lock off, once
+
+Read `devices/<id>/install.md` to the end before you begin. Tell the person, in a few lines: what it erases, how long it
+takes, whether the device has to be opened, and what can go wrong. **Go on only when they say yes.**
+
+Then do it with them, one step at a time. You run the commands; they press the buttons and tell you what the lights do.
+Files that need an account they download themselves. Look at each result before the next step. Do not improvise: when
+something differs from the page, stop, read the page's table of odd things, and say what you see.
+
+## 3. Installing
+
+Tell them once: everything on the device is erased, and Alexa no longer works on it. Ask for the name of their Wi-Fi if the
+device does not know one. **Never ask for the password in the chat**: `install.py` asks for it in the terminal, so let them
+run this one themselves:
+
+```
+python install.py --wifi "<name>"
+```
+
+When the device knows its Wi-Fi already, or runs Igor, run it yourself, after their yes:
+
+```
+python install.py --yes
+```
+
+It saves what only this device has to `backups/`, sends Igor, and watches it start. That takes three to five minutes. The
+device stays plugged in.
+
+## 4. Home Assistant
+
+Igor shows up by itself under **Settings → Devices & services → Discovered**. Then the Igor app, once for the whole house:
+add this repository to Home Assistant's app store, install **Igor**, open it in the side bar. The device is in the list.
+
+Ask them to say the wake word. Done is when it has answered.
+
+## When it stops
+
+- **It says it went back.** Nothing is broken: the device has what it had before. Its record is on it, in
+  `/data/igor-os/trial.log`. Read that before you try again.
+- **It is not on the network, but on USB.** `tools/usbconsole.py` gives you a console on the device. Look at
+  `/run/wpa.log`, `/run/dhcp.log` and `dmesg | grep igor`. A wrong password and a WPA3-only network are the usual reasons.
+- **Neither.** Wait ten minutes: a start that does not work out ends by itself and the device goes back. Then unplug it and plug it
+  in again.
+- **The same failure twice:** stop, and look for the reason. Not a third try.
+- Something wrong with Igor itself: offer to write an issue. Leave out names, addresses, serial numbers and passwords.

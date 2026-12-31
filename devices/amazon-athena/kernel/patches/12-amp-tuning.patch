@@ -1,0 +1,36 @@
+diff --git a/sound/soc/codecs/tas5805m.c b/sound/soc/codecs/tas5805m.c
+index 4c32500ee..b59ec2941 100644
+--- a/sound/soc/codecs/tas5805m.c
++++ b/sound/soc/codecs/tas5805m.c
+@@ -335,6 +335,12 @@ static void do_work(struct work_struct *work)
+ 	dev_dbg(&tas5805m->i2c->dev, "DSP startup\n");
+ 
+ 	mutex_lock(&tas5805m->lock);
++	/* Without its tuning the amplifier could harm the speaker: it stays off. */
++	if (!tas5805m->dsp_cfg_len) {
++		mutex_unlock(&tas5805m->lock);
++		return;
++	}
++
+ 	/* We mustn't issue any I2C transactions until the I2S
+ 	 * clock is stable. Furthermore, we must allow a 5ms
+ 	 * delay after the first set of register writes to
+@@ -510,6 +516,10 @@ static int tas5805m_i2c_probe(struct i2c_client *i2c)
+ 	snprintf(filename, sizeof(filename), "tas5805m_dsp_%s.bin",
+ 		 config_name);
+ 	ret = request_firmware(&fw, filename, dev);
++	if (ret == -ENOENT) {
++		dev_warn(dev, "no tuning: the amplifier stays off\n");
++		goto power;
++	}
+ 	if (ret)
+ 		return ret;
+ 
+@@ -528,6 +538,7 @@ static int tas5805m_i2c_probe(struct i2c_client *i2c)
+ 
+ 	release_firmware(fw);
+ 
++power:
+ 	/* Do the first part of the power-on here, while we can expect
+ 	 * the I2S interface to be quiet. We must raise PDN# and then
+ 	 * wait 5ms before any I2S clock is sent, or else the internal

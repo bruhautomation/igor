@@ -24,7 +24,7 @@ You can also train without any recordings, on computer voices alone. That is how
 
 This needs a PC with Linux, or Windows with WSL, about 60 GB of space, and
 [wakesmith](https://github.com/HuskerMinion/wakesmith) installed as its own page describes. A graphics card from NVIDIA
-makes it much faster. On such a PC, get OpenIgor's source and leave the line running that the **Wake words** page shows
+makes it much faster. On such a PC, get Igor's source and leave the line running that the **Wake words** page shows
 under **Training computer**:
 
 ```

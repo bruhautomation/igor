@@ -31,7 +31,7 @@ func (p *Panel) house(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for k, v := range q.Set {
-			ok := v == nil || standard(k)
+			ok := v == nil || standard(k) || settings.Retired(k)
 			switch v := v.(type) {
 			case nil, bool, float64:
 			case string:
@@ -66,5 +66,6 @@ func (p *Panel) standards() map[string]any {
 	defer p.mu.Unlock()
 	out := map[string]any{}
 	maps.Copy(out, p.kept.House)
+	maps.DeleteFunc(out, func(k string, _ any) bool { return settings.Retired(k) })
 	return out
 }

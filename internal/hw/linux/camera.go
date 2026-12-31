@@ -22,8 +22,6 @@ import (
 // A camera whose sensor's raw picture comes through V4L2, as on a mainline kernel: the sensor, what
 // receives it, and what writes it to memory are nodes of their own, found by their names. The sensor
 // measures nothing itself, so exposure.go looks at the pictures and says how long the next ones take.
-//
-// How such a chain is driven was found out by the TECHO5 project (MIT License).
 
 // Camera describes one.
 type Camera struct {

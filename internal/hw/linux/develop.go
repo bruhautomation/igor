@@ -7,8 +7,7 @@ import (
 	"sync"
 )
 
-// From a sensor's raw picture to one that can be looked at. How the light is measured and the tones are
-// set follows what the TECHO5 project found to work (MIT License).
+// From a sensor's raw picture to one that can be looked at.
 
 // point is one value of a packed line, of 1023: four of them are in five bytes, the lowest bits first.
 func point(line []byte, x int) int {

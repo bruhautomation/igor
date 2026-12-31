@@ -160,12 +160,17 @@ func (t Timer) left(now time.Time) time.Duration {
 	return max(t.Ends.Sub(now), 0)
 }
 
+// drawHome is the page everything goes back to, in the style that was chosen: see styles.go.
 func (s *Shell) drawHome() []image.Rectangle {
-	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
-	face := s.Set.Str("clock.face")
-	var parts []part
-	add := func(p part) { parts = append(parts, p) }
+	style := s.style()
+	parts := append(styles[style](s), s.signs(), s.dots())
+	return s.home.show(s.w, s.h, s.lookName+" "+style, s.look.backdrop, parts)
+}
 
+// onlyClock is the time in the middle, with the day and the weather below it.
+func (s *Shell) onlyClock() []part {
+	u, w, h := s.u, float32(s.w), float32(s.h)
+	face := s.Set.Str("clock.face")
 	// where things go: one column, the time first
 	cx, cy, size := w/2, h*.335, 860*u
 	dateY, infoY, cardY := h*.60, h*.70, h-150*u
@@ -181,61 +186,116 @@ func (s *Shell) drawHome() []image.Rectangle {
 	case face == "words" && s.wide():
 		size = 700 * u
 		dateY, infoY = h*.635, h*.725
+	case face == "words":
+		dateY, infoY = h*.51, h*.575
 	}
-	tall := size*.5 + 20*u
+	parts := []part{s.dated(cx, dateY, 600*u), s.timed(face, cx, cy, size)}
+	if p, ok := s.sky(cx, infoY, 600*u); ok {
+		parts = append(parts, p)
+	}
+	low, _ := s.dock(cardY, true, true)
+	return append(parts, low...)
+}
+
+// timed is the time around a middle.
+func (s *Shell) timed(face string, cx, cy, size float32) part {
+	tall := size*.5 + 20*s.u
 	if face == "dial" {
-		tall = size + 16*u
+		tall = size + 16*s.u
 	} else if face == "words" {
 		tall = size * .74
 	}
+	k := s.look
+	return part{id: "clock", r: s.box(cx-size*.56, cy-tall/2, size*1.12, tall), key: s.clockKey(face), draw: func(c *paint.Canvas) { s.clockFace(c, face, cx, cy, size, k) }}
+}
 
-	date := s.time().Format("Monday, January 2")
-	add(part{id: "date", r: s.box(cx-300*u, dateY-30*u, 600*u, 60*u), key: date, draw: func(c *paint.Canvas) {
-		c.Text(plain, 34*u, date, cx, dateY, .5, k.dim)
-	}})
-	var signs []string
+// dated is the day. It opens the calendar.
+func (s *Shell) dated(cx, y, room float32) part {
+	k, u, date := s.look, s.u, s.time().Format("Monday, January 2")
+	size := 34 * u
+	if tw := paint.Width(plain, size, date); tw > room {
+		size *= room / tw
+	}
+	wide := min(max(paint.Width(plain, size, date)+60*u, 320*u), 600*u)
+	return part{id: "date", r: s.box(cx-wide/2, y-30*u, wide, 60*u), key: date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
+		if s.pressed == "date" {
+			tw := paint.Width(plain, size, date) + 56*u
+			c.Round(cx-tw/2, y-29*u, tw, 58*u, 29*u, s.press_(k.card, "date"))
+		}
+		c.Text(plain, size, date, cx, y, .5, k.dim)
+	}}
+}
+
+// sky is the weather now in a line. It opens the forecast.
+func (s *Shell) sky(cx, y, room float32) (part, bool) {
+	wt := s.wet()
+	if wt == nil {
+		return part{}, false
+	}
+	k, u := s.look, s.u
+	icon, name := sky(wt.Sky)
+	line := name
+	if d := s.today(wt); d != nil {
+		line += fmt.Sprintf("   %s / %s", degrees(d.High), degrees(d.Low))
+	}
+	temp, f := degrees(wt.Temp), float32(1)
+	wide := func() float32 {
+		return 58*u*f + paint.Width(plain, 40*u*f, temp) + 22*u*f + paint.Width(plain, 27*u*f, line)
+	}
+	if n := wide(); n > room {
+		f = room / n
+	}
+	return part{id: "weather", r: s.box(cx-room/2, y-40*u, room, 80*u), key: icon + temp + line + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+		tw, x := paint.Width(plain, 40*u*f, temp), cx-wide()/2
+		c.Icon(icon, x+22*u*f, y, 42*u*f, k.accent)
+		c.Text(plain, 40*u*f, temp, x+58*u*f, y, 0, k.text)
+		c.Text(plain, 27*u*f, line, x+58*u*f+tw+22*u*f, y, 0, k.dim)
+	}}, true
+}
+
+// wet is the weather, when there is any to show.
+func (s *Shell) wet() *ha.Weather {
+	if s.Weather == nil || !s.Set.Is("weather.on") || s.Weather.Sky == "" {
+		return nil
+	}
+	return s.Weather
+}
+
+// signed are the marks in the corner: what is off, and a battery that is in use.
+func (s *Shell) signed() (signs []string) {
 	if s.Set.Is("voice.mute") {
 		signs = append(signs, "micoff")
 	}
 	if s.NoNetwork {
 		signs = append(signs, "wifioff")
 	}
-	low := s.Battery != nil && !s.Battery.Plugged
-	if low {
+	if s.Battery != nil && !s.Battery.Plugged {
 		signs = append(signs, "battery")
 	}
-	signKey := fmt.Sprint(signs, low && s.Battery.Percent < 20)
-	add(part{id: "signs", r: s.box(w-300*u, 24*u, 264*u, 54*u), key: signKey, draw: func(c *paint.Canvas) {
+	return signs
+}
+
+func (s *Shell) signs() part {
+	k, u, w, signs := s.look, s.u, float32(s.w), s.signed()
+	empty := s.Battery != nil && !s.Battery.Plugged && s.Battery.Percent < 20
+	return part{id: "signs", r: s.box(w-300*u, 24*u, 264*u, 54*u), key: fmt.Sprint(signs, empty), draw: func(c *paint.Canvas) {
 		x := w - 62*u
 		for _, n := range signs {
 			col := k.dim
-			if n == "micoff" || n == "wifioff" || low && s.Battery.Percent < 20 {
+			if n == "micoff" || n == "wifioff" || empty {
 				col = k.hot
 			}
 			c.Icon(n, x, 51*u, 34*u, col)
 			x -= 52 * u
 		}
-	}})
+	}}
+}
 
-	add(part{id: "clock", r: s.box(cx-size*.56, cy-tall/2, size*1.12, tall), key: s.clockKey(face), draw: func(c *paint.Canvas) { s.clockFace(c, face, cx, cy, size, k) }})
-	// the weather
-	if wt := s.Weather; wt != nil && s.Set.Is("weather.on") && wt.Sky != "" {
-		icon, name := sky(wt.Sky)
-		line := name
-		if d := s.today(wt); d != nil {
-			line += fmt.Sprintf("   %s / %s", degrees(d.High), degrees(d.Low))
-		}
-		temp := degrees(wt.Temp)
-		add(part{id: "weather", r: s.box(cx-300*u, infoY-40*u, 600*u, 80*u), key: icon + temp + line + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
-			tw, lw := paint.Width(plain, 40*u, temp), paint.Width(plain, 27*u, line)
-			x := cx - (58*u+tw+22*u+lw)/2
-			c.Icon(icon, x+22*u, infoY, 42*u, k.accent)
-			c.Text(plain, 40*u, temp, x+58*u, infoY, 0, k.text)
-			c.Text(plain, 27*u, line, x+58*u+tw+22*u, infoY, 0, k.dim)
-		}})
-	}
-
-	// the lower edge: what runs and what plays, or a word on what to do
+// dock is the lower edge: what runs and what plays, or a word on what to do. events has it tell of what is
+// next too, and talk how to speak to it. It answers where it begins, which is the end when it is empty.
+func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float32) {
+	k, u, w := s.look, s.u, float32(s.w)
+	add := func(p part) { parts = append(parts, p) }
 	type card struct {
 		id, icon, title, line string
 		tap                   func()
@@ -271,18 +331,20 @@ func (s *Shell) drawHome() []image.Rectangle {
 	if len(cards) > most {
 		cards = cards[:most]
 	}
-	if s.House && s.Set.Is("calendar.home") {
+	if events && s.House && s.Set.Is("calendar.home") {
 		for i, e := range s.next(most - len(cards)) {
 			cards = append(cards, card{id: fmt.Sprint("event", i), icon: "calendar", title: e.Name, line: s.soon(e), color: e.Color, tap: func() { s.Show("calendar") }})
 		}
 	}
-	if len(cards) == 0 {
+	if top = cardY; len(cards) == 0 {
 		hint := ""
 		switch {
 		case !s.House && !s.Paired:
 			hint = "Open Home Assistant: it has found “" + s.Set.Str("device.name") + "”. Add it there."
 		case !s.House:
 			hint = "Waiting for Home Assistant"
+		case !talk:
+			return nil, float32(s.h) - 48*u
 		case s.Phrase != "" && !s.Set.Is("voice.mute"):
 			hint = "Say “" + s.Phrase + "”"
 			if s.Set.Str("gesture.tap") == "talk" {
@@ -304,6 +366,7 @@ func (s *Shell) drawHome() []image.Rectangle {
 			x = 44 * u
 			cardY -= 114 * u * float32(len(cards)-1)
 		}
+		top = cardY
 		nextY := cardY
 		for _, cd := range cards {
 			cd, x0, cardY := cd, x, nextY
@@ -343,8 +406,7 @@ func (s *Shell) drawHome() []image.Rectangle {
 			}
 		}
 	}
-	parts = append(parts, s.dots())
-	return s.home.show(s.w, s.h, s.lookName, k.backdrop, parts)
+	return parts, top
 }
 
 // dots say which page this is.

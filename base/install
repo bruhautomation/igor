@@ -1,6 +1,7 @@
 #!/bin/sh
-# How a new system gets into place on this chip's devices: its image goes beside the one that runs, and is
-# on trial for two starts. The first program picks it (base/init, base/pick). Called with /data writable.
+# How a new system gets into place: its image goes beside the one that runs, and is on trial for two starts.
+# The first program picks it (base/init, base/pick). The start-up system goes where the bootloader looks for
+# it, which is the chip's own affair (chips/*/bootset). Called with /data writable.
 #   install new <folder> <version> | trial | good
 D=/data/igor-os
 drop() { rm -f "/data/igor-os/${1:?}" "/data/igor-os/${1:?}.version"; }
@@ -12,8 +13,11 @@ new)
   sync; echo 3 > /proc/sys/vm/drop_caches
   [ "$(sha256sum < $D/new)" = "$(sha256sum < $2/system.img)" ] || { drop new; echo "the storage gave back something else than was written"; exit 1; }
   mv $D/new $D/$X; echo "$3" > $D/$X.version
-  if [ -f $2/vmlinuz ]; then bootset new "$2" "$3"; r=$?; [ $r = 1 ] && exit 1; [ $r = 0 ] && : > $D/boot-try; fi
-  echo "$X 0" > $D/try.new && sync && mv $D/try.new $D/try;;
+  # On trial first and the start-up system after that: whatever a power cut leaves behind can go back.
+  [ -f $2/initrd ] && : > $D/boot-try; echo "$X 0" > $D/try.new && sync && mv $D/try.new $D/try; sync
+  if [ -f $2/initrd ]; then bootset new "$2" "$3"; case $? in
+    0) ;; 3) rm -f /data/igor-os/boot-try;;      # it is the same as before
+    *) rm -f /data/igor-os/try /data/igor-os/boot-try; exit 1;; esac; fi;;
 trial) [ -s $D/try ];;
 good)
   read X N < $D/try; echo $X > $D/good.new && sync && mv $D/good.new $D/good && rm -f /data/igor-os/try /data/igor-os/boot-try /data/igor-os/failed

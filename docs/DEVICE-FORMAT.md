@@ -1,4 +1,4 @@
-# OpenIgor: device folder format
+# Igor: device folder format
 
 One device is one folder. Everything the project knows about that device is in it.
 
@@ -41,7 +41,7 @@ is, never what.
 |---|---|
 | `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64` |
 | `route` | `linux`, `echo`, `pc` or `android` |
-| `status` | `described`: only facts so far, nobody has run OpenIgor on one. Then `experimental`, `supported`, `unmaintained` |
+| `status` | `described`: only facts so far, nobody has run Igor on one. Then `experimental`, `supported`, `unmaintained` |
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
 | `not_the_same_as` | Models that look alike and are not |

@@ -1,6 +1,6 @@
 # Vizio XR6M10 tablet remote
 
-The 6-inch Android tablet that came with Vizio's SmartCast televisions. OpenIgor replaces its Android entirely.
+The 6-inch Android tablet that came with Vizio's SmartCast televisions. Igor replaces its Android entirely.
 
 **Check the model.** It says XR6M10 on the back. The XR6P10 looks the same and is not.
 

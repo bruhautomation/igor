@@ -57,7 +57,9 @@ type Engine struct {
 	Alarm func() bool // whether a timer rings now
 	Quiet func()      // stops it
 
-	Tap   func([]int16)                   // gets what the microphone hears, 20 ms at a time, without the speaker's own sound
+	// Tap gets what the microphone hears, 20 ms at a time: without the speaker's own sound, and as it was;
+	// and how loud the speaker was then with anything but music.
+	Tap   func(s, raw []int16, played float64)
 	Taken func() bool                     // somebody talks through the device: no wake word now
 	Rival func(score float64) <-chan bool // asks the other devices who answers; nil when there is nobody to ask
 	Mine  func(said string) bool          // takes what was said for itself: Home Assistant is told to stop
@@ -242,7 +244,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		loudness.add(math.Sqrt(sum / n))
 		loud := min(math.Sqrt(sum/n)/4000, 1)
 		if e.Tap != nil {
-			e.Tap(in)
+			e.Tap(in, b, e.Mix.Said(end))
 		}
 		e.mu.Lock()
 		e.level += (loud - e.level) * .4

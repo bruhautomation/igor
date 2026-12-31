@@ -207,9 +207,9 @@ func (g *igor) player_(c esphome.MediaCommand) {
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_UNMUTE:
 			g.mute(false)
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_UP:
-			_ = g.set.Set("sound.level", min(g.set.Num("sound.level")+5, 100))
+			_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, true))
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_DOWN:
-			_ = g.set.Set("sound.level", max(g.set.Num("sound.level")-5, 0))
+			_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, false))
 		}
 	}
 }

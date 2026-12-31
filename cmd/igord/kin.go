@@ -92,11 +92,12 @@ func (g *igor) others() {
 // called is told how the intercom goes.
 func (g *igor) called(c kin.CallState) {
 	g.hurry()
+	g.mix.Hush(c.Phase == kin.Telling) // whatever plays here would be heard everywhere; a voice hushes it by itself
 	chime := !(g.set.Is("night.quiet") && g.set.Night(time.Now()))
 	switch c.Phase {
 	case kin.Ringing:
 		g.mix.Alarm(audio.Call)
-	case kin.Hearing, kin.Talking:
+	case kin.Hearing, kin.Talking, kin.Telling: // for the one who speaks to all it says: now
 		g.mix.Alarm(nil)
 		if chime && !c.Deaf {
 			g.mix.Effect(audio.Heard)

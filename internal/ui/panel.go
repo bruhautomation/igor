@@ -43,7 +43,11 @@ func (s *Shell) slider(id, icon string, x, y, w float32, v float64, to func(v fl
 		c.Text(bold, 28*u, say, x+w-30*u, y+h/2, 1, col)
 	}, slide: func(p hw.Phase, px, _ float32) {
 		s.pressed = id
-		to(min(max(float64((px-x)/w), 0), 1), p == hw.Up)
+		if p == hw.Down {
+			s.slid = v
+		}
+		s.slid = s.snap(s.slid, float64((px-x)/w))
+		to(s.slid, p == hw.Up)
 	}}
 }
 

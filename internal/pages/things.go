@@ -310,6 +310,7 @@ type asked struct {
 	Hi   *float64 `json:"hi"`
 	To   *float64 `json:"to"`
 	Mode string   `json:"mode"`
+	Step float64  `json:"step"` // of a key that makes it louder or quieter, in percent
 }
 
 // job is one action of Home Assistant's, and what goes with it.

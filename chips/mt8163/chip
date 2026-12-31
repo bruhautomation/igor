@@ -1,0 +1,16 @@
+# Read by takeover.
+# Before anything is changed: is there on this unit what Igor takes from it?
+fits() {
+  K=; for p in boot_a boot_b; do igorstart kernel $DEV/$(part $p) $T/kernel 2>/dev/null && K=1; done; rm -f /dev/.igor/kernel
+  [ -n "$K" ] || { echo "there is no kernel in boot_a or boot_b"; return 1; }
+  [ -s "$DATA/firmware/WIFI_RAM_CODE_8163" ] && return 0
+  mkdir -p $T/look; R=1
+  for p in system_b system_a; do
+    mount -t ext4 -o ro,noload $DEV/$(part $p) $T/look 2>/dev/null || continue
+    for d in $T/look/system/vendor $T/look/system/etc $T/look/vendor $T/look/etc; do [ -s $d/firmware/WIFI_RAM_CODE_8163 ] && [ -s $d/firmware/WMT_SOC.cfg ] && R=0; done
+    umount $T/look; [ $R = 0 ] && return 0
+  done
+  echo "Amazon's software on it has no files for the Wi-Fi: put Fire OS 6 on it first, as devices/$DEVICE/install.md says"; return 1
+}
+# The bootloader starts what is in the recovery partition, where Igor is, when told so here.
+aim() { { printf boot-recovery; head -c 32 /dev/zero; } | head -c 32 | dd of=$DEV/$(part misc) bs=32 count=1 conv=notrunc 2>/dev/null; }

@@ -1,4 +1,4 @@
-# OpenIgor: design
+# Igor: design
 
 ## 1. The goal
 
@@ -103,6 +103,20 @@ For the Linux and Echo routes, and the PC image:
 - Wi-Fi reconnects by itself. The device restarts if it is stuck.
 - Any battery device needs charging limits in its profile. Old batteries kept full and warm can swell.
 
+How a device starts Igor (`base/`):
+
+- **`init`** runs from memory: a small Alpine with Wi-Fi, a firewall and nothing else. It mounts the system read-only and starts it.
+- **The system** is one image with the program and all it reads. The first and every newer one lie beside the settings, two at most.
+  **`pick`** chooses: a new one is on trial for two starts, and one that does not answer within seven minutes is given up.
+- **`takeover`** puts Igor on a device that runs anything else, from a root shell there. It changes nothing but the start-up
+  partition, of which it keeps a copy, so a device on which Igor does not run starts what it had before.
+- **`settle`** comes a minute after Igor was accepted: it writes the system into the system partition and clears what the other
+  system left. Only then is that gone.
+- What a chip needs besides is in `chips/<id>/`: `hooks` for the start, `bootset` for where its bootloader looks, `chip` for what
+  has to be saved from the unit first.
+
+`install.py` does all of that over a cable, and `tools/virtual.py` rehearses it on a device that is not there.
+
 ### 3.4 Kernels
 
 Kernels are grouped by **chip family**, not by device. Devices of one family share a kernel and add only a
@@ -144,7 +158,7 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 - dashboards drawn on the server and sent to devices too weak to draw them
 - an overview of all devices: versions, health, battery wear
 
-The OpenIgor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
+The Igor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
 changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
 settings page, with the code the device gives to Home Assistant. It also serves the panels and has their editor.
 
@@ -204,10 +218,11 @@ working. This comes after the first devices work.
 
 An update is one of two kinds, so that a change to the program doesn't mean rebuilding every device:
 
-- **Program:** OpenIgor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
+- **Program:** Igor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
   so app and devices have one version. It takes seconds, without a restart of the device.
-- **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. It is built on the
-  owner's own computer, because it holds the maker's firmware and the unit's calibration, which nobody may publish.
+- **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. Images
+  to install come with each release on GitHub. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
+  tuning, is never in them: the installer takes it from the unit itself, and there it stays.
 
 Rules:
 
@@ -258,11 +273,11 @@ This is our own project, but some things took others years to get right.
 | Need | Starting point | License |
 |---|---|---|
 | Wake word models | microWakeWord models | Apache 2.0 |
-| Wake word engine in Go | The microWakeWord package TECHO5 includes | MIT |
+| Wake word engine in Go | zserge/microwakeword | MIT |
 | Echo cancellation | SpeexDSP's method | BSD |
-| Echo hardware knowledge | TECHO5, EchoLocal, echo-dot-assist | MIT |
+| Echo hardware knowledge | What others have published, see NOTICE | MIT |
 | Bootloader for older Qualcomm chips | lk2nd | MIT, BSD and GPL-2.0 parts |
-| Room pages | Our own room controls, once separated from TECHO5's code | Ours |
+| Room pages | Our own room controls | Ours |
 | Linux voice reference | Open Home Foundation's Linux Voice Assistant | Apache 2.0 |
 
 Rules for reuse: check the license first, keep the author's notice, write down where it came from, and copy
@@ -282,7 +297,7 @@ Each stage ends with something that can be shown. Don't start the next one befor
 | **6. Proof** | A third device, added by a fresh Claude session using only the skill | It works with no change to shared code |
 | **7. Open it** | Installer, website list, contribution checks | Someone else adds a device |
 | **8. Android app** | The contract, fulfilled by Android | A stock tablet works without unlocking |
-| **9. Echos** | Ring lights, several microphones, no screen | It is at least as good as TECHO5 on the same Echo |
+| **9. Echos** | Ring lights, several microphones, no screen | An Echo runs Igor and nothing else, and goes back by itself when it does not work |
 
 **Good third device:** a Samsung Galaxy Tab A 9.7 (SM-T550). Its chip is from the same family as the Vizio's,
 and lk2nd lists it. Stage 6 tests the format and the skill, not a new chip.
@@ -293,7 +308,6 @@ If stage 6 needs changes to shared code, the design is wrong somewhere. Fix that
 
 | Risk | What we do |
 |---|---|
-| Matching today's TECHO5 takes a long time | Do voice, panel and porting very well first. Leave the rest out. |
 | Voice quality is worse than expected | Test it in stage 1 with music playing, before building on it |
 | Each Linux device adds upkeep | Share kernels by chip family. A device with nobody to test it is marked "unmaintained". |
 | Someone breaks a device | Backups first, clear warnings, and a way back tested where one exists |
@@ -308,6 +322,5 @@ If stage 6 needs changes to shared code, the design is wrong somewhere. Fix that
 - [Home Assistant voice satellites](https://developers.home-assistant.io/docs/core/entity/assist-satellite)
 - [Glassworks device folders](https://github.com/GlassworksHQ/glassworks/blob/main/frames/README.md)
 - [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
-- [TECHO5](https://github.com/HuskerMinion/techo5)
 - [lk2nd's device list](https://github.com/msm8916-mainline/lk2nd/blob/main/Documentation/devices.md)
 - [postmarketOS device files](https://gitlab.postmarketos.org/postmarketOS/pmaports)

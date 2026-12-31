@@ -36,6 +36,6 @@ volume runs clockwise.
 ## A mute button that is wired to the microphones
 
 `driver: files`. `path` holds 1 while they are cut off. `cut` and `listen` are what a program writes to do it.
-**On many devices only the button can give them back.** Then leave `listen` out: OpenIgor shows the truth.
+**On many devices only the button can give them back.** Then leave `listen` out: Igor shows the truth.
 
 **Never read every file under `/sys`.** Some restart the device when they are read. List them in `never_read`.

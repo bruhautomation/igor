@@ -146,12 +146,15 @@ type Shell struct {
 	under                                             [7]*paint.Canvas
 	underNo                                           int
 	plan                                              planner
+	visit                                             bool // the calendar was asked for, though it has no page of its own
 
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
 	typing                                *writing
-	many                                  many // fingers that are down together
-	sleeping                              bool // the screen is off
+	many                                  many    // fingers that are down together
+	nap                                   nap     // what they woke the screen from
+	slid                                  float64 // where a finger has a slider of the quick panel, 0 to 1
+	sleeping                              bool    // the screen is off
 	touched                               time.Time
 	forced                                bool // the screensaver was asked for
 	saver                                 saver
@@ -284,6 +287,7 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
 	s.surf.Click = func(k float64) { s.click(k) }
+	s.surf.Stride = s.Set.Stride()
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
 	s.home, s.weather, s.calendar, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}, view{}
@@ -329,6 +333,8 @@ func (s *Shell) click(k float64) {
 
 func (s *Shell) changed(k string) {
 	switch {
+	case k == "touch.step" && s.surf != nil:
+		s.surf.Stride = s.Set.Stride()
 	case k == "look.turn":
 		pw, ph := s.dev.Screen.Size()
 		s.size(pw, ph, s.wantTurn())
@@ -530,6 +536,9 @@ func (s *Shell) beat() {
 			}
 		}
 	}
+	if s.visit && s.at().kind != "calendar" && s.strip.v == s.strip.to { // it is left, and goes
+		s.visit = false
+	}
 	s.warmPhotos(idle)
 	if !s.waits.IsZero() { // the screensaver is to start, and waits for its photo
 		if busy || idle < now.Sub(s.waits) {
@@ -670,6 +679,10 @@ func (s *Shell) Off() { s.saved.to = 1; s.power(false) }
 func (s *Shell) Show(kind string) {
 	s.Wake()
 	s.panel.to, s.setting.to = 0, 0
+	if kind == "calendar" && !s.planned() {
+		s.visit = true
+		s.list()
+	}
 	for i, p := range s.pages {
 		if p.kind == kind {
 			s.strip.to = float64(i)
@@ -677,6 +690,9 @@ func (s *Shell) Show(kind string) {
 		}
 	}
 }
+
+// planned says whether the calendar is one of the pages to swipe to.
+func (s *Shell) planned() bool { return s.Agenda != nil && s.Set.Is("calendar.page") }
 
 // Saver starts the screensaver now.
 func (s *Shell) Saver() { s.sleep(true) }
@@ -692,7 +708,7 @@ func (s *Shell) at() page {
 // list makes the row of pages, and stays on the one that is up.
 func (s *Shell) list() {
 	var p []page
-	if s.Agenda != nil && s.Set.Is("calendar.page") {
+	if s.planned() || s.visit {
 		p = append(p, page{"calendar", 0})
 	}
 	if s.Set.Is("weather.on") && s.Weather != nil {
@@ -794,7 +810,7 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 		moving = g.step(s.dt, 13) || moving
 	}
 	moving = s.voiced.step(s.dt, 12) || moving
-	moving = s.saved.step(s.dt, 5) || moving
+	moving = s.lingers() || s.saved.step(s.dt, 5) || moving
 	s.scroll()
 	s.level = s.Do.Level()
 	if s.Call.Phase == kin.Off {

@@ -36,8 +36,16 @@ func TestCalendar(t *testing.T) {
 			t.Parallel()
 			b := newBench(t, size[0], size[1], false)
 			b.run(5 * time.Second)
-			if b.Show("calendar"); b.Shell.at().kind != "home" {
-				t.Fatal("a page without a calendar")
+			pages := len(b.pages)
+			if b.Show("calendar"); b.Shell.at().kind != "calendar" { // it says what is missing
+				t.Fatal("no page to go to")
+			}
+			b.run(time.Second)
+			b.shoot("cal-none")
+			b.Show("home")
+			b.run(time.Second)
+			if len(b.pages) != pages {
+				t.Fatal("a page without a calendar stays")
 			}
 			b.set("calendar.of", "calendar.a, calendar.b,calendar.a")
 			if v := b.Set.Str("calendar.of"); v != "calendar.a,calendar.b" {

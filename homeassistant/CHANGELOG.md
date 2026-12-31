@@ -1,5 +1,26 @@
 # Changes
 
+## 0.4.0
+
+- **Igor is a whole system of its own on every device.** An Echo no longer needs anybody else's software underneath: Igor starts it, joins the
+  Wi-Fi, updates itself and goes back when a version does not run. Nothing of what was on it before stays.
+- **Installing takes one sentence or one command.** Tell Claude Code *"install Igor on the device I plugged in"*, or run
+  `python install.py`. There are ready images for the Echo Dot, the Echo and the Echo Show 8 now, so nobody has to build one.
+- **The intercom no longer howls or sends its own chime back.** Devices take turns, wait for the chime, and get quieter when they hear
+  each other in the same room. Speak after the tone. All devices need this version for it.
+- **New touch sounds, like the keys of a keyboard:** Clicky, Tactile, Thock, Laptop and Typewriter.
+- **Live video:** changing to another camera just as the first one failed could leave the new one without video for five minutes. Fixed.
+- **Eight styles for the home screen**, from a big clock to today's plan or the whole week, with or without weather and events. See
+  **Style** under **Home screen**; it stays as it was until you choose. **Next events** is there now too.
+- **Touch the date on the home screen** to open the calendar, also when it has no page of its own.
+- **Taps mean the same everywhere.** What one, two, three or four fingers do under **Gestures** now also holds on the screensaver and
+  at night, and every touch wakes the screen. The two settings for touching the screensaver are gone. A tap on the screensaver is
+  a tap on the clock, so with **Tap** at Talk it listens; choose Nothing there to only wake it.
+- **Slide several fingers for the volume or the brightness.** For two, three and four fingers, and for each line, up and down or
+  left and right, choose a slide that the value follows, or a swipe with an action each way. Swipes you set stay as they are.
+- **Sliders and knobs can go in steps** of 5, 10, 20, 25 or 50 percent, for lights, blinds and volumes, and for louder and quieter.
+  **Sliders and knobs go in steps of** under **Gestures** is for a whole screen, and each part of a panel can have its own.
+
 ## 0.3.19
 
 - **Update** and **Update all** work again. They did nothing in 0.3.16 to 0.3.18.
@@ -30,7 +51,7 @@
 
 ## 0.3.15
 
-- **Echo, 2nd generation (2017)**: Igor runs on it, and one that has TECHO5 moves over Wi-Fi.
+- **Echo, 2nd generation (2017)**: Igor runs on it.
 - **Compare and match** shows where a device is set differently from the others, or from one of them, and takes over what you
   tick. A new device gets the settings of your other ones this way.
 - **Signing in from this page**: a screen that has no photos and no weather yet has a **Sign in** button here. The device's code is
@@ -88,7 +109,7 @@
 
 ## 0.3.6
 
-- **Echo Show 8, 2nd generation** can be installed, also over Wi-Fi from TECHO5. Touch and buttons were not checked yet.
+- **Echo Show 8, 2nd generation** can be installed. Touch and buttons were not checked yet.
 - A device tells Home Assistant only the address it can be reached at. The Echo Show also told that of its USB cable, and Home
   Assistant lost it.
 - The program for the training computer says so when it cannot find the address.

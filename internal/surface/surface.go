@@ -70,6 +70,8 @@ type Surface struct {
 	// Click is a notch passed under a finger, 0 to 1 strong. Send is a command for the house.
 	Click func(k float64)
 	Send  func(Command)
+	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
+	Stride float64
 
 	room   Room
 	page   int

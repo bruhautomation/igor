@@ -247,7 +247,11 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		say := d.Say(v)
 		row(part{id: id, r: s.box(x, y, w, h), key: key(v), slide: func(p hw.Phase, px, _ float32) {
 			was := s.Set.Num(id)
-			_ = s.Set.Set(id, d.At(float64((px-sx)/sw)))
+			to := d.At(float64((px - sx) / sw))
+			if id == "sound.level" || id == "bright.level" {
+				to = max(s.snap(was/100, to/100)*100, d.Min)
+			}
+			_ = s.Set.Set(id, to)
 			if is := s.Set.Num(id); is != was {
 				s.click(map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
 			}

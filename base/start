@@ -4,6 +4,7 @@ O=${1:-/opt/igor}; S=${2:-/run/igor}; U=igor
 ID=$$; echo $ID > /run/igor.on; on() { [ "$(cat /run/igor.on 2>/dev/null)" = $ID ]; }
 say() { echo "igor: $*" > /dev/kmsg; }
 grep -q "^$U:" /etc/passwd || { echo "$U:x:1000:1000:OpenIgor:$S:/bin/sh" >> /etc/passwd; echo "$U:x:1000:" >> /etc/group; }
+grep -q "^inet:" /etc/group || echo "inet:x:3003:$U" >> /etc/group    # the only ones an Android kernel lets on the network
 mkdir -p $S; chmod 700 $S; IN=/run/igor-in; mkdir -p $IN; chown 1000:1000 $IN; chmod 755 $IN; export O S
 sh $O/keep load $S; chown -R 1000:1000 $S
 [ -e /usr/share/zoneinfo ] || ln -s $O/zoneinfo /usr/share/zoneinfo

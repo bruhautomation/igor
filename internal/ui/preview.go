@@ -62,7 +62,7 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 	}
 	if agenda != nil {
 		s.Agenda = agenda
-	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" {
+	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" || plans(set.Str("home.style")) {
 		s.Agenda = sampleAgenda(now)
 	}
 	p.s, s.waited = s, true

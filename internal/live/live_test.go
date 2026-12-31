@@ -59,3 +59,40 @@ func TestPlayer(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 }
+
+// The end of one camera's video is nothing against the camera that is wanted by then.
+func TestSwitchWhileOneEnds(t *testing.T) {
+	d := filepath.Join(t.TempDir(), "decoder")
+	if err := os.WriteFile(d, []byte("#!/bin/sh\nhead -c 1024 /dev/zero >&3; sleep 5\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lost := 0
+	for range 150 {
+		asked, got := make(chan bool, 1), make(chan bool, 8)
+		p := &Player{Decoder: d, Show: func(Picture) { got <- true }, Stream: func(_ context.Context, c string) (string, error) {
+			if c == "camera.none" {
+				asked <- true
+				return "", errors.New("it has no stream")
+			}
+			return "http://192.0.2.1/x", nil
+		}}
+		p.Setup()
+		ctx, stop := context.WithCancel(context.Background())
+		go p.Run(ctx)
+		p.Want("camera.none", 16, 16)
+		<-asked
+		p.Want("camera.door", 16, 16)
+		select {
+		case <-got:
+		case <-time.After(3 * time.Second):
+			lost++
+		}
+		stop()
+		if lost > 2 {
+			break
+		}
+	}
+	if lost > 0 {
+		t.Error("the other camera did not come up, times:", lost)
+	}
+}

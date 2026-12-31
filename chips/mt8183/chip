@@ -1,0 +1,10 @@
+# Read by takeover.
+# Before anything is changed: the amplifier's tuning, which protects the speaker, is taken out of the maker's
+# software on this very unit. Without it the speaker would stay silent for good.
+fits() {
+  F=$DATA/firmware/tas5805m_dsp_athena.bin; [ -s "$F" ] && return 0
+  mkdir -p "$DATA/firmware"; B=$(tr '\0' '\n' < /proc/device-tree/compatible | head -n 1)
+  R=$(igorstart tuning $DEV/$(part boot) "${B:-amzn,athena}" "$F" 2>&1) && return 0
+  R=$(igorstart tuning $DEV/$(part boot) amzn,athena "$F" 2>&1) && return 0
+  rm -f "$F"; echo "${R#igorstart: }. Put Fire OS back on it first, as devices/$DEVICE/install.md says"; return 1
+}

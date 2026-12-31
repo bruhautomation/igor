@@ -412,17 +412,6 @@ func (g *igor) hands() ui.Do {
 			g.mix.Effect(b)
 		}
 	}
-	taps := map[string][][]int16{}
-	for name, tap := range audio.Taps {
-		soft := make([][]int16, 11) // by how hard
-		for i := range soft {
-			soft[i] = make([]int16, len(tap))
-			for j, v := range tap {
-				soft[i][j] = int16(int(v) * i / 10)
-			}
-		}
-		taps[name] = soft
-	}
 	return ui.Do{
 		Measure: func() {
 			go func() {
@@ -461,7 +450,7 @@ func (g *igor) hands() ui.Do {
 		Act:   g.actOn,
 		Call:  func(what, who string) { go g.call(what, who) },
 		Music: func(w string) { go g.command(w) },
-		Tick:  func(k float64) { effect(taps[g.set.Str("sound.tap")][int(min(max(k, 0), 1)*10)]) },
+		Tick:  func(k float64) { effect(audio.Tap(g.set.Str("sound.tap"), k)) },
 		Sound: func(string) { effect(audio.Hello) },
 		Level: func() float64 {
 			if g.ears == nil {

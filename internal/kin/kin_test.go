@@ -135,13 +135,11 @@ func TestCall(t *testing.T) {
 	for i := range s {
 		s[i] = 1000
 	}
-	for range 10 {
-		a.Say(s)
+	for range calm + 10 { // the chimes come first
+		a.Say(s, s, 0)
 		time.Sleep(5 * time.Millisecond)
 	}
-	if v := <-got; v != 1000 {
-		t.Errorf("1000 came as %v", v)
-	}
+	until(t, "1000 comes as such", func() bool { return <-got == 1000 })
 	a.End()
 	until(t, "both hang up", func() bool { return a.State().Phase == Off && b.State().Phase == Off })
 	for range got { // the voice ends too
@@ -165,7 +163,7 @@ func TestCall(t *testing.T) {
 func TestQueueKeepsUp(t *testing.T) {
 	q := &queue{more: make(chan struct{}, 1), over: make(chan struct{})}
 	for range 50 {
-		q.put(make([]byte, 2*frame))
+		q.put(make([]float32, frame))
 	}
 	if len(q.wait) > most {
 		t.Errorf("%d wait; the voice lags", len(q.wait))

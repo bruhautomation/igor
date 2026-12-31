@@ -15,7 +15,7 @@ Do this before any other work. One tablet was set up for a whole day and then ke
 | Route | For | How it starts |
 |---|---|---|
 | `linux` | Tablets and displays whose chip has a modern kernel | Our small Linux, running from memory |
-| `echo` | Amazon's Echos | The maker's or a community kernel, our program on top |
+| `echo` | Amazon's Echos | The maker's kernel from the unit, or a newer one, and our small Linux from memory |
 | `pc` | Old laptops and all-in-ones | Any small Linux, from a USB stick first |
 | `android` | Devices with no way in | An app. It does not exist yet, so say so |
 
@@ -32,7 +32,7 @@ published way to start our software, and is there a way back?
 ## The first start
 
 Prefer whatever leaves storage alone: `fastboot boot`, a USB stick, or a folder in memory. If something already
-runs Linux on it with a root console, OpenIgor itself can be tried without installing anything:
+runs Linux on it with a root console, Igor itself can be tried without installing anything:
 
 On the PC, with Go 1.27 (`GOARCH` is the device's `cpu`):
 
@@ -55,9 +55,10 @@ tail -f /run/igor.log
 
 Stop what holds the screen and the sound first, and know how to start it again. `fuser /dev/dri/card* /dev/snd/*`
 says what that is; a desktop is usually stopped with `systemctl stop display-manager`, or `rc-service` on Alpine.
-On an Echo with TECHO5: `touch /run/techo5/hold; killall echod`. Its kernel wants the user `igor` in the group
-`inet` (3003), and port 80 handed on to 8080: `base/echo/firewall` shows how. When it all works from memory,
-`devices/amazon-biscuit/build` is the example to follow for an image, and `tools/install-echo.py` puts it on.
+Some of Amazon's kernels want the user `igor` in the group `inet` (3003), and port 80 handed on to 8080: `base/firewall`
+shows how. When it all works from memory, make it stay: `devices/amazon-biscuit/build` and `chips/mt8163` are the example to follow
+for an image, `python3 tools/virtual.py` tries it on a device that is not there, and `install.py` puts it on the real one once
+its folder has an `install.md`.
 
 Its settings are in `/run/igor`. Its key for the tests is `/run/igor/web-key`.
 

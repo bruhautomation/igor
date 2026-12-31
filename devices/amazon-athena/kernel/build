@@ -1,0 +1,26 @@
+#!/bin/bash
+# Builds this device's kernel: devices/amazon-athena/kernel/build <work folder> <parts folder>
+# It fetches Linux 6.18.56 from kernel.org, puts patches/ on it and builds with config. Needs make, gcc for
+# aarch64, flex, bison, bc and libssl-dev. The parts folder gets one file, kernel: the kernel with the device
+# tree behind it, as this bootloader wants them, and firmware/, the Wi-Fi's software from linux-firmware.
+set -euo pipefail
+H=$(cd "$(dirname "$0")" && pwd); W=$(mkdir -p "$1" && cd "$1" && pwd); P=$(mkdir -p "$2/firmware" && cd "$2" && pwd); V=6.18.56
+SUM=4633bbda2ab95eaf2a7af4041236451d6759c72e6946265531af4b3aacefbf89
+export ARCH=arm64 CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-gnu-} LC_ALL=C TZ=UTC
+export KBUILD_BUILD_USER=igor KBUILD_BUILD_HOST=build KBUILD_BUILD_VERSION=1 KBUILD_BUILD_TIMESTAMP="2026-12-30 12:00:00 UTC"
+get() { [ -s "$2" ] && echo "$3  $2" | sha256sum -c --quiet 2>/dev/null || { curl -sfL --retry 3 -o "$2.new" "$1" && echo "$3  $2.new" | sha256sum -c --quiet && mv "$2.new" "$2"; }; }
+get https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$V.tar.xz "$W/linux-$V.tar.xz" $SUM
+FW=https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/mediatek
+while read -r sum f; do get $FW/$f "$P/firmware/$f" $sum; done <<'F'
+5e1a65036ccf9f53a6f69d9d8f75a07f546f9a7cec83ca89f24907925c54f079 mt7663_n9_rebb.bin
+d8b8488f37f65e41ded9a911950afb000d236b36e5aa94ad9650ad0c3a86fd45 mt7663_n9_v3.bin
+534f2152f9b0f48dfcec9c1727b0bab9a3727a655d76d5ec818cc39a55602336 mt7663pr2h.bin
+e812442fd631ecbea7d2898c3168cb5780377378a0eed74c14fe8d8057fe547c mt7663pr2h_rebb.bin
+F
+if [ ! -f "$W/linux-$V/.igor" ]; then
+  rm -rf "$W/linux-$V"; tar xJf "$W/linux-$V.tar.xz" -C "$W"; cd "$W/linux-$V"
+  for p in "$H"/patches/*.patch; do patch -s -p1 < "$p"; done; touch .igor
+fi
+cd "$W/linux-$V"; cp "$H/config" .config; make -s olddefconfig
+make -s -j"$(nproc)" Image.gz mediatek/mt8183-amazon-athena.dtb
+cat arch/arm64/boot/Image.gz arch/arm64/boot/dts/mediatek/mt8183-amazon-athena.dtb > "$P/kernel"; ls -l "$P/kernel"

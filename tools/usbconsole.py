@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A root console over USB, for a device whose serial port Windows gave its Android driver instead: it
-is spoken to as it is, with no driver changed. On Linux and Mac the port is a serial port already.
+"""A root console over USB. On Linux and Mac it is a serial port; Windows gives some devices its Android driver
+instead, and they are spoken to as they are, with no driver changed.
 
     usbconsole.py                          which devices are there
     usbconsole.py <serial> run '<command>' [seconds]
@@ -28,7 +28,7 @@ class Setup(c.Structure):
     _fields_ = [('kind', c.c_ubyte), ('request', c.c_ubyte), ('value', c.c_ushort), ('index', c.c_ushort), ('length', c.c_ushort)]
 
 
-def there():
+def windows():
     cm = c.WinDLL('cfgmgr32')
     g = GUID.from_buffer_copy(uuid.UUID(ADB).bytes_le)
     n = w.ULONG()
@@ -43,9 +43,72 @@ def there():
     return out
 
 
-class Console:
+class Talk:
+    """What can be done over any console, once it can be read and written."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def run(self, command, seconds=20):
+        """What a command says, and how it ended."""
+        mark = 'IGOR%d' % (time.time_ns() % 10**9)
+        self.write(b'\x03\n')
+        time.sleep(.2)
+        while self.read():
+            pass
+        # The mark is put together on the device, so that the console's own echo of the line does not look like it.
+        whole = 'stty -echo 2>/dev/null; echo %s""A; ( %s\n) </dev/null 2>&1; echo %s""Z$?\n' % (mark, command, mark)
+        self.write(whole.encode())
+        got, end = bytearray(), time.time() + seconds
+        while time.time() < end:
+            new = self.read()
+            got += new
+            # Only what is new is looked through: a whole partition may come this way.
+            if not re.search(mark.encode() + rb'Z\d+\r?\n', got[-len(new) - 40:]):
+                continue
+            m = re.search(mark.encode() + rb'A\r?\n(.*?)' + mark.encode() + rb'Z(\d+)', bytes(got), re.S)
+            if m:
+                return m.group(1).replace(b'\r\n', b'\n').decode('utf-8', 'replace'), int(m.group(2))
+        raise TimeoutError('no end after %d s; so far:\n%s' % (seconds, got.decode('utf-8', 'replace')[-2000:]))
+
+    def put(self, here, away):
+        data, t0 = open(here, 'rb').read(), time.time()
+        want = hashlib.sha256(data).hexdigest()
+        self.write(b'\x03\n')
+        time.sleep(.2)
+        while self.read():
+            pass
+        # The port takes bytes as they are for exactly as long as the file is.
+        self.write(("stty raw -echo; echo GO; timeout %d head -c %d > '%s'; stty sane -echo; sha256sum < '%s'\n" % (60 + len(data) // 20000, len(data), away, away)).encode())
+        got, end = b'', time.time() + 10
+        while b'GO' not in got.split(b'echo GO')[-1]:
+            got += self.read()
+            if time.time() > end:
+                raise TimeoutError('the device did not get ready: %r' % got[-300:])
+        self.write(data)
+        got, end = b'', time.time() + 120
+        while time.time() < end and not re.search(rb'[0-9a-f]{64}', got):
+            got += self.read()
+        if want.encode() not in got:
+            sys.exit('It arrived damaged; try again')
+        return time.time() - t0
+
+    def get(self, away, here):
+        out, _ = self.run("sha256sum < '%s'; base64 < '%s'" % (away, away), 600)
+        want, text = out.split('\n', 1)
+        data = base64.b64decode(text)
+        if hashlib.sha256(data).hexdigest() != want.split()[0]:
+            sys.exit('It arrived damaged; try again')
+        with open(here, 'wb') as f:
+            f.write(data)
+
+
+class Windows(Talk):
     def __init__(self, serial):
-        all_ = [(s, p) for s, p in there().items() if s.startswith(serial.upper())]
+        all_ = [(s, p) for s, p in windows().items() if s.startswith(serial.upper())]
         if len(all_) != 1:
             sys.exit('%d devices are called %s' % (len(all_), serial))
         self.k = c.WinDLL('kernel32', use_last_error=True)
@@ -85,12 +148,6 @@ class Console:
         self.u.WinUsb_Free(self.h)
         self.k.CloseHandle(c.c_void_p(self.f))
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
-
     def read(self):
         b = c.create_string_buffer(16384)
         n = w.ULONG()
@@ -104,60 +161,61 @@ class Console:
             if not self.u.WinUsb_WritePipe(self.data, self.out, part, len(part), c.byref(n), None):
                 raise OSError('the console takes nothing: error %d' % c.get_last_error())
 
-    def run(self, command, seconds=20):
-        """What a command says, and how it ended."""
-        mark = 'IGOR%d' % (time.time_ns() % 10**9)
-        self.write(b'\x03\n')
-        time.sleep(.2)
-        while self.read():
-            pass
-        # The mark is put together on the device, so that the console's own echo of the line does not look like it.
-        whole = 'stty -echo 2>/dev/null; echo %s""A; ( %s\n) </dev/null 2>&1; echo %s""Z$?\n' % (mark, command, mark)
-        self.write(whole.encode())
-        got, end = b'', time.time() + seconds
-        while time.time() < end:
-            got += self.read()
-            m = re.search(mark.encode() + rb'A\r?\n(.*?)' + mark.encode() + rb'Z(\d+)', got, re.S)
-            if m:
-                return m.group(1).replace(b'\r\n', b'\n').decode('utf-8', 'replace'), int(m.group(2))
-        raise TimeoutError('no end after %d s; so far:\n%s' % (seconds, got.decode('utf-8', 'replace')[-2000:]))
 
-    def put(self, here, away):
-        data, t0 = open(here, 'rb').read(), time.time()
-        want = hashlib.sha256(data).hexdigest()
-        self.write(b'\x03\n')
-        time.sleep(.2)
-        while self.read():
-            pass
-        # The port takes bytes as they are for exactly as long as the file is.
-        self.write(("stty raw -echo; echo GO; timeout %d head -c %d > '%s'; stty sane -echo; sha256sum < '%s'\n" % (60 + len(data) // 20000, len(data), away, away)).encode())
-        got, end = b'', time.time() + 10
-        while b'GO' not in got.split(b'echo GO')[-1]:
-            got += self.read()
-            if time.time() > end:
-                raise TimeoutError('the device did not get ready: %r' % got[-300:])
-        self.write(data)
-        got, end = b'', time.time() + 120
-        while time.time() < end and not re.search(rb'[0-9a-f]{64}', got):
-            got += self.read()
-        if want.encode() not in got:
-            sys.exit('It arrived damaged; try again')
-        return time.time() - t0
+class Port(Talk):
+    """Where the console is a serial port: Linux and Mac."""
 
-    def get(self, away, here):
-        out, _ = self.run("sha256sum < '%s'; base64 < '%s'" % (away, away), 600)
-        want, text = out.split('\n', 1)
-        data = base64.b64decode(text)
-        if hashlib.sha256(data).hexdigest() != want.split()[0]:
-            sys.exit('It arrived damaged; try again')
-        with open(here, 'wb') as f:
-            f.write(data)
+    def __init__(self, serial):
+        import termios
+        all_ = [p for s, p in ports().items() if s.startswith(serial.upper())]
+        if len(all_) != 1:
+            sys.exit('%d devices are called %s' % (len(all_), serial))
+        try:
+            self.f = os.open(all_[0], os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except PermissionError:
+            sys.exit('This user may not use %s. On Linux: sudo usermod -aG dialout $USER, then log in again' % all_[0])
+        a = termios.tcgetattr(self.f)
+        a[0] = a[1] = a[3] = 0
+        a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        termios.tcsetattr(self.f, termios.TCSANOW, a)
+
+    def close(self):
+        os.close(self.f)
+
+    def read(self):
+        import select
+        if not select.select([self.f], [], [], .4)[0]:
+            return b''
+        return os.read(self.f, 16384)
+
+    def write(self, data):
+        import select
+        while data:
+            if not select.select([], [self.f], [], 8)[1]:
+                raise OSError('the console takes nothing')
+            data = data[os.write(self.f, data[:4096]):]
+
+
+def ports():
+    """The serial ports of devices that say what they are: by their serial numbers."""
+    import glob
+    out = {}
+    for t in glob.glob('/sys/class/tty/ttyACM*'):
+        try:
+            with open(os.path.realpath(t + '/device') + '/../serial') as f:
+                out[f.read().strip().upper()] = '/dev/' + os.path.basename(t)
+        except OSError:
+            pass
+    for t in glob.glob('/dev/cu.usbmodem*'):    # a Mac puts a digit after the serial number
+        out[t[len('/dev/cu.usbmodem'):].upper()] = t
+    return out
+
+
+there, Console = (windows, Windows) if os.name == 'nt' else (ports, Port)
 
 
 def main():
     a = sys.argv[1:]
-    if os.name != 'nt':
-        sys.exit('This is for Windows. Elsewhere the console is a serial port: screen /dev/ttyACM0')
     if not a:
         print('\n'.join(there()) or 'none')
     elif len(a) >= 3 and a[1] == 'run':

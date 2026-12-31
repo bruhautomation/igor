@@ -1,8 +1,0 @@
-# Read by start, as root, with the state folder in $S: what an Echo needs before the program runs.
-sh $O/move-in $S; chown -R 1000:1000 $S
-# TECHO5's start script looks for a 5 GHz network every minute. One that turns the Echo down would have it lose
-# its Wi-Fi for a moment each time, for good: after ten minutes it stays where it is.
-# The filter some speakers are silent without is the maker's own: taken from this unit's copy of it, see `from` in
-# device.yaml.
-sed -n '/name="ext_speaker_output"/,/<\/path>/s/.*name="biquad coefficients" value="\([0-9 ]*\)".*/\1/p' /store/techo5/audio_device.xml > /run/speaker-filter 2>/dev/null
-(sleep 600; touch /run/techo5/wifi-keep-band) &

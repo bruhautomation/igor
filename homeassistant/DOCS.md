@@ -4,8 +4,9 @@ A page in the side bar for all your Igor devices.
 
 ## Adding a device
 
-1. Put [Igor](https://github.com/bruhautomation/igor) on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
-   [move over Wi-Fi](https://github.com/bruhautomation/igor/blob/main/docs/MOVING-FROM-TECHO5.md).
+1. Put Igor on the device: plug it into your computer, open [Claude Code](https://claude.com/claude-code) and say *"Clone
+   https://github.com/bruhautomation/igor and install Igor on the device I plugged in."* Or run its
+   [installer](https://github.com/bruhautomation/igor#get-started) yourself.
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
 
@@ -38,13 +39,34 @@ The preview shows screensavers, clocks, night and the light ring as they will lo
 
 **About** has each device's name and room, which change in Home Assistant too, its version, and updates.
 
+## Home screen
+
+**Style** under **Home screen** chooses what a device with a screen shows when nothing else is going on: Clock, Big clock, Clock in the
+corner, Clock and events, Clock and weather, Clock, weather and events, Today's plan, or The week. The weather is the one the device
+gets from Home Assistant, the events are from the calendars below, and timers and music show up in every style. Touch the date to open
+the calendar, and the weather for the forecast.
+
 ## Calendars
 
 Choose Home Assistant's calendars under **Calendar**, for the screens that should show them. Each keeps its color from Home
 Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
-**Next events on the home screen** puts the next ones under the clock. Under **Screensaver**, they can be the screensaver, or
+**Next events** under **Home screen** puts the next ones on the home screen, in the styles without a list of their own. Under **Screensaver**, they can be the screensaver, or
 the next event a line on another one. The device reads them itself, so it has to be signed in to Home Assistant. It looks for changes
 every few minutes, and does not change events.
+
+## Gestures
+
+Under **Gestures** you choose what taps with one to four fingers, a finger that stays, and swipes do. It is the same on the
+clock, on the screensaver and at night. On a screen that rests, a touch wakes it too and presses nothing that is below; when
+the screen was off, one tap only turns it on.
+
+Two, three and four fingers can also slide: choose **Slide: volume** or **Slide: brightness** for up and down, or for left and
+right, and the value follows your fingers. About the whole screen is all of it. With **Swipe: an action each way**, two more
+settings say what each direction does.
+
+**Sliders and knobs go in steps of** has lights, blinds and volumes on the screen's panels snap to 5, 10, 20, 25 or 50 percent, and
+its own volume and brightness too. Under **Panels**, a slider, a dial, a blind, a player or a volume button can have steps of
+its own. What something was set to elsewhere is shown as it is.
 
 ## Sensors
 
@@ -96,13 +118,14 @@ yourself, where you want them.
 
 The **Intercom** page of the settings says how each device starts a call, and lets you give it to a button or a swipe.
 By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
-device, encrypted.
+device, encrypted. Wait for the tone before you speak. Devices take turns, so that they do not hear themselves, and get quieter when
+they stand in the same room.
 
 ## Music
 
 With Music Assistant, each device shows up there as a player by itself, and keeps time with the other players of a
 group. If Music Assistant asks, allow it once. Whatever Music Assistant can play or receive reaches the devices this
-way. An Echo Dot needs the 0.3.0 **system** for this. If a device is behind or ahead of other speakers, set **Play later
+way. If a device is behind or ahead of other speakers, set **Play later
 by** on the **Sound** page, or turn the player off there.
 
 ## Updates
@@ -110,8 +133,8 @@ by** on the **Sound** page, or turn the player off there.
 This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the
 new version, and goes back to the one before by itself when it does not start properly.
 
-A whole new **system** for a device is built and signed on your own computer, since it holds files that cannot be
-given away. Send it with **Install a system file**, under **About**.
+The **system** around the program changes rarely. A new one goes on over the cable, with `python install.py` as the first time, and
+keeps all settings. Who builds Igor themselves can sign one and send it over Wi-Fi: **Install a system file**, under **About**.
 
 ## Batteries
 

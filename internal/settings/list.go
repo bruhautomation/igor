@@ -1,5 +1,7 @@
 package settings
 
+import "slices"
+
 // Everything that can be set, described once. The settings screens, the web page and what Home Assistant
 // is offered are all made from this list, so a new setting is one entry here.
 
@@ -50,6 +52,8 @@ type Def struct {
 	Uses string
 	// Open is one whose options are not all known here: it keeps what is none of them.
 	Open bool
+	// Was is what a choice there was once has become.
+	Was map[string]string
 }
 
 // spans are the stops of a slider over time, in minutes: every one to 10, every fifth to an hour, every
@@ -109,7 +113,13 @@ func opts(pairs ...string) (out []Option) {
 	return out
 }
 
-// wakes are what a touch on a screen that is resting can do.
+// retired are settings there once were: what a touch does was another matter on the screensaver and at night.
+var retired = []string{"gesture.wake", "night.touch"}
+
+// Retired says whether a setting is gone for good. What somebody chose for it means nothing any more.
+func Retired(key string) bool { return slices.Contains(retired, key) }
+
+// wakes are what something that comes close to a screen that is resting can do.
 var wakes = opts("wake", "Wake the screen", "talk", "Wake it and listen", "home", "Wake it at the clock", "room", "Wake it at the room page", "panel", "Wake it with the quick panel")
 
 var savers = opts("photos", "Photos", "clock", "Clock", "aurora", "Aurora", "stars", "Stars", "calendar", "Calendar")
@@ -130,6 +140,9 @@ var (
 		"pink", "Pink", "#ff4696", "red", "Red", "#ff180c", "amber", "Amber", "#ff8c1e", "yellow", "Yellow", "#ffc814", "white", "White", "#ffebd7")
 	alike = append(opts("same", "The same"), lamps...)
 )
+
+// slides are what several fingers can do along one line: set something that follows them, or two actions.
+var slides = []Option{{Value: "nothing", Name: "Nothing"}, {Value: "volume", Name: "Slide: volume", Needs: "speaker"}, {Value: "bright", Name: "Slide: brightness"}, {Value: "swipe", Name: "Swipe: an action each way"}}
 
 // List is every setting.
 var List = []Def{
@@ -173,7 +186,7 @@ var List = []Def{
 	{Key: "near.night", Group: "screensaver", Name: "Also in night mode", Kind: Switch, Default: true, When: "near.wake=wake|talk|home|room|panel", Needs: "near", Uses: "near"},
 
 	{Key: "bright.auto", Group: "display", Name: "Follow the room's light", Help: "The screen gets darker as the room does", Kind: Switch, Default: true, HA: true, Needs: "light", Uses: "light"},
-	{Key: "bright.level", Group: "display", Name: "Brightness", Kind: Range, Default: 80., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "screen"},
+	{Key: "bright.level", Group: "display", Name: "Brightness", Kind: Range, Default: 80., Min: 5, Max: 100, Step: 1, Unit: "%", HA: true, Needs: "screen"},
 	{Key: "bright.least", Group: "display", Name: "Never darker than", Kind: Range, Default: 8., Min: 1, Max: 50, Step: 1, Unit: "%", When: "bright.auto=true", Needs: "light", Uses: "light"},
 	{Key: "look.color", Group: "display", Name: "Color", Kind: Color, Default: "green", HA: true, Needs: "screen", Options: tones},
 	{Key: "look.ground", Group: "display", Name: "Background", Kind: Choice, Default: "dark", HA: true, Needs: "screen",
@@ -196,13 +209,15 @@ var List = []Def{
 	{Key: "night.aurora.strength", Group: "night", Name: "Aurora intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=aurora"},
 	{Key: "night.stars.speed", Group: "night", Name: "Stars speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=stars"},
 	{Key: "night.stars.strength", Group: "night", Name: "Stars intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=stars"},
-	{Key: "night.touch", Group: "night", Name: "Touch the screensaver", Kind: Choice, Default: "same", When: "night.on=true", Needs: "screen",
-		Options: append(opts("same", "The same as by day"), wakes...)},
 	{Key: "lights.night", Group: "night", Name: "Brightness of the lights", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring", When: "night.on=true"},
 	{Key: "night.volume", Group: "night", Name: "Never louder than", Help: "Alarms keep their own volume", Kind: Range, Default: 100., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "speaker", When: "night.on=true"},
 	{Key: "night.calls", Group: "night", Name: "No calls or announcements from other devices", Kind: Switch, Default: false, Needs: "mic&speaker", When: "night.on=true"},
 	{Key: "night.quiet", Group: "night", Name: "No clicks or chimes", Kind: Switch, Default: false, Needs: "speaker", When: "night.on=true"},
 
+	{Key: "home.style", Group: "home", Name: "Style", Help: "What the home screen shows, and where", Kind: Choice, Default: "clock", HA: true, Needs: "screen",
+		Options: opts("clock", "Clock", "big", "Big clock", "corner", "Clock in the corner", "events", "Clock and events", "weather", "Clock and weather",
+			"all", "Clock, weather and events", "today", "Today's plan", "week", "The week")},
+	{Key: "calendar.home", Group: "home", Name: "Next events", Help: "Today's and tomorrow's, from the calendars", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
 	{Key: "clock.face", Group: "home", Name: "Clock face", Kind: Choice, Default: "big", HA: true, Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
 	{Key: "clock.24", Group: "home", Name: "24-hour clock", Kind: Switch, Default: false, Needs: "screen"},
@@ -219,23 +234,35 @@ var List = []Def{
 		Options: opts("month", "Month", "week", "Week", "next", "Coming up")},
 	{Key: "calendar.starts", Group: "calendar", Name: "Weeks start on", Kind: Choice, Default: "sunday", When: "calendar.page=true", Needs: "screen",
 		Options: opts("sunday", "Sunday", "monday", "Monday")},
-	{Key: "calendar.home", Group: "calendar", Name: "Next events on the home screen", Help: "Today's and tomorrow's", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
 
 	{Key: "gesture.top", Group: "gestures", Name: "Swipe down from the top", Kind: Choice, Default: "panel", Acts: true, Needs: "screen"},
 	{Key: "gesture.bottom", Group: "gestures", Name: "Swipe up from the bottom", Kind: Choice, Default: "home", Acts: true, Needs: "screen"},
-	{Key: "gesture.two", Group: "gestures", Name: "Slide two fingers up or down", Kind: Choice, Default: "bright", Needs: "screen",
-		Options: opts("nothing", "Nothing", "bright", "Brightness", "volume", "Volume")},
-	{Key: "gesture.tap", Group: "gestures", Name: "Tap the clock", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
-	{Key: "gesture.wake", Group: "gestures", Name: "Touch the screensaver", Kind: Choice, Default: "wake", Needs: "screen", Options: wakes},
+	{Key: "gesture.tap", Group: "gestures", Name: "Tap", Help: "On the clock or the screensaver", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
 	{Key: "gesture.double", Group: "gestures", Name: "Tap twice", Kind: Choice, Default: "saver", Acts: true, Needs: "screen"},
 	{Key: "gesture.hold", Group: "gestures", Name: "Touch and hold", Help: "Anywhere but on a control, and on the screensaver too", Kind: Choice, Default: "talk", Acts: true, Needs: "screen"},
 	{Key: "gesture.two.tap", Group: "gestures", Name: "Tap with two fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.two", Group: "gestures", Name: "Two fingers up or down", Kind: Choice, Default: "bright", Needs: "screen", Options: slides},
+	{Key: "gesture.two.up", Group: "gestures", Name: "Swipe two fingers up", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.two=swipe", Needs: "screen"},
+	{Key: "gesture.two.down", Group: "gestures", Name: "Swipe two fingers down", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.two=swipe", Needs: "screen"},
+	{Key: "gesture.two.across", Group: "gestures", Name: "Two fingers left or right", Kind: Choice, Default: "nothing", Needs: "screen", Options: slides},
+	{Key: "gesture.two.left", Group: "gestures", Name: "Swipe two fingers left", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.two.across=swipe", Needs: "screen"},
+	{Key: "gesture.two.right", Group: "gestures", Name: "Swipe two fingers right", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.two.across=swipe", Needs: "screen"},
 	{Key: "gesture.three.tap", Group: "gestures", Name: "Tap with three fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.three", Group: "gestures", Name: "Three fingers up or down", Kind: Choice, Default: "swipe", Needs: "screen", Options: slides},
+	{Key: "gesture.three.up", Group: "gestures", Name: "Swipe three fingers up", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.three=swipe", Needs: "screen"},
+	{Key: "gesture.three.down", Group: "gestures", Name: "Swipe three fingers down", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.three=swipe", Needs: "screen"},
+	{Key: "gesture.three.across", Group: "gestures", Name: "Three fingers left or right", Kind: Choice, Default: "swipe", Needs: "screen", Options: slides},
+	{Key: "gesture.three.left", Group: "gestures", Name: "Swipe three fingers left", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.three.across=swipe", Needs: "screen"},
+	{Key: "gesture.three.right", Group: "gestures", Name: "Swipe three fingers right", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.three.across=swipe", Needs: "screen"},
 	{Key: "gesture.four.tap", Group: "gestures", Name: "Tap with four fingers", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
-	{Key: "gesture.three.up", Group: "gestures", Name: "Swipe three fingers up", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
-	{Key: "gesture.three.down", Group: "gestures", Name: "Swipe three fingers down", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
-	{Key: "gesture.three.left", Group: "gestures", Name: "Swipe three fingers left", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
-	{Key: "gesture.three.right", Group: "gestures", Name: "Swipe three fingers right", Kind: Choice, Default: "nothing", Acts: true, Needs: "screen"},
+	{Key: "gesture.four", Group: "gestures", Name: "Four fingers up or down", Kind: Choice, Default: "nothing", Needs: "screen", Options: slides},
+	{Key: "gesture.four.up", Group: "gestures", Name: "Swipe four fingers up", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four=swipe", Needs: "screen"},
+	{Key: "gesture.four.down", Group: "gestures", Name: "Swipe four fingers down", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four=swipe", Needs: "screen"},
+	{Key: "gesture.four.across", Group: "gestures", Name: "Four fingers left or right", Kind: Choice, Default: "nothing", Needs: "screen", Options: slides},
+	{Key: "gesture.four.left", Group: "gestures", Name: "Swipe four fingers left", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
+	{Key: "gesture.four.right", Group: "gestures", Name: "Swipe four fingers right", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
+	{Key: "touch.step", Group: "gestures", Name: "Sliders and knobs go in steps of", Help: "On panels, and for the volume and the brightness of the device", Kind: Choice, Default: "1", Needs: "screen",
+		Options: opts("1", "1%", "5", "5%", "10", "10%", "20", "20%", "25", "25%", "50", "50%")},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
 	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},
@@ -296,10 +323,11 @@ var List = []Def{
 
 	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
 
-	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
+	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 1, Unit: "%", Needs: "speaker"},
 	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
-	{Key: "sound.tap", Group: "sound", Name: "Touch sound", Kind: Choice, Default: "click", Needs: "speaker&screen", When: "sound.click=true",
-		Options: opts("click", "Click", "soft", "Soft", "wood", "Wood", "drop", "Drop", "glass", "Glass")},
+	{Key: "sound.tap", Group: "sound", Name: "Touch sound", Kind: Choice, Default: "clicky", Needs: "speaker&screen", When: "sound.click=true",
+		Options: opts("clicky", "Clicky", "tactile", "Tactile", "thock", "Thock", "laptop", "Laptop", "typewriter", "Typewriter"),
+		Was:     map[string]string{"click": "clicky", "soft": "laptop", "wood": "thock", "drop": "tactile", "glass": "typewriter"}},
 	{Key: "sound.buzz", Group: "sound", Name: "Touch vibration", Kind: Choice, Default: "medium", Needs: "buzzer",
 		Options: opts("off", "Off", "light", "Light", "medium", "Medium", "strong", "Strong")},
 	{Key: "sound.ring", Group: "sound", Name: "Alarm volume", Kind: Range, Default: 50., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "speaker"},

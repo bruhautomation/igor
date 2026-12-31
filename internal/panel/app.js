@@ -157,7 +157,7 @@ const shape = d => { // of its screen, as it will be held
   const g = d.is.glass && d.is.glass[0] ? d.is.glass : [1280, 720], way = String(val(d, 'look.turn') || ''), lo = Math.min(...g), hi = Math.max(...g);
   return way.startsWith('landscape') ? [hi, lo] : way.startsWith('portrait') ? [lo, hi] : g;
 };
-const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'clock.face': 'home', 'clock.saver': 'saver', 'voice.look': 'talk' };
+const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'home.style': 'home', 'clock.face': 'home', 'clock.saver': 'saver', 'voice.look': 'talk' };
 const LOOKS = {
   screensaver: [['saver', 'Screensaver']], display: [['home', 'Home'], ['weather', 'Weather'], ['panel', 'Quick panel'], ['talk', 'Listening']], night: [['nightsaver', 'Screensaver'], ['night', 'In use']],
   home: [['home', 'Home'], ['weather', 'Weather']], calendar: [['calendar', 'Calendar'], ['home', 'Home']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering']],
@@ -454,7 +454,7 @@ function waiting() {
     return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), el('div', { className: 'addto' }, at, el('button', {
       className: 'go', disabled: !!adding, onclick: async () => {
         const room = at.value, had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room }) } catch { r = null }
-        adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x != n); draw(); if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare and match” gives it the settings of your other devices.'; draw() } find() }
+        adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x != n); draw(); if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare settings” gives it the settings of your other devices.'; draw() } find() }
       }
     }, adding == n.id ? 'Adding…' : 'Add')));
   })) : null;

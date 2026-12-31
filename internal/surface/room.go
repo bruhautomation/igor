@@ -77,6 +77,8 @@ type Elem struct {
 	Tones [][2]string `json:"tones,omitempty"`
 	Date  bool        `json:"date,omitempty"`
 	Lines int         `json:"lines,omitempty"`
+	// Step is what its controls go in, in percent; 0 is as the screen has it.
+	Step float64 `json:"step,omitempty"`
 	// What the larger parts are for: cameras, thermostats, a chart's rows by view, light colors. The first
 	// of the weather and of a calendar is which Chart they draw.
 	List  []Row             `json:"list,omitempty"`
@@ -222,6 +224,7 @@ type Command struct {
 	V     *float64 `json:"v,omitempty"`
 	W     *float64 `json:"w,omitempty"`
 	Press bool     `json:"press,omitempty"`
+	Step  float64  `json:"step,omitempty"` // how much louder or quieter a key is to make it, in percent
 	// A thermostat's.
 	Lo   *float64 `json:"lo,omitempty"`
 	Hi   *float64 `json:"hi,omitempty"`

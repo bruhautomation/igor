@@ -27,6 +27,9 @@ func TestHouseSettings(t *testing.T) {
 			t.Error(bad, c, b)
 		}
 	}
+	if c, b := ask(p, "POST", `{"set":{"gesture.wake":"talk"}}`); c != http.StatusOK || strings.Contains(b, "gesture") { // there was one once
+		t.Error(c, b)
+	}
 	ask(p, "POST", `{"set":{"look.color":null,"gone.by.now":null}}`)
 	again := &Panel{Dir: p.Dir} // it is kept
 	if err := again.Setup(); err != nil {

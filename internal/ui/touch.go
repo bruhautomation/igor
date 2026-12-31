@@ -3,10 +3,12 @@ package ui
 import (
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/kin"
+	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
@@ -23,8 +25,8 @@ const (
 	sliding         // a control follows it
 	surfing         // it is on a room's control
 	holding         // it was held
-	rousing         // it woke the screen, and may yet be held
-	pinching        // two fingers set the brightness
+	rousing         // it woke the screen, and may yet be a tap or be held
+	joined          // it is one of several
 )
 
 type finger struct {
@@ -34,13 +36,24 @@ type finger struct {
 	on           layer
 	part         *part
 	edge         int // -1 the top, 1 the bottom
-	late         bool
 	from         float64
 	vx, vy       float64 // pixels a second, smoothed
 	at           time.Time
 	held         bool
-	wakes        string // what it does once it is let go, if it was not held
 }
+
+// twice is how soon a second tap has to come to be one with the first.
+const twice = 350 * time.Millisecond
+
+// nap is what a touch interrupted. Until its fingers are gone, and a second tap would have come, whatever
+// touches the screen belongs to the waking: it can be a tap, a swipe or a hold, and presses nothing.
+type nap struct {
+	was   bool
+	saver string    // which screensaver it was; "" when the screen was off
+	until time.Time // the zero time while fingers are down
+}
+
+func (n nap) lasts(now time.Time) bool { return n.was && (n.until.IsZero() || now.Before(n.until)) }
 
 func (s *Shell) topLayer() layer {
 	switch {
@@ -79,6 +92,9 @@ func (s *Shell) touch(t hw.Touch) {
 			s.up(t.ID, f, t, now)
 			s.pressed = ""
 			if len(s.fingers) == 0 {
+				if s.nap.was {
+					s.nap.until = now.Add(twice)
+				}
 				s.parted(now)
 			}
 		}
@@ -111,15 +127,24 @@ func (s *Shell) view(l layer) *view {
 func (s *Shell) down(t hw.Touch, now time.Time) {
 	l := s.topLayer()
 	f := &finger{x0: t.X, y0: t.Y, x: t.X, y: t.Y, began: now, on: l, at: now}
-	if l == onSaver || s.sleeping { // the first touch only wakes it
-		f.what = nothing
+	if l == onSaver || s.sleeping { // whatever it turns out to be, it wakes the screen
 		if len(s.fingers) == 0 {
-			f.what = rousing
+			s.nap = nap{was: true, saver: s.resting()}
+			s.lastTap = time.Time{}
+		}
+		s.Wake()
+	}
+	if s.nap.lasts(now) { // there is nothing to press yet
+		f.on, f.what, s.nap.until = onBase, rousing, time.Time{}
+		if len(s.fingers) == 0 {
+			s.many = many{}
+		} else if !s.joins(f, now) {
+			f.what = nothing
 		}
 		s.fingers[t.ID] = f
-		s.rouse(f)
 		return
 	}
+	s.nap = nap{}
 	if l == onSplash {
 		return
 	}
@@ -143,69 +168,148 @@ func (s *Shell) down(t hw.Touch, now time.Time) {
 	s.press(t.ID, f, t)
 }
 
-// many is what several fingers do together.
+// many is what several fingers do together: a tap, a swipe one way, or a slide that sets something.
 type many struct {
-	most  int // how many there were at once; 0 while they are not together
-	began time.Time
-	moved bool // it is no tap any more
-	done  bool // it did what it is for
+	most   int // how many there were at once; 0 while they are not together
+	began  time.Time
+	moved  bool    // it is no tap any more
+	done   bool    // it did what it is for
+	dx, dy float64 // how far they went, all of them taken as one
+	sets   string  // what they slide, "volume" or "bright"
+	across bool    // and which way
+	from   float64 // where it was, 0 to 1
+	now    float64
+	since  time.Time
 }
+
+var fingers = []string{"two", "three", "four"}
+
+// name is how the settings call so many fingers.
+func (m many) name() string { return fingers[min(max(m.most, 2), 4)-2] }
 
 // joins has one more finger belong to those that are on the screen, if together they can mean something.
 func (s *Shell) joins(f *finger, now time.Time) bool {
-	if s.many.most == 0 {
+	m := &s.many
+	if m.most == 0 {
 		if len(s.fingers) != 1 || !slices.ContainsFunc(together, func(k string) bool { return s.Set.Str(k) != "nothing" }) {
 			return false
 		}
 		for id, g := range s.fingers {
-			if g.what != undecided && (g.what != surfing || now.Sub(g.began) >= 250*time.Millisecond) {
+			if g.what != undecided && g.what != rousing && (g.what != surfing || now.Sub(g.began) >= 250*time.Millisecond) {
 				return false
 			}
 			s.surf.Up(id, true)
-			g.what = nothing
-			if s.Set.Str("gesture.two") != "nothing" {
-				g.what = pinching
-			}
-			s.many.began = g.began
+			g.what = joined
+			m.began = g.began
 		}
 		s.pressed = ""
-	} else if !s.many.moved {
-		for _, g := range s.fingers { // more than two do not set the brightness
-			g.what = nothing
-		}
 	}
-	f.what = nothing
-	for _, g := range s.fingers {
-		g.x0, g.y0 = g.x, g.y
+	f.what = joined
+	m.most = max(m.most, len(s.fingers)+1)
+	switch {
+	case m.sets != "" && now.Sub(m.since) < 200*time.Millisecond: // it is one that came a little late
+		s.slideTo(m.from)
+		m.sets = ""
+	case m.sets != "":
+		return true
 	}
-	if s.many.most = max(s.many.most, len(s.fingers)+1); s.many.moved && !s.many.done && s.many.most > 2 {
-		s.many.done = true // it came while two were sliding
-	}
+	m.dx, m.dy = 0, 0
 	return true
 }
 
 // together are the settings for what several fingers do.
-var together = []string{"gesture.two", "gesture.two.tap", "gesture.three.tap", "gesture.four.tap",
-	"gesture.three.up", "gesture.three.down", "gesture.three.left", "gesture.three.right"}
+var together = func() (out []string) {
+	for _, n := range fingers {
+		out = append(out, "gesture."+n, "gesture."+n+".across", "gesture."+n+".tap")
+	}
+	return out
+}()
 
-// swept looks whether three fingers went far enough one way.
-func (s *Shell) swept(dx, dy int, across bool) {
-	way := map[bool]string{true: "left", false: "right"}[dx < 0]
-	if !across {
-		way = map[bool]string{true: "up", false: "down"}[dy < 0]
+// going is one of several fingers that moved so far. What they do is decided once, by how many they are and
+// which way they go.
+func (s *Shell) going(dx, dy float64, now time.Time) {
+	m, n := &s.many, float64(len(s.fingers))
+	if m.done {
+		return
 	}
-	if float32(max(abs(dx), abs(dy))) > 70*s.u {
-		s.many.done = true
-		s.act(s.Set.Str("gesture.three." + way))
+	m.dx, m.dy = m.dx+dx/n, m.dy+dy/n
+	if m.sets != "" {
+		part := -m.dy / float64(s.h)
+		if m.across {
+			part = m.dx / float64(s.w)
+		}
+		m.now = s.snap(m.now, m.from+part*1.25) // nobody starts at the very edge
+		s.slideTo(m.now)
+		return
 	}
+	far, u := max(math.Abs(m.dx), math.Abs(m.dy)), float64(s.u)
+	if far < 13*u {
+		return
+	}
+	m.moved, m.across = true, math.Abs(m.dx) > math.Abs(m.dy)*1.25
+	key, way := m.name(), map[bool]string{true: "up", false: "down"}[m.dy < 0]
+	if m.across {
+		key, way = key+".across", map[bool]string{true: "left", false: "right"}[m.dx < 0]
+	}
+	switch does := s.Set.Str("gesture." + key); {
+	case does == "swipe" && far > 70*u:
+		m.done = true
+		s.gesture(s.nap, m.name()+"."+way)
+	case (does == "volume" || does == "bright") && far > 22*u: // from here on, without a jump
+		if does == "volume" && s.dev.Speaker == nil {
+			return
+		}
+		m.sets, m.from, m.since, m.dx, m.dy = does, s.levelOf(does), now, 0, 0
+		m.now = m.from
+		s.slideTo(m.from)
+	}
+}
+
+// snap has something that was at was, 0 to 1, go in the steps somebody chose.
+func (s *Shell) snap(was, v float64) float64 {
+	step := s.Set.Stride()
+	if step <= 1 {
+		return min(max(v, 0), 1)
+	}
+	return surface.Snap(was*100, v*100, step) / 100
+}
+
+// levelOf is where the volume or the brightness is, 0 to 1.
+func (s *Shell) levelOf(what string) float64 {
+	if what == "volume" {
+		return s.Set.Num("sound.level") / 100
+	}
+	v := s.Set.Num("bright.level") / 100
+	if s.night {
+		return s.Set.Num("night.bright") / 100
+	} else if s.dev.Light != nil && s.Set.Is("bright.auto") && s.light.share > 0 {
+		return max(v*s.light.share, s.Set.Num("bright.least")/100)
+	}
+	return v
+}
+
+// slideTo follows the fingers. It makes no sound on the way.
+func (s *Shell) slideTo(v float64) {
+	v = min(max(v, 0), 1)
+	if s.many.sets == "volume" {
+		_ = s.Set.Set("sound.level", v*100)
+		s.hud.bar("volume", v, s.now)
+		return
+	}
+	v = max(v, .02)
+	s.brightness(v)
+	s.hud.bar("sun", v, s.now)
 }
 
 // parted is when the last of them is gone.
 func (s *Shell) parted(now time.Time) {
 	m := s.many
 	s.many = many{}
+	if m.sets == "volume" {
+		s.click(.4) // how loud it is now
+	}
 	if m.most > 1 && !m.moved && !m.done && now.Sub(m.began) < 600*time.Millisecond {
-		s.act(s.Set.Str("gesture." + []string{"two", "three", "four"}[min(m.most, 4)-2] + ".tap"))
+		s.gesture(s.nap, m.name()+".tap")
 	}
 }
 
@@ -240,17 +344,15 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		f.vy += (float64(t.Y-f.y)/dt - f.vy) * k
 		f.at = now
 	}
+	if f.what == joined {
+		s.going(float64(t.X-f.x), float64(t.Y-f.y), now)
+		f.x, f.y = t.X, t.Y
+		return
+	}
 	f.x, f.y = t.X, t.Y
 	dx, dy := t.X-f.x0, t.Y-f.y0
 	far := math.Hypot(float64(dx), float64(dy)) > float64(13*s.u)
 	across := abs(dx) > abs(dy)*5/4
-	if s.many.most > 1 && f.what == nothing && far {
-		s.many.moved = true
-		if s.many.most > 2 && !s.many.done {
-			s.swept(dx, dy, across)
-		}
-		return
-	}
 	switch f.what {
 	case undecided:
 		if far {
@@ -259,7 +361,6 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 	case rousing:
 		if far {
 			f.what = nothing
-			s.waken(f)
 		}
 	case surfing:
 		if _, moves := s.surf.Held(id); far && !moves && across { // a key does not mind being let go
@@ -296,15 +397,6 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 	case sliding:
 		f.part.slide(hw.Move, float32(t.X), float32(t.Y))
-	case pinching:
-		if !f.late {
-			if far { // from here on, without a jump
-				f.late, s.many.moved = true, true
-				f.from, f.y0 = s.pinchLevel(), t.Y
-			}
-			return
-		}
-		s.pinch(f.from - float64(dy)/float64(s.h)*1.6)
 	}
 }
 
@@ -394,26 +486,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 				s.panel.to = 0
 			}
 		case f.on == onBase:
-			if now.Sub(s.lastTap) < 350*time.Millisecond {
-				s.lastTap = time.Time{}
-				s.act(s.Set.Str("gesture.double"))
-				return
-			}
-			s.lastTap = now
-			if k := s.at().kind; k == "room" || k == "calendar" { // there a miss is only a miss
-				return
-			}
-			if s.Set.Str("gesture.double") == "nothing" {
-				s.act(s.Set.Str("gesture.tap"))
-				return
-			}
-			time.AfterFunc(350*time.Millisecond, func() {
-				s.Post(func(s *Shell) {
-					if s.lastTap.Equal(now) { // no second one came
-						s.act(s.Set.Str("gesture.tap"))
-					}
-				})
-			})
+			s.tapped(now)
 		}
 	case surfing:
 		s.surf.Up(id, false)
@@ -450,8 +523,68 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	case sliding:
 		f.part.slide(hw.Up, float32(t.X), float32(t.Y))
 	case rousing:
-		s.waken(f)
+		s.tapped(now)
 	}
+}
+
+// tapped is one finger on an empty place, or on a screen that was resting. That counts as an empty place on
+// the page that was behind the screensaver.
+func (s *Shell) tapped(now time.Time) {
+	if now.Sub(s.lastTap) < twice {
+		s.lastTap = time.Time{}
+		s.gesture(s.nap, "double")
+		return
+	}
+	s.lastTap = now
+	if k := s.at().kind; k == "room" || k == "calendar" { // there a miss is only a miss
+		return
+	}
+	n := s.nap
+	if n.was && n.saver == "" { // nobody could see what they tapped
+		return
+	}
+	if s.Set.Str("gesture.double") == "nothing" {
+		s.gesture(n, "tap")
+		return
+	}
+	time.AfterFunc(twice, func() {
+		s.Post(func(s *Shell) {
+			if s.lastTap.Equal(now) { // no second one came
+				s.gesture(n, "tap")
+			}
+		})
+	})
+}
+
+// gesture does what the fingers were given to do, by the end of its setting's key. It is the same wherever
+// they were; what they woke stays awake, unless they are to turn its photos or put the screen out.
+func (s *Shell) gesture(n nap, key string) {
+	what := s.Set.Str("gesture." + key)
+	if n.was {
+		switch {
+		case what == "saver", n.saver == "" && (what == "screen" || what == "off"): // it is no use to go back to where it came from
+			return
+		case turns(what) && n.saver == "photos":
+			s.saved.to = 1
+		}
+	}
+	s.act(what)
+}
+
+func turns(what string) bool { return strings.HasPrefix(what, "photo-") }
+
+// lingers says whether the photos stay in view until it is known if the fingers are to turn them.
+func (s *Shell) lingers() bool {
+	if s.nap.saver != "photos" || s.many.sets != "" || !s.nap.until.IsZero() && s.now.Sub(s.nap.until) > 60*time.Millisecond {
+		return false
+	}
+	for _, f := range s.fingers {
+		if f.what == holding {
+			return false
+		}
+	}
+	return slices.ContainsFunc([]string{"tap", "double", "hold", "two.tap", "three.tap", "four.tap", "two.up", "two.down", "two.left", "two.right",
+		"three.up", "three.down", "three.left", "three.right", "four.up", "four.down", "four.left", "four.right"}, func(k string) bool { return turns(s.Set.Str("gesture." + k)) })
 }
 
 // scroll carries on what a finger flung, and brings back what was pulled too far. It also notices a
@@ -463,18 +596,16 @@ func (s *Shell) scroll() {
 		if len(s.fingers) != 1 || s.now.Sub(f.began) < 600*time.Millisecond {
 			continue
 		}
-		what := s.Set.Str("gesture.hold")
 		switch {
 		case f.what == undecided && !f.held && (f.part == nil || f.part.slide == nil) && f.edge == 0 && f.on == onBase:
 			s.pressed = "" // the tile under it is not tapped
-		case f.what == rousing && what != "nothing" && what != "saver": // it is no use to go back to where it came from
-			f.wakes = ""
+		case f.what == rousing:
 		default:
 			continue
 		}
 		f.held, f.what = true, holding
 		s.click(1)
-		s.act(what)
+		s.gesture(s.nap, "hold")
 	}
 	if held {
 		return
@@ -511,26 +642,6 @@ func (s *Shell) hush() {
 	}
 }
 
-// rouse is a touch on a screen that was resting.
-func (s *Shell) rouse(f *finger) {
-	what := s.Set.Str("gesture.wake")
-	if n := s.Set.Str("night.touch"); s.night && n != "" && n != "same" {
-		what = n
-	}
-	s.Wake()
-	switch what {
-	case "wake":
-	case "talk", "panel": // a held finger may want something else
-		if f.what == rousing {
-			f.wakes = what
-			return
-		}
-		s.Act(what)
-	default:
-		s.Act(what)
-	}
-}
-
 // Near is something that came close to the screen.
 func (s *Shell) Near() {
 	what := s.Set.Str("near.wake")
@@ -544,13 +655,6 @@ func (s *Shell) Near() {
 		if what != "wake" {
 			s.Act(what)
 		}
-	}
-}
-
-func (s *Shell) waken(f *finger) {
-	if f.wakes != "" {
-		s.Act(f.wakes)
-		f.wakes = ""
 	}
 }
 
@@ -599,13 +703,13 @@ func (s *Shell) Act(what string) {
 		s.Set.Nightfall(!s.night)
 	case "brighter", "darker":
 		s.Wake()
-		v := min(max(s.light.now+map[string]float64{"brighter": .1, "darker": -.1}[what], .02), 1)
+		v := max(s.Set.Nudge(s.levelOf("bright")*100, 10, what == "brighter")/100, .02)
 		s.brightness(v)
 		s.hud.bar("sun", v, s.now)
 	case "volume-up":
-		s.VolumeStep(5)
+		s.VolumeStep(true)
 	case "volume-down":
-		s.VolumeStep(-5)
+		s.VolumeStep(false)
 	case "mute":
 		s.Do.Act(what)
 		if s.Set.Is("voice.mute") {
@@ -628,28 +732,6 @@ func (s *Shell) Act(what string) {
 	}
 }
 
-func (s *Shell) pinchLevel() float64 {
-	if s.Set.Str("gesture.two") == "volume" {
-		return s.Set.Num("sound.level") / 100
-	}
-	return s.light.now
-}
-
-func (s *Shell) pinch(v float64) {
-	v = min(max(v, 0), 1)
-	if s.Set.Str("gesture.two") == "volume" {
-		s.volume(v)
-		return
-	}
-	s.brightness(v)
-	s.hud.bar("sun", v, s.now)
-}
-
-func (s *Shell) volume(v float64) {
-	_ = s.Set.Set("sound.level", v*100)
-	s.hud.bar("volume", s.Set.Num("sound.level")/100, s.now)
-}
-
 // brightness is a hand on it: in a room whose light is followed, it moves what is made of that light.
 func (s *Shell) brightness(v float64) {
 	key := "bright.level"
@@ -662,9 +744,8 @@ func (s *Shell) brightness(v float64) {
 }
 
 // VolumeStep is a key on the device.
-func (s *Shell) VolumeStep(by float64) {
-	v := s.Set.Num("sound.level") + by
-	_ = s.Set.Set("sound.level", min(max(v, 0), 100))
+func (s *Shell) VolumeStep(up bool) {
+	_ = s.Set.Set("sound.level", s.Set.Nudge(s.Set.Num("sound.level"), 5, up))
 	s.hud.bar("volume", s.Set.Num("sound.level")/100, s.clock())
 	s.touched = s.clock()
 	s.click(.4)

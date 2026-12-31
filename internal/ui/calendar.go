@@ -317,6 +317,10 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 	case "week":
 		first := weekOf(today).AddDate(0, 0, 7*p.week)
 		end := first.AddDate(0, 0, 6)
+		if s.Agenda == nil {
+			foot -= 80 * u
+			parts = append(parts, s.missing(pad, foot+6*u, w-2*pad, 70*u))
+		}
 		title = first.Format("January 2") + " – " + end.Format("2")
 		if first.Month() != end.Month() {
 			title = first.Format("Jan 2") + " – " + end.Format("Jan 2")
@@ -358,6 +362,10 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 		if !from.IsZero() {
 			after = func() { p.past, p.day = append(p.past, pick), from }
 		}
+		if s.Agenda == nil {
+			lists = nil
+			parts = append(parts, s.missing(pad, headH, w-2*pad, foot-headH))
+		}
 		back = append(back, func(c *paint.Canvas) {
 			for i, l := range lists {
 				s.listing(c, l, pad+float32(i)*(colW+56*u), headH, colW, hh, rh, size, k)
@@ -394,6 +402,10 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 			list = first
 		}
 		l, _ := s.rows(list, lh, 54*u, 70*u, true)
+		if s.Agenda == nil {
+			l = nil
+			parts = append(parts, s.missing(lx, ly, lw, lh))
+		}
 		back = append(back, func(c *paint.Canvas) {
 			for i := range 7 {
 				c.Text(plain, 20*u, from.AddDate(0, 0, i).Format("Mon"), x+cw*(float32(i)+.5), y+names*.38, .5, k.dim)
@@ -611,7 +623,7 @@ func (s *Shell) week(c *paint.Canvas, first time.Time, x, y, w, h float32, k loo
 		if show > cols*lines {
 			show = cols*lines - 1
 		}
-		if len(l) == 0 {
+		if len(l) == 0 && s.Agenda != nil {
 			on.Text(plain, 21*u, "Nothing planned", x+122*u, dy+rh/2, 0, k.dim.At(.7))
 		}
 		top := dy + rh/2 - float32((min(show+1, len(l))+1)/2)*22*u

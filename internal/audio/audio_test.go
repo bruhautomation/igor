@@ -235,7 +235,25 @@ func TestEcho(t *testing.T) {
 	}
 }
 
-// Every touch sound that can be chosen is there, short, and about as loud as the others.
+// share is how much of a sound is between two frequencies.
+func share(tap []int16, from, to float64) float64 {
+	n, in, all := len(tap)/2, 0., 0.
+	for hz := 50.; hz < 12000; hz += 50 {
+		a, b := 0., 0.
+		for i := range n {
+			s, c := math.Sincos(2 * math.Pi * hz * float64(i) / hw.Rate)
+			a += float64(tap[2*i]) * c
+			b += float64(tap[2*i]) * s
+		}
+		if all += a*a + b*b; hz >= from && hz < to {
+			in += a*a + b*b
+		}
+	}
+	return in / all
+}
+
+// Every touch sound that can be chosen is there, begins at once, is short, is made of what a small
+// speaker can play, and is a little different each time; the old choices have become new ones.
 func TestTaps(t *testing.T) {
 	for _, d := range settings.List {
 		if d.Key != "sound.tap" {
@@ -244,15 +262,40 @@ func TestTaps(t *testing.T) {
 		if len(d.Options) != len(Taps) {
 			t.Errorf("%d can be chosen, %d are made", len(d.Options), len(Taps))
 		}
-		for _, o := range d.Options {
-			tap, top := Taps[o.Value], 0
-			for _, v := range tap {
-				top = max(top, int(v), -int(v))
-			}
-			if n := len(tap) / 2; n == 0 || n > hw.Rate/4 || top < 1200 || top > 9000 {
-				t.Errorf("%s: %d samples, %d at the loudest", o.Name, n, top)
+		for _, now := range d.Was {
+			if Taps[now] == nil {
+				t.Errorf("an old choice has become %q", now)
 			}
 		}
+		for _, o := range d.Options {
+			for i, tap := range Taps[o.Value] {
+				top, early := 0, 0
+				for j, v := range tap {
+					top = max(top, int(v), -int(v))
+					if j < 2*hw.Rate/250 {
+						early = top
+					}
+				}
+				if n := len(tap) / 2; n == 0 || n > hw.Rate*6/100 || top < 3000 || top > 14000 || early < top/3 {
+					t.Errorf("%s: %d samples, %d at the loudest, %d in the first 4 ms", o.Name, n, top, early)
+				}
+				if i > 0 && slices.Equal(tap, Taps[o.Value][i-1]) {
+					t.Errorf("%s sounds like a machine", o.Name)
+				}
+			}
+			tap := Taps[o.Value][0]
+			body, click := share(tap, 300, 1000), share(tap, 1000, 6000)
+			t.Logf("%s: %.0f%% body, %.0f%% click", o.Name, 100*body, 100*click)
+			if body+click < .85 || click < .12 {
+				t.Errorf("%s would be lost on a small speaker", o.Name)
+			}
+			if a, b := Tap(o.Value, 1), Tap(o.Value, .5); len(a) == 0 || slices.Equal(a, b) || slices.Max(b) >= slices.Max(a) {
+				t.Errorf("%s is not softer when touched softly", o.Name)
+			}
+		}
+	}
+	if Tap("nonsense", 1) != nil {
+		t.Error("nonsense sounds")
 	}
 }
 
@@ -288,5 +331,28 @@ func TestConstant(t *testing.T) {
 	}
 	if loud != len(e) || len(out.got) < 45*piece || out.got[len(out.got)-1] != 0 || n < 40 {
 		t.Error(loud, len(out.got)/piece, n)
+	}
+}
+
+// Chimes and voices are told from music, at the moment they are heard: the intercom waits for them.
+func TestSaid(t *testing.T) {
+	m, mix, out := &Mixer{}, make([]float32, piece), make([]int16, piece)
+	music := &stream{buf: make(chan []int16, 4), stop: make(chan struct{}), gain: 1}
+	loud := make([]int16, piece)
+	for i := range loud {
+		loud[i] = 5000
+	}
+	music.buf <- loud
+	music.buf <- loud
+	m.music = music
+	at := time.Now()
+	for i := range 2 {
+		if i == 1 {
+			m.effects = append(m.effects, Heard)
+		}
+		m.remember(out, at.Add(time.Duration(i)*20*time.Millisecond), m.fill(mix))
+	}
+	if first, then := m.Said(at.Add(20*time.Millisecond)), m.Said(at.Add(40*time.Millisecond)); first != 0 || then < 500 {
+		t.Error(first, then)
 	}
 }

@@ -22,8 +22,9 @@ jobs:
           for a in arm64 arm amd64; do GOARM=7 GOARCH=$a CGO_ENABLED=0 go build -o /dev/null ./cmd/igord; done
           GOARCH=arm64 CGO_ENABLED=0 go build -o /dev/null ./cmd/igorpanel
       - run: |
-          for f in base/init base/start base/keep base/update base/pick base/alive base/echo/{move-in,run,setup,firewall,install} chips/*/{install,bootset} skills/add-a-device/scripts/survey.sh; do sh -n $f; done
-          for f in tools/build tools/programs base/echo/build chips/*/image.sh devices/*/build devices/*/kernel/build; do bash -n $f; done
-      - run: for t in chips/*/battery-test; do bash $t ${t%-test}; done
+          for f in base/{init,start,keep,update,pick,alive,settle,takeover,firewall,install} chips/*/{install,bootset,chip,hooks} devices/*/hooks skills/add-a-device/scripts/survey.sh; do [ ! -f $f ] || sh -n $f; done
+          for f in tools/build tools/programs tools/ffmpeg base/image.sh chips/*/image.sh devices/*/build devices/*/kernel/build; do bash -n $f; done
+          python3 -m py_compile install.py tools/*.py && python3 install.py --devices
+      - run: for t in chips/*/battery-test chips/*/bootset-test; do bash $t ${t%-test}; done
       - run: bash base/pick-test base/pick
       - run: bash base/alive-test

@@ -426,16 +426,22 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 	c.held++
 	from := c.v
 	to := from
+	stride := s.stride(p.e)
 	set := func(v float64) {
-		v = min(max(v, 0), 100)
-		s.ticks(to, v, 10, 100)
+		v = Snap(to, v, stride)
+		s.ticks(to, v, max(stride, 10), 100)
 		to = v
 		s.drag(c, v)
 	}
 	return &finger{
 		move: func(dx, _, _, _ float64) { set(from + dx/p.bar.w*100) },
 		tap: func() { // a little towards the finger
-			set(from + math.Copysign(5, x-p.bar.x-p.bar.w*from/100))
+			right := x-p.bar.x > p.bar.w*from/100
+			if stride > 0 {
+				set(Next(from, stride, right))
+				return
+			}
+			set(from + map[bool]float64{true: 5, false: -5}[right])
 		},
 		up: func() { s.drop(c, from, to) },
 	}

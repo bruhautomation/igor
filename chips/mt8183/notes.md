@@ -1,14 +1,13 @@
 # MediaTek MT8183 in Amazon's Echo Show 8 (2021)
 
-One device with this chip runs OpenIgor. These are the TECHO5 project's findings (MIT License,
-github.com/HuskerMinion/techo5). Check each before relying on it.
-
-- TECHO5 has a 6.18 kernel for it. That is the one to use: on Amazon's 4.4 a recording buffer over 48 KB
-  crashes the kernel.
+- Igor has its own Linux 6.18 for it (`devices/amazon-athena/kernel`). On Amazon's 4.4 a recording buffer over 48 KB crashes the kernel.
 - **Never write tee1, lk or the preloader.** The device cannot be brought back.
-- The amplifier needs tuning data from the unit's own start-up image, which protects the speaker. Leave the
-  speaker off without it.
-- The sound card and the backlight appear about 11 seconds after the start.
-- Two of the chip's I2C buses time out on this kernel. TECHO5 drives them by hand.
-- Wi-Fi and Bluetooth disturb each other at about one start in three. TECHO5 starts Bluetooth 8 seconds later.
-- Units share a hardware address until each gets its own.
+- There is one boot partition of 16 MB, for kernel and start-up system together. Igor keeps the one before beside its settings.
+- The bootloader adds which of several screen panels is fitted to the kernel's command line, and the serial number and Wi-Fi address to
+  the device tree under `idme`.
+- The amplifier needs tuning data from the unit's own start-up image, which protects the speaker. `chip` takes it out before
+  anything is written. Without it the speaker stays off.
+- The settings partition has quotas (`CONFIG_QUOTA`, `CONFIG_QFMT_V2`): without them in the kernel it cannot be written to.
+- The sound card and the backlight can appear some seconds after the start.
+- Two of the chip's I2C buses time out on this kernel, so they are driven by hand.
+- Its Wi-Fi driver gives every unit the same hardware address. Igor sets the one from `idme`.

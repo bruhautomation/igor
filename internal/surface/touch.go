@@ -3,6 +3,7 @@ package surface
 import (
 	"image"
 	"math"
+	"strings"
 )
 
 // A finger holds the control it came down on until it leaves the glass. Nothing jumps to a finger:
@@ -193,5 +194,9 @@ func (s *Surface) press(e Elem) {
 	for _, c := range s.things { // what follows is the house's doing: let it show at once
 		c.calm = 0
 	}
-	s.Send(Command{ID: e.Press, Press: true})
+	cmd := Command{ID: e.Press, Press: true}
+	if strings.HasPrefix(e.Press, "volume_") {
+		cmd.Step = s.stride(e)
+	}
+	s.Send(cmd)
 }

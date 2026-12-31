@@ -491,22 +491,21 @@ func TestSaverWaits(t *testing.T) {
 // A finger that stays starts what holding is for, also where it first had to wake the screen.
 func TestHold(t *testing.T) {
 	for _, c := range []struct {
-		name, wake, hold string
-		saver, stay      bool
-		want             string
+		name, tap, hold string
+		saver, stay     bool
+		want            string
 	}{
-		{"held on the clock", "wake", "talk", false, true, "talk"},
-		{"held on the screensaver", "wake", "talk", true, true, "talk"},
-		{"touched on the screensaver", "wake", "talk", true, false, ""},
-		{"touched, and it is to listen", "talk", "next", true, false, "talk"},
-		{"held, and a touch would listen", "talk", "nothing", true, true, "talk"},
-		{"held for its own job", "talk", "play", true, true, "play"},
-		{"held for nothing", "wake", "nothing", true, true, ""},
-		{"held to go back to the screensaver", "wake", "saver", true, true, ""},
+		{"held on the clock", "play", "talk", false, true, "talk"},
+		{"held on the screensaver", "play", "talk", true, true, "talk"},
+		{"touched on the clock", "play", "talk", false, false, "play"},
+		{"touched on the screensaver", "play", "talk", true, false, "play"},
+		{"held for nothing", "play", "nothing", true, true, ""},
+		{"held to go back to the screensaver", "play", "saver", true, true, ""},
 	} {
 		b := newBench(t, 1280, 720, false)
 		b.run(5 * time.Second)
-		b.set("gesture.wake", c.wake)
+		b.set("gesture.double", "nothing")
+		b.set("gesture.tap", c.tap)
 		b.set("gesture.hold", c.hold)
 		if c.saver {
 			b.Saver()

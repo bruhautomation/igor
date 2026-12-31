@@ -77,7 +77,9 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		}
 	}
 	for k, v := range kept {
-		if d := s.def(k); d == nil {
+		if Retired(k) {
+			continue
+		} else if d := s.def(k); d == nil {
 			s.is[k] = v // of a newer version, or of hardware that is away: keep it
 		} else if v, err := d.clean(v); err == nil {
 			s.is[k] = v
@@ -226,6 +228,9 @@ func (d *Def) clean(v any) (any, error) {
 		return min(max(n, d.Min), d.Max), nil
 	case Choice:
 		if v, ok := v.(string); ok {
+			if now, was := d.Was[v]; was {
+				v = now
+			}
 			if len(d.Options) == 0 {
 				return v, nil
 			}
@@ -291,6 +296,32 @@ func (s *Store) Get(key string) any {
 func (s *Store) Is(key string) bool     { v, _ := s.Get(key).(bool); return v }
 func (s *Store) Num(key string) float64 { v, _ := s.Get(key).(float64); return v }
 func (s *Store) Str(key string) string  { v, _ := s.Get(key).(string); return v }
+
+// Stride is what sliders go in, in percent.
+func (s *Store) Stride() float64 {
+	n, err := strconv.ParseFloat(s.Str("touch.step"), 64)
+	if err != nil || n < 1 {
+		return 1
+	}
+	return n
+}
+
+// Nudge is one step up or down from a number of percent: by as much as is usual, or to the next of the
+// steps somebody chose.
+func (s *Store) Nudge(v, usual float64, up bool) float64 {
+	step := s.Stride()
+	switch {
+	case step > 1 && up:
+		v = math.Floor(v/step+1.01) * step
+	case step > 1:
+		v = math.Ceil(v/step-1.01) * step
+	case up:
+		v += usual
+	default:
+		v -= usual
+	}
+	return min(max(v, 0), 100)
+}
 
 func rgb(v string) (c [3]uint8, ok bool) {
 	if len(v) != 7 || v[0] != '#' {
@@ -458,7 +489,7 @@ func (s *Store) SetAll(all map[string]any) map[string]string {
 		}
 	}
 	for k := range all {
-		if s.def(k) == nil {
+		if s.def(k) == nil && !Retired(k) {
 			bad[k] = "this device has no such setting"
 		}
 	}

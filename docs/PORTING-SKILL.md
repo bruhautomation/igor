@@ -1,4 +1,4 @@
-# OpenIgor: the porting skill
+# Igor: the porting skill
 
 A Claude skill that takes someone from "I have this old tablet" to a working, tested and shared device. This
 is its specification. The skill is in [skills/add-a-device](../skills/add-a-device/SKILL.md), written from the

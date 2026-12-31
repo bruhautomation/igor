@@ -1,16 +1,17 @@
-OpenIgor contains work by others. Their licenses are kept beside their code, and tools/build puts every
+Igor contains work by others. Their licenses are kept beside their code, and tools/build puts every
 library's license on the device, in /opt/igor/licenses.
 
 devices/vizio-xr6m10/kernel: changes to the Linux kernel and to lk2nd
   GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. The panel's driver was
   made with linux-mdss-dsi-panel-driver-generator.
 
-internal/hw/linux/camera.go, develop.go: how a camera without a picture processor is driven
-  Follows what the TECHO5 project found out, https://github.com/HuskerMinion/techo5, MIT License.
+devices/amazon-athena/kernel: changes to the Linux kernel
+  GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. Most of them come from the
+  TECHO5 project.
 
-devices/amazon-*, chips/mt*: facts about Amazon's devices
-  Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License. The system on an Echo
-  is the one TECHO5 makes, with OpenIgor in the place of its program (base/echo/image.py).
+devices/amazon-*, chips/mt*, internal/hw/linux/{camera,develop}.go: how Amazon's devices and their cameras work
+  Learned in part from the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License, Copyright (c) 2026
+  Yuri Gelfand and the TECHO5 contributors.
 
 internal/third_party/microwakeword: the wake word engine
   github.com/zserge/microwakeword by Serge Zaitsev, MIT License, with changes made by the TECHO5
@@ -70,8 +71,7 @@ internal/third_party/aec: the echo canceller
   POSSIBILITY OF SUCH DAMAGE.
 
 internal/third_party/sendspin: the encrypted connection with Music Assistant
-  From TECHO5, https://github.com/HuskerMinion/techo5, MIT License, Copyright (c) 2026 Yuri Gelfand and
-  the TECHO5 contributors. Unchanged. How internal/sendspin does the rest was learned there too.
+  From TECHO5, MIT License, Copyright (c) 2026 Yuri Gelfand and the TECHO5 contributors. Unchanged.
 
 github.com/Sendspin/sendspin-go: the clock that keeps speakers in step
   Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Unchanged, used as a library.
@@ -81,7 +81,7 @@ base/models: the wake word models okay_nabu, hey_jarvis, hey_mycroft, alexa and 
   Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
 base/models: the wake word model hey_igor
-  Trained for OpenIgor with wakesmith on computer voices only. PERSONAL, NON-COMMERCIAL USE ONLY: some of
+  Trained for Igor with wakesmith on computer voices only. PERSONAL, NON-COMMERCIAL USE ONLY: some of
   the talk it learned to ignore (the speech, dinner party and no-speech sets of microWakeWord) is under
   CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
   Voices: Piper en_US-libritts-high and en_US-libritts_r-medium (MIT), from LibriTTS and LibriTTS-R (CC BY 4.0).
@@ -92,3 +92,9 @@ internal/paint/fonts/inter: the typeface Inter
 
 internal/surface/fonts: the typeface Barlow Semi Condensed
   Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).
+
+In the images for devices, beside Igor: Alpine Linux's packages busybox (GPL-2.0-only), wpa_supplicant (BSD-3-Clause), e2fsprogs
+  (GPL-2.0-or-later), iw (ISC), iptables (GPL-2.0-or-later), musl (MIT), OpenSSL (Apache-2.0) and what they need. Unchanged; their sources
+  are at https://gitlab.alpinelinux.org/alpine/aports. For devices with a screen also FFmpeg (LGPL-3.0-or-later), built by
+  tools/ffmpeg from its unchanged sources, and MediaTek's Wi-Fi software from linux-firmware (LICENCE.mediatek there), which may be
+  passed on but not changed.

@@ -1,0 +1,36 @@
+# Igor
+
+A voice assistant and wall panel system for Home Assistant, for hardware people already own. It is a whole system of
+its own: it starts the device, joins the Wi-Fi, updates itself and goes back when an update does not work.
+
+## Which way to go
+
+- **Somebody wants Igor on a device** ("install Igor on the device I plugged in"): follow
+  [skills/install-igor/SKILL.md](skills/install-igor/SKILL.md).
+- **Their device is not in `devices/`, or has no `install.md`** ("can my old tablet run this?"): follow
+  [skills/add-a-device/SKILL.md](skills/add-a-device/SKILL.md).
+- **Changing the code:** read [docs/DESIGN.md](docs/DESIGN.md) first.
+
+## Always
+
+- The person may have no technical background. Do the work yourself, say what happens in plain words, ask for one thing at
+  a time.
+- Ask before a device is erased, with its name. Never write a preloader, `tee1`, `lk` or anything else a device cannot
+  start without.
+- Never put a password, a network's name, a serial number or a maker's software into the repository, an issue or a pull
+  request. `backups/` is ignored by git: leave it that way.
+- Shared code never learns a device's name. What is special about a device is in `devices/<id>/`, about its chip in
+  `chips/<id>/`.
+- Say what was tested and what was not.
+
+## Building and testing
+
+On Linux, or in WSL on Windows, with Go of the version in `go.mod`:
+
+```
+go test ./...
+go run ./cmd/igorcheck devices/*
+go run ./cmd/igord -sim 1280x720 -state /tmp/igor -models base/models -web :8099   # Igor in a window of the browser
+tools/build amazon-biscuit out                                                     # an image for one kind of device
+python3 tools/virtual.py --help                                                    # installs it on a device that is not there
+```

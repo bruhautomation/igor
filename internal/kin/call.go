@@ -71,6 +71,7 @@ type Call struct {
 	quiet time.Time // when this one last said that it is there
 	to    []Peer    // who hears this one
 	in    *queue
+	line  line
 	past  uint32 // the last one that ended: whoever still asks for it did not hear so
 }
 
@@ -90,6 +91,8 @@ func (c *Call) set(s CallState) {
 	}
 	if s.Phase == Off {
 		c.to, c.past = nil, c.id
+	} else if s.Phase.On() {
+		c.line.begin(s.Phase == Telling || c.kin.ID < s.With.ID, s.Phase == Hearing)
 	}
 	c.mu.Unlock()
 	if old != nil {
@@ -204,10 +207,17 @@ func (c *Call) end(note string) {
 	}
 }
 
-// Say sends what the microphone hears, 20 ms at a time, when there is somebody to hear it.
-func (c *Call) Say(s []int16) {
+// Say takes what the microphone hears, 20 ms at a time, always: without the speaker's own sound, as it was,
+// and how loud the device's voice and chimes were then. It is sent when there is somebody to hear it and it
+// is this one's turn; otherwise silence is, which says that the line is there.
+func (c *Call) Say(s, raw []int16, played float64) {
 	c.mu.Lock()
 	id, to := c.id, c.to
+	if !c.is.Phase.On() {
+		c.line.here.voice(loudness(s)) // what the room is like without a voice
+	} else if len(s) == frame {
+		s = c.line.say(s, raw, played)
+	}
 	if c.is.Phase != Talking && c.is.Phase != Telling || len(s) != frame {
 		c.mu.Unlock()
 		return
@@ -303,7 +313,12 @@ func (c *Call) hear(p Peer, what byte, b []byte) {
 		}
 		return
 	case what == sound && c.in != nil && len(b) == 2*frame:
-		c.in.put(b)
+		f := make([]float32, frame)
+		for i := range f {
+			f[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
+		}
+		c.line.hear(f, c.Deaf != nil && c.Deaf())
+		c.in.put(f)
 	}
 	c.mu.Unlock()
 }
@@ -361,11 +376,7 @@ type queue struct {
 	once  sync.Once
 }
 
-func (q *queue) put(b []byte) {
-	f := make([]float32, len(b)/2)
-	for i := range f {
-		f[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
-	}
+func (q *queue) put(f []float32) {
 	q.mu.Lock()
 	if q.wait = append(q.wait, f); len(q.wait) > most {
 		q.wait = q.wait[len(q.wait)-first:]

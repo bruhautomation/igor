@@ -511,7 +511,7 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		http.NotFound(w, r)
 	})
 	mux.HandleFunc("GET /api/tap/{name}", func(w http.ResponseWriter, r *http.Request) { // to hear what is chosen
-		tap := audio.Taps[r.PathValue("name")]
+		tap := audio.Tap(r.PathValue("name"), 1)
 		if tap == nil {
 			http.NotFound(w, r)
 			return

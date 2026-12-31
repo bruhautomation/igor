@@ -1,0 +1,61 @@
+name: release
+# Builds what install.py puts on a device, one file for each, and offers them as a release named after VERSION.
+# A version that is out stays as it is. Nothing of a maker's or of one unit is in the files: see tools/build.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - device: amazon-biscuit
+          - device: amazon-radar
+          - device: amazon-athena
+            screen: arm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update -q && sudo apt-get install -qy gcc-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev xz-utils e2fsprogs
+        if: matrix.screen
+      - uses: actions/cache@v4
+        if: matrix.screen
+        with:
+          path: ~/openigor-parts/${{ matrix.device }}
+          key: parts-${{ matrix.device }}-${{ hashFiles(format('devices/{0}/kernel/**', matrix.device), 'tools/ffmpeg') }}
+      - name: The kernel and the video decoder
+        if: matrix.screen
+        run: |
+          P=~/openigor-parts/${{ matrix.device }}
+          [ -s $P/kernel ] || bash devices/${{ matrix.device }}/kernel/build ~/work $P
+          [ -s $P/ffmpeg ] || bash tools/ffmpeg ${{ matrix.screen }} ~/work-ff $P
+      - run: bash tools/build ${{ matrix.device }} out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.device }}
+          path: out/igor-${{ matrix.device }}.tar.gz
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat VERSION); cd files; sha256sum igor-*.tar.gz > SHA256SUMS; cat SHA256SUMS
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$V is out already"; exit 0; fi
+          awk -v v="## $V" '$0==v{p=1;next} /^## /{p=0} p' ../homeassistant/CHANGELOG.md > notes.md
+          { echo; echo "**To install:** plug the device in and tell Claude Code *\"Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.\"* Or clone it and run \`python install.py\`, which gets the right file from here by itself."; } >> notes.md
+          gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Igor $V" --notes-file notes.md igor-*.tar.gz SHA256SUMS

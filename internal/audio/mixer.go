@@ -90,6 +90,7 @@ type Mixer struct {
 	ducked        bool
 	level         float64 // how loud speech is this moment, for the face
 	busyTill      time.Time
+	said          float64 // how loud the piece in the making is without music
 
 	heard []heardPiece
 	next  time.Time
@@ -97,8 +98,9 @@ type Mixer struct {
 }
 
 type heardPiece struct {
-	at time.Time
-	s  [hw.Piece / 3]int16 // 16 kHz mono
+	at   time.Time
+	s    [hw.Piece / 3]int16 // 16 kHz mono
+	said float64
 }
 
 // New starts a mixer. out may be nil: then sound is taken and goes nowhere.
@@ -292,6 +294,7 @@ func (m *Mixer) fill(mix []float32) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	some := false
+	own := 0.
 	if s := m.speech; s != nil {
 		select {
 		case b, ok := <-s.buf:
@@ -301,6 +304,7 @@ func (m *Mixer) fill(mix []float32) bool {
 					mix[i] += float32(v)
 					sum += float64(v) * float64(v)
 				}
+				own += sum
 				m.level += (min(math.Sqrt(sum/float64(len(b)))/6000, 1) - m.level) * .5
 			} else {
 				m.speech, m.level = nil, 0
@@ -365,6 +369,7 @@ func (m *Mixer) fill(mix []float32) bool {
 		n := min(len(e), len(mix))
 		for j, v := range e[:n] {
 			mix[j] += float32(v)
+			own += float64(v) * float64(v)
 		}
 		if m.effects[i] = e[n:]; n == len(e) {
 			m.effects = append(m.effects[:i], m.effects[i+1:]...)
@@ -374,11 +379,14 @@ func (m *Mixer) fill(mix []float32) bool {
 	}
 	if len(m.loop) > 0 {
 		for j := range mix {
-			mix[j] += float32(m.loop[m.loopAt])
+			v := m.loop[m.loopAt]
+			mix[j] += float32(v)
+			own += float64(v) * float64(v)
 			m.loopAt = (m.loopAt + 1) % len(m.loop)
 		}
 		some = true
 	}
+	m.said = math.Sqrt(own / float64(len(mix)))
 	return some
 }
 
@@ -412,6 +420,9 @@ func (m *Mixer) remember(out []int16, at time.Time, some bool) {
 	}
 	m.next = at.Add(time.Second / 50)
 	p := heardPiece{at: at}
+	if some {
+		p.said = m.said
+	}
 	for i := range p.s {
 		if !some {
 			break
@@ -453,4 +464,16 @@ func (m *Mixer) Played(ref []int16, end time.Time) bool {
 		}
 	}
 	return some
+}
+
+// Said is how loud voices and chimes were, without music, in the 20 ms that end then.
+func (m *Mixer) Said(end time.Time) (loud float64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, p := range m.heard {
+		if d := end.Sub(p.at); d > 0 && d < time.Second/25 {
+			loud = max(loud, p.said)
+		}
+	}
+	return
 }
