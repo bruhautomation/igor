@@ -501,7 +501,7 @@ func (m *made) warmth(s *Surface, c *control, x, y float64) *finger {
 	if c.gone || !c.Warm {
 		return nil
 	}
-	s.Click(Notch, .35)
+	s.Click(Grip, .8)
 	c.held++
 	w0, prev, turn := c.w, math.Atan2(y-m.cy, x-m.cx), 0.0
 	run := m.e.Span * m.kx

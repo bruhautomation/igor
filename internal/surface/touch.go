@@ -15,7 +15,8 @@ type finger struct {
 	moved bool
 	// upright is a control that only goes up and down: a finger that sets out sideways means the page.
 	upright bool
-	which   int // the place it is on
+	which   int  // the place it is on
+	grip    bool // it has a slider or a knob
 	move    func(dx, dy, x, y float64)
 	tap     func()
 	up      func()
@@ -31,11 +32,13 @@ func (s *Surface) Down(id, px, py int) {
 	}
 	s.now = s.seconds()
 	x, y := float64(px), float64(py)
+	s.gripped = false
 	f := s.grab(x, y)
 	if f == nil {
 		return
 	}
-	f.x, f.y, f.which = x, y, s.which
+	f.x, f.y, f.which, f.grip = x, y, s.which, s.gripped
+	s.gripped = false
 	s.fingers[id] = f
 }
 
@@ -68,11 +71,15 @@ func (s *Surface) Up(id int, lost bool) {
 	}
 	s.now, s.which = s.seconds(), f.which
 	delete(s.fingers, id)
+	s.gripped = f.grip
 	if f.tap != nil && !f.moved && !lost {
 		f.tap()
 	}
 	if f.up != nil {
 		f.up()
+	}
+	if s.gripped = false; f.grip && !lost {
+		s.Lift()
 	}
 }
 
@@ -99,7 +106,15 @@ func (l *look) place(p part) int {
 }
 
 // Click is heard as the part that the finger is on.
-func (s *Surface) Click(what string, k float64) { s.Heard(what, s.which, k) }
+func (s *Surface) Click(what string, k float64) {
+	switch {
+	case what == Grip:
+		s.gripped = true
+	case what == Tap && s.gripped: // it was heard as the finger took it
+		return
+	}
+	s.Heard(what, s.which, k)
+}
 
 // Held says whether a finger is on a control, and whether that control moves with it. One that does not,
 // a key or a slider that a finger has only gone across, can be left to turn the page.
@@ -108,10 +123,16 @@ func (s *Surface) Held(id int) (held, moves bool) {
 	return f != nil, f != nil && f.move != nil && (f.moved || !f.upright)
 }
 
-// Taps says whether a finger presses what it is on, once it is lifted: it has not gone anywhere.
+// Taps says whether a finger has pressed what it is on, or taken hold of it: it has not gone anywhere.
 func (s *Surface) Taps(id int) bool {
 	f := s.fingers[id]
-	return f != nil && f.tap != nil && !f.moved
+	return f != nil && (f.tap != nil || f.grip) && !f.moved
+}
+
+// Slides says whether a finger moves a slider or a knob.
+func (s *Surface) Slides(id int) bool {
+	f := s.fingers[id]
+	return f != nil && f.grip && f.moved
 }
 
 // At is the page that is up, and Order the pages a swipe comes by. Of a page under another, At is itself

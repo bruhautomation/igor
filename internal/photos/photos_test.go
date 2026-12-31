@@ -254,3 +254,70 @@ func TestOnly(t *testing.T) {
 		t.Error("a photo that was not asked for")
 	}
 }
+
+// Every press counts, however fast they come, and those around the one that is shown are there at once.
+func TestTurnFast(t *testing.T) {
+	var files [][]byte
+	for i := range 12 {
+		files = append(files, picture(320+i, 180, 0))
+	}
+	a := album(t, "fill", files...)
+	slow := a.Fetch
+	a.Fetch = func(ctx context.Context, id string) ([]byte, error) {
+		time.Sleep(60 * time.Millisecond)
+		return slow(ctx, id)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go a.Run(ctx)
+	next := func(within time.Duration) string {
+		t.Helper()
+		for began := time.Now(); time.Since(began) < within; time.Sleep(2 * time.Millisecond) {
+			if r := a.Next(320, 180); r != nil {
+				a.mu.Lock()
+				a.rest = time.Time{}
+				a.mu.Unlock()
+				a.stir()
+				return r.ids[0]
+			}
+		}
+		t.Fatalf("no photo came within %v", within)
+		return ""
+	}
+	settle := func() {
+		t.Helper()
+		for range 400 {
+			a.mu.Lock()
+			_, _, any := a.lacks()
+			a.mu.Unlock()
+			if !any {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatal("it never has enough")
+	}
+	if id := next(5 * time.Second); id != "a" {
+		t.Fatal(id)
+	}
+	settle()
+	for _, c := range []struct {
+		turns string // f on, b back, all at once
+		want  string
+	}{{"f", "b"}, {"ff", "d"}, {"b", "c"}, {"bb", "a"}, {"b", ""}, {"fff", "d"}, {"fb", "d"}, {"f", "e"}, {"bbbb", "a"}} {
+		any := false
+		for _, w := range c.turns {
+			any = a.Turn(w == 'b') || any
+		}
+		if c.want == "" {
+			if any {
+				t.Error("there is nothing before the first")
+			}
+			continue
+		}
+		if id := next(50 * time.Millisecond); id != c.want { // faster than any can be fetched
+			t.Errorf("%s: %s, not %s", c.turns, id, c.want)
+		}
+		settle()
+	}
+}

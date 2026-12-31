@@ -173,28 +173,29 @@ type Shell struct {
 	glass                                 atomic.Pointer[[2]int]
 	splash                                *splash
 
-	bars     bars
-	glow     light
-	spare    *paint.Canvas
-	warm     int    // how much has been drawn ahead
-	warmed   string // in which colors
-	hurried  bool
-	live     string // the camera whose video is coming
-	liveWant string // and the one asked for
-	liveAt   time.Time
-	unfold   string // the setting whose many choices are open
-	lively   bool   // something moves by itself
-	fingers  map[int]*finger
-	pressed  string
-	lastTap  time.Time
-	hud      hud
-	group    string // the settings page that is up
-	roll     float64
-	rollMost float64
-	fling    float64
-	landing  *finger // one that is just being put down
-	due      *due    // the press it will have been, if it does not go anywhere
-	struck   bool    // a press was heard, and nothing yet of its coming up
+	bars      bars
+	glow      light
+	spare     *paint.Canvas
+	warm      int    // how much has been drawn ahead
+	warmed    string // in which colors
+	hurried   bool
+	live      string // the camera whose video is coming
+	liveWant  string // and the one asked for
+	liveAt    time.Time
+	unfold    string // the setting whose many choices are open
+	lively    bool   // something moves by itself
+	fingers   map[int]*finger
+	pressed   string
+	lastTap   time.Time
+	hud       hud
+	group     string // the settings page that is up
+	roll      float64
+	rollMost  float64
+	fling     float64
+	touchedAt glow_   // what lights up on the home page
+	landing   *finger // one that is just being put down
+	due       *due    // the press it will have been, if it does not go anywhere
+	struck    bool    // a press was heard, and nothing yet of its coming up
 
 	light     lamp
 	measured  time.Time
@@ -350,6 +351,7 @@ func (s *Shell) lift(after time.Duration) {
 
 // stepped lets somebody hear how loud it is now.
 func (s *Shell) stepped() {
+	s.struck = false // that is the sound of letting go
 	if s.Set.Str("sound.step") == "tap" {
 		s.click(surface.Tap, .6)
 	} else {
@@ -360,8 +362,12 @@ func (s *Shell) stepped() {
 // click is one of surface.Tap, Notch and Swipe, 0 to 1 strong.
 func (s *Shell) click(what string, k float64) { s.sound(what, 0, k) }
 
-// sound is a click of one key among others: which of them it is, it keeps its sound. A slider is silent, and only felt.
+// sound is a click of one key among others: which of them it is, it keeps its sound. A slider is heard as it is taken and let go; on the way it is
+// only felt.
 func (s *Shell) sound(what string, which int, k float64) {
+	if what == surface.Grip { // from here on it is like a key
+		what = surface.Tap
+	}
 	if what == surface.Tap {
 		if s.landing != nil { // it may be the beginning of a swipe: see due
 			s.due, s.struck = &due{s.landing, which, k, s.clock()}, false

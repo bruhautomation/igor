@@ -155,7 +155,7 @@ var tips = map[string]string{
 	"battery.save":  "Makes the screen half as bright when the battery is below 20% and nothing charges it.",
 
 	"sound.level":     "How loud replies and music are. The volume buttons change the same.",
-	"sound.click":     "A quiet sound when you touch something on the screen. Sliders are silent; the one for the volume says how loud it is when you let go.",
+	"sound.click":     "A quiet sound when you touch something on the screen. A slider is heard as you take hold of it and let go. The home page is silent: what you touch there lights up.",
 	"sound.theme":     "Sets all sounds that follow it, so that they belong together: touches, listening, timers and the intercom. Below, each one can still be another.",
 	"sound.tap":       "What a button on the screen sounds like when you press it. A swipe that begins on one makes no sound.",
 	"sound.swipe":     "Turning a page, going back, and gestures with one or more fingers. Silent unless you choose a sound.",

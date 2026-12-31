@@ -1,5 +1,19 @@
 # Changes
 
+## 0.9.5
+
+### Devices
+
+- **The intercom is as loud as a reply.** A voice went out the way the microphone took it, which is several times too quiet for a speaker. Now it
+  is made louder, more for somebody across the room than for somebody close by, and neither the room's noise nor a shout is. Two
+  devices that hear a little of each other through an open door no longer play each other almost silently. Both ends need this version.
+- **The home page makes no sounds.** The date, the weather and the events light up under your finger instead, so you see that they open something.
+- **A slider sounds as you take hold of it and as you let go**, like a key, and is silent on the way.
+- **A swipe that begins slowly on a button is silent too.** A button that you keep pressed is heard a little later for it.
+- **Next photo and Photo before react at once.** A device keeps the next three photos ready and the last two, and every press counts, up to
+  four in a row. Before, only one photo was ready, and presses were lost while the next one loaded.
+- **A room's panel is one dot** at the bottom of the screen, however many pages it has.
+
 ## 0.9.4
 
 ### Devices

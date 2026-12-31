@@ -385,27 +385,28 @@ func TestPressAndLift(t *testing.T) {
 	}
 }
 
-// The sliders of the quick panel are silent, and the volume says how loud it is at the end.
+// The sliders of the quick panel are heard as they are taken and let go, and not on the way. The volume says how loud it is at the end.
 func TestSilentSliders(t *testing.T) {
 	b := newBench(t, 1280, 800)
 	b.set("sound.level", 20.)
 	b.run(6 * time.Second)
 	b.Act("panel")
 	b.run(time.Second)
-	ticks, ends := 0, 0
+	ticks, ends, ups := 0, 0, 0
 	b.Do.Tick = func(string, int, float64) { ticks++ }
 	b.Do.Sound = func(string) { ends++ }
 	p := b.view(onPanel)
+	b.Do.Lift = func(time.Duration) { ups++ }
 	for _, id := range []string{"bright", "volume"} {
-		ticks, ends = 0, 0
+		ticks, ends, ups = 0, 0, 0
 		for i := range p.parts {
 			if r := p.parts[i].r; p.parts[i].id == id {
 				b.drag(r.Min.X+r.Dx()/4, r.Min.Y+r.Dy()/2, r.Min.X+r.Dx()*3/4, r.Min.Y+r.Dy()/2, 30, true)
 				break
 			}
 		}
-		if want := map[string]int{"volume": 1}[id]; ticks != 0 || ends != want {
-			t.Errorf("%s: %d sounds on the way, %d at the end", id, ticks, ends)
+		if want := map[string]int{"volume": 1}[id]; ticks != 1 || ends != want || ups != 1-want {
+			t.Errorf("%s: %d sounds as it is taken and on the way, %d steps and %d times let go at the end", id, ticks, ends, ups)
 		}
 	}
 }

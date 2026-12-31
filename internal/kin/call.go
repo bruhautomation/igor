@@ -207,6 +207,14 @@ func (c *Call) end(note string) {
 	}
 }
 
+// Loudness is how loud the voices of this call, or of the last one, are: at the microphone, as sent, and as they come.
+func (c *Call) Loudness() map[string]int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	l := &c.line
+	return map[string]int{"room": int(l.here.floor), "hiss": int(l.hiss.floor), "mic": int(l.talks.level), "sent": int(l.goes.level), "came": int(l.comes.level)}
+}
+
 // Say takes what the microphone hears, 20 ms at a time, always: without the speaker's own sound, as it was,
 // and how loud the device's voice and chimes were then. It is sent when there is somebody to hear it and it
 // is this one's turn; otherwise silence is, which says that the line is there.
@@ -214,7 +222,7 @@ func (c *Call) Say(s, raw []int16, played float64) {
 	c.mu.Lock()
 	id, to := c.id, c.to
 	if !c.is.Phase.On() {
-		c.line.here.voice(loudness(s)) // what the room is like without a voice
+		c.line.idle(s)
 	} else if len(s) == frame {
 		s = c.line.say(s, raw, played)
 	}

@@ -67,14 +67,15 @@ type control struct {
 // What a finger feels and hears. A key and a swipe have a sound of their own: the setting "sound." and this. A notch is only felt.
 const (
 	Tap   = "tap"   // a key, a switch or a tile goes down
-	Notch = "notch" // a slider or a knob is taken hold of, or passes a notch
+	Grip  = "grip"  // a slider or a knob is taken hold of: it sounds like a key, and once more as it is let go
+	Notch = "notch" // it passes a notch
 	Swipe = "swipe" // a page goes by
 )
 
 // Surface is the controls and their canvas.
 type Surface struct {
 	Canvas *image.RGBA // the page that is up; every page has its own
-	// Heard is a key that goes down (Tap), or a notch that passes under a finger (Notch), 0 to 1 strong; Lift is
+	// Heard is a key that goes down (Tap), a slider that is taken (Grip), or a notch that passes under a finger (Notch), 0 to 1 strong; Lift is
 	// the key coming up again. Send is a command for the house.
 	// which tells one key from another, and one notch: each keeps the sound it has.
 	Heard func(what string, which int, k float64)
@@ -99,6 +100,7 @@ type Surface struct {
 	lit     string             // the key last pressed
 	down    part               // the key under a finger
 	which   int                // the place of the part a finger is on now
+	gripped bool               // the finger that is looked at has a slider or a knob
 	downAt  int                // and which of its keys
 	chartNo int
 

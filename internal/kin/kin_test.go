@@ -133,13 +133,13 @@ func TestCall(t *testing.T) {
 	until(t, "they talk", func() bool { return a.State().Phase == Talking && b.State().Phase == Talking })
 	s := make([]int16, frame)
 	for i := range s {
-		s[i] = 1000
+		s[i] = int16(1000 * (1 - i/16%2*2)) // 500 a second
 	}
 	for range calm + 10 { // the chimes come first
 		a.Say(s, s, 0)
 		time.Sleep(5 * time.Millisecond)
 	}
-	until(t, "1000 comes as such", func() bool { return <-got == 1000 })
+	until(t, "what is said comes, and louder", func() bool { return <-got > 1000 })
 	a.End()
 	until(t, "both hang up", func() bool { return a.State().Phase == Off && b.State().Phase == Off })
 	for range got { // the voice ends too

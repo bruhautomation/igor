@@ -198,7 +198,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 	if c.gone {
 		return nil
 	}
-	s.Click(Notch, .35)
+	s.Click(Grip, .8)
 	c.held++
 	v0, w0, decided, side := c.v, c.w, false, false
 	to := v0
@@ -320,7 +320,7 @@ func (s *Surface) drop(c *control, from, to float64) {
 }
 
 func (f *fader) grabAll(s *Surface, of []*control) *finger {
-	s.Click(Notch, .35)
+	s.Click(Grip, .8)
 	s.groups[f.id]++
 	from, sum, most := make([]float64, len(of)), 0.0, 0.0
 	for i, c := range of {
@@ -504,7 +504,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 	if c.gone {
 		return nil
 	}
-	s.Click(Notch, .35)
+	s.Click(Grip, .8)
 	c.held++
 	angle := func(x, y float64) float64 { return math.Atan2(y-cy, x-cx) * 180 / math.Pi }
 	v0 := c.v
@@ -704,7 +704,7 @@ func (b *slide) grab(s *Surface, x, y float64) *finger {
 	if at, _, _ := b.state(s); x < float64(at)-8*s.look.u || x > float64(at)+b.gripW+8*s.look.u {
 		return nil
 	}
-	s.Click(Notch, .35)
+	s.Click(Grip, .8)
 	from := 1 - min(c.v, 1)
 	c.slide = from
 	c.held++

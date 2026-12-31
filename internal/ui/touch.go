@@ -41,6 +41,7 @@ type finger struct {
 	trail        []footprint // where it was lately
 	since        time.Time   // when it came down, by the clock of the touch itself
 	held         bool
+	quiet        bool // what it is on makes no sound
 	down         bool // it pressed a key that has not come up yet
 }
 
@@ -96,7 +97,7 @@ type due struct {
 	at    time.Time
 }
 
-const stays = 160 * time.Millisecond
+const stays = 250 * time.Millisecond
 
 // strike lets it be heard.
 func (s *Shell) strike() {
@@ -106,8 +107,9 @@ func (s *Shell) strike() {
 	}
 }
 
-// ripe strikes what a finger keeps down.
+// ripe strikes, or lights up, what a finger keeps down.
 func (s *Shell) ripe() {
+	s.kindle()
 	d := s.due
 	if d == nil || s.clock().Sub(d.at) < stays || math.Hypot(float64(d.f.x-d.f.x0), float64(d.f.y-d.f.y0)) > float64(4*s.u) {
 		return
@@ -121,7 +123,39 @@ func (s *Shell) ripe() {
 
 // presses says whether a finger does what is under it if it is lifted now.
 func (s *Shell) presses(id int, f *finger) bool {
-	return f.what == undecided && !f.held || f.what == surfing && s.surf.Taps(id)
+	return f.what == undecided && !f.held || f.what == sliding || f.what == surfing && s.surf.Taps(id)
+}
+
+// glow_ is what a touch lights up on the home page. Nothing sounds there, so that is how one sees that it can be touched.
+type glow_ struct {
+	id   string
+	till time.Time
+}
+
+const (
+	warms  = 70 * time.Millisecond // a finger stays that long before anything lights up, or every swipe would flash
+	shines = 260 * time.Millisecond
+)
+
+// kindle lights up what a finger rests on.
+func (s *Shell) kindle() {
+	if s.pressed != "" {
+		return
+	}
+	for _, f := range s.fingers {
+		if f.quiet && f.what == undecided && s.clock().Sub(f.began) >= warms && math.Hypot(float64(f.x-f.x0), float64(f.y-f.y0)) < float64(6*s.u) {
+			s.pressed = f.part.id
+		}
+	}
+}
+
+// shine keeps it lit for a moment after a tap, however short that was.
+func (s *Shell) shine(id string) {
+	s.touchedAt = glow_{id, s.clock().Add(shines)}
+	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {
+		s.dev.Buzzer.Buzz(time.Duration(b[0]+b[1]*.64) * time.Millisecond)
+	}
+	time.AfterFunc(shines+5*time.Millisecond, func() { s.Post(func(*Shell) {}) })
 }
 
 // nap is what a touch interrupted. Until its fingers are gone, and a second tap would have come, whatever
@@ -403,6 +437,11 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 	if v := s.view(f.on); v != nil {
 		if p := v.hit(t.X, t.Y, s.u); p != nil {
 			f.part = p
+			if v == &s.home { // it makes no sound: a swipe begins here most of the time
+				f.quiet = true
+				time.AfterFunc(warms+5*time.Millisecond, func() { s.Post((*Shell).ripe) })
+				return
+			}
 			s.pressed = p.id
 			switch {
 			case p.roll: // it may only be there to pull the list by: it clicks once it is a tap
@@ -410,7 +449,7 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 				f.down = true
 				s.sound(surface.Tap, p.which(), .8)
 			default:
-				s.sound(surface.Notch, p.which(), .35)
+				s.sound(surface.Grip, p.which(), .8)
 			}
 			if p.slide != nil && p.tap == nil && !p.roll {
 				f.what = sliding
@@ -460,7 +499,9 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 			s.decide(id, f, t, across, dx, dy)
 			return
 		}
-		s.surf.Move(id, t.X, t.Y)
+		if s.surf.Move(id, t.X, t.Y); s.due != nil && s.due.f == f && s.surf.Slides(id) {
+			s.strike()
+		}
 	case turning:
 		v := f.from - float64(dx)/float64(s.w)
 		if most := float64(len(s.pages) - 1); v < 0 { // past the end it only gives a little
@@ -487,6 +528,9 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 			s.roll = s.rollMost + (s.roll-s.rollMost)*.35
 		}
 	case sliding:
+		if s.due != nil && s.due.f == f && far {
+			s.strike()
+		}
 		f.part.slide(hw.Move, float32(t.X), float32(t.Y))
 	}
 }
@@ -514,6 +558,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 	case f.on == onPanel:
 		if f.part != nil && f.part.slide != nil && across {
 			f.what = sliding
+			s.sound(surface.Grip, f.part.which(), .8)
 			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
 		} else if dy < 0 {
 			f.what, f.from = leaving, s.panel.v
@@ -524,6 +569,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 		switch {
 		case f.part != nil && f.part.slide != nil && across:
 			f.what = sliding
+			s.sound(surface.Grip, f.part.which(), .8)
 			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
 		case !across && s.rollMost > 0:
 			f.what, f.from = rolling, s.roll
@@ -543,7 +589,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 
 func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	vx, vy := f.pace(when(t, now))
-	if s.due != nil && s.due.f == f {
+	if s.due != nil && s.due.f == f && f.what != sliding {
 		if s.presses(id, f) {
 			s.strike()
 			s.lift(70 * time.Millisecond)
@@ -578,6 +624,8 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 				} else if p.roll {
 					s.sound(surface.Tap, p.which(), .8)
 					s.lift(70 * time.Millisecond)
+				} else if f.on == onBase && s.at().kind == "home" {
+					s.shine(p.id)
 				}
 				p.tap()
 			} else if p.slide != nil {
@@ -623,7 +671,18 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	case rolling:
 		s.fling = -vy
 	case sliding:
+		quick := s.due != nil && s.due.f == f // nothing was heard yet
+		s.struck = s.struck || quick
 		f.part.slide(hw.Up, float32(t.X), float32(t.Y))
+		if s.struck && quick { // else the slider has said something itself
+			s.strike()
+			s.lift(70 * time.Millisecond)
+		} else {
+			s.lift(0)
+		}
+		if quick {
+			s.due = nil
+		}
 	case rousing:
 		s.tapped(now)
 	}
@@ -693,6 +752,8 @@ func (s *Shell) gesture(n nap, key string) {
 	}
 	switch {
 	case key == "hold": // it was felt when it began
+		s.Act(what)
+	case !n.was && s.topLayer() == onBase && s.at().kind == "home": // the page has no sounds of its own
 		s.Act(what)
 	case strings.HasSuffix(key, "tap"), key == "double":
 		s.act(what, surface.Tap)

@@ -138,7 +138,8 @@ and all the short tunes that belong to it. The triangle plays a little of each.
 
 Below it is one line for each moment in which a device makes a sound: when you press and let go, or swipe, when a
 device starts, when it starts to listen and has heard you, when something goes wrong, when a timer ends, when the intercom rings, when the microphone goes off, and more. All of
-them follow the theme until you choose something else, and the line under the theme brings those back that do not. The triangle plays what is chosen. Click the name to hear the others and choose one. **Play on** plays them on a device
+them follow the theme until you choose something else, and the line under the theme brings those back that do not. The triangle plays what is chosen. Click the name to hear the others and choose one. The home page makes no sound when you touch it: what you touch lights up. A slider
+is heard as you take hold of it and let go. **Play on** plays them on a device
 instead of in your browser, which tells you best how they will sound.
 
 **Add your own sound** takes any file your browser can play, such as an MP3 or a WAV, up to 30 seconds. It is made as loud as the
@@ -175,8 +176,8 @@ yourself, where you want them.
 
 The **Intercom** page of the settings says how each device starts a call, and lets you give it to a button or a swipe.
 By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
-device, encrypted. Wait for the tone before you speak. Devices take turns, so that they do not hear themselves, and get quieter when
-they stand in the same room.
+device, encrypted. Wait for the tone before you speak. A voice arrives about as loud as a reply, from near and from across the room; the volume of the
+device that plays it sets the rest. Devices take turns, so that they do not hear themselves, and get quieter when they stand in the same room.
 
 ## Music
 

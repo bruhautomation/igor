@@ -218,7 +218,7 @@ func (s *Shell) dated(cx, y, room float32) part {
 	}
 	wide := min(max(paint.Width(plain, size, date)+60*u, 320*u), 600*u)
 	return part{id: "date", r: s.box(cx-wide/2, y-30*u, wide, 60*u), key: date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
-		if s.pressed == "date" {
+		if s.isLit("date") {
 			tw := paint.Width(plain, size, date) + 56*u
 			c.Round(cx-tw/2, y-29*u, tw, 58*u, 29*u, s.press_(k.card, "date"))
 		}
@@ -245,12 +245,13 @@ func (s *Shell) sky(cx, y, room float32) (part, bool) {
 	if n := wide(); n > room {
 		f = room / n
 	}
-	return part{id: "weather", r: s.box(cx-room/2, y-40*u, room, 80*u), key: icon + temp + line + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+	pill := wide() + 56*u
+	return s.touchable(part{id: "weather", r: s.box(cx-room/2, y-40*u, room, 80*u), key: icon + temp + line, tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
 		tw, x := paint.Width(plain, 40*u*f, temp), cx-wide()/2
 		c.Icon(icon, x+22*u*f, y, 42*u*f, k.accent)
 		c.Text(plain, 40*u*f, temp, x+58*u*f, y, 0, k.text)
 		c.Text(plain, 27*u*f, line, x+58*u*f+tw+22*u*f, y, 0, k.dim)
-	}}, true
+	}}, cx-pill/2, y-34*u, pill, 68*u), true
 }
 
 // wet is the weather, when there is any to show.
@@ -409,9 +410,17 @@ func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float3
 	return parts, top
 }
 
-// dots say which page this is.
+// dots say which page this is. All of a room's panel is one of them, however many pages it has.
 func (s *Shell) dots() part {
-	n, at, k, u := len(s.pages), int(math.Round(s.strip.v)), s.look, s.u
+	n, at, k, u := 0, 0, s.look, s.u
+	for i, p := range s.pages {
+		if i == 0 || p.kind != "room" || s.pages[i-1].kind != "room" {
+			n++
+		}
+		if i == int(math.Round(s.strip.v)) {
+			at = n - 1
+		}
+	}
 	if n < 2 {
 		n = 0
 	}
@@ -428,16 +437,42 @@ func (s *Shell) dots() part {
 	}}
 }
 
+// isLit says whether a finger is on a part, or tapped it a moment ago.
+func (s *Shell) isLit(id string) bool {
+	return s.pressed == id || s.touchedAt.id == id && s.now.Before(s.touchedAt.till)
+}
+
+// touchable is a part that lights up where it is touched, x to y+h: a card appears under it.
+func (s *Shell) touchable(p part, x, y, w, h float32) part {
+	k, u, draw, id := s.look, s.u, p.draw, p.id
+	x1, y1 := min(x+w, float32(s.w)-6*u), min(y+h, float32(s.h)-6*u)
+	x, y = max(x, 6*u), max(y, 6*u)
+	w, h = x1-x, y1-y
+	p.key += s.lit(id)
+	p.r = p.r.Union(s.box(x, y, w, h))
+	p.draw = func(c *paint.Canvas) {
+		if s.isLit(id) {
+			on := k.card
+			on.A = min(on.A*1.7+.02, 1) // a large one need not be as bright as a key
+			c.Round(x, y, w, h, min(26*u, h/2), on)
+		}
+		if draw != nil {
+			draw(c)
+		}
+	}
+	return p
+}
+
 // lit goes into a part's key: whether a finger is on it.
 func (s *Shell) lit(id string) string {
-	if s.pressed == id {
+	if s.isLit(id) {
 		return "+"
 	}
 	return ""
 }
 
 func (s *Shell) press_(k paint.Ink, id string) paint.Ink {
-	if s.pressed == id {
+	if s.isLit(id) {
 		k.A = min(k.A*2.4+.04, 1)
 	}
 	return k

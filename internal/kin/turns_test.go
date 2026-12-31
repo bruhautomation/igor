@@ -211,6 +211,15 @@ func (w *world) say(who int, at float64, s []float64) {
 
 // arrives compares what was said from a moment on with what a speaker gave: how alike it is, and how loud.
 func arrives(said []float64, at float64, spoken []float64) (like, level float64) {
+	var r rumble // it goes out without its lowest tones, and is compared like that
+	b := make([]int16, len(said))
+	for i, v := range said {
+		b[i] = int16(v)
+	}
+	said = make([]float64, len(b))
+	for i, v := range r.off(b) {
+		said[i] = float64(v)
+	}
 	from := int(at * second)
 	for d := 0; d < second/2; d += 2 {
 		var ab, aa, bb float64
@@ -341,16 +350,27 @@ func TestEveryoneInEarshot(t *testing.T) {
 // Where a television never stops at one end, the other end still gets a word in.
 func TestWordIn(t *testing.T) {
 	t.Parallel()
-	w := newWorld(false, false, 2)
-	w.apart(.8)
-	w.say(0, 1, speech(5, 13, 500))
-	b := speech(6, 3, 1500)
-	w.say(1, 8, b)
-	w.run(14 * 50)
-	like, level := arrives(b, 8, w.all[0].spoken)
-	t.Logf("%.2f at %.2f", like, level)
-	if like < .6 {
-		t.Error("nobody can interrupt")
+	for _, c := range [][2]float64{{.3, 1000}, {.8, 1500}, {.8, 2500}, {1.6, 4000}} { // how loud the speaker is at its own microphone, and the voice
+		w := newWorld(false, false, 2)
+		w.apart(c[0])
+		w.say(0, 1, speech(5, 13, 500))
+		b := speech(6, 3, c[1])
+		w.say(1, 8, b)
+		took := 0
+		for range 7*50 + 45 { // nobody speaks there yet: what is left of the echo is no voice
+			if w.run(1); w.all[1].line.mine {
+				took++
+			}
+		}
+		if took > 0 {
+			t.Error("it took its own echo for a voice")
+		}
+		w.run(6*50 + 5)
+		like, level := arrives(b, 8, w.all[0].spoken)
+		t.Logf("%v: %.2f at %.2f", c, like, level)
+		if like < .6 {
+			t.Error("nobody can interrupt")
+		}
 	}
 }
 
@@ -368,5 +388,82 @@ func TestAtOnce(t *testing.T) {
 	t.Logf("%.2f and %.2f", like, other)
 	if like < .7 {
 		t.Error("the first is not heard")
+	}
+}
+
+// Two rooms with the door open: each device hears a little of the voice in the other room, and of the other's speaker. That
+// is no reason to play the call so quietly that nobody understands it.
+func TestDoorOpen(t *testing.T) {
+	t.Parallel()
+	for _, open := range []float64{.02, .05, .1, .2} {
+		w := newWorld(false, false, 2)
+		w.apart(.8)
+		w.together(0, 1, open)
+		a, b := speech(1, 6, 500), speech(2, 6, 500)
+		w.say(0, 1.5, a)
+		w.say(1, 1.5, scaled(a, open))
+		w.say(1, 8.5, b)
+		w.say(0, 8.5, scaled(b, open))
+		w.run(17 * 50)
+		there, back := rmsOf(between(w.all[1].spoken, 4, 7.5)), rmsOf(between(w.all[0].spoken, 11, 14.5))
+		rest := max(rmsOf(between(w.all[0].spoken, 16.2, 17)), rmsOf(between(w.all[1].spoken, 16.2, 17)))
+		t.Logf("open %.2f: %.0f there, %.0f back, left in the silence %.0f", open, there, back, rest)
+		if least := map[bool]float64{true: 1000, false: 3 * open * 500}[open < .2]; min(there, back) < least || rest > 5 {
+			t.Error("too quiet, or it rings")
+		}
+	}
+}
+
+// However loud somebody is at the microphone, the other end hears them as loud as a reply.
+func TestLoudEnough(t *testing.T) {
+	t.Parallel()
+	for _, loud := range []float64{100, 300, 1000, 4000} {
+		w := newWorld(false, false, 2)
+		w.apart(.8)
+		a := speech(1, 6, loud)
+		w.say(0, 1.5, a)
+		w.run(9 * 50)
+		like, _ := arrives(a[2*second:], 3.5, w.all[1].spoken)
+		got := between(w.all[1].spoken, 4, 7.5)
+		top := 0.
+		for _, v := range got {
+			top = max(top, math.Abs(v))
+		}
+		t.Logf("%.0f at the microphone: %.0f heard, %.0f at most, %.2f alike", loud, rmsOf(got), top, like)
+		if l := rmsOf(got); l < 1300 || l > 5000 || like < .85 {
+			t.Error("too quiet, too loud, or not the same")
+		}
+	}
+}
+
+// A microphone that hums and hisses gives a voice that is nearly as loud, and gives nothing while nobody speaks.
+func TestNoisyMicrophone(t *testing.T) {
+	t.Parallel()
+	w := newWorld(false, false, 2)
+	w.apart(.8)
+	w.noise = 110
+	hum := make([]float64, 10*second)
+	for i := range hum {
+		hum[i] = 250 * math.Sin(2*math.Pi*50*float64(i)/second)
+	}
+	w.say(0, 0, hum)
+	for range 500 { // it has listened to the room before
+		b := make([]int16, frame)
+		for k := range b {
+			b[k] = int16(110*w.r.NormFloat64() + 250*math.Sin(2*math.Pi*50*float64(k)/second))
+		}
+		w.all[0].line.idle(b)
+		for k := range b {
+			b[k] = int16(110 * w.r.NormFloat64())
+		}
+		w.all[1].line.idle(b)
+	}
+	a := speech(1, 5, 900)
+	w.say(0, 1.5, a)
+	w.run(9 * 50)
+	heard, rest := rmsOf(between(w.all[1].spoken, 3, 6)), rmsOf(between(w.all[1].spoken, 7.6, 9))
+	t.Logf("%.0f heard, %.0f in the silence", heard, rest)
+	if heard < 2000 || rest > 5 {
+		t.Error("too quiet, or the noise goes out")
 	}
 }

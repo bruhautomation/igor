@@ -94,7 +94,7 @@ func (s *Shell) noPlans() string {
 func (s *Shell) missing(x, y, w, h float32) part {
 	k, u, told := s.look, s.u, s.noPlans()
 	return part{id: "plans", r: s.box(x, y, w, h), key: told + s.lit("plans"), tap: func() { s.open("calendar") }, draw: func(c *paint.Canvas) {
-		if s.pressed == "plans" {
+		if s.isLit("plans") {
 			c.Round(x, y, w, h, 26*u, s.press_(k.card, "plans"))
 		}
 		l := paint.Wrap(plain, 27*u, told, min(w-20*u, 420*u), 3)
@@ -137,7 +137,9 @@ func (s *Shell) agenda(id string, from time.Time, x, y, w, h, size float32, only
 		top += (h - tall(l, hh, rh)) / 2
 	}
 	k := s.look
-	return part{id: id, r: s.box(x, y, w, h), key: s.agendaKey() + s.lit(id), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) { s.listing(c, l, x, top, w, hh, rh, size, k) }}
+	u, high := s.u, tall(l, hh, rh)
+	return s.touchable(part{id: id, r: s.box(x, top, w, high), key: s.agendaKey(), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) { s.listing(c, l, x, top, w, hh, rh, size, k) }},
+		x-20*u, top-8*u, w+40*u, high+14*u)
 }
 
 // tall is how high such rows are.
@@ -241,8 +243,8 @@ func (s *Shell) forecast(x, y, w, h float32) part {
 	if rest := h - headH - hourH; len(days) > 0 {
 		rowH = min(rest/float32(len(days)), 74*u)
 	}
-	key := fmt.Sprint(wt.Sky, degrees(wt.Temp), fmt.Sprintf("%.0f", wt.Wind), len(hours), s.time().Format("0215"), s.Set.Is("clock.24"), daysKey(days), s.lit("weather"))
-	return part{id: "weather", r: s.box(x, y, w, h), key: key, tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+	key := fmt.Sprint(wt.Sky, degrees(wt.Temp), fmt.Sprintf("%.0f", wt.Wind), len(hours), s.time().Format("0215"), s.Set.Is("clock.24"), daysKey(days))
+	return s.touchable(part{id: "weather", r: s.box(x, y, w, h), key: key, tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
 		top := y + (h-headH-hourH-rowH*float32(len(days)))/2
 		icon, name := sky(wt.Sky)
 		c.Icon(icon, x+54*u, top+58*u, 104*u, k.accent)
@@ -280,7 +282,7 @@ func (s *Shell) forecast(x, y, w, h float32) part {
 			c.Round(a, ry-4*u, max(b-a, 8*u), 8*u, 4*u, k.accent)
 			c.Text(bold, 25*u, degrees(d.High), x+w, ry, 1, k.text)
 		}
-	}}
+	}}, x-22*u, y+(h-headH-hourH-rowH*float32(len(days)))/2-10*u, w+44*u, headH+hourH+rowH*float32(len(days))+20*u)
 }
 
 // clockAll has the time, the days' weather and what comes up.
@@ -369,7 +371,7 @@ func (s *Shell) cornerClock() []part {
 	date := s.time().Format("Monday, January 2")
 	dw := paint.Width(plain, 34*u, date)
 	out = append(out, clock, part{id: "date", r: s.box(x-24*u, top-70*u, dw+48*u, 60*u), key: date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
-		if s.pressed == "date" {
+		if s.isLit("date") {
 			c.Round(x-24*u, top-69*u, dw+48*u, 58*u, 29*u, s.press_(k.card, "date"))
 		}
 		c.Text(plain, 34*u, date, x+2*u, top-40*u, 0, k.dim)
@@ -378,7 +380,7 @@ func (s *Shell) cornerClock() []part {
 		icon, name := sky(wt.Sky)
 		temp := degrees(wt.Temp)
 		out = append(out, part{id: "weather", r: s.box(x-24*u, 40*u, 460*u, 120*u), key: icon + temp + name + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
-			if s.pressed == "weather" {
+			if s.isLit("weather") {
 				c.Round(x-24*u, 40*u, 460*u, 120*u, 30*u, s.press_(k.card, "weather"))
 			}
 			c.Icon(icon, x+36*u, 100*u, 76*u, k.accent)
@@ -400,11 +402,11 @@ func (s *Shell) cornerClock() []part {
 	for i, e := range l {
 		y := end - 84*u*float32(len(l)-i)
 		id := fmt.Sprint("event", i)
-		out = append(out, part{id: id, r: s.box(ex, y, ew, 80*u), key: e.Name + s.soon(e) + e.Color + s.lit(id), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
+		out = append(out, s.touchable(part{id: id, r: s.box(ex, y, ew, 80*u), key: e.Name + s.soon(e) + e.Color, tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
 			c.Round(ex, y+10*u, 6*u, 56*u, 3*u, s.tint(e.Color, k))
 			c.Text(bold, 28*u, paint.Fit(bold, 28*u, e.Name, ew-26*u), ex+24*u, y+24*u, 0, k.text)
 			c.Text(plain, 23*u, paint.Fit(plain, 23*u, s.soon(e), ew-26*u), ex+24*u, y+56*u, 0, k.dim)
-		}})
+		}}, ex-16*u, y-2*u, ew+32*u, 80*u))
 	}
 	return out
 }
@@ -426,7 +428,7 @@ func (s *Shell) top() ([]part, float32) {
 		c.Digits(plain, 72*u, now, x, mid, 0, k.text)
 		c.Text(plain, 22*u, half, x+tw+8*u, mid-17*u, 0, k.accent)
 	}}, {id: "date", r: s.box(dx-16*u, mid-42*u, dw+32*u, 84*u), key: day + date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
-		if s.pressed == "date" {
+		if s.isLit("date") {
 			c.Round(dx-16*u, mid-42*u, dw+32*u, 84*u, 22*u, s.press_(k.card, "date"))
 		}
 		c.Text(bold, 28*u, day, dx, mid-17*u, 0, k.text)
@@ -449,11 +451,11 @@ func (s *Shell) top() ([]part, float32) {
 	if x1-ww < dx+dw+30*u { // no room for all of it
 		name, ww = "", 64*u+a
 	}
-	return append(out, part{id: "weather", r: s.box(x1-ww-10*u, mid-40*u, ww+20*u, 80*u), key: icon + temp + name + s.lit("weather"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+	return append(out, s.touchable(part{id: "weather", r: s.box(x1-ww-10*u, mid-40*u, ww+20*u, 80*u), key: icon + temp + name, tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
 		c.Icon(icon, x1-ww+26*u, mid, 52*u, k.accent)
 		c.Text(plain, 46*u, temp, x1-ww+64*u, mid, 0, k.text)
 		c.Text(plain, 23*u, name, x1, mid+3*u, 1, k.dim)
-	}}), 124 * u
+	}}, x1-ww-14*u, mid-40*u, ww+28*u, 80*u)), 124 * u
 }
 
 // dayPlan is today, and beside or below it what comes after.
@@ -507,7 +509,10 @@ func (s *Shell) weekPlan() []part {
 		if !s.wide() {
 			r = s.box(x+gw, y, 92*u, h)
 		}
-		out = append(out, part{id: "days", r: r, key: daysKey(days), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+		out = append(out, part{id: "days", r: r, key: daysKey(days) + s.lit("days"), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+			if s.isLit("days") {
+				c.Round(float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), 20*u, s.press_(k.card, "days"))
+			}
 			for _, d := range days {
 				i := int(math.Round(midnight(d.At.In(s.Zone)).Sub(today).Hours() / 24))
 				if i < 0 || i > 6 {
@@ -532,7 +537,7 @@ func (s *Shell) weekPlan() []part {
 		if !s.wide() {
 			r = s.box(x, y+float32(i)*h/7, gw, h/7)
 		}
-		out = append(out, part{id: fmt.Sprint("day", i), r: r, tap: func() { s.Show("calendar"); s.plan = planner{view: "next", day: day} }})
+		out = append(out, s.touchable(part{id: fmt.Sprint("day", i), r: r, tap: func() { s.Show("calendar"); s.plan = planner{view: "next", day: day} }}, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy())))
 	}
 	return out
 }

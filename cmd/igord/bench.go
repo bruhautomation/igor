@@ -85,7 +85,7 @@ func (g *igor) bench() http.Handler {
 	mux.HandleFunc("GET /bench/health", func(w http.ResponseWriter, _ *http.Request) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		out := map[string]any{"version": Version, "up_s": int(time.Since(g.began).Seconds()), "goroutines": runtime.NumGoroutine(), "heap_mb": m.HeapAlloc >> 20, "from_system_mb": m.Sys >> 20, "photos": g.album.Count(), "house": g.house.Sat.Subscribed(), "signed_in": g.line.Base() != "", "call": g.kin.Call.State().Phase.String()}
+		out := map[string]any{"version": Version, "up_s": int(time.Since(g.began).Seconds()), "goroutines": runtime.NumGoroutine(), "heap_mb": m.HeapAlloc >> 20, "from_system_mb": m.Sys >> 20, "photos": g.album.Count(), "house": g.house.Sat.Subscribed(), "signed_in": g.line.Base() != "", "call": g.kin.Call.State().Phase.String(), "call_loudness": g.kin.Call.Loudness()}
 		if b, err := os.ReadFile("/proc/self/stat"); err == nil {
 			if f := strings.Fields(string(b)); len(f) > 15 {
 				u, _ := strconv.Atoi(f[13])

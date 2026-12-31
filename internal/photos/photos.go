@@ -1,4 +1,4 @@
-// Package photos keeps the next photo ready for the screensaver: found, fetched, turned upright and
+// Package photos keeps the next photos ready for the screensaver, and the last ones: found, fetched, turned upright and
 // made to fit, so that showing it costs nothing.
 package photos
 
@@ -6,10 +6,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"fmt"
 	"image"
 	"image/draw"
-	_ "image/jpeg" // the kinds it reads
-	_ "image/png"
+	"image/jpeg"
+	_ "image/png" // the other kind it reads
 	"log/slog"
 	"math/rand/v2"
 	"slices"
@@ -25,6 +26,7 @@ type Ready struct {
 	Image *image.RGBA
 	Whole bool
 	ids   []string // the files it was made of, to make it again
+	small []byte   // itself as a file, which is much quicker
 }
 
 // Album finds and prepares photos.
@@ -37,7 +39,6 @@ type Album struct {
 	w, h  int
 	rest  time.Time // until then the processor is left alone
 	asked time.Time
-	next  *Ready
 	wake  chan struct{}
 	count int
 
@@ -48,167 +49,231 @@ type Album struct {
 	over  []string           // passed over while looking for one of another shape: their turn comes next
 	shape map[string]float64 // how wide each is for its height, as far as known
 
-	// What was shown, to turn back to. The pictures nearest to at are kept, others are made again.
-	trail []*Ready
-	place int
-	back  bool // the one before is asked for
+	// The photos in the order they are shown: up to place they were, and the others are ready to be. steps is how many
+	// somebody turned on, or back, since the one at place came.
+	trail  []*Ready
+	place  int
+	steps  int
+	turned bool
+	like   string // the settings they were made with
 }
 
-// behind is how many photos can be turned back to.
-const behind = 40
+const (
+	behind = 40 // photos that can be turned back to
+	before = 2  // of those, how many wait as pictures
+	ahead  = 3  // the same for those to come, while somebody looks
+)
 
 type loaded struct {
 	*image.RGBA
 	id string
 }
 
+// fits has everything made anew when the screen or the settings are others than before. It has a.mu.
+func (a *Album) fits(w, h int) {
+	like := ""
+	for _, k := range []string{"photos.from", "photos.order", "photos.only", "photos.pair", "photos.fit", "photos.move"} {
+		like += fmt.Sprint(a.Set.Get(k), "\n")
+	}
+	if a.w == w && a.h == h && a.like == like {
+		return
+	}
+	a.w, a.h, a.like = w, h, like
+	a.trail = a.trail[:min(a.place+1, len(a.trail))]
+	a.steps = min(a.steps, 1)
+	for _, r := range a.trail {
+		r.Image, r.small = nil, nil
+	}
+}
+
+// goal is the place of what is shown next.
+func (a *Album) goal() int {
+	if !a.turned {
+		return a.place + 1
+	}
+	return a.place + a.steps
+}
+
+func (a *Album) ready(n int) bool {
+	return n >= 0 && n < len(a.trail) && a.trail[n].Image != nil
+}
+
+func (a *Album) stir() {
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+}
+
 // Warm has a photo made for a screen this large before anybody asks for it, and says whether it is ready.
 func (a *Album) Warm(w, h int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.w != w || a.h != h {
-		a.w, a.h, a.next = w, h, nil
-		for _, r := range a.trail {
-			r.Image = nil
-		}
-	}
-	if n := a.goal(); n < len(a.trail) && a.trail[n].Image != nil || n >= len(a.trail) && a.next != nil {
+	if a.fits(w, h); a.ready(a.goal()) {
 		return true
 	}
-	select {
-	case a.wake <- struct{}{}:
-	default:
-	}
+	a.stir()
 	return false
 }
 
-// goal is the place in the trail of what is shown next: its length for a new one.
-func (a *Album) goal() int {
-	if a.back {
-		return a.place - 1
-	}
-	return min(a.place+1, len(a.trail))
-}
-
-// Turn has the photo before be the next one, or the one after. It says whether there is one.
+// Turn has the photo after be the next one, or the one before. Every time counts, also while the last one is still on
+// its way. It says whether there is one.
 func (a *Album) Turn(back bool) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if back && a.place < 1 {
+	to := a.steps + 1
+	if back {
+		to = a.steps - 1
+	}
+	if a.place+to < 0 || a.place+to > len(a.trail) { // no further than one that has yet to be found
 		return false
 	}
-	a.back = back
+	a.steps, a.turned = to, true
+	a.stir()
 	return true
 }
 
-// Next is the photo that is ready, for a screen this large, or nil. Asking for one also has the one
-// after it made.
+// Next is the photo that is to be shown now, for a screen this large, or nil while it is not ready. Asking for one also
+// has those around it made.
 func (a *Album) Next(w, h int) *Ready {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.w != w || a.h != h {
-		a.next = nil
-		for _, r := range a.trail {
-			r.Image = nil
-		}
+	a.fits(w, h)
+	a.asked = time.Now()
+	defer a.stir()
+	n := a.goal()
+	if !a.ready(n) {
+		return nil
 	}
-	a.w, a.h, a.asked = w, h, time.Now()
-	var r *Ready
-	if n := a.goal(); n < len(a.trail) {
-		if a.trail[n].Image != nil {
-			c := *a.trail[n]
-			r = &c
-			a.place, a.back = n, false
-		}
-	} else if a.next != nil {
-		r = a.next
-		a.next = nil
-		c := *r
-		a.trail = append(a.trail, &c)
-		if len(a.trail) > behind {
-			a.trail = a.trail[1:]
-		}
-		a.place = len(a.trail) - 1
+	r := *a.trail[n]
+	a.rest = a.asked.Add(2500 * time.Millisecond) // it is about to be faded in
+	if a.turned {
+		a.rest = a.asked.Add(500 * time.Millisecond)
+	}
+	a.place, a.steps, a.turned = n, 0, false
+	if over := a.place - behind; over > 0 {
+		a.trail, a.place = slices.Delete(a.trail, 0, over), behind
 	}
 	for i, t := range a.trail {
-		if i < a.place-1 || i > a.place+1 {
+		if i < a.place-before || i > a.place+ahead {
 			t.Image = nil
 		}
 	}
-	if r != nil {
-		a.rest = a.asked.Add(2500 * time.Millisecond) // it is about to be faded in
-	}
-	select {
-	case a.wake <- struct{}{}:
-	default:
-	}
-	return r
+	return &r
 }
 
 // Count is how many photos there are.
 func (a *Album) Count() int { a.mu.Lock(); defer a.mu.Unlock(); return a.count }
 
 // Setup makes it ready to run.
-func (a *Album) Setup() { a.wake = make(chan struct{}, 1) }
+func (a *Album) Setup() { a.wake, a.place = make(chan struct{}, 1), -1 }
+
+// lacks is the place of the photo to make next, and whether somebody waits for it. The one that is shown next comes
+// first, then those that somebody may turn to.
+func (a *Album) lacks() (n int, now, any bool) {
+	if n = a.goal(); !a.ready(n) {
+		return min(n, len(a.trail)), a.turned, true
+	}
+	if time.Since(a.asked) > time.Minute { // nobody looks
+		return 0, false, false
+	}
+	for _, by := range []int{1, -1, 2, 3, -2} {
+		if n = a.place + by; n >= 0 && n <= len(a.trail) && !a.ready(n) {
+			return n, false, true
+		}
+	}
+	return 0, false, false
+}
 
 // Run prepares photos while somebody asks for them.
 func (a *Album) Run(ctx context.Context) {
-	for {
+	wait := func(d time.Duration, wakes bool) {
+		wake := a.wake
+		if !wakes {
+			wake = nil
+		}
 		select {
 		case <-ctx.Done():
-			return
-		case <-a.wake:
+		case <-time.After(d):
+		case <-wake:
 		}
+	}
+	for ctx.Err() == nil {
 		a.mu.Lock()
-		w, h, have, rest := a.w, a.h, a.next != nil, time.Until(a.rest)
+		w, h, like := a.w, a.h, a.like
+		n, now, any := a.lacks()
+		rest := time.Until(a.rest)
 		var again *Ready
-		if n := a.goal(); n < len(a.trail) {
-			if again = a.trail[n]; again.Image != nil {
-				again = nil
-			} else {
-				have, rest = false, 0
-			}
+		if any = any && w > 0; any && n < len(a.trail) {
+			again = a.trail[n]
 		}
 		a.mu.Unlock()
-		if have {
+		if !any {
+			wait(time.Hour, true)
 			continue
 		}
-		if rest > 0 {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(rest):
-			}
+		if rest > 0 && !now {
+			wait(rest, true)
+			continue
 		}
 		if again != nil {
-			r := a.remake(ctx, w, h, again.ids)
+			r := again.open()
+			if r == nil {
+				if r = a.remake(ctx, w, h, again.ids); r != nil {
+					r.keep()
+				}
+			}
 			a.mu.Lock()
-			if i := slices.Index(a.trail, again); i >= 0 && r == nil { // it is gone from the folder
+			switch i := slices.Index(a.trail, again); {
+			case i < 0 || a.w != w || a.h != h || a.like != like:
+			case r != nil:
+				again.Image, again.Whole, again.small = r.Image, r.Whole, r.small
+			default: // it is gone from the folder
 				a.trail = slices.Delete(a.trail, i, i+1)
-				if i < a.place {
+				if i <= a.place {
 					a.place--
 				}
-				a.back = a.back && a.place > 0
-			} else if r != nil && a.w == w && a.h == h {
-				again.Image, again.Whole = r.Image, r.Whole
+				if a.place+a.steps < 0 {
+					a.steps, a.turned = 0, false
+				}
 			}
 			a.mu.Unlock()
 			continue
 		}
 		r := a.make(ctx, w, h)
 		if r == nil {
-			select {
-			case <-ctx.Done():
-			case <-time.After(5 * time.Second):
-			}
+			wait(5*time.Second, false)
 			continue
 		}
+		r.keep()
 		a.mu.Lock()
-		if a.w == w && a.h == h {
-			a.next = r
+		if a.w == w && a.h == h && a.like == like {
+			a.trail = append(a.trail, r)
 		}
 		a.mu.Unlock()
 	}
+}
+
+// keep puts it away as a file: some hundred kilobytes, where the picture has several million.
+func (r *Ready) keep() {
+	var b bytes.Buffer
+	if jpeg.Encode(&b, r.Image, &jpeg.Options{Quality: 93}) == nil {
+		r.small = b.Bytes()
+	}
+}
+
+// open is the picture again, or nil.
+func (r *Ready) open() *Ready {
+	if r.small == nil {
+		return nil
+	}
+	m, err := jpeg.Decode(bytes.NewReader(r.small))
+	if err != nil {
+		return nil
+	}
+	p := image.NewRGBA(m.Bounds())
+	draw.Draw(p, p.Rect, m, image.Point{}, draw.Src)
+	return &Ready{Image: p, Whole: r.Whole, ids: r.ids, small: r.small}
 }
 
 func (a *Album) pick(ctx context.Context) string {
