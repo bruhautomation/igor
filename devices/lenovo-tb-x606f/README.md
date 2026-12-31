@@ -13,12 +13,12 @@ the same and have other firmware.
 | Start and updates, with going back | Yes | Yes. Going back was only rehearsed |
 | Screen, 1200 x 1920 | Yes | Yes, and the picture turns with the tablet |
 | Touch | Yes, for the panels of three makers | Yes, on this tablet's panel |
-| Dimming | Yes | Not yet |
+| Dimming | Yes | Yes |
 | Speakers | Yes, both together | Yes |
 | Microphone | Yes, one of two | Yes, "Hey Igor" is heard |
-| Power and volume buttons | Yes | Volume yes, power not yet |
+| Power and volume buttons | Yes | Yes |
 | Wi-Fi, 2.4 and 5 GHz | Yes, with Lenovo's own drivers from the tablet | Yes, on 5 GHz |
-| Bluetooth | Yes, the same way | It starts. Not yet tried with another device |
+| Bluetooth | Yes, the same way | Yes |
 | Battery level | Yes, estimated from the volts | Yes |
 | Holding the charge at 80% | No | |
 | Light and proximity sensors | Yes | They give values. Not yet compared with anything |
