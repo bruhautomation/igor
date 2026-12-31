@@ -39,6 +39,10 @@ int main() {
       std::getline(std::cin >> std::ws, said);
       bool is = asked(said, who);
       printf("%d|%s|%d\n", is, who.c_str(), is && !who.empty() && (same_name(who, "Living room") || same_name(who, "Echo 2")));
+    } else if (what == "passed") {
+      uint32_t now, since, ms;
+      std::cin >> now >> since >> ms;
+      printf("%d\n", passed(now, since, ms));
     } else if (what == "bell") {
       auto b = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
       printf("%d", int(b.size()));

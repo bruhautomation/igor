@@ -90,7 +90,6 @@ void Igor::setup() {
     call.set_brightness(1);
     call.set_rgb(1, 1, 1);
     call.set_effect("Igor");
-    call.set_transition_length(0);
     call.perform();
   }
   std::string was;
@@ -227,8 +226,9 @@ void Igor::show_ring_() {
     call.set_brightness(float(this->set.num("lights.idle_bright") / 100));
     call.set_rgb(c.c[0] / 255.f, c.c[1] / 255.f, c.c[2] / 255.f);
     call.set_effect(look);
+  } else {
+    call.set_transition_length(0);
   }
-  call.set_transition_length(0);
   this->ring_light_->ready_ = false;
   call.perform();
   this->ring_light_->ready_ = true;
@@ -860,7 +860,7 @@ void Igor::loop() {
       this->phase_(Phase::IDLE);
     }
   }
-  if (!this->announcing_ && !this->wants_start_ && now - this->started_ > 700 && !this->va_->is_running() && !speaks &&
+  if (!this->announcing_ && !this->wants_start_ && passed(now, this->started_, 700) && !this->va_->is_running() && !speaks &&
       (this->open_ || this->ours_ || (this->is_ != Phase::IDLE && this->is_ != Phase::FAILED))) {
     this->open_ = this->ours_ = false;
     if (this->is_ != Phase::FAILED) {
@@ -868,16 +868,16 @@ void Igor::loop() {
       this->phase_(Phase::IDLE);
     }
   }
-  if (this->is_ == Phase::LISTENING && now - this->since_ > 20000)
+  if (this->is_ == Phase::LISTENING && passed(now, this->since_, 20000))
     this->cancel_();
-  if (this->is_ == Phase::THINKING && now - this->since_ > 45000)
+  if (this->is_ == Phase::THINKING && passed(now, this->since_, 45000))
     this->on_error("timeout", "Home Assistant took too long");
-  if (this->is_ == Phase::FAILED && now - this->failed_ > 1500) {
+  if (this->is_ == Phase::FAILED && passed(now, this->failed_, 1500)) {
     this->open_ = this->ours_ = false;
     this->duck_(false);
     this->phase_(Phase::IDLE);
   }
-  if (this->ringing_ && now - this->rings_ > 600000)  // nobody is there
+  if (this->ringing_ && passed(now, this->rings_, 600000))  // nobody is there
     this->quiet();
   if (now - this->second_ >= 1000) {
     this->second_ = now;

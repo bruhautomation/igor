@@ -16,6 +16,13 @@
 
 namespace esphome::igor {
 
+/// Whether more than some milliseconds have passed since then. The loop looks at the clock once, and something
+/// that began a moment after that look has not been going on for 49 days.
+inline bool passed(uint32_t now, uint32_t since, uint32_t ms) {
+  uint32_t on = now - since;
+  return on > ms && on < UINT32_MAX - 60000;
+}
+
 /// Vivid is how strongly somebody speaks, 0 to 1: 0 is the room by itself, 1 the loudest of late.
 struct Vivid {
   double room{0}, most{0}, now{0};

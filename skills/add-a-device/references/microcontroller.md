@@ -88,3 +88,9 @@ and its build before you take an old one for a new one. Look at the lights first
 happens and red while the microphones are off. A ring that shows one plain color all the time is not drawn on (`strip` in the block `igor:`), and
 hides that the mute slide is on. Compare what Home Assistant shows for each
 setting with the device's page too: they come by different ways.
+
+- **Test the wake word and the button apart.** They begin the same request on different ways, and one can work while the other
+  does not. Feed a recording of the wake word into the listener inside the firmware, for a test build only: that needs nobody to speak,
+  no other device hears it, and the log says how sure it was, who answered, and what ended the request.
+- **Compare times with `passed()`.** The loop looks at the clock once. What begins after that look is a moment ahead of it, and an
+  unsigned difference makes 49 days of that.

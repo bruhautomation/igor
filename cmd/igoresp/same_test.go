@@ -87,6 +87,28 @@ func TestRing(t *testing.T) {
 	}
 }
 
+// The loop looks at the clock before it asks who answers, and what begins after that look is a moment ahead of
+// it. Taken for 49 days, that ended every request made with the wake word.
+func TestPassed(t *testing.T) {
+	const most = 1<<32 - 1
+	cases := []struct {
+		now, since, ms uint32
+		want           string
+	}{
+		{1000, 1001, 700, "0"}, {1000, 1000, 700, "0"}, {1000, 300, 700, "0"}, {1000, 299, 700, "1"},
+		{50, most - 100, 700, "0"}, {5000, most - 100, 700, "1"}, {most, 3, 700, "0"}, {3_000_000_000, 5, 700, "1"},
+	}
+	var in strings.Builder
+	for _, c := range cases {
+		fmt.Fprintln(&in, "passed", c.now, c.since, c.ms)
+	}
+	for i, is := range same(t, in.String()) {
+		if c := cases[i]; is != c.want {
+			t.Errorf("now %d, since %d, %d ms: %s instead of %s", c.now, c.since, c.ms, is, c.want)
+		}
+	}
+}
+
 func TestAsked(t *testing.T) {
 	k, err := kin.Open(t.TempDir(), "me", "127.0.0.1:0")
 	if err != nil {
