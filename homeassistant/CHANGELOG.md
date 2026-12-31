@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.2
+
+### App
+
+- **What's new** shows the news. In 0.4.1 it said that they could not be read.
+
 ## 0.4.1
 
 ### App

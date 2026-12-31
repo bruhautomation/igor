@@ -31,6 +31,15 @@ func TestVersionAndNews(t *testing.T) {
 	}
 }
 
+// In Home Assistant the app may only read what its profile names, and has only what its image was given.
+func TestAppMayReadTheNews(t *testing.T) {
+	for file, want := range map[string]string{"apparmor.txt": "  /CHANGELOG.md r,", "Dockerfile": " CHANGELOG.md "} {
+		if b, err := os.ReadFile("../../homeassistant/" + file); err != nil || !strings.Contains(string(b), want) {
+			t.Errorf("%s does not name CHANGELOG.md (%v)", file, err)
+		}
+	}
+}
+
 // Each line of the news belongs to the app, the devices or their firmware, and the newest is this version.
 func TestNewsAreSorted(t *testing.T) {
 	b, err := os.ReadFile(newsFile)
