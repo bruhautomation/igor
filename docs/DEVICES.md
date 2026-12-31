@@ -40,9 +40,13 @@ Facts gathered and put in order, so the first person does not begin at zero. **N
 | Echo Spot, 1st gen (2017) | VN94DQ | mt8163 | amonet 2, over USB, no opening | `devices/amazon-rook` |
 | Echo Dot, 3rd gen (2018) | D9N29T | mt8516 | bootROM, pads inside (soldering or spring pins) | `devices/amazon-donut` |
 | Echo Dot, 3rd gen (2019) | C78MP8 | mt8516 | bootROM, pads inside | `devices/amazon-crumpet` |
+| Echo Dot, 4th gen (2020) | B7W64E | mt8512 | bootROM, pads inside (cover the 12 V pad) | `devices/amazon-brownie` |
+| Echo Dot, 5th gen (2022) | C2N6L4 | mt8519 | bootROM, pads inside | `devices/amazon-cannoli` |
 
 The Show 5s and the Show 8 share the Echo Dot 2's chip, so Igor's radios and sound carry over; the screen and touch are the new work.
-The Dots have no screen. **Most promising:** the three Shows, because they add a screen to a chip Igor already drives.
+The Dots have no screen. The Dot 4 and Dot 5 are the most-owned of all (the Dot 4 is named often in demand threads, the Dot 5 is a top download),
+but their chips (mt8512, mt8519) are new to Igor, so they cost a chip port that the mt8516 Dots and mt8163 Shows do not. **Most promising:** the
+three Shows, because they add a screen to a chip Igor already drives.
 
 ### Fire tablets
 
