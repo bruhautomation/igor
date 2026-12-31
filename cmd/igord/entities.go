@@ -151,6 +151,7 @@ func (g *igor) entities() error {
 			&esphome.Action{Name: "show_message", Description: "Shows a short message on the screen.", Args: []esphome.Arg{{Name: "message"}}, Run: func(c esphome.Call) (any, error) {
 				m := c.String("message")
 				g.post(func(s *ui.Shell) { s.Wake(); s.Say("info", m) })
+				g.chime("sound.note")
 				return nil, nil
 			}})
 		if err != nil {

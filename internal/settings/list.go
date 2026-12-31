@@ -54,6 +54,8 @@ type Def struct {
 	Open bool
 	// Was is what a choice there was once has become.
 	Was map[string]string
+	// Sound says that the options are sounds, and which kind: see sounds.go.
+	Sound string
 }
 
 // spans are the stops of a slider over time, in minutes: every one to 10, every fifth to an hour, every
@@ -100,7 +102,8 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"voice", "Voice", "mic", "Wake words and replies"},
 	{"intercom", "Intercom", "call", "Talking from one device to another"},
 	{"camera", "Camera", "camera", "The device's own camera, off until you turn it on"},
-	{"sound", "Sound and touch", "volume", "Volume, clicks and vibration"},
+	{"sound", "Volume", "volume", "How loud everything is, vibration, and music from elsewhere"},
+	{"sounds", "Sounds", "music", "What you hear when you touch, talk, or a timer ends"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
 	{"sensors", "Sensors", "gauge", "What the device measures now"},
 	{"about", "About", "info", "Name, connections and version"},
@@ -300,7 +303,6 @@ var List = []Def{
 	{Key: "voice.sense", Group: "voice", Name: "How easily it wakes", Kind: Choice, Default: "normal", HA: true, Needs: "mic",
 		Options: opts("low", "Less easily", "normal", "Normal", "high", "More easily")},
 	{Key: "voice.one", Group: "voice", Name: "Only the closest device answers", Help: "When several hear the wake word", Kind: Switch, Default: true, Needs: "mic"},
-	{Key: "voice.sound", Group: "voice", Name: "Sound when it hears you", Kind: Switch, Default: true, HA: true, Needs: "mic"},
 	{Key: "voice.follow", Group: "voice", Name: "Keep listening after a question", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.words", Group: "voice", Name: "Show what was said", Kind: Switch, Default: true, Needs: "mic&screen"},
 	{Key: "voice.look", Group: "voice", Name: "Listening display", Kind: Choice, Default: "edge", Needs: "mic&screen",
@@ -324,16 +326,34 @@ var List = []Def{
 	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
 
 	{Key: "sound.level", Group: "sound", Name: "Volume", Kind: Range, Default: 60., Min: 0, Max: 100, Step: 1, Unit: "%", Needs: "speaker"},
-	{Key: "sound.click", Group: "sound", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
-	{Key: "sound.tap", Group: "sound", Name: "Touch sound", Kind: Choice, Default: "clicky", Needs: "speaker&screen", When: "sound.click=true",
-		Options: opts("clicky", "Clicky", "tactile", "Tactile", "thock", "Thock", "laptop", "Laptop", "typewriter", "Typewriter"),
-		Was:     map[string]string{"click": "clicky", "soft": "laptop", "wood": "thock", "drop": "tactile", "glass": "typewriter"}},
 	{Key: "sound.buzz", Group: "sound", Name: "Touch vibration", Kind: Choice, Default: "medium", Needs: "buzzer",
 		Options: opts("off", "Off", "light", "Light", "medium", "Medium", "strong", "Strong")},
 	{Key: "sound.ring", Group: "sound", Name: "Alarm volume", Kind: Range, Default: 50., Min: 5, Max: 100, Step: 5, Unit: "%", HA: true, Needs: "speaker"},
 	{Key: "sound.duck", Group: "sound", Name: "Music while talking", Kind: Range, Default: 15., Min: 0, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
 	{Key: "music.assistant", Group: "sound", Name: "Play for Music Assistant", Help: "It finds this device by itself; allow it there once", Kind: Switch, Default: true, Needs: "speaker"},
 	{Key: "music.delay", Group: "sound", Name: "Play later by", Help: "When other speakers of the group are behind this one", Kind: Range, Default: 0., Min: 0, Max: 500, Step: 5, Unit: "ms", Needs: "speaker", When: "music.assistant=true"},
+
+	{Key: "sound.click", Group: "sounds", Name: "Touch sounds", Kind: Switch, Default: true, Needs: "speaker&screen"},
+	{Key: "sound.tap", Group: "sounds", Name: "When you press", Kind: Choice, Default: "clicky", Needs: "speaker&screen", When: "sound.click=true", Sound: Press, Options: taps,
+		Was: map[string]string{"click": "clicky", "soft": "laptop", "wood": "thock", "drop": "tactile", "glass": "typewriter"}},
+	{Key: "sound.let", Group: "sounds", Name: "When you let go", Kind: Choice, Default: "same", Needs: "speaker&screen", When: "sound.click=true", Sound: Release, Options: some(opts("same", "The same key, coming up"), none, taps)},
+	{Key: "sound.step", Group: "sounds", Name: "When the volume changes", Kind: Choice, Default: "pop", Needs: "speaker", Sound: Tone, Options: some(none, []Option{{Value: "tap", Name: "Like a touch", Needs: "screen"}}, chimes)},
+	{Key: "voice.sound", Group: "sounds", Name: "Sound when it hears you", Kind: Switch, Default: true, HA: true, Needs: "mic"},
+	{Key: "sound.heard", Group: "sounds", Name: "When it starts to listen", Kind: Choice, Default: "wake", Needs: "mic&speaker", When: "voice.sound=true", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.done", Group: "sounds", Name: "When it has heard you", Kind: Choice, Default: "got", Needs: "mic&speaker", When: "voice.sound=true", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.sorry", Group: "sounds", Name: "When something goes wrong", Kind: Choice, Default: "low", Needs: "mic&speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.timer", Group: "sounds", Name: "When a timer ends", Kind: Choice, Default: "bell", Needs: "mic&speaker", Sound: Loop, Options: some(none, rings)},
+	{Key: "sound.announce", Group: "sounds", Name: "Before an announcement", Kind: Choice, Default: "home", Needs: "mic&speaker", Sound: Tone, Options: some(opts("home", "Home Assistant’s own"), none, chimes)},
+	{Key: "sound.call", Group: "sounds", Name: "When the intercom rings", Kind: Choice, Default: "luna", Needs: "mic&speaker", Sound: Loop, Options: some(none, rings)},
+	{Key: "sound.open", Group: "sounds", Name: "When a call begins", Kind: Choice, Default: "open", Needs: "mic&speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.close", Group: "sounds", Name: "When a call ends", Kind: Choice, Default: "close", Needs: "mic&speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.mute", Group: "sounds", Name: "When the microphone turns off", Kind: Choice, Default: "off", Needs: "mic&speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.unmute", Group: "sounds", Name: "When the microphone turns on", Kind: Choice, Default: "on", Needs: "mic&speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.note", Group: "sounds", Name: "When a message shows", Kind: Choice, Default: "none", Needs: "speaker&screen", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.battery", Group: "sounds", Name: "When the battery is low", Kind: Choice, Default: "none", Needs: "speaker&battery", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.lost", Group: "sounds", Name: "When Home Assistant is gone", Kind: Choice, Default: "none", Needs: "speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.back", Group: "sounds", Name: "When Home Assistant is back", Kind: Choice, Default: "none", Needs: "speaker", Sound: Tone, Options: some(none, chimes)},
+	{Key: "sound.hello", Group: "sounds", Name: "When it starts for the first time", Kind: Choice, Default: "hello", Needs: "speaker&screen", Sound: Tone, Options: some(none, chimes)},
 
 	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "Igor", Own: true},
 	{Key: "device.room", Group: "about", Name: "Room", Kind: Text, Default: "", Own: true},

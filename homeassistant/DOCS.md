@@ -105,6 +105,17 @@ voice and a character of its own.
 
 **Listening display** is what a screen shows while it listens, thinks and answers.
 
+## Sounds
+
+**Sounds** has one line for each moment in which a device makes a sound: when you press and let go, when it starts to listen and has
+heard you, when something goes wrong, when a timer ends, when the intercom rings, when the microphone goes off, and more. The
+triangle plays what is chosen. Click the name to hear the others and choose one. **Play on** plays them on a device
+instead of in your browser, which tells you best how they will sound.
+
+**Add your own sound** takes any file your browser can play, such as an MP3 or a WAV, up to 30 seconds. It is made as loud as the
+others, silence at its ends is cut off, and every device gets it. Then you can choose it for any moment. Your sounds stay in this app and
+on your devices.
+
 ## Wake words
 
 Under **Wake words** you make one of your own. Write the phrase, press **Record** and choose a device: it chimes, shows the

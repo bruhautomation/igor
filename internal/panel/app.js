@@ -30,7 +30,6 @@ const shown = (d, k, v = val) => { // whether it matters, as the others are set
 };
 const changes = () => Object.values(fresh).reduce((n, s) => n + Object.keys(s).length, 0);
 function set(l, k, v) {
-  if (k == 'sound.tap' && v) new Audio('api/tap/' + v).play().catch(() => { });
   if (atHouse) { keep({ set: { [k]: v } }); return }
   for (const d of l) {
     if (!d.all.has(k)) continue;
@@ -80,8 +79,9 @@ const say = (s, v) => s.kind == 'switch' ? (v ? 'On' : 'Off') : s.kind == 'range
 
 /* one setting */
 const mixed = () => atHouse ? 'Not set' : 'Mixed';
-function control(s, v, id, to) {
+function control(s, v, id, to, l) {
   const mix = v === undefined;
+  if (s.sound) return soundControl(s, v, id, to, l);
   if (s.kind == 'switch') { const a = el('input', { type: 'checkbox', id, checked: !!v, onchange: e => to(e.target.checked) }); a.indeterminate = mix; return a }
   if (s.kind == 'range') {
     const o = el('output', {}, mix ? mixed() : say(s, v)), l = s.stops, at = x => l ? l[+x] : +x, a = l ? 0 : +s.min, b = l ? l.length - 1 : +s.max;
@@ -130,10 +130,10 @@ function row(m, where) {
   return el('div', { className: 'row' + (m.new ? ' new' : '') + (one ? ' one' : '') + (s.kind == 'switch' ? ' flat' : '') },
     el('div', {}, el('span', { className: 'what' }, el('label', { htmlFor: id }, s.name), info(s.name, s.tip), houseMark(m)), s.help ? el('small', {}, s.help) : null,
       ...note.map(t => el('small', {}, t)), houseNote(m), m.new ? el('small', {}, el('button', { className: 'link', title: 'Leave it as it was', onclick: () => set(m.on, m.key) }, 'Undo')) : null),
-    el('div', { className: 'ctl' }, pics ? '' : control(s, m.value, id, v => set(m.on, m.key, v))),
+    el('div', { className: 'ctl' }, pics ? '' : control(s, m.value, id, v => set(m.on, m.key, v), m.on)),
     one ? null : el('button', { className: 'icon', id: 'e-' + m.key, title: 'Set each device by itself', 'aria-label': s.name + ': set each device by itself', 'aria-expanded': String(each), onclick: () => { each ? open.delete(m.key) : open.add(m.key); draw() } }, icon(SPLIT)),
     pics ? thumbs(m, pics) : null,
-    each ? el('div', { className: 'each' }, ...m.on.map(d => { const i = 'f-' + m.key + '-' + d.id; return el('div', {}, el('label', { htmlFor: i }, nameOf(d)), el('div', { className: 'ctl' }, control(d.all.get(m.key), val(d, m.key), i, v => set([d], m.key, v)))) })) : null);
+    each ? el('div', { className: 'each' }, ...m.on.map(d => { const i = 'f-' + m.key + '-' + d.id; return el('div', {}, el('label', { htmlFor: i }, nameOf(d)), el('div', { className: 'ctl' }, control(d.all.get(m.key), val(d, m.key), i, v => set([d], m.key, v), [d]))) })) : null);
 }
 // The settings stand under what the devices that have them have in common.
 function trait(l, sel) {
@@ -352,7 +352,7 @@ function about(sel) {
           if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
         } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
           el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
-        el('dl', {}, fact('Device', d.is.model), fact('Firmware', d.is.version), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
+        el('dl', {}, fact('Device', d.is.model), fact('Version', d.is.version), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
         el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
         keyed(d),
         d.is.update.can ? el('details', {}, el('summary', {}, 'Install a file you built'), el('div', {}, el('small', {}, 'For those who build Igor themselves: a file that ends in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
@@ -602,7 +602,8 @@ function draw() {
       lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
       ...(!atHouse && ['screensaver', 'home', 'calendar', 'about'].includes(tab) ? unsigned(sel) : []),
       ...(atHouse ? [] : tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
-      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)));
+      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)),
+      ...(tab == 'sounds' ? [ownSounds()].filter(Boolean) : []));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
   }

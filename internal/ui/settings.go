@@ -34,7 +34,6 @@ func (s *Shell) open(group string) {
 func (s *Shell) OpenSettings(group string) { s.Wake(); s.open(group) }
 
 func (s *Shell) back() {
-	s.click(.4)
 	if s.typing != nil {
 		s.typing = nil
 		return
@@ -207,7 +206,11 @@ func (s *Shell) drawSettings() []image.Rectangle {
 func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float32)) float32 {
 	k, u := s.look, s.u
 	id := d.Key
-	set := func(v any) { _ = s.Set.Set(id, v); s.click(.5) }
+	set := func(v any) {
+		if _ = s.Set.Set(id, v); d.Sound != "" && s.Do.Try != nil {
+			s.Do.Try(id)
+		}
+	}
 	card := func(c *paint.Canvas, h float32) {
 		c.Round(x, y, w, h, 26*u, s.press_(k.card, id))
 	}
@@ -330,7 +333,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 					now = "None"
 				}
 			}
-			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.click(.4); s.unfold = id }, draw: func(c *paint.Canvas) {
+			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.unfold = id }, draw: func(c *paint.Canvas) {
 				card(c, h)
 				used := paint.Width(plain, 28*u, d.Name)
 				name(c, w*.6)
@@ -363,7 +366,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		h := cy + 82*u - y
 		whole := part{id: id, r: s.box(x, y, w, h), key: key(h), draw: func(c *paint.Canvas) { card(c, h); name(c, w-60*u) }}
 		if fold {
-			whole.tap = func() { s.click(.4); s.unfold = "" }
+			whole.tap = func() { s.unfold = "" }
 		}
 		row(whole, 0)
 		for _, p := range chips {

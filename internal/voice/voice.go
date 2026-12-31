@@ -54,8 +54,10 @@ type Engine struct {
 	Sat   *esphome.VoiceSatellite
 	Full  func(url string) string // makes one of Home Assistant's own addresses whole
 	Tell  func(State)
-	Alarm func() bool // whether a timer rings now
-	Quiet func()      // stops it
+	Alarm func() bool        // whether a timer rings now
+	Quiet func()             // stops it
+	Chime func(key string)   // plays the sound that was chosen for a moment, by its setting
+	Intro func() (done bool) // plays the owner's own sound before an announcement; false when it is to be Home Assistant's
 
 	// Tap gets what the microphone hears, 20 ms at a time: without the speaker's own sound, and as it was;
 	// and how loud the speaker was then with anything but music.
@@ -424,11 +426,17 @@ func (e *Engine) start(phrase string, follow bool) {
 	e.mu.Unlock()
 	tell()
 	if e.chimes() {
-		e.Mix.Effect(audio.Heard)
+		e.chime("sound.heard")
 	}
 	if err := e.Sat.StartTurn(phrase, &api.VoiceAssistantAudioSettings{NoiseSuppressionLevel: 2, AutoGain: 15, VolumeMultiplier: 1}); err != nil {
 		slog.Warn("A turn could not begin", "err", err)
 		e.fail("No connection to Home Assistant")
+	}
+}
+
+func (e *Engine) chime(key string) {
+	if e.Chime != nil {
+		e.Chime(key)
 	}
 }
 
@@ -474,7 +482,7 @@ func (e *Engine) fail(why string) {
 		return
 	}
 	slog.Warn("The conversation ended", "why", why)
-	e.Mix.Effect(audio.Sorry)
+	e.chime("sound.sorry")
 	time.AfterFunc(4*time.Second, func() { e.idle(n) })
 }
 
@@ -514,7 +522,7 @@ func (e *Engine) event(ev esphome.PipelineEvent) {
 		}
 		do(e.change(func(s *State) { s.Phase, s.Heard = Thinking, ev.Data["text"] }))
 		if e.chimes() {
-			do(func() { e.Mix.Effect(audio.Done) })
+			do(func() { e.chime("sound.done") })
 		}
 	case api.VoiceAssistantEvent_VOICE_ASSISTANT_INTENT_END:
 		e.again = ev.Data["continue_conversation"] == "1"
@@ -603,7 +611,7 @@ func (e *Engine) announce(a esphome.Announce) {
 		e.mu.Unlock()
 		tell()
 		ok := true
-		if a.PreannounceMediaID != "" {
+		if a.PreannounceMediaID != "" && (e.Intro == nil || !e.Intro()) {
 			ok = e.play(a.PreannounceMediaID)
 		}
 		e.mu.Lock()

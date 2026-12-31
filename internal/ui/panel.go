@@ -86,7 +86,7 @@ func (s *Shell) drawPanel() []image.Rectangle {
 		parts = append(parts, s.slider("volume", "volume", vx, vy, sw, s.Set.Num("sound.level")/100, func(v float64, done bool) {
 			_ = s.Set.Set("sound.level", v*100)
 			if done {
-				s.click(1)
+				s.stepped()
 			}
 		}))
 	}

@@ -54,6 +54,7 @@ type igor struct {
 	line  *ha.Client
 	plans atomic.Pointer[context.CancelFunc] // ends asking for the calendars
 	mix   *audio.Mixer
+	shelf *audio.Library
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
 	album *photos.Album
@@ -90,6 +91,11 @@ type igor struct {
 	lights *lights.Lights
 	renew  renewal
 	began  time.Time
+	low    bool // the battery is, and that was said
+	gone   struct {
+		wait *time.Timer
+		said bool
+	}
 }
 
 func main() {
@@ -175,6 +181,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.mix = audio.New(d.Speaker)
 		g.mix.Volume(g.loud())
 		g.mix.Duck(g.set.Num("sound.duck") / 100)
+		g.shelve(state)
 	}
 	g.renewals(base, in, d.ID)
 	g.line = ha.NewClient(state)
@@ -183,6 +190,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
 		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, Through: g.line.Through, SignIn: g.line.SignIn, Forget: g.forget, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
 		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
+	if g.shelf != nil {
+		g.web.Sounds = tunes{g}
+	}
 	if c, ok := d.Speaker.(hw.Constant); ok && c.Constant() {
 		g.web.Late = c.Late
 	}
@@ -196,7 +206,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	g.album.Setup()
 
 	if d.Mic != nil && d.Speaker != nil {
-		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told}
+		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told, Chime: g.chime, Intro: g.intro}
 		g.ears.Setup(models, filepath.Join(state, "models"))
 		g.web.Words = words{g}
 		g.house.Sat.OnTimer = g.timer
@@ -224,6 +234,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	defer g.speaker(state, music)()
 	g.house.Up = func(up bool) {
 		g.away.Store(!up && g.id.Paired())
+		g.linked(up)
 		g.shine(g.lit)
 		g.post(func(s *ui.Shell) {
 			s.House = up
@@ -477,8 +488,10 @@ func (g *igor) hands() ui.Do {
 		Act:   g.actOn,
 		Call:  func(what, who string) { go g.call(what, who) },
 		Music: func(w string) { go g.command(w) },
-		Tick:  func(k float64) { effect(audio.Tap(g.set.Str("sound.tap"), k)) },
-		Sound: func(string) { effect(audio.Hello) },
+		Tick:  func(k float64) { effect(g.shelf.Press(g.set.Str("sound.tap"), k)) },
+		Lift:  g.lift,
+		Sound: g.chime,
+		Try:   func(key string) { go g.try(g.set.Str(key), g.set.Kind(key)) },
 		Level: func() float64 {
 			if g.ears == nil {
 				return 0
@@ -545,6 +558,7 @@ func (g *igor) changed(k string) {
 		g.nightly()
 	}
 	g.speakerSet(k)
+	g.sounded(k)
 	switch k {
 	case "camera.on", "voice.mute":
 		if g.dev.Camera != nil && g.sees() != nil {
@@ -680,7 +694,7 @@ func (g *igor) ring(name string) {
 	g.ringing.Store(true)
 	g.hurry()
 	g.mix.Volume(g.set.Num("sound.ring") / 100)
-	g.mix.Alarm(audio.Ring)
+	g.mix.Alarm(g.sound("sound.timer"))
 	g.post(func(s *ui.Shell) { s.Ringing = name })
 	g.shine(func(s *lights.State) { s.Ringing = true })
 	time.AfterFunc(10*time.Minute, g.quiet) // nobody is there
@@ -798,6 +812,7 @@ func (g *igor) watch() {
 				}
 			}
 			if bat != nil {
+				g.drained(bat.Percent, bat.Plugged)
 				g.num["battery"].Set(float32(max(bat.Percent, 0)))
 				g.num["battery_voltage"].Set(float32(bat.Volts))
 				g.num["battery_temperature"].Set(float32(bat.Celsius))

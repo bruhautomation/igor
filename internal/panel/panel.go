@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/rand"
 	"embed"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -27,7 +26,6 @@ import (
 
 	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/pages"
 	"github.com/bruhautomation/openigor/internal/settings"
@@ -38,7 +36,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js words.js search.js house.js news.js icon.svg
+//go:embed style.css app.js panels.js words.js search.js house.js sounds.js news.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -81,7 +79,9 @@ type Panel struct {
 	plans   map[string]*ha.Agenda // for previews, by which calendars
 	plansAt time.Time
 	words   words
-	pause   time.Duration // between two tries to add a device; 0 is the usual one
+	tunes   tunes
+	shelf   *audio.Library // the sounds that come with Igor
+	pause   time.Duration  // between two tries to add a device; 0 is the usual one
 }
 
 type kept struct {
@@ -90,6 +90,7 @@ type kept struct {
 	Brain   string            `json:"brain,omitempty"`   // the key another app shows; see brain.go
 	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
 	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
+	Hushed  []string          `json:"hushed,omitempty"`  // and sounds
 	House   map[string]any    `json:"house,omitempty"`   // how every device should be set; see standard.go
 	Loose   []string          `json:"loose,omitempty"`   // what every device sets for itself, though a house begins with it
 	Mine    map[string]string `json:"mine,omitempty"`    // the keys again, by hardware address: that stays when a device leaves Home Assistant
@@ -129,7 +130,8 @@ func (p *Panel) Setup() error {
 		p.kept.Trainer = k
 		p.keep()
 	}
-	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")))
+	p.shelf = audio.Shelf("")
+	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")), p.tunes.open(filepath.Join(p.Dir, "sounds")))
 }
 
 func (p *Panel) path() string { return filepath.Join(p.Dir, "panel.json") }
@@ -449,7 +451,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(first)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -488,6 +490,7 @@ func (p *Panel) routes() *http.ServeMux {
 func (p *Panel) manage(mux *http.ServeMux) {
 	p.paging(mux)
 	p.wording(mux)
+	p.sounding(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
 	mux.HandleFunc("GET /api/device/{id}", p.look)
 	mux.HandleFunc("POST /api/name/{id}", p.name)
@@ -522,25 +525,6 @@ func (p *Panel) manage(mux *http.ServeMux) {
 			}
 		}
 		http.NotFound(w, r)
-	})
-	mux.HandleFunc("GET /api/tap/{name}", func(w http.ResponseWriter, r *http.Request) { // to hear what is chosen
-		tap := audio.Tap(r.PathValue("name"), 1)
-		if tap == nil {
-			http.NotFound(w, r)
-			return
-		}
-		b := []byte("RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x02\x00")
-		le := binary.LittleEndian
-		b = le.AppendUint32(b, hw.Rate)
-		b = le.AppendUint32(b, hw.Rate*4)
-		b = append(b, "\x04\x00\x10\x00data"...)
-		b = le.AppendUint32(b, uint32(2*len(tap)))
-		for _, v := range tap {
-			b = le.AppendUint16(b, uint16(v))
-		}
-		le.PutUint32(b[4:], uint32(len(b)-8))
-		w.Header().Set("Content-Type", "audio/wav")
-		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("GET /api/camera/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := p.device(r.PathValue("id"))

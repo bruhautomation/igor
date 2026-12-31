@@ -67,8 +67,10 @@ type control struct {
 // Surface is the controls and their canvas.
 type Surface struct {
 	Canvas *image.RGBA // the page that is up; every page has its own
-	// Click is a notch passed under a finger, 0 to 1 strong. Send is a command for the house.
+	// Click is a key that goes down, or a notch passed under a finger, 0 to 1 strong; Lift is the key coming up
+	// again. Send is a command for the house.
 	Click func(k float64)
+	Lift  func()
 	Send  func(Command)
 	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
 	Stride float64
@@ -116,7 +118,7 @@ func New(w, h int) *Surface {
 	born := time.Now()
 	return &Surface{
 		seconds: func() float64 { return time.Since(born).Seconds() },
-		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Click: func(float64) {}, Send: func(Command) {},
+		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Click: func(float64) {}, Lift: func() {}, Send: func(Command) {},
 		ready: make(chan *look, 16), of: new(atomic.Pointer[string]), byID: map[string]*control{},
 		places: map[string]*spring{}, groups: map[string]int{}, fingers: map[int]*finger{},
 		charts: map[string]*Chart{}, thermo: map[string]*thermo{}, flipped: map[string]bool{},

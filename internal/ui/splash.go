@@ -159,7 +159,7 @@ func (p *splash) draw(s *Shell, c *paint.Canvas) bool {
 	if t > arrives && !p.alive {
 		p.alive = true
 		if p.first {
-			s.Do.Sound("hello")
+			s.Do.Sound("sound.hello")
 		}
 	}
 	on := c

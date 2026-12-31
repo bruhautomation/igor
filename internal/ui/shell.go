@@ -69,8 +69,10 @@ type Do struct {
 	Cancel  func()
 	Quiet   func() // the alarm
 	Music   func(what string)
-	Tick    func(k float64)
-	Sound   func(name string)
+	Tick    func(k float64)           // a key goes down, or a notch passes
+	Lift    func(after time.Duration) // the key comes up again
+	Sound   func(name string)         // the sound of a moment, by its setting
+	Try     func(key string)          // what was just chosen for one, to hear it
 	Level   func() float64
 	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
 	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
@@ -288,7 +290,7 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
-	s.surf.Click = func(k float64) { s.click(k) }
+	s.surf.Click, s.surf.Lift = func(k float64) { s.click(k) }, func() { s.lift(0) }
 	s.surf.Stride = s.Set.Stride()
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
@@ -324,8 +326,29 @@ func (s *Shell) wide() bool           { return s.w > s.h }
 // takes the device's motor to be felt at all.
 var buzzes = map[string][2]float64{"light": {0, 25}, "medium": {12, 36}, "strong": {30, 48}}
 
+// loudly says whether a touch may be heard.
+func (s *Shell) loudly() bool {
+	return s.Set.Is("sound.click") && !(s.night && s.Set.Is("night.quiet"))
+}
+
+// lift is a key that comes up again, after a while when it only just went down.
+func (s *Shell) lift(after time.Duration) {
+	if s.loudly() && s.Do.Lift != nil {
+		s.Do.Lift(after)
+	}
+}
+
+// stepped lets somebody hear how loud it is now.
+func (s *Shell) stepped() {
+	if s.Set.Str("sound.step") == "tap" {
+		s.click(.6)
+	} else {
+		s.Do.Sound("sound.step")
+	}
+}
+
 func (s *Shell) click(k float64) {
-	if s.Set.Is("sound.click") && !(s.night && s.Set.Is("night.quiet")) {
+	if s.loudly() {
 		s.Do.Tick(k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {

@@ -1,5 +1,23 @@
 # Changes
 
+## 0.6.0
+
+### App
+
+- **Every sound is yours to choose.** The new page **Sounds** has a line for each moment in which a device makes one. Hear them all in your
+  browser, or on the device itself.
+- **Your own sounds.** Add an MP3, a WAV or another sound file, and choose it for anything: a touch, the start of listening, a timer, the
+  doorbell of the intercom. Every device gets it.
+
+### Devices
+
+- **Touch sounds are recordings of real keys now**, and you hear the key go down and come up again with your finger. There are ten:
+  clicky, tactile, thock, creamy, smooth, buckling spring, typewriter, laptop, push button and toggle switch. The release can be another one, or silent.
+- **New sounds** for listening, errors, timers, the intercom and the microphone switch, with some thirty short ones and sixteen for timers and
+  calls to choose from, or none.
+- **More moments can have a sound:** when the volume changes, before an announcement, when a message shows, when the battery is low, and when Home
+  Assistant is gone and back.
+
 ## 0.5.2
 
 ### App

@@ -40,7 +40,8 @@ func both(out []float64) []int16 {
 }
 
 var (
-	// Heard says that he listens now; Done that he has it; Sorry that it went wrong.
+	// These were all there was once, and can still be chosen. Heard says that he listens now; Done that he has
+	// it; Sorry that it went wrong.
 	Heard = bells(.42, note{587.3, 0, .09, .22}, note{880, .085, .12, .24})
 	Done  = bells(.36, note{880, 0, .07, .15}, note{698.5, .075, .1, .15})
 	Sorry = bells(.6, note{330, 0, .14, .24}, note{277.2, .16, .18, .24})

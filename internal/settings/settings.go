@@ -231,7 +231,7 @@ func (d *Def) clean(v any) (any, error) {
 			if now, was := d.Was[v]; was {
 				v = now
 			}
-			if len(d.Options) == 0 {
+			if len(d.Options) == 0 || d.Sound != "" && OwnSound(v) { // an own sound may still be on its way
 				return v, nil
 			}
 			for _, o := range d.Options {

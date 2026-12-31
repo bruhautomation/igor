@@ -237,6 +237,7 @@ func TestSlides(t *testing.T) {
 		b.run(3 * time.Second)
 		clicks, last := 0, 0.
 		b.Do.Tick = func(k float64) { clicks++; last = k }
+		b.Do.Sound = func(string) { clicks++ } // how loud it is now
 		b.did = nil
 		at := func(p hw.Phase, i int, k float64) {
 			b.touch(hw.Touch{Phase: p, ID: i, X: 500 + 90*i + int(float64(c.dx)*k), Y: 400 + int(float64(c.dy)*k), At: b.at})
@@ -329,5 +330,50 @@ func TestSteps(t *testing.T) {
 	b.tap(900, 160)
 	if v := b.Set.Num("sound.level"); math.Mod(v, 20) != 0 || v == 80 {
 		t.Error("the quick panel made it", v)
+	}
+}
+
+// A button on the screen goes down under the finger and comes up with it; a row in a list only once it was a tap.
+func TestPressAndLift(t *testing.T) {
+	b := newBench(t, 1280, 800, false)
+	b.run(6 * time.Second)
+	var got []string
+	b.Do.Tick = func(float64) { got = append(got, "down") }
+	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
+	b.OpenSettings("display")
+	b.run(2 * time.Second)
+	for _, c := range []struct {
+		roll  bool
+		press string
+		all   string
+	}{{false, "down", "down up"}, {true, "", "down up"}} {
+		got = nil
+		f := &finger{on: onSettings, at: b.at}
+		at := hw.Touch{Phase: hw.Down, At: b.at}
+		v := b.view(onSettings)
+		for i := range v.parts {
+			if p := &v.parts[i]; p.tap != nil && p.roll == c.roll && p.r.Min.Y >= 0 && p.r.Max.Y < 800 {
+				at.X, at.Y = (p.r.Min.X+p.r.Max.X)/2, (p.r.Min.Y+p.r.Max.Y)/2
+				if v.hit(at.X, at.Y, b.u) == p {
+					break
+				}
+			}
+		}
+		b.press(0, f, at)
+		if s := strings.Join(got, " "); s != c.press {
+			t.Errorf("roll %v: at first %q", c.roll, s)
+		}
+		at.Phase = hw.Up
+		b.up(0, f, at, b.at)
+		if s := strings.Join(got, " "); s != c.all {
+			t.Errorf("roll %v: in all %q", c.roll, s)
+		}
+	}
+	b.set("sound.click", false)
+	got = nil
+	b.click(1)
+	b.lift(0)
+	if len(got) != 0 {
+		t.Error("it sounds although that is off:", got)
 	}
 }

@@ -185,6 +185,7 @@ func (g *igor) actOn(what string) {
 		_ = g.set.Set("voice.mute", !g.set.Is("voice.mute"))
 	case "volume-up", "volume-down":
 		_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, what == "volume-up"))
+		g.chime("sound.step")
 	case "play":
 		g.mu.Lock()
 		to := "pause"

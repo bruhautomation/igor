@@ -57,6 +57,7 @@ type Server struct {
 	Senses  func() Senses          // what it measures now
 	Glass   func() (w, h int)      // how large the screen is, the way it is held
 	Words   Words                  // wake words of the owner's own; nil without a microphone
+	Sounds  Sounds                 // sounds of the owner's own; nil without a speaker
 	More    http.Handler           // what only the owner of the key file may use
 
 	dir   string
@@ -166,6 +167,7 @@ type Setting struct {
 	Tip     string            `json:"tip,omitempty"`   // what it does, in a sentence or two
 	Stops   []float64         `json:"stops,omitempty"` // the only values there are
 	None    string            `json:"none,omitempty"`  // what 0 is called
+	Sound   string            `json:"sound,omitempty"` // its options are sounds, and which kind of them
 }
 
 // Group is a page of them.
@@ -195,6 +197,7 @@ type State struct {
 	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
 	Through bool              `json:"through"`         // the Igor app passes on what it asks Home Assistant
 	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
+	Sounds  map[string]string `json:"sounds"`          // the same for sounds, and their names
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -230,7 +233,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		o := Group{ID: g.ID, Name: g.Name}
 		for _, d := range s.Set.Defs() {
 			if d.Group == g.ID && (all || s.Set.Shown(d)) {
-				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own, d.Uses, d.Tip(), d.Stops, d.None})
+				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own, d.Uses, d.Tip(), d.Stops, d.None, d.Sound})
 			}
 		}
 		if len(o.Settings) > 0 {
@@ -250,6 +253,10 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if s.Words != nil {
 		own = s.Words.Own()
 	}
+	var sounds map[string]string
+	if s.Sounds != nil {
+		sounds = s.Sounds.Own()
+	}
 	var late *int
 	if s.Late != nil {
 		n := s.Late()
@@ -260,7 +267,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if through {
 		house = "" // it is the app's, and nothing to sign in to
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds})
 }
 
 // set changes a setting, or many.
@@ -422,6 +429,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Words != nil {
 		s.teaching(mux, only)
+	}
+	if s.Sounds != nil {
+		s.sounding(mux, only)
 	}
 	if s.Family != nil {
 		mux.HandleFunc("POST /api/house", only(s.Family))

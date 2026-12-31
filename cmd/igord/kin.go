@@ -93,20 +93,17 @@ func (g *igor) others() {
 func (g *igor) called(c kin.CallState) {
 	g.hurry()
 	g.mix.Hush(c.Phase == kin.Telling) // whatever plays here would be heard everywhere; a voice hushes it by itself
-	chime := !(g.set.Is("night.quiet") && g.set.Night(time.Now()))
 	switch c.Phase {
 	case kin.Ringing:
-		g.mix.Alarm(audio.Call)
+		g.mix.Alarm(g.sound("sound.call"))
 	case kin.Hearing, kin.Talking, kin.Telling: // for the one who speaks to all it says: now
 		g.mix.Alarm(nil)
-		if chime && !c.Deaf {
-			g.mix.Effect(audio.Heard)
+		if !c.Deaf {
+			g.chime("sound.open")
 		}
 	case kin.Off:
 		g.mix.Alarm(nil)
-		if chime {
-			g.mix.Effect(audio.Done)
-		}
+		g.chime("sound.close")
 	}
 	g.shine(func(l *lights.State) {
 		l.Ringing = c.Phase == kin.Ringing || g.ringing.Load()
@@ -161,7 +158,7 @@ func (g *igor) call(what, who string) {
 
 func (g *igor) sorry(why string) {
 	slog.Info("The intercom did not begin", "why", why)
-	g.mix.Effect(audio.Sorry)
+	g.chime("sound.sorry")
 	g.post(func(s *ui.Shell) { s.Say("call", why) })
 }
 

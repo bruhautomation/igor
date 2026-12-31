@@ -84,6 +84,7 @@ type Mixer struct {
 	timedGain     float64
 	timedBuf      []int16
 	effects       [][]int16
+	trial         []int16 // what somebody tries
 	loop          []int16 // an alarm, for as long as it is there
 	loopAt        int
 	duck          float64 // music's share while somebody talks
@@ -224,6 +225,9 @@ func (m *Mixer) Effect(s []int16) {
 	m.mu.Unlock()
 	m.nudge()
 }
+
+// Try plays a sound in place of the one that was tried before.
+func (m *Mixer) Try(s []int16) { m.mu.Lock(); m.trial = s; m.mu.Unlock(); m.nudge() }
 
 // Alarm repeats a sound until it is given nil.
 func (m *Mixer) Alarm(s []int16) {
@@ -376,6 +380,13 @@ func (m *Mixer) fill(mix []float32) bool {
 			i--
 		}
 		some = true
+	}
+	if n := min(len(m.trial), len(mix)); n > 0 {
+		for j, v := range m.trial[:n] {
+			mix[j] += float32(v)
+			own += float64(v) * float64(v)
+		}
+		m.trial, some = m.trial[n:], true
 	}
 	if len(m.loop) > 0 {
 		for j := range mix {

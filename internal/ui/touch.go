@@ -40,6 +40,7 @@ type finger struct {
 	vx, vy       float64 // pixels a second, smoothed
 	at           time.Time
 	held         bool
+	down         bool // it pressed a key that has not come up yet
 }
 
 // twice is how soon a second tap has to come to be one with the first.
@@ -306,7 +307,7 @@ func (s *Shell) parted(now time.Time) {
 	m := s.many
 	s.many = many{}
 	if m.sets == "volume" {
-		s.click(.4) // how loud it is now
+		s.stepped()
 	}
 	if m.most > 1 && !m.moved && !m.done && now.Sub(m.began) < 600*time.Millisecond {
 		s.gesture(s.nap, m.name()+".tap")
@@ -319,7 +320,14 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 		if p := v.hit(t.X, t.Y, s.u); p != nil {
 			f.part = p
 			s.pressed = p.id
-			s.click(.35)
+			switch {
+			case p.roll: // it may only be there to pull the list by: it clicks once it is a tap
+			case p.tap != nil:
+				f.down = true
+				s.click(.8)
+			default:
+				s.click(.35)
+			}
 			if p.slide != nil && p.tap == nil && !p.roll {
 				f.what = sliding
 				p.slide(hw.Down, float32(t.X), float32(t.Y))
@@ -438,6 +446,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 			f.what, f.from = rolling, s.roll
 		case across && dx > 0: // back, as everywhere
 			f.what = nothing
+			s.click(.4)
 			s.back()
 		default:
 			f.what = nothing
@@ -451,6 +460,10 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 
 func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	quick := now.Sub(f.at) < 90*time.Millisecond
+	if f.down {
+		f.down = false
+		s.lift(0)
+	}
 	switch f.what {
 	case undecided:
 		if f.held {
@@ -469,6 +482,13 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 		if p := f.part; p != nil {
 			if p.tap != nil {
+				if f.down {
+					f.down = false
+					s.lift(50 * time.Millisecond)
+				} else if p.roll {
+					s.click(.8)
+					s.lift(70 * time.Millisecond)
+				}
 				p.tap()
 			} else if p.slide != nil {
 				p.slide(hw.Down, float32(t.X), float32(t.Y))
@@ -748,5 +768,5 @@ func (s *Shell) VolumeStep(up bool) {
 	_ = s.Set.Set("sound.level", s.Set.Nudge(s.Set.Num("sound.level"), 5, up))
 	s.hud.bar("volume", s.Set.Num("sound.level")/100, s.clock())
 	s.touched = s.clock()
-	s.click(.4)
+	s.stepped()
 }

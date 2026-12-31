@@ -898,6 +898,6 @@ func (k *key) grab(s *Surface, x, y float64) *finger {
 	s.down = k
 	return &finger{
 		tap: func() { s.press(k.e) },
-		up:  func() { s.Click(.4); s.down = nil },
+		up:  func() { s.Lift(); s.down = nil },
 	}
 }

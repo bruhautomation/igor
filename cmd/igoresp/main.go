@@ -23,7 +23,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/web"
 )
 
-// left are settings the firmware does not know how to follow yet.
+// left are settings the firmware does not know how to follow yet; nor can it choose between sounds.
 var left = []string{"music.delay"}
 
 type setting struct {
@@ -101,7 +101,7 @@ func Defs(f *profile.File) ([]settings.Def, error) {
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(s.Defs(), func(d settings.Def) bool { return slices.Contains(left, d.Key) }), nil
+	return slices.DeleteFunc(s.Defs(), func(d settings.Def) bool { return d.Sound != "" || slices.Contains(left, d.Key) }), nil
 }
 
 func groups(defs []settings.Def) (out []group) {

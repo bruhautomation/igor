@@ -434,7 +434,7 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 			back = append(back, func(c *paint.Canvas) { c.Icon(icon, x, mid, 28*u, k.dim.At(.35)) })
 			return
 		}
-		add(id, s.box(x-28*u, mid-28*u, 56*u, 56*u), "", func() { s.click(.4); do() }, func(c *paint.Canvas) {
+		add(id, s.box(x-28*u, mid-28*u, 56*u, 56*u), "", do, func(c *paint.Canvas) {
 			c.Disc(x, mid, 27*u, s.press_(k.text.At(.08), id))
 			c.Icon(icon, x, mid, 28*u, k.text)
 		})
@@ -454,7 +454,7 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 		n, x1 := names[i], rx
 		tw := paint.Width(plain, 23*u, n[1]) + 36*u
 		rx -= tw + 4*u
-		add("view"+n[0], s.box(x1-tw, at-25*u, tw, 50*u), fmt.Sprint(view == n[0]), func() { s.click(.4); *p = planner{view: n[0]} }, func(c *paint.Canvas) {
+		add("view"+n[0], s.box(x1-tw, at-25*u, tw, 50*u), fmt.Sprint(view == n[0]), func() { *p = planner{view: n[0]} }, func(c *paint.Canvas) {
 			col := k.dim
 			if view == n[0] {
 				c.Round(x1-tw, at-23*u, tw, 46*u, 23*u, k.accent.At(.18))
@@ -470,7 +470,7 @@ func (s *Shell) drawCalendar() []image.Rectangle {
 		if !s.wide() {
 			x = w - pad - tw
 		}
-		add("today", s.box(x, at-25*u, tw, 50*u), "", func() { s.click(.4); *p = planner{view: view} }, func(c *paint.Canvas) {
+		add("today", s.box(x, at-25*u, tw, 50*u), "", func() { *p = planner{view: view} }, func(c *paint.Canvas) {
 			c.Edge(x, at-23*u, tw, 46*u, 23*u, 1.5*u, s.press_(k.text.At(.22), "today"))
 			c.Text(plain, 23*u, "Today", x+tw/2, at, .5, k.accent)
 		})

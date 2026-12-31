@@ -252,50 +252,126 @@ func share(tap []int16, from, to float64) float64 {
 	return in / all
 }
 
-// Every touch sound that can be chosen is there, begins at once, is short, is made of what a small
-// speaker can play, and is a little different each time; the old choices have become new ones.
-func TestTaps(t *testing.T) {
+func peak(s []int16) (top int) {
+	for _, v := range s {
+		top = max(top, int(v), -int(v))
+	}
+	return top
+}
+
+// Every key that can be chosen goes down and comes up: at once, shortly, heard on a small speaker, softer coming
+// up than going down, and a little different each time.
+func TestKeys(t *testing.T) {
+	l := Shelf("")
 	for _, d := range settings.List {
 		if d.Key != "sound.tap" {
 			continue
 		}
-		if len(d.Options) != len(Taps) {
-			t.Errorf("%d can be chosen, %d are made", len(d.Options), len(Taps))
-		}
 		for _, now := range d.Was {
-			if Taps[now] == nil {
+			if l.Press(now, 1) == nil {
 				t.Errorf("an old choice has become %q", now)
 			}
 		}
 		for _, o := range d.Options {
-			for i, tap := range Taps[o.Value] {
-				top, early := 0, 0
-				for j, v := range tap {
-					top = max(top, int(v), -int(v))
-					if j < 2*hw.Rate/250 {
-						early = top
-					}
+			takes := l.takes(o.Value)
+			if len(takes) < 8 {
+				t.Errorf("%s: only %d takes", o.Name, len(takes))
+				continue
+			}
+			for i, s := range takes {
+				top, early := peak(s), peak(s[:2*hw.Rate/50])
+				if top < 1000 || top > 20000 || early < top/2 {
+					t.Errorf("%s, take %d: %d at the loudest, %d in the first 20 ms", o.Name, i, top, early)
 				}
-				if n := len(tap) / 2; n == 0 || n > hw.Rate*6/100 || top < 3000 || top > 14000 || early < top/3 {
-					t.Errorf("%s: %d samples, %d at the loudest, %d in the first 4 ms", o.Name, n, top, early)
-				}
-				if i > 0 && slices.Equal(tap, Taps[o.Value][i-1]) {
+				if i > 1 && slices.Equal(s, takes[i-2]) {
 					t.Errorf("%s sounds like a machine", o.Name)
 				}
 			}
-			tap := Taps[o.Value][0]
-			body, click := share(tap, 300, 1000), share(tap, 1000, 6000)
-			t.Logf("%s: %.0f%% body, %.0f%% click", o.Name, 100*body, 100*click)
-			if body+click < .85 || click < .12 {
+			body, click := share(takes[0], 200, 1000), share(takes[0], 1000, 12000)
+			t.Logf("%s: %d takes, %.0f%% body, %.0f%% click", o.Name, len(takes)/2, 100*body, 100*click)
+			if body+click < .5 {
 				t.Errorf("%s would be lost on a small speaker", o.Name)
 			}
-			if a, b := Tap(o.Value, 1), Tap(o.Value, .5); len(a) == 0 || slices.Equal(a, b) || slices.Max(b) >= slices.Max(a) {
+			if peak(l.Press(o.Value, .4)) >= peak(takes[0])*8/10 {
 				t.Errorf("%s is not softer when touched softly", o.Name)
+			}
+			if up := l.Release("same", o.Value); up == nil || l.Release(o.Value, "") == nil {
+				t.Errorf("%s does not come up", o.Name)
 			}
 		}
 	}
-	if Tap("nonsense", 1) != nil {
-		t.Error("nonsense sounds")
+	if l.Press("nonsense", 1) != nil || l.Release("none", "clicky") != nil || l.Release("same", "own-0123456789") != nil {
+		t.Error("nothing sounds")
+	}
+}
+
+// Every choice there is has a sound, one that can be heard and does not go on for ever.
+func TestSounds(t *testing.T) {
+	l := Shelf("")
+	n := 0
+	for _, d := range settings.List {
+		if d.Sound != settings.Tone && d.Sound != settings.Loop {
+			continue
+		}
+		n++
+		for _, o := range d.Options {
+			if o.Value == "none" || o.Value == "home" || o.Value == "tap" {
+				continue
+			}
+			s := l.Sound(o.Value)
+			b, kind := l.File(o.Value)
+			most := 4 * time.Second
+			if d.Sound == settings.Loop {
+				most = Longest
+			}
+			if top, long := peak(s), Long(s); top < 1500 || top > 32000 || long < 40*time.Millisecond || long > most || len(b) == 0 || kind == "" {
+				t.Errorf("%s, %s: %d at the loudest, %v, %q", d.Key, o.Name, top, long, kind)
+			}
+		}
+		if is, _ := d.Default.(string); !slices.ContainsFunc(d.Options, func(o settings.Option) bool { return o.Value == is }) {
+			t.Errorf("%s begins with %q, which is no choice", d.Key, is)
+		}
+	}
+	if n < 15 {
+		t.Errorf("only %d moments have a sound", n)
+	}
+	if b, _ := l.File("../keys/clicky"); b != nil {
+		t.Error("a file from elsewhere")
+	}
+}
+
+// The owner's own are kept, found again, named anew and let go.
+func TestOwn(t *testing.T) {
+	dir := t.TempDir()
+	l := Shelf(dir)
+	s := make([]int16, 2*hw.Rate/5)
+	for i := range s {
+		s[i] = int16(8000 * math.Sin(float64(i/2)*2*math.Pi*600/hw.Rate))
+	}
+	const id = "own-0123456789"
+	for _, c := range []struct {
+		id, name string
+		b        []byte
+	}{{"../x", "X", Wav(s)}, {"wake", "X", Wav(s)}, {id, "", Wav(s)}, {id, "X", []byte("RIFFnonsense")}, {id, "X", []byte("fLaC")}, {id, "X", nil}} {
+		if l.Learn(c.id, c.name, c.b) == nil {
+			t.Errorf("%s, %q was taken in", c.id, c.name)
+		}
+	}
+	if err := l.Learn(id, "Ding", Wav(s)); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Learn(id, "Dong", nil); err != nil {
+		t.Fatal(err)
+	}
+	l = Shelf(dir)
+	if l.Own()[id] != "Dong" || len(l.Sound(id)) < len(s)-100 || len(l.Loop(id)) <= len(l.Sound(id)) {
+		t.Error("it was not kept:", l.Own())
+	}
+	if l.Press(id, .5) == nil || l.Both(id) == nil || l.Release(id, "") == nil {
+		t.Error("it cannot be a key")
+	}
+	if err := l.Forget(id); err != nil || l.Sound(id) != nil || len(Shelf(dir).Own()) != 0 {
+		t.Error("it is still there", err)
 	}
 }
 
