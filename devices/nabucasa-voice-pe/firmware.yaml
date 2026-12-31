@@ -59,7 +59,7 @@ logger:
   level: INFO
 
 wifi:
-  ap: {}                             # without a network it knows, it opens one of its own for a phone
+  ap: { ap_timeout: 3min }           # without a network it knows, it opens one of its own for a phone
 
 captive_portal:                      # and there one chooses the real one
 

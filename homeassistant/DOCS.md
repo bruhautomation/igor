@@ -23,7 +23,8 @@ A device that does not find a network it knows opens one of its own after three 
 
 Then add the device to that house's Home Assistant. The networks it knew before are kept, so it also works again where it came from.
 
-If your router is off for a while, nothing opens: that happens only after a start.
+If your router is off for a while, nothing opens: that happens only after a start. A Voice Preview Edition is the exception: it opens its
+network whenever it has been without one for three minutes, joins yours again by itself, and its page looks different.
 
 ### Factory reset
 
