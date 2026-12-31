@@ -209,14 +209,16 @@ func (l *Library) takes(name string) [][]int16 {
 	return l.keys[name]
 }
 
-func (l *Library) key(name string, up int, loud float64) []int16 {
+// key is one take of a key: always the same one for the same which, so that a button sounds like itself however often it
+// is pressed. What comes up is what went down last.
+func (l *Library) key(name string, up, which int, loud float64) []int16 {
 	all := l.takes(name)
 	if len(all) == 0 {
 		return nil
 	}
 	l.mu.Lock()
 	if up == 0 {
-		l.n++ // another take each time, or a quick row of them would rattle like a machine
+		l.n = which
 	}
 	at := l.n*2 + up
 	if ways(name) {
@@ -239,9 +241,9 @@ func softer(s []int16, loud float64) []int16 {
 	return out
 }
 
-// Press is a key going down, a notch or a swipe, 0 to 1 loud, or a sound of the owner's own in its place.
-func (l *Library) Press(name string, loud float64) []int16 {
-	if s := l.key(name, 0, loud); s != nil {
+// Press is a key going down, a notch or a swipe: which one of them, 0 to 1 loud, or a sound of the owner's own in its place.
+func (l *Library) Press(name string, which int, loud float64) []int16 {
+	if s := l.key(name, 0, which, loud); s != nil {
 		return s
 	}
 	return softer(l.Sound(name), loud)
@@ -255,7 +257,7 @@ func (l *Library) Release(name, down string) []int16 {
 			return nil
 		}
 	}
-	if s := l.key(name, 1, 1); s != nil {
+	if s := l.key(name, 1, 0, 1); s != nil {
 		return s
 	}
 	return l.Sound(name)
@@ -271,7 +273,7 @@ func (l *Library) slide(name string) []int16 {
 			k = 1
 		}
 		at := 2 * int(math.Acos(1-2*float64(i)/n)/math.Pi*long)
-		for j, v := range l.key(name, 0, k) {
+		for j, v := range l.key(name, 0, i, k) {
 			if at+j < len(out) {
 				out[at+j] = int16(min(max(int(out[at+j])+int(v), -32768), 32767))
 			}
@@ -286,9 +288,9 @@ func (l *Library) Both(name string) []int16 {
 	if _, part, _ := settings.Themed(name); ways(name) && part == settings.Notch {
 		return l.slide(name)
 	} else if ways(name) {
-		return l.key(name, 0, 1)
+		return l.key(name, 0, 0, 1)
 	}
-	down, up := l.key(name, 0, 1), l.key(name, 1, 1)
+	down, up := l.key(name, 0, 0, 1), l.key(name, 1, 0, 1)
 	if down == nil {
 		return l.Sound(name)
 	}

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.9.2
+
+### Devices
+
+- **A button on the screen always sounds the same.** Each press took the next of several recordings, so pressing one button again and again
+  changed its sound. Now every button has one of them and keeps it. Buttons beside each other can still differ a little, as on a keyboard, and
+  a tab sounds the same on every page.
+
 ## 0.9.1
 
 ### Devices

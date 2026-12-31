@@ -7,7 +7,7 @@ import (
 
 func TestEveryNotchClicks(t *testing.T) {
 	var got []float64
-	s := &Surface{Click: func(what string, k float64) {
+	s := &Surface{Heard: func(what string, _ int, k float64) {
 		if what != Notch {
 			t.Errorf("a notch sounds like a %s", what)
 		}
@@ -37,3 +37,69 @@ func TestEveryNotchClicks(t *testing.T) {
 		}
 	}
 }
+
+// A key sounds like itself every time, whatever was touched before it, and so does what is in one place on every page.
+func TestAKeyKeepsItsSound(t *testing.T) {
+	t.Parallel()
+	key := func(x, y float64, press string, page int) Elem {
+		return Elem{Kind: "key", Name: "X", Press: press, Page: page, At: [4]Num{num(x), num(y), num(180), num(150)}}
+	}
+	var one, two []Elem
+	for i := range 12 {
+		one = append(one, key(20+float64(i%6)*200, 20+float64(i/6)*200, "scene.a", 0))
+	}
+	one, two = append(one, key(20, 620, "", 2)), append(two, key(600, 20, "scene.b", 0), key(20, 620, "", 2))
+	s, now := built(t, 1280, 800, Room{Pages: []Page{{Name: "One", Parts: one}, {Name: "Two", Parts: two}}})
+	var got []int
+	s.Heard = func(what string, which int, _ float64) {
+		if what == Tap {
+			got = append(got, which)
+		}
+	}
+	press := func(p part) int {
+		got = nil
+		r := p.area()
+		s.Down(1, (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+		s.Up(1, false)
+		*now += .3
+		s.Step()
+		if len(got) != 1 {
+			t.Fatalf("a press is heard %d times", len(got))
+		}
+		return got[0]
+	}
+	keys := map[int]bool{}
+	var parts []*key_
+	for _, p := range s.look.parts {
+		if k, is := p.(*key_); is {
+			parts = append(parts, k)
+		}
+	}
+	if len(parts) != 13 {
+		t.Fatalf("%d keys", len(parts))
+	}
+	was := map[part]int{}
+	for range 3 {
+		for _, p := range parts[:12] {
+			n := press(p)
+			if w, is := was[p]; is && w != n {
+				t.Errorf("a key was %d and is %d", w, n)
+			}
+			was[p], keys[n%6] = n, true
+		}
+	}
+	if len(keys) < 3 {
+		t.Errorf("twelve keys have only %d sounds", len(keys))
+	}
+	tab := press(parts[12])
+	if s.At() != 1 {
+		t.Fatal("the page did not turn")
+	}
+	for _, p := range s.look.parts {
+		if k, is := p.(*key_); is && k.e.Page == 2 && press(k) != tab {
+			t.Error("the same tab sounds otherwise on another page")
+		}
+	}
+}
+
+type key_ = key // the test has a key of its own

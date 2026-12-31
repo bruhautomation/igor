@@ -324,9 +324,9 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 			case p.roll: // it may only be there to pull the list by: it clicks once it is a tap
 			case p.tap != nil:
 				f.down = true
-				s.click(surface.Tap, .8)
+				s.sound(surface.Tap, p.which(), .8)
 			default:
-				s.click(surface.Notch, .35)
+				s.sound(surface.Notch, p.which(), .35)
 			}
 			if p.slide != nil && p.tap == nil && !p.roll {
 				f.what = sliding
@@ -486,7 +486,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 					f.down = false
 					s.lift(50 * time.Millisecond)
 				} else if p.roll {
-					s.click(surface.Tap, .8)
+					s.sound(surface.Tap, p.which(), .8)
 					s.lift(70 * time.Millisecond)
 				}
 				p.tap()

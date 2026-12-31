@@ -67,14 +67,15 @@ type Model struct {
 
 // Do is what the screen asks of the rest.
 type Do struct {
-	Talk    func()
-	Cancel  func()
-	Quiet   func() // the alarm
-	Music   func(what string)
-	Tick    func(what string, k float64) // a finger did something to be heard: surface.Tap, Notch or Swipe
-	Lift    func(after time.Duration)    // the key comes up again
-	Sound   func(name string)            // the sound of a moment, by its setting
-	Try     func(key string)             // what was just chosen for one, to hear it
+	Talk   func()
+	Cancel func()
+	Quiet  func() // the alarm
+	Music  func(what string)
+	// Tick is a finger that did something to be heard: surface.Tap, Notch or Swipe, and which key or notch it was.
+	Tick    func(what string, which int, k float64)
+	Lift    func(after time.Duration) // the key comes up again
+	Sound   func(name string)         // the sound of a moment, by its setting
+	Try     func(key string)          // what was just chosen for one, to hear it
 	Level   func() float64
 	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
 	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
@@ -295,7 +296,7 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
-	s.surf.Click, s.surf.Lift = s.click, func() { s.lift(0) }
+	s.surf.Heard, s.surf.Lift = s.sound, func() { s.lift(0) }
 	s.surf.Stride = s.Set.Stride()
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
@@ -353,9 +354,12 @@ func (s *Shell) stepped() {
 }
 
 // click is one of surface.Tap, Notch and Swipe, 0 to 1 strong.
-func (s *Shell) click(what string, k float64) {
+func (s *Shell) click(what string, k float64) { s.sound(what, 0, k) }
+
+// sound is a click of one key among others, or of one notch: which of them it is, it keeps its sound.
+func (s *Shell) sound(what string, which int, k float64) {
 	if s.loudly() {
-		s.Do.Tick(what, k)
+		s.Do.Tick(what, which, k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {
 		s.dev.Buzzer.Buzz(time.Duration(b[0]+b[1]*k*k) * time.Millisecond)

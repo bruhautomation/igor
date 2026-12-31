@@ -62,9 +62,9 @@ func (s *Shell) notches(from, to float64) {
 	switch {
 	case a == b:
 	case to <= 0 || to >= 1:
-		s.click(surface.Notch, 1)
+		s.sound(surface.Notch, int(b), 1)
 	default:
-		s.click(surface.Notch, .5)
+		s.sound(surface.Notch, int(b), .5)
 	}
 }
 

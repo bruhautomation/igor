@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"hash/fnv"
 	"image"
 
 	"github.com/bruhautomation/openigor/internal/hw"
@@ -18,6 +19,13 @@ type part struct {
 	tap   func()
 	slide func(p hw.Phase, x, y float32) // it follows a finger that moves along it
 	roll  bool                           // it belongs to what scrolls
+}
+
+// which is a number that a part keeps, for its sound.
+func (p *part) which() int {
+	h := fnv.New32a()
+	h.Write([]byte(p.id))
+	return int(h.Sum32() >> 1 % 9973)
 }
 
 // view is a full screen of parts over a backdrop. Only what changed is drawn again.

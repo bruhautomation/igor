@@ -60,7 +60,7 @@ func newBench(t *testing.T, w, h int, first bool) *bench {
 	b := &bench{t: t, at: time.Date(2026, 6, 17, 10, 8, 20, 0, time.UTC)}
 	note := func(s string) { b.did = append(b.did, s) }
 	do := Do{Act: func(w string) { note(w) }, Talk: func() { note("talk") }, Cancel: func() { note("cancel") }, Quiet: func() { note("quiet") }, Music: func(w string) { note(w) },
-		Tick: func(string, float64) {}, Sound: func(string) {}, Level: func() float64 { return .5 }, Photo: func(int, int) *Photo { return nil }, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}}
+		Tick: func(string, int, float64) {}, Sound: func(string) {}, Level: func() float64 { return .5 }, Photo: func(int, int) *Photo { return nil }, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}}
 	d := &hw.Device{Screen: panel{w, h}, Backlight: bulb{}, Light: bulb{}, Speaker: mute{}, Mic: mute{}}
 	_ = set.Set("night.on", false)
 	b.Shell = New(d, set, do)

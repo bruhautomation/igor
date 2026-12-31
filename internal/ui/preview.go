@@ -44,7 +44,7 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		set.Nightfall(false)
 	}
 	no := func(string) {}
-	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(string, float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}, Photo: photo}
+	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(string, int, float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}, Photo: photo}
 	p := &Preview{show: show, at: now, last: now}
 	do.Level = func() float64 { // it waits for a moment, then somebody speaks
 		t := p.at.Sub(now).Seconds()

@@ -1,6 +1,8 @@
 package surface
 
 import (
+	"fmt"
+	"hash/fnv"
 	"image"
 	"math"
 	"strings"
@@ -13,6 +15,7 @@ type finger struct {
 	moved bool
 	// upright is a control that only goes up and down: a finger that sets out sideways means the page.
 	upright bool
+	which   int // the place it is on
 	move    func(dx, dy, x, y float64)
 	tap     func()
 	up      func()
@@ -32,7 +35,7 @@ func (s *Surface) Down(id, px, py int) {
 	if f == nil {
 		return
 	}
-	f.x, f.y = x, y
+	f.x, f.y, f.which = x, y, s.which
 	s.fingers[id] = f
 }
 
@@ -41,7 +44,7 @@ func (s *Surface) Move(id, px, py int) {
 	if f == nil {
 		return
 	}
-	s.now = s.seconds()
+	s.now, s.which = s.seconds(), f.which
 	x, y := float64(px), float64(py)
 	dx, dy := x-f.x, y-f.y
 	if !f.moved {
@@ -63,7 +66,7 @@ func (s *Surface) Up(id int, lost bool) {
 	if f == nil {
 		return
 	}
-	s.now = s.seconds()
+	s.now, s.which = s.seconds(), f.which
 	delete(s.fingers, id)
 	if f.tap != nil && !f.moved && !lost {
 		f.tap()
@@ -79,12 +82,24 @@ func (s *Surface) Touched() bool { return len(s.fingers) > 0 }
 // grab finds what is under a finger, the top one first; nil is the bare plate.
 func (s *Surface) grab(x, y float64) *finger {
 	for i := len(s.look.parts) - 1; i >= 0; i-- {
+		s.which = s.look.place(s.look.parts[i])
 		if f := s.look.parts[i].grab(s, x, y); f != nil {
 			return f
 		}
 	}
 	return nil
 }
+
+// place is a number for where a part is on its page. What is in the same place on every page, such as the tabs, has the
+// same one on each of them.
+func (l *look) place(p part) int {
+	at, h := p.area(), fnv.New32a()
+	fmt.Fprint(h, math.Round(float64(at.Min.X)/l.u/4), math.Round(float64(at.Min.Y)/l.u/4))
+	return int(h.Sum32() >> 1 % 9973)
+}
+
+// Click is heard as the part that the finger is on.
+func (s *Surface) Click(what string, k float64) { s.Heard(what, s.which, k) }
 
 // Held says whether a finger is on a control, and whether that control moves with it. One that does not,
 // a key or a slider that a finger has only gone across, can be left to turn the page.
@@ -161,16 +176,16 @@ func (s *Surface) ticks(a, b, steps float64) {
 	switch {
 	case from == to:
 	case b <= 0 || b >= 100:
-		s.Click(Notch, 1)
+		s.Heard(Notch, int(to), 1)
 	default:
-		s.Click(Notch, .5)
+		s.Heard(Notch, int(to), .5)
 	}
 }
 
 // press sends a key's press, or turns the page.
 func (s *Surface) press(e Elem) {
 	if e.Wait > 0 && s.count == nil {
-		s.count = &count{e: e, till: s.now + float64(e.Wait)}
+		s.count = &count{e: e, till: s.now + float64(e.Wait), which: s.which}
 		return
 	}
 	for id, v := range e.Set {
