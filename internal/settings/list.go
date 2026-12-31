@@ -117,8 +117,9 @@ func opts(pairs ...string) (out []Option) {
 	return out
 }
 
-// retired are settings there once were: what a touch does was another matter on the screensaver and at night.
-var retired = []string{"gesture.wake", "night.touch", "sound.hello"}
+// retired are settings there once were: what a touch does was another matter on the screensaver and at night, and a
+// slider ticked.
+var retired = []string{"gesture.wake", "night.touch", "sound.hello", "sound.notch"}
 
 // Retired says whether a setting is gone for good. What somebody chose for it means nothing any more.
 func Retired(key string) bool { return slices.Contains(retired, key) }
@@ -346,7 +347,6 @@ var List = []Def{
 	{Key: "sound.tap", Group: "sounds", Name: "When you press", Kind: Choice, Default: AsTheme, Needs: "speaker&screen", When: "sound.click=true", Sound: Press, Options: themed("sound.tap", taps),
 		Was: map[string]string{"click": "clicky", "soft": "laptop", "wood": "thock", "drop": "tactile", "glass": "typewriter"}},
 	{Key: "sound.let", Group: "sounds", Name: "When you let go", Kind: Choice, Default: "same", Needs: "speaker&screen", When: "sound.click=true", Sound: Release, Options: some(opts("same", "The same, coming up"), none, taps)},
-	{Key: "sound.notch", Group: "sounds", Name: "When you move a slider", Kind: Choice, Default: AsTheme, Needs: "speaker&screen", When: "sound.click=true", Sound: Notch, Options: themed("sound.notch", taps)},
 	{Key: "sound.swipe", Group: "sounds", Name: "When you swipe", Kind: Choice, Default: "none", Needs: "speaker&screen", When: "sound.click=true", Sound: Swipe, Options: themed("sound.swipe", taps)},
 	{Key: "sound.step", Group: "sounds", Name: "When the volume changes", Kind: Choice, Default: AsTheme, Needs: "speaker", Sound: Tone, Options: themed("sound.step", []Option{{Value: "tap", Name: "Like a touch", Needs: "screen"}}, chimes)},
 	{Key: "voice.sound", Group: "sounds", Name: "Sound when it hears you", Kind: Switch, Default: true, HA: true, Needs: "mic"},

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,14 +21,14 @@ import (
 
 // The sounds that come with Igor. In keys, a file is some takes of one key: down, up, down, up, each as long
 // as the others. In tones, a file is one sound. In themes is a directory for each theme: press is a key like
-// those, notch and swipe are takes that only go one way, and the rest are sounds, called what settings.Part
+// those, swipe is takes that only go one way, and the rest are sounds, called what settings.Part
 // calls them. Where they all come from is in NOTICE.
 //
 //go:embed sounds
 var shipped embed.FS
 
 const (
-	take = hw.Rate * 9 / 100 // samples of a take in a file of keys, or of notches
+	take = hw.Rate * 9 / 100 // samples of a take in a file of keys
 	pass = hw.Rate / 5       // and of swipes
 )
 
@@ -161,10 +160,10 @@ func all(b []byte) ([]int16, error) {
 // ways says whether that is the name of takes that only go one way.
 func ways(name string) bool {
 	_, part, is := settings.Themed(name)
-	return is && (part == settings.Notch || part == settings.Swipe)
+	return is && part == settings.Swipe
 }
 
-// takes are those of a key, of a notch or of a swipe.
+// takes are those of a key or of a swipe.
 func (l *Library) takes(name string) [][]int16 {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -178,7 +177,7 @@ func (l *Library) takes(name string) [][]int16 {
 		case settings.Swipe:
 			long = pass
 			fallthrough
-		case settings.Notch, settings.Press:
+		case settings.Press:
 			at = "sounds/themes/" + theme + "/" + part
 		default: // a sound, and no takes
 			return nil
@@ -241,7 +240,7 @@ func softer(s []int16, loud float64) []int16 {
 	return out
 }
 
-// Press is a key going down, a notch or a swipe: which one of them, 0 to 1 loud, or a sound of the owner's own in its place.
+// Press is a key going down, or a swipe: which one of them, 0 to 1 loud, or a sound of the owner's own in its place.
 func (l *Library) Press(name string, which int, loud float64) []int16 {
 	if s := l.key(name, 0, which, loud); s != nil {
 		return s
@@ -263,31 +262,9 @@ func (l *Library) Release(name, down string) []int16 {
 	return l.Sound(name)
 }
 
-// slide is what a slider sounds like that a finger moves from one end to the other: slowly at first, then faster.
-func (l *Library) slide(name string) []int16 {
-	const n, long = 40, hw.Rate * 9 / 10
-	out := make([]int16, 2*(long+take))
-	for i := 1; i <= n; i++ {
-		k := .5
-		if i == n {
-			k = 1
-		}
-		at := 2 * int(math.Acos(1-2*float64(i)/n)/math.Pi*long)
-		for j, v := range l.key(name, 0, i, k) {
-			if at+j < len(out) {
-				out[at+j] = int16(min(max(int(out[at+j])+int(v), -32768), 32767))
-			}
-		}
-	}
-	return out
-}
-
-// Both is a key as somebody hears who tries it: down, and up a moment later. A notch is heard as all of
-// those along a slider.
+// Both is a key as somebody hears who tries it: down, and up a moment later.
 func (l *Library) Both(name string) []int16 {
-	if _, part, _ := settings.Themed(name); ways(name) && part == settings.Notch {
-		return l.slide(name)
-	} else if ways(name) {
+	if ways(name) {
 		return l.key(name, 0, 0, 1)
 	}
 	down, up := l.key(name, 0, 0, 1), l.key(name, 1, 0, 1)
@@ -297,8 +274,7 @@ func (l *Library) Both(name string) []int16 {
 	return append(append(down, make([]int16, 2*hw.Rate*4/100)...), up...)
 }
 
-// Taste is a theme as somebody hears who tries it: a press, some notches, the start and the end of listening,
-// and a message.
+// Taste is a theme as somebody hears who tries it: a press, the start and the end of listening, and a message.
 func (l *Library) Taste(theme string) (out []int16) {
 	at := 0 // samples
 	put := func(s []int16, rest time.Duration) {
@@ -312,7 +288,6 @@ func (l *Library) Taste(theme string) (out []int16) {
 	}
 	put(l.Both(theme+"-press"), 420*time.Millisecond)
 	put(l.Both(theme+"-press"), 520*time.Millisecond)
-	put(l.Both(theme+"-notch"), 1050*time.Millisecond)
 	put(l.Sound(theme+"-heard"), 950*time.Millisecond)
 	put(l.Sound(theme+"-done"), 950*time.Millisecond)
 	put(l.Sound(theme+"-note"), 0)

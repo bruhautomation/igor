@@ -227,7 +227,7 @@ func (p *Panel) sounding(mux *http.ServeMux) {
 		if b == nil {
 			var s []int16
 			switch as := r.URL.Query().Get("as"); as {
-			case settings.Press, settings.Notch, settings.Swipe:
+			case settings.Press, settings.Swipe:
 				s = p.shelf.Both(id)
 			case settings.Theme:
 				s = p.shelf.Taste(id)

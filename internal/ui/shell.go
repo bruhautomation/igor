@@ -71,7 +71,7 @@ type Do struct {
 	Cancel func()
 	Quiet  func() // the alarm
 	Music  func(what string)
-	// Tick is a finger that did something to be heard: surface.Tap, Notch or Swipe, and which key or notch it was.
+	// Tick is a finger that did something to be heard: surface.Tap or Swipe, and which key it was.
 	Tick    func(what string, which int, k float64)
 	Lift    func(after time.Duration) // the key comes up again
 	Sound   func(name string)         // the sound of a moment, by its setting
@@ -192,6 +192,9 @@ type Shell struct {
 	roll     float64
 	rollMost float64
 	fling    float64
+	landing  *finger // one that is just being put down
+	due      *due    // the press it will have been, if it does not go anywhere
+	struck   bool    // a press was heard, and nothing yet of its coming up
 
 	light     lamp
 	measured  time.Time
@@ -339,9 +342,10 @@ func (s *Shell) loudly() bool {
 
 // lift is a key that comes up again, after a while when it only just went down.
 func (s *Shell) lift(after time.Duration) {
-	if s.loudly() && s.Do.Lift != nil {
+	if s.struck && s.loudly() && s.Do.Lift != nil {
 		s.Do.Lift(after)
 	}
+	s.struck = false
 }
 
 // stepped lets somebody hear how loud it is now.
@@ -356,9 +360,16 @@ func (s *Shell) stepped() {
 // click is one of surface.Tap, Notch and Swipe, 0 to 1 strong.
 func (s *Shell) click(what string, k float64) { s.sound(what, 0, k) }
 
-// sound is a click of one key among others, or of one notch: which of them it is, it keeps its sound.
+// sound is a click of one key among others: which of them it is, it keeps its sound. A slider is silent, and only felt.
 func (s *Shell) sound(what string, which int, k float64) {
-	if s.loudly() {
+	if what == surface.Tap {
+		if s.landing != nil { // it may be the beginning of a swipe: see due
+			s.due, s.struck = &due{s.landing, which, k, s.clock()}, false
+			return
+		}
+		s.struck = true
+	}
+	if what != surface.Notch && s.loudly() {
 		s.Do.Tick(what, which, k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {

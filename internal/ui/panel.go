@@ -56,7 +56,7 @@ func (s *Shell) slider(id, icon string, x, y, w float32, v float64, to func(v fl
 	}}
 }
 
-// notches is what a slider sounds like on its way from one place to another, the same as those on a dashboard.
+// notches is what a slider feels like on its way from one place to another, the same as those on a dashboard.
 func (s *Shell) notches(from, to float64) {
 	a, b := math.Round(from*100/surface.Fine), math.Round(to*100/surface.Fine)
 	switch {

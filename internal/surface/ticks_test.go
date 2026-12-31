@@ -20,13 +20,13 @@ func TestEveryNotchClicks(t *testing.T) {
 	}{
 		{"a full slide in one movement", func() { s.ticks(0, 100, 0) }, []float64{1}},
 		{"and most of it back", func() { s.ticks(100, 20, 0) }, []float64{.5}},
-		{"no notch passed", func() { s.ticks(41.5, 43, 0) }, nil},
+		{"no notch passed", func() { s.ticks(41.5, 44, 0) }, nil},
 		{"a slow slide", func() {
 			for v := 40.; v < 60; v++ {
 				s.ticks(v, v+1, 0)
 			}
-		}, []float64{.5, .5, .5, .5, .5, .5, .5, .5}},
-		{"in steps of five", func() { s.ticks(40, 45, 5); s.ticks(45, 50, 5) }, []float64{.5, .5}},
+		}, []float64{.5, .5}},
+		{"in steps of five, felt every ten", func() { s.ticks(40, 45, 5); s.ticks(45, 50, 5) }, []float64{.5}},
 		{"a fan of four speeds, off to full", func() { s.stepped_(&control{Steps: 4}, 0, 100, 0) }, []float64{.75, .75, .75, 1}},
 		{"down two", func() { s.stepped_(&control{Steps: 4}, 75, 25, 0) }, []float64{.75, .75}},
 		{"from between two", func() { s.stepped_(&control{Steps: 4}, 47, 50, 0) }, []float64{.75}},

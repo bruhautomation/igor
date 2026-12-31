@@ -64,7 +64,7 @@ type control struct {
 	sentAt          float64
 }
 
-// What a finger feels and hears. Each has a sound of its own: the setting "sound." and this.
+// What a finger feels and hears. A key and a swipe have a sound of their own: the setting "sound." and this. A notch is only felt.
 const (
 	Tap   = "tap"   // a key, a switch or a tile goes down
 	Notch = "notch" // a slider or a knob is taken hold of, or passes a notch

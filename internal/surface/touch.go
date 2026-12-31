@@ -108,6 +108,12 @@ func (s *Surface) Held(id int) (held, moves bool) {
 	return f != nil, f != nil && f.move != nil && (f.moved || !f.upright)
 }
 
+// Taps says whether a finger presses what it is on, once it is lifted: it has not gone anywhere.
+func (s *Surface) Taps(id int) bool {
+	f := s.fingers[id]
+	return f != nil && f.tap != nil && !f.moved
+}
+
 // At is the page that is up, and Order the pages a swipe comes by. Of a page under another, At is itself
 // and Home the one it is under.
 func (s *Surface) At() int { return s.page }
@@ -164,12 +170,12 @@ func catch(v float64) float64 {
 	return v
 }
 
-// Fine is how far the notches along a slider are from each other, in hundredths of the way: so close that they run
-// into each other, and sound like something that slides and not like keys.
-const Fine = 2.5
+// Fine is how far the notches along a slider are from each other, in hundredths of the way: a device that can shake
+// lets them be felt.
+const Fine = 10.
 
-// ticks clicks when something slides past a notch, louder at the ends. A finger that passes several between two
-// pictures makes one click: all of them at once would be a bang. steps is how far it moves at a time, 0 for freely.
+// ticks tells of a notch that something slides past, stronger at the ends. A finger that passes several between two
+// pictures makes one of them. steps is how far it moves at a time, 0 for freely.
 func (s *Surface) ticks(a, b, steps float64) {
 	n := max(steps, Fine)
 	from, to := math.Round(a/n), math.Round(b/n)

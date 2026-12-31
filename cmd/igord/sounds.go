@@ -24,13 +24,13 @@ func (g *igor) shelve(state string) {
 		for _, d := range g.set.Moments() {
 			g.shelf.Sound(g.set.Sound(d.Key))
 		}
-		for _, k := range []string{surface.Tap, surface.Notch, surface.Swipe} {
+		for _, k := range []string{surface.Tap, surface.Swipe} {
 			g.shelf.Press(g.set.Sound("sound."+k), 0, 0)
 		}
 	}()
 }
 
-// touched plays what a finger did: surface.Tap, Notch or Swipe, and which key or notch it was.
+// touched plays what a finger did: surface.Tap or Swipe, and which key it was.
 func (g *igor) touched(what string, which int, k float64) {
 	if g.mix == nil {
 		return
@@ -202,7 +202,7 @@ func (g *igor) try(id, kind string) error {
 		s = g.shelf.Taste(id)
 	case id == "same" || kind == settings.Release:
 		s = g.shelf.Release(id, g.set.Sound("sound.tap"))
-	case kind == settings.Press || kind == settings.Notch || kind == settings.Swipe || id == "tap":
+	case kind == settings.Press || kind == settings.Swipe || id == "tap":
 		if id == "tap" {
 			id = g.set.Sound("sound.tap")
 		}

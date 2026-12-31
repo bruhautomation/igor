@@ -468,7 +468,7 @@ func TestThemes(t *testing.T) {
 			var s []int16
 			ms := 100
 			switch d.Sound {
-			case settings.Press, settings.Notch, settings.Swipe:
+			case settings.Press, settings.Swipe:
 				ms = 10
 				s = l.Press(id, 0, 1)
 				if n := len(l.takes(id)); n < 4 {
@@ -516,14 +516,14 @@ func TestThemes(t *testing.T) {
 		}
 	}
 	for _, th := range settings.Themes {
-		if s := l.Taste(th.Value); Long(s) < 3*time.Second || Long(s) > 6*time.Second {
+		if s := l.Taste(th.Value); Long(s) < 2*time.Second || Long(s) > 6*time.Second {
 			t.Errorf("the taste of %s takes %v", th.Name, Long(s))
 		}
 		if s := l.Release("same", th.Value+"-press"); s == nil {
 			t.Errorf("%s does not come up again", th.Name)
 		}
 	}
-	if l.Release("same", "felt-notch") != nil {
-		t.Error("a notch came up again")
+	if l.Release("same", "felt-swipe") != nil {
+		t.Error("a swipe came up again")
 	}
 }

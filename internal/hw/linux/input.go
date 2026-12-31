@@ -39,9 +39,15 @@ type event struct {
 
 func decode(b []byte) (out []event) {
 	size := int(unsafe.Sizeof(unix.Timeval{})) + 8
+	now := time.Now()
 	for ; len(b) >= size; b = b[size:] {
-		e := b[size-8:]
-		out = append(out, event{at: time.Now(), kind: binary.LittleEndian.Uint16(e), code: binary.LittleEndian.Uint16(e[2:]), value: int32(binary.LittleEndian.Uint32(e[4:]))})
+		e, at := b[size-8:], now
+		var tv unix.Timeval // when it happened. How fast a finger is depends on it, and this may be read much later
+		copy(unsafe.Slice((*byte)(unsafe.Pointer(&tv)), size-8), b)
+		if late := now.Sub(time.Unix(int64(tv.Sec), int64(tv.Usec)*1000)); late > 0 && late < time.Second {
+			at = now.Add(-late)
+		}
+		out = append(out, event{at: at, kind: binary.LittleEndian.Uint16(e), code: binary.LittleEndian.Uint16(e[2:]), value: int32(binary.LittleEndian.Uint32(e[4:]))})
 	}
 	return out
 }

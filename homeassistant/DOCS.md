@@ -133,10 +133,10 @@ voice and a character of its own.
 
 ## Sounds
 
-**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with a press, the
-ticks of a slider and all the short tunes that belong to it. The triangle plays a little of each.
+**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with a press
+and all the short tunes that belong to it. The triangle plays a little of each.
 
-Below it is one line for each moment in which a device makes a sound: when you press and let go, move a slider, or swipe, when a
+Below it is one line for each moment in which a device makes a sound: when you press and let go, or swipe, when a
 device starts, when it starts to listen and has heard you, when something goes wrong, when a timer ends, when the intercom rings, when the microphone goes off, and more. All of
 them follow the theme until you choose something else, and the line under the theme brings those back that do not. The triangle plays what is chosen. Click the name to hear the others and choose one. **Play on** plays them on a device
 instead of in your browser, which tells you best how they will sound.
@@ -230,5 +230,8 @@ The screens get their panels from this app at port 8098, each with a key of its 
 ## When a device is not reached
 
 - **It does not answer:** it is off, or on a network Home Assistant cannot reach.
+- **It is on, but Home Assistant asks for its encryption key**, or shows everything on it as unavailable: the two no longer have the same key.
+  On the device's screen, or on its own page in a browser, choose **About**, **Forget Home Assistant**. Then reload the device in Home
+  Assistant under Settings, Devices & services, ESPHome. It gets a new key by itself, and keeps its settings and its place in Home Assistant.
 - **Its Igor is too old for this panel:** put a newer one on the device.
 - **Its address is not known:** Home Assistant has no connection to it at the moment.

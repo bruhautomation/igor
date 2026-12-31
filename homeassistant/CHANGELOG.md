@@ -1,5 +1,17 @@
 # Changes
 
+## 0.9.4
+
+### Devices
+
+- **A short, natural swipe turns the page.** Pages often sprang back, because a slow screen took a quick finger for a slow one, and a slow one had
+  to drag the page past the middle. Now a flick is enough, however short, or a fifth of the way without haste. A swipe may go in a curve, and
+  you can swipe again while the page still moves. The panel at the top opens and closes as easily.
+- **A swipe no longer sounds like a button.** One that began on a button clicked as the finger came down. Now a button is heard once it is
+  clear that you press it: as you let go, or a moment after you hold it.
+- **Sliders are silent.** The ticks under a moving slider or knob are gone, on the panels and at the top of the screen, and so is the choice
+  for them. The volume still says how loud it is, once, as you let go. A device that can vibrate lets you feel every tenth of the way.
+
 ## 0.9.3
 
 ### Devices

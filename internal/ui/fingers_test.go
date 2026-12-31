@@ -355,7 +355,7 @@ func TestPressAndLift(t *testing.T) {
 		all   string
 	}{{false, "down", "down up"}, {true, "", "down up"}} {
 		got = nil
-		f := &finger{on: onSettings, at: b.at}
+		f := &finger{on: onSettings}
 		at := hw.Touch{Phase: hw.Down, At: b.at}
 		v := b.view(onSettings)
 		for i := range v.parts {
@@ -385,33 +385,27 @@ func TestPressAndLift(t *testing.T) {
 	}
 }
 
-// The sliders of the quick panel have notches of their own all the way, and the volume says how loud it is at the end.
-func TestPanelNotches(t *testing.T) {
+// The sliders of the quick panel are silent, and the volume says how loud it is at the end.
+func TestSilentSliders(t *testing.T) {
 	b := newBench(t, 1280, 800)
 	b.set("sound.level", 20.)
 	b.run(6 * time.Second)
 	b.Act("panel")
 	b.run(time.Second)
-	n, others, ends := 0, 0, 0
-	b.Do.Tick = func(what string, _ int, _ float64) {
-		if what == surface.Notch {
-			n++
-		} else {
-			others++
-		}
-	}
+	ticks, ends := 0, 0
+	b.Do.Tick = func(string, int, float64) { ticks++ }
 	b.Do.Sound = func(string) { ends++ }
 	p := b.view(onPanel)
 	for _, id := range []string{"bright", "volume"} {
-		n, others, ends = 0, 0, 0
+		ticks, ends = 0, 0
 		for i := range p.parts {
 			if r := p.parts[i].r; p.parts[i].id == id {
 				b.drag(r.Min.X+r.Dx()/4, r.Min.Y+r.Dy()/2, r.Min.X+r.Dx()*3/4, r.Min.Y+r.Dy()/2, 30, true)
 				break
 			}
 		}
-		if want := map[string]int{"volume": 1}[id]; n < 12 || others != 0 || ends != want {
-			t.Errorf("%s: %d notches on the way, %d other touches, %d sounds at the end", id, n, others, ends)
+		if want := map[string]int{"volume": 1}[id]; ticks != 0 || ends != want {
+			t.Errorf("%s: %d sounds on the way, %d at the end", id, ticks, ends)
 		}
 	}
 }

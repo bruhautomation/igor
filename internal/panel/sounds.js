@@ -17,7 +17,7 @@ async function hear(s, v, l) {
   const was = playsWhat; hush(); if (silent(v) || was && was == s.key + v) return;
   const sound = ofTheme(s.key, v, l);
   if (playAt) { let r; try { r = await post('api/try/' + encodeURIComponent(playAt), { id: sound, kind: s.sound }) } catch { r = null } tuneSaid = r?.ok ? '' : r ? 'It did not play: ' + (await r.text()).trim() : 'The panel does not answer.'; const p = $('tune-said'); if (p) p.textContent = tuneSaid; return }
-  const of = tapOf(l), id = v == 'tap' ? of : sound, as = v == 'tap' ? 'press' : ['press', 'notch', 'swipe', 'theme'].find(k => k == s.sound);
+  const of = tapOf(l), id = v == 'tap' ? of : sound, as = v == 'tap' ? 'press' : ['press', 'swipe', 'theme'].find(k => k == s.sound);
   const a = new Audio('api/sound/' + encodeURIComponent(id) + (as ? '?as=' + as : s.sound == 'release' ? '?as=release&of=' + encodeURIComponent(of) : ''));
   playing = a; playsWhat = s.key + v; marks(); a.onended = a.onerror = () => { if (playing == a) hush() }; a.play().catch(() => { if (playing == a) hush() });
 }

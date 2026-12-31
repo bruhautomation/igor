@@ -37,14 +37,92 @@ type finger struct {
 	part         *part
 	edge         int // -1 the top, 1 the bottom
 	from         float64
-	vx, vy       float64 // pixels a second, smoothed
-	at           time.Time
+	page         float64     // the one the pages were at, or on their way to, when it took hold of them
+	trail        []footprint // where it was lately
+	since        time.Time   // when it came down, by the clock of the touch itself
 	held         bool
 	down         bool // it pressed a key that has not come up yet
 }
 
+// footprint is where a finger was, and when. That is the time of the touch itself: while a picture is drawn, several of
+// them wait, and by the time they are looked at they would all seem to have come at once.
+type footprint struct {
+	x, y int
+	at   time.Time
+}
+
+func (f *finger) been(x, y int, at time.Time) {
+	if n := len(f.trail); n > 0 && !at.After(f.trail[n-1].at) {
+		f.trail[n-1].x, f.trail[n-1].y = x, y
+		return
+	}
+	if f.trail = append(f.trail, footprint{x, y, at}); len(f.trail) > 24 {
+		f.trail = slices.Delete(f.trail, 0, 8)
+	}
+}
+
+// pace is how fast it went as it left the screen, in pixels a second: over its last tenth of a second. One that
+// rested before it was lifted did not go at all.
+func (f *finger) pace(left time.Time) (x, y float64) {
+	n := len(f.trail) - 1
+	if n < 1 || left.Sub(f.trail[n].at) > 90*time.Millisecond {
+		return 0, 0
+	}
+	last, i := f.trail[n], n-1
+	for i > 0 && last.at.Sub(f.trail[i-1].at) <= 100*time.Millisecond {
+		i--
+	}
+	dt := max(last.at.Sub(f.trail[i].at).Seconds(), .008)
+	return float64(last.x-f.trail[i].x) / dt, float64(last.y-f.trail[i].y) / dt
+}
+
+// when is the time of a touch, on the clock that now is of.
+func when(t hw.Touch, now time.Time) time.Time {
+	if late := now.Sub(t.At); late < 0 || late > time.Second {
+		return now
+	}
+	return t.At
+}
+
 // twice is how soon a second tap has to come to be one with the first.
 const twice = 350 * time.Millisecond
+
+// due is a press that is not heard yet. A swipe begins on a button as often as not, and must not sound like one: so it
+// waits until the finger is lifted, or has stayed where it is for a moment.
+type due struct {
+	f     *finger
+	which int
+	k     float64
+	at    time.Time
+}
+
+const stays = 160 * time.Millisecond
+
+// strike lets it be heard.
+func (s *Shell) strike() {
+	if d := s.due; d != nil {
+		s.due = nil
+		s.sound(surface.Tap, d.which, d.k)
+	}
+}
+
+// ripe strikes what a finger keeps down.
+func (s *Shell) ripe() {
+	d := s.due
+	if d == nil || s.clock().Sub(d.at) < stays || math.Hypot(float64(d.f.x-d.f.x0), float64(d.f.y-d.f.y0)) > float64(4*s.u) {
+		return
+	}
+	for id, f := range s.fingers {
+		if f == d.f && s.presses(id, f) {
+			s.strike()
+		}
+	}
+}
+
+// presses says whether a finger does what is under it if it is lifted now.
+func (s *Shell) presses(id int, f *finger) bool {
+	return f.what == undecided && !f.held || f.what == surfing && s.surf.Taps(id)
+}
 
 // nap is what a touch interrupted. Until its fingers are gone, and a second tap would have come, whatever
 // touches the screen belongs to the waking: it can be a tap, a swipe or a hold, and presses nothing.
@@ -127,7 +205,7 @@ func (s *Shell) view(l layer) *view {
 
 func (s *Shell) down(t hw.Touch, now time.Time) {
 	l := s.topLayer()
-	f := &finger{x0: t.X, y0: t.Y, x: t.X, y: t.Y, began: now, on: l, at: now}
+	f := &finger{x0: t.X, y0: t.Y, x: t.X, y: t.Y, began: now, on: l, since: when(t, now), trail: []footprint{{t.X, t.Y, when(t, now)}}}
 	if l == onSaver || s.sleeping { // whatever it turns out to be, it wakes the screen
 		if len(s.fingers) == 0 {
 			s.nap = nap{was: true, saver: s.resting()}
@@ -166,7 +244,12 @@ func (s *Shell) down(t hw.Touch, now time.Time) {
 	if f.edge != 0 {
 		return
 	}
+	s.strike() // that of a finger before this one
+	s.landing = f
 	s.press(t.ID, f, t)
+	if s.landing = nil; s.due != nil {
+		time.AfterFunc(stays+5*time.Millisecond, func() { s.Post((*Shell).ripe) })
+	}
 }
 
 // many is what several fingers do together: a tap, a swipe one way, or a slide that sets something.
@@ -199,6 +282,7 @@ func (s *Shell) joins(f *finger, now time.Time) bool {
 			if g.what != undecided && g.what != rousing && (g.what != surfing || now.Sub(g.began) >= 250*time.Millisecond) {
 				return false
 			}
+			s.struck = false
 			s.surf.Up(id, true)
 			g.what = joined
 			m.began = g.began
@@ -346,12 +430,7 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 }
 
 func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
-	if dt := now.Sub(f.at).Seconds(); dt > .001 {
-		k := min(dt*25, 1)
-		f.vx += (float64(t.X-f.x)/dt - f.vx) * k
-		f.vy += (float64(t.Y-f.y)/dt - f.vy) * k
-		f.at = now
-	}
+	f.been(t.X, t.Y, when(t, now))
 	if f.what == joined {
 		s.going(float64(t.X-f.x), float64(t.Y-f.y), now)
 		f.x, f.y = t.X, t.Y
@@ -361,6 +440,9 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 	dx, dy := t.X-f.x0, t.Y-f.y0
 	far := math.Hypot(float64(dx), float64(dy)) > float64(13*s.u)
 	across := abs(dx) > abs(dy)*5/4
+	if f.on == onBase && f.edge == 0 { // nothing there goes up or down, and a thumb goes in a curve
+		across = abs(dx) > abs(dy)*3/4
+	}
 	switch f.what {
 	case undecided:
 		if far {
@@ -372,6 +454,7 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 	case surfing:
 		if _, moves := s.surf.Held(id); far && !moves && across { // a key does not mind being let go
+			s.struck = false
 			s.surf.Up(id, true)
 			f.what = undecided
 			s.decide(id, f, t, across, dx, dy)
@@ -411,7 +494,7 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 func abs(v int) int { return max(v, -v) }
 
 func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
-	s.pressed = ""
+	s.pressed, s.struck = "", false
 	f.x0, f.y0 = t.X, t.Y // it starts from here, without a jump
 	switch {
 	case f.edge == -1 && dy > 0 && !across:
@@ -452,14 +535,21 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 			f.what = nothing
 		}
 	case f.on == onBase && across && s.Set.Is("gesture.pages") && len(s.pages) > 1:
-		f.what, f.from = turning, s.strip.v
+		f.what, f.from, f.page = turning, s.strip.v, math.Round(s.strip.to)
 	default:
 		f.what = nothing
 	}
 }
 
 func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
-	quick := now.Sub(f.at) < 90*time.Millisecond
+	vx, vy := f.pace(when(t, now))
+	if s.due != nil && s.due.f == f {
+		if s.presses(id, f) {
+			s.strike()
+			s.lift(70 * time.Millisecond)
+		}
+		s.due = nil
+	}
 	if f.down {
 		f.down = false
 		s.lift(0)
@@ -511,40 +601,53 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	case surfing:
 		s.surf.Up(id, false)
 	case turning:
-		to := math.Round(s.strip.v)
-		if quick && math.Abs(f.vx) > 260*float64(s.u) { // a flick turns one page, however short
-			if f.vx < 0 {
-				to = math.Floor(f.from+1e-6) + 1
-			} else {
-				to = math.Ceil(f.from-1e-6) - 1
-			}
-		}
-		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
-		if s.strip.to != f.from {
+		s.strip.to = min(max(f.page+s.turned(f, vx, when(t, now).Sub(f.since) < 450*time.Millisecond), 0), float64(len(s.pages)-1))
+		if s.strip.to != f.page {
 			s.click(surface.Swipe, 1)
 		}
 	case pulling, leaving:
-		g, up := &s.panel, f.vy < 0
+		g, was := &s.panel, math.Round(f.from)
 		if f.on == onSettings {
 			g = &s.setting
 		}
-		if quick && math.Abs(f.vy) > 200*float64(s.u) {
+		switch {
+		case vy > 160*float64(s.u):
 			g.to = 1
-			if up {
-				g.to = 0
-			}
-		} else {
-			g.to = math.Round(g.v)
+		case vy < -160*float64(s.u):
+			g.to = 0
+		case math.Abs(g.v-was) > .25:
+			g.to = 1 - was
+		default:
+			g.to = was
 		}
 	case rolling:
-		if quick {
-			s.fling = -f.vy
-		}
+		s.fling = -vy
 	case sliding:
 		f.part.slide(hw.Up, float32(t.X), float32(t.Y))
 	case rousing:
 		s.tapped(now)
 	}
+}
+
+// turned is how many pages a finger turned that let go of them: 1, -1, or 0 when they go back to where they were. A
+// flick is enough, however short, and so is a fifth of the way without any haste. A brief touch is a flick also when
+// the finger was slower at its end, or the screen noticed late that it is gone. Whoever ends by going the other way
+// has thought better of it.
+func (s *Shell) turned(f *finger, vx float64, brief bool) float64 {
+	went, off := s.strip.v-f.from, s.strip.v-f.page
+	switch flick := 160 * float64(s.u); {
+	case vx < -flick && went > 0:
+		return 1
+	case vx > flick && went < 0:
+		return -1
+	case math.Abs(vx) > flick:
+		return 0
+	case off > .2 && went > .1, brief && went > .015:
+		return 1
+	case off < -.2 && went < -.1, brief && went < -.015:
+		return -1
+	}
+	return 0
 }
 
 // tapped is one finger on an empty place, or on a screen that was resting. That counts as an empty place on
@@ -618,6 +721,7 @@ func (s *Shell) lingers() bool {
 // finger that stays where it is.
 func (s *Shell) scroll() {
 	held := false
+	s.ripe()
 	for _, f := range s.fingers {
 		held = held || f.what == rolling
 		if len(s.fingers) != 1 || s.now.Sub(f.began) < 600*time.Millisecond {

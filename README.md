@@ -98,9 +98,12 @@ Code, with the device beside you:
 - **Eight home screens**, from one big clock to the weather, today's plan or the whole week
 - **Gestures:** taps and swipes with one to four fingers do what you choose, and two, three or four fingers that slide turn the volume or the
   brightness
-- **Sound themes:** mechanical keys, felt piano, wood, kalimba, chimes or soft. One choice sets everything you hear, from a press, a
-  slider's notches and a swipe to listening, timers and the intercom, all from one instrument. Each sound can still be another one, or
+- **Sound themes:** mechanical keys, felt piano, wood, kalimba, chimes or soft. One choice sets everything you hear, from a press
+  to listening, timers and the intercom, all from one instrument. Each sound can still be another one, or
   a file of your own
+- **A start of its own:** two beats of a heart and two notes, with the picture on a screen or the ring of lights
+- **Setup over your phone:** a device that finds no Wi-Fi it knows opens a network of its own, and a page there asks for yours. Holding both
+  volume buttons for twelve seconds erases it, to give it away or start over
 - **Calendars:** Home Assistant's, as a month, a week or what is coming up, and as a screensaver
 - **Intercom:** talk from one device to another, or to all of them. Devices take turns, so that they do not hear themselves; when several hear
   you, only the closest answers

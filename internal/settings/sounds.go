@@ -13,13 +13,12 @@ const (
 	Release = "release" // and coming up
 	Tone    = "tone"    // a short sound
 	Loop    = "loop"    // one that goes on until somebody stops it
-	Notch   = "notch"   // the detent of a slider or a knob
 	Swipe   = "swipe"   // something going by under a finger
 	Theme   = "theme"   // a whole set of sounds
 )
 
-// Themes are sets of sounds that belong together: one instrument, one key, the same short tunes, and a press,
-// a notch and a swipe to go with them. The sound of a theme for one thing is "felt-timer": see Part.
+// Themes are sets of sounds that belong together: one instrument, one key, the same short tunes, and a press
+// and a swipe to go with them. The sound of a theme for one thing is "felt-timer": see Part.
 var Themes = opts("mechanical", "Mechanical", "felt", "Felt piano", "wood", "Wood", "kalimba", "Kalimba", "chimes", "Chimes", "soft", "Soft")
 
 // AsTheme is the choice of every single sound that leaves it to the theme.
