@@ -1,0 +1,58 @@
+# Amazon Echo Spot, 1st generation (2017), with the round screen. Nobody has run Igor on one yet. All of this is what others
+# published: see notes.md.
+format: 1
+id: amazon-rook
+name: Echo Spot 1st generation
+maker: Amazon
+model: VN94DQ
+known_as: { file: /proc/idme/device_type_id, is: A10A33FOX2NUBK }
+seen_as:
+  model: [AEORK]
+  product: [rook]
+  label: [VN94DQ]
+not_the_same_as: [AEOBL]           # the Echo Spot of 2024: half a screen, Amazon's new system, no way in
+chip: mt8163
+cpu: arm64
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: firebreak writes Fire OS 5 again
+  tested: reported
+  never: write the preloader, lk or tee1. There is no second way in below them on this one
+
+screen:
+  known_by: reported
+  size: [480, 480]                 # round: the corners are not there. Igor has no layout for that yet
+  diagonal_in: 2.5
+backlight: unknown
+touch: { known_by: unknown }
+
+speaker: { known_by: reported }    # TLV320AIC32x4 and an amplifier; a 3.5 mm jack
+microphone:
+  known_by: reported
+  path: /dev/snd/pcmC0D22c         # six channels at 16 kHz: four microphones, then what the speaker plays
+  count: 4
+sensors: unknown                   # light: OPT3001
+buttons:
+  known_by: reported
+  names: [gpio-keys, mtk-kpd]
+  keys: { 115: volume-up, 114: volume-down }
+mute: { known_by: reported }       # its button is 116 on mtk-kpd. With others' 4.9 kernel it is a mute in software only
+lights: none
+vibration: none
+camera: { known_by: reported }     # GC0312, 640x480
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # Broadcom BCM43569, unlike the other Echos
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

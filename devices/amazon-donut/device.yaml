@@ -1,0 +1,57 @@
+# Amazon Echo Dot, 3rd generation, the 2018 board. Nobody has run Igor on one yet. All of this is what others published: see notes.md.
+# The 2019 board is amazon-crumpet. Sound, lights and buttons are alike, and the way in is not.
+format: 1
+id: amazon-donut
+name: Echo Dot 3rd generation (2018)
+maker: Amazon
+model: D9N29T
+known_as: { file: /proc/idme/device_type_id, is: A32DOYMUN6DTXA }   # reported. A32DDESGESSHZA is a 3rd generation Dot too, unknown which
+seen_as:
+  model: [AEODN]
+  product: [donut, donut_puffin]
+  label: [D9N29T]
+not_the_same_as: [C78MP8, AEODB]   # the 2019 board, and the one with a clock: no way in is published for the clock
+chip: mt8516
+cpu: arm                           # the processor and Amazon's kernel are 64-bit, its programs 32-bit
+memory_mb: unknown
+storage_gb: unknown                # an eMMC, not raw flash as in the 2019 board
+
+route: echo
+status: described
+needs_soldering: true              # or a printed holder with spring pins; five volts must never be connected
+erases_everything: true
+way_back:
+  possible: true
+  how: firebreak writes Fire OS 6 again and locks it
+  tested: reported
+  never: write the preloader, lk or tee1 with anything but the unlock
+
+screen: none
+backlight: none
+touch: none
+
+speaker: { known_by: reported }    # TAS2770: 96 kHz and 16 bits only. The jack is another path, 48 kHz only
+microphone:
+  known_by: reported
+  path: /dev/snd/pcmC0D1c          # 16 kHz, two TLV320ADC3101
+  count: 4
+lights:
+  known_by: reported
+  count: 12                        # IS31FL3236. No driver here yet: its file is not checked on this board
+buttons:
+  known_by: reported
+  names: [keys]
+  keys: { 115: volume-up, 114: volume-down, 138: action }
+mute: { known_by: reported }       # the button cuts the microphones by itself
+sensors: unknown                   # light: TSL2572
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7668. Never unload its driver
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []
