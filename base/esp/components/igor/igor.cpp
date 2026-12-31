@@ -1,5 +1,6 @@
 #include "igor.h"
 
+#include "esphome/components/api/api_server.h"
 #include "esphome/components/network/util.h"
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/application.h"
@@ -295,8 +296,22 @@ void Igor::press_(const char *kind, bool again) {
   this->act(this->does_(kind));
 }
 
+// forget_ lets go of Home Assistant, so that it can be added again. The settings stay.
+bool Igor::forget_() {
+  ESP_LOGI(TAG, "The device forgot its Home Assistant, and can be added again");
+  return api::global_api_server != nullptr && api::global_api_server->clear_noise_psk(true);
+}
+
 void Igor::button(bool down) {
   uint32_t now = millis();
+  if (!down && this->mine_held_ != 0) {
+    this->mine_held_ = 0;
+    return;
+  }
+  if (down && this->mine_waits_ && !this->ringing_) {
+    this->mine_held_ = now | 1;
+    return;
+  }
   if (down) {
     this->pressed_ = now;
     // While something rings, any button is the one that stops it.
@@ -332,6 +347,16 @@ void Igor::button(bool down) {
 
 void Igor::presses_() {
   uint32_t now = millis();
+  if (this->mine_waits_) {
+    if (this->mine_held_ != 0 && now - this->mine_held_ > HELD) {
+      this->mine_done_ = this->forget_();
+      this->mine_waits_ = false;
+    } else if (int32_t(now - this->mine_till_) > 0) {
+      this->mine_waits_ = false;
+    }
+    if (!this->mine_waits_)
+      this->here_till_ = now;
+  }
   if (this->down_ && now - this->pressed_ > WIPE) {
     ESP_LOGW(TAG, "It was asked to forget everything");
     this->set.forget();

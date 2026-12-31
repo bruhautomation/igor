@@ -209,6 +209,8 @@ esp_err_t Igor::get_(httpd_req_t *r, const std::string &path) {
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     return httpd_resp_send(r, reinterpret_cast<const char *>(this->page_), this->page_size_);
   }
+  if (path == "/api/mine")
+    return this->mine_(r, false);
   if (path != "/api/state" && path != "/api/sensors")
     return fail(r, "404 Not Found", "404 page not found");
   if (!this->known_(r))
@@ -219,6 +221,8 @@ esp_err_t Igor::get_(httpd_req_t *r, const std::string &path) {
 esp_err_t Igor::post_(httpd_req_t *r, const std::string &path) {
   if (path == "/api/enter")
     return this->enter_(r);
+  if (path == "/api/mine")
+    return this->mine_(r, true);
   if (!this->known_(r))
     return fail(r, "401 Unauthorized", "The code is needed.");
   if (path == "/api/set")
@@ -231,11 +235,34 @@ esp_err_t Igor::post_(httpd_req_t *r, const std::string &path) {
     return this->word_(r);
   if (path == "/api/update")
     return this->renew_(r);
+  if (path == "/api/forget") {
+    bool did = false;
+    this->in_loop_([&]() { did = this->forget_(); });
+    return did ? httpd_resp_sendstr(r, "") : fail(r, "500 Internal Server Error", "It could not be forgotten.");
+  }
   if (path == "/api/find") {
     this->here_till_ = millis() + 5000;
     return httpd_resp_sendstr(r, "");
   }
   return fail(r, "404 Not Found", "404 page not found");
+}
+
+// mine_ is how somebody without the code shows that the device is theirs: a button held for a while, after asking.
+esp_err_t Igor::mine_(httpd_req_t *r, bool ask) {
+  const char *is = "over";
+  this->in_loop_([&]() {
+    if (ask && !this->mine_waits_) {
+      this->mine_done_ = false;
+      this->mine_waits_ = true;
+      this->mine_held_ = 0;
+      this->mine_till_ = this->here_till_ = millis() + WAITS;
+    }
+    is = this->mine_waits_ ? "waiting" : this->mine_done_ ? "done" : "over";
+  });
+  std::string out = std::string("{\"how\":\"button\",\"state\":\"") + is + "\"}";
+  httpd_resp_set_type(r, "application/json");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  return httpd_resp_sendstr(r, out.c_str());
 }
 
 esp_err_t Igor::enter_(httpd_req_t *r) {
@@ -284,6 +311,7 @@ esp_err_t Igor::state_(httpd_req_t *r, bool all) {
     d["house"] = "";
     d["screen"] = false;
     d["mic"] = d["speaker"] = d["alone"] = true;
+    d["through"] = false;
     d["kin"] = Kin::PORT;
     JsonObject u = d["update"].to<JsonObject>();
     u["arch"] = this->device_;

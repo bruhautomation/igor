@@ -152,6 +152,7 @@ class Igor final : public Component {
   esp_err_t get_(httpd_req_t *r, const std::string &path);
   esp_err_t post_(httpd_req_t *r, const std::string &path);
   esp_err_t enter_(httpd_req_t *r);
+  esp_err_t mine_(httpd_req_t *r, bool ask);
   esp_err_t state_(httpd_req_t *r, bool all);
   esp_err_t senses_(httpd_req_t *r);
   esp_err_t setting_(httpd_req_t *r);
@@ -194,6 +195,12 @@ class Igor final : public Component {
   bool down_{false}, done_{false}, waits_{false}, hushed_{false};
   uint32_t next_{0}, pressed_{0};
   void press_(const char *kind, bool again = false);
+
+  // Whose it is: somebody without the code shows it by holding the button, once it was asked.
+  static constexpr uint32_t HELD = 5000, WAITS = 120000;
+  uint32_t mine_till_{0}, mine_held_{0};
+  bool mine_waits_{false}, mine_done_{false};
+  bool forget_();
   std::string does_(const char *kind) const { return this->set.str((std::string("button.action.") + kind).c_str()); }
   void presses_();
 
