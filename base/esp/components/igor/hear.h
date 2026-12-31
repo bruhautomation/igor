@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -176,6 +177,39 @@ using Sound = std::vector<int16_t, Large<int16_t>>;
 struct Note {
   float hz, at, lasts, loud;
 };
+
+/// Finds a sound among those that cmd/igoresp packed, and unpacks it: IMA's four bits a sample. Empty when there is none.
+inline Sound unpack(const uint8_t *p, size_t size, const std::string &name) {
+  static const int16_t STEPS[89] = {
+      7,    8,    9,    10,   11,   12,   13,   14,   16,   17,   19,   21,   23,    25,    28,    31,    34,    37,
+      41,   45,   50,   55,   60,   66,   73,   80,   88,   97,   107,  118,  130,   143,   157,   173,   190,   209,
+      230,  253,  279,  307,  337,  371,  408,  449,  494,  544,  598,  658,  724,   796,   876,   963,   1060,  1166,
+      1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026,  4428,  4871,  5358,  5894,  6484,
+      7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767};
+  static const int8_t THEN[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+  for (const uint8_t *end = p + size; p < end;) {
+    size_t letters = *p++;
+    bool it = name.size() == letters && std::memcmp(p, name.data(), letters) == 0;
+    p += letters;
+    size_t n = p[0] | p[1] << 8 | p[2] << 16 | size_t(p[3]) << 24;
+    int at = p[4], v = 0;
+    p += 5;
+    if (!it) {
+      p += (n + 1) / 2;
+      continue;
+    }
+    Sound out(n);
+    for (size_t i = 0; i < n; i++) {
+      int code = p[i / 2] >> (i % 2 ? 4 : 0) & 15, step = STEPS[at], d = step >> 3;
+      d += (code & 4 ? step : 0) + (code & 2 ? step >> 1 : 0) + (code & 1 ? step >> 2 : 0);
+      v = std::min(std::max(code & 8 ? v - d : v + d, -32768), 32767);
+      at = std::min(std::max(at + THEN[code & 7], 0), 88);
+      out[i] = int16_t(v);
+    }
+    return out;
+  }
+  return {};
+}
 
 /// Soft bells, a little off, at 16 kHz.
 inline Sound bells(float total, std::initializer_list<Note> notes) {

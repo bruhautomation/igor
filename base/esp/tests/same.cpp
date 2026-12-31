@@ -4,6 +4,7 @@
 #include "../components/igor/ring.h"
 
 #include <cstdio>
+#include <fstream>
 #include <iostream>
 
 using namespace esphome::igor;
@@ -43,6 +44,14 @@ int main() {
       uint32_t now, since, ms;
       std::cin >> now >> since >> ms;
       printf("%d\n", passed(now, since, ms));
+    } else if (what == "tune") {  // a file and a name: every sample of it
+      std::string file, name;
+      std::cin >> file >> name;
+      std::ifstream f(file, std::ios::binary);
+      std::string b((std::istreambuf_iterator<char>(f)), {});
+      for (int16_t v : unpack(reinterpret_cast<const uint8_t *>(b.data()), b.size(), name))
+        printf("%d ", v);
+      printf("\n");
     } else if (what == "bell") {
       auto b = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
       printf("%d", int(b.size()));

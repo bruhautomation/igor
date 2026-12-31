@@ -69,6 +69,7 @@ class Igor final : public Component {
   }
   void set_settings(const uint8_t *b, size_t n) { this->list_ = b, this->list_size_ = n; }
   void set_page(const uint8_t *b, size_t n) { this->page_ = b, this->page_size_ = n; }
+  void set_tunes(const uint8_t *b, size_t n) { this->tunes_ = b, this->tunes_size_ = n; }
   void set_microphone(microphone::Microphone *m) { this->mic_ = m; }
   void set_wake_words(micro_wake_word::MicroWakeWord *m) { this->mww_ = m; }
   void set_assistant(voice_assistant::VoiceAssistant *v) { this->va_ = v; }
@@ -134,10 +135,13 @@ class Igor final : public Component {
   void timers_();
   void versions_();
   void hear_(const microphone::AudioCapture &c);
-  bool chimes_() const { return this->set.is("voice.sound") && !(this->set.is("night.quiet") && this->night()); }
 
   // The sound.
   void effect_(const Sound &s) { this->effect_now_ = &s, this->effect_at_ = 0; }
+  /// The sound that was chosen for a moment, or null.
+  const Sound *tune_(const char *key);
+  /// Plays it. At night it keeps still, if that was wished for, unless something went wrong.
+  void chime_(const char *key);
   void sound_();
   void loud_();
   void duck_(bool on);
@@ -207,7 +211,12 @@ class Igor final : public Component {
   void presses_();
 
   // The sound.
-  Sound heard_s_, done_s_, sorry_s_, ring_s_, call_s_;
+  const uint8_t *tunes_{nullptr};
+  size_t tunes_size_{0};
+  Sound beep_;
+  std::map<std::string, std::pair<std::string, Sound>> chosen_;  // by the setting: which it is, and the sound
+  bool step_{false};
+  uint32_t stepped_{0};
   const Sound *effect_now_{nullptr}, *alarm_{nullptr};
   size_t effect_at_{0}, alarm_at_{0};
   std::array<int16_t, Kin::FRAME> frame_{};

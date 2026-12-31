@@ -23,7 +23,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/web"
 )
 
-// left are settings the firmware does not know how to follow yet; nor can it choose between sounds.
+// left are settings the firmware does not know how to follow yet.
 var left = []string{"music.delay"}
 
 type setting struct {
@@ -70,6 +70,12 @@ func run(device, out string) error {
 	if err := squeeze(filepath.Join(out, "page.html.gz"), web.Page()); err != nil {
 		return err
 	}
+	if b, err = sounds(); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, "sounds.bin"), b, 0o644); err != nil {
+		return err
+	}
 	if b, err = yaml.Marshal(entities(defs)); err != nil {
 		return err
 	}
@@ -101,7 +107,17 @@ func Defs(f *profile.File) ([]settings.Def, error) {
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(s.Defs(), func(d settings.Def) bool { return d.Sound != "" || slices.Contains(left, d.Key) }), nil
+	var out []settings.Def
+	for _, d := range s.Defs() {
+		switch {
+		case slices.Contains(left, d.Key), d.Sound != "" && d.Sound != settings.Theme && !slices.Contains(moments, d.Key):
+			continue
+		case d.Sound != "" && d.Sound != settings.Theme:
+			d = carried(d)
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }
 
 func groups(defs []settings.Def) (out []group) {

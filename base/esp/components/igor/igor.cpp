@@ -33,12 +33,7 @@ void Igor::setup() {
       this->visitors_.push_back(v.substr(i, 48));
   }
 
-  // The same sounds as internal/audio/sounds.go makes.
-  this->heard_s_ = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
-  this->done_s_ = bells(.36f, {{880, 0, .07f, .15f}, {698.5f, .075f, .1f, .15f}});
-  this->sorry_s_ = bells(.6f, {{330, 0, .14f, .24f}, {277.2f, .16f, .18f, .24f}});
-  this->ring_s_ = bells(1.9f, {{659.3f, 0, .16f, .3f}, {880, .16f, .16f, .3f}, {784, .32f, .16f, .3f}, {1046.5f, .48f, .3f, .34f}});
-  this->call_s_ = bells(2.6f, {{587.3f, 0, .2f, .24f}, {740, .2f, .24f, .24f}, {587.3f, .7f, .2f, .2f}, {740, .9f, .24f, .2f}});
+  this->beep_ = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
 
   this->kin.id = App.get_name().str();
   this->kin.load();
@@ -115,6 +110,8 @@ void Igor::changed_(const std::string &key) {
     this->mic_->set_mute_state(this->muted());
     if (this->muted() && (this->is_ == Phase::LISTENING || this->is_ == Phase::THINKING))
       this->cancel_();
+    if (millis() > 20000)  // at the start it only finds out where the slide is
+      this->chime_(this->muted() ? "sound.mute" : "sound.unmute");
   } else if (key == "voice.word" || key == "voice.word2" || key == "voice.sense") {
     this->words_apply_();
   } else if (key == "sound.level") {
@@ -407,6 +404,7 @@ void Igor::act(const std::string &what) {
     double v = this->set.num("sound.level") + (what == "volume-up" ? 5 : -5);
     this->volume_till_ = millis() + 1500;
     this->set.set("sound.level", std::min(std::max(v, 0.), 100.));
+    this->step_ = true;
   } else if (what == "play") {
     this->player_->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_TOGGLE).perform();
   } else if (what == "stop") {
@@ -471,7 +469,7 @@ void Igor::begin_(const std::string &phrase) {
   if (this->muted())
     return;
   if (!this->up_) {
-    this->effect_(this->sorry_s_);
+    this->chime_("sound.sorry");
     this->failed_ = millis();
     this->phase_(Phase::FAILED);
     return;
@@ -483,8 +481,8 @@ void Igor::begin_(const std::string &phrase) {
   this->wants_start_ = true;
   this->started_ = millis();
   this->duck_(true);
-  if (this->chimes_())
-    this->effect_(this->heard_s_);
+  if (this->set.is("voice.sound"))
+    this->chime_("sound.heard");
   this->phase_(Phase::LISTENING);
 }
 
@@ -549,8 +547,8 @@ void Igor::on_text(const std::string &said) {
     }
   }
   this->phase_(Phase::THINKING);
-  if (this->chimes_())
-    this->effect_(this->done_s_);
+  if (this->set.is("voice.sound"))
+    this->chime_("sound.done");
 }
 
 void Igor::on_reply(const std::string &text) {
@@ -563,7 +561,7 @@ void Igor::on_error(const std::string &code, const std::string &message) {
   if (code == "duplicate_wake_up_detected" || code == "wake-word-timeout" || this->is_ == Phase::IDLE)
     return;
   ESP_LOGW(TAG, "The conversation ended: %s %s", code.c_str(), message.c_str());
-  this->effect_(this->sorry_s_);
+  this->chime_("sound.sorry");
   this->failed_ = millis();
   this->phase_(Phase::FAILED);
 }
@@ -571,7 +569,7 @@ void Igor::on_error(const std::string &code, const std::string &message) {
 void Igor::ring() {
   this->ringing_ = true;
   this->rings_ = millis();
-  this->alarm_ = &this->ring_s_;
+  this->alarm_ = this->tune_("sound.timer");
   this->alarm_at_ = 0;
   this->duck_(true);
   this->loud_();
@@ -621,7 +619,7 @@ void Igor::call(const std::string &who) {
   bool all = who == "everyone";
   if ((all && (this->muted() || this->kin.peers().empty())) || (!all && p == nullptr)) {
     ESP_LOGI(TAG, "The intercom did not begin");
-    this->effect_(this->sorry_s_);
+    this->chime_("sound.sorry");
     return;
   }
   this->cancel_();
@@ -635,20 +633,18 @@ void Igor::call(const std::string &who) {
 
 void Igor::called_() {
   Call c = this->kin.state();
-  bool chime = !(this->set.is("night.quiet") && this->night());
   this->frame_left_ = 0;
   if (!this->ringing_)
     this->alarm_ = nullptr;
   if (c == Call::RINGING) {
-    this->alarm_ = &this->call_s_;
+    this->alarm_ = this->tune_("sound.call");
     this->alarm_at_ = 0;
   } else if (c == Call::HEARING || c == Call::TALKING) {
-    if (chime)
-      this->effect_(this->heard_s_);
-  } else if (c == Call::OFF && chime) {
+    this->chime_("sound.open");
+  } else if (c == Call::OFF) {
     if (this->fx_ != nullptr)
       this->fx_->stop();
-    this->effect_(this->done_s_);
+    this->chime_("sound.close");
   }
   this->duck_(c != Call::OFF);
   c == Call::OFF ? this->fast_.stop() : this->fast_.start();
@@ -670,6 +666,30 @@ void Igor::offer_peers_() {
 }
 
 // ---- The sound ----
+
+const Sound *Igor::tune_(const char *key) {
+  std::string id = this->set.str(key);
+  if (id == "theme")
+    id = this->set.str("sound.theme") + (key + 5);
+  std::replace(id.begin(), id.end(), '.', '-');  // "sound.step" of the theme "felt" is "felt-step"
+  auto &c = this->chosen_[key];
+  if (c.first != id) {
+    if (this->effect_now_ == &c.second)
+      this->effect_now_ = nullptr;
+    if (this->alarm_ == &c.second)
+      this->alarm_ = nullptr;
+    c.second = unpack(this->tunes_, this->tunes_size_, id);
+    c.first = id;
+  }
+  return c.second.empty() ? nullptr : &c.second;
+}
+
+void Igor::chime_(const char *key) {
+  if (strcmp(key, "sound.sorry") != 0 && this->set.is("night.quiet") && this->night())
+    return;
+  if (const Sound *s = this->tune_(key))
+    this->effect_(*s);
+}
 
 void Igor::loud_() {
   double v = this->set.num("sound.level");
@@ -707,6 +727,13 @@ void Igor::duck_(bool on) {
 void Igor::sound_() {
   if (this->fx_ == nullptr)
     return;
+  // The dial turns faster than sounds end: one for now and then, and one for where it stopped.
+  if (this->step_ && passed(millis(), this->stepped_, 90)) {
+    this->step_ = false;
+    this->stepped_ = millis();
+    if (this->alarm_ == nullptr)
+      this->chime_("sound.step");
+  }
   Call c = this->kin.state();
   bool call = c == Call::TALKING || c == Call::HEARING;
   if (!this->effect_now_ && !this->alarm_ && !call) {

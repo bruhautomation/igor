@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/profile"
+	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
 
@@ -154,6 +156,47 @@ func TestBells(t *testing.T) {
 	}
 }
 
+// What is packed here comes out there, close to what it was.
+func TestTunes(t *testing.T) {
+	b, err := sounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%d KB for all themes", len(b)>>10)
+	file := filepath.Join(t.TempDir(), "sounds.bin")
+	if err := os.WriteFile(file, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	shelf := audio.Shelf("")
+	var in strings.Builder
+	for _, theme := range settings.Themes {
+		for _, key := range moments {
+			fmt.Fprintln(&in, "tune", file, theme.Value+"-"+settings.Part(key))
+		}
+	}
+	all := same(t, in.String())
+	for _, theme := range settings.Themes {
+		for _, key := range moments {
+			name := theme.Value + "-" + settings.Part(key)
+			want := slower(shelf.Sound(name))
+			got := strings.Fields(all[0])
+			all = all[1:]
+			if len(got) != len(want) {
+				t.Fatalf("%s: %d samples of %d", name, len(got), len(want))
+			}
+			is, off := 0., 0.
+			for i, w := range want {
+				var x int
+				_, _ = fmt.Sscan(got[i], &x)
+				is, off = is+float64(w)*float64(w), off+math.Pow(float64(x)-float64(w), 2)
+			}
+			if db := 10 * math.Log10(is/off); db < 18 {
+				t.Errorf("%s: only %.0f dB between the sound and what is wrong with it", name, db)
+			}
+		}
+	}
+}
+
 // Every setting of such a device is one the firmware follows, or is said to be left out.
 func TestDefs(t *testing.T) {
 	f, err := profile.Read("../../devices/nabucasa-voice-pe")
@@ -168,12 +211,12 @@ func TestDefs(t *testing.T) {
 	for _, d := range defs {
 		has[d.Key] = true
 	}
-	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "night.on", "lights.idle", "button.action.press"} {
+	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "night.on", "lights.idle", "button.action.press", "sound.theme", "sound.step", "sound.mute", "sound.timer"} {
 		if !has[k] {
 			t.Errorf("%s is missing", k)
 		}
 	}
-	for _, k := range append([]string{"screen.bright", "saver.on"}, left...) {
+	for _, k := range append([]string{"screen.bright", "saver.on", "sound.tap", "sound.announce"}, left...) {
 		if has[k] {
 			t.Errorf("%s is not for this device", k)
 		}

@@ -80,6 +80,7 @@ type Wlan struct {
 	Dir   string // setup's
 	Card  string // wlan0
 	Air   string // the name under which this radio opens a network of its own, when that is another
+	AirOn string // what makes that name appear, where the driver has to be asked for it
 	File  string // the known networks
 	IP    netip.Addr
 	Bound func(rw bool) // makes the settings partition ready to be written to, and read-only again
@@ -170,6 +171,7 @@ func (w *Wlan) Open(name string) error {
 		return err
 	}
 	at := w.air()
+	w.wake(at)
 	ctx, end := context.WithCancel(context.Background())
 	run("ifconfig", at, "up")
 	log, err := os.Create(w.path("own.log"))
@@ -205,6 +207,21 @@ func (w *Wlan) Open(name string) error {
 	run("ifconfig", at, w.IP.String(), "netmask", "255.255.255.0", "up")
 	w.fence(at)
 	return Serve(ctx, at, w.IP)
+}
+
+// wake has the driver make the interface for the device's own network. Once it is there, it stays.
+func (w *Wlan) wake(at string) {
+	if _, err := net.InterfaceByName(at); err == nil || w.AirOn == "" {
+		return
+	}
+	run("sh", "-c", w.AirOn)
+	for range 50 {
+		if _, err := net.InterfaceByName(at); err == nil {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	slog.Warn("The radio did not make room for a network of its own", "name", at)
 }
 
 // fence lets the phones reach the page and nothing else of the device.

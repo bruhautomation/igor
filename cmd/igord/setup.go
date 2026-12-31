@@ -32,7 +32,7 @@ func watchOver(device, state, in string) error {
 	if err != nil {
 		return err
 	}
-	w := &setup.Wlan{Dir: setup.Dir, Card: "wlan0", Air: os.Getenv("AIR"), File: "/data/wifi/wpa.conf", IP: netip.MustParseAddr("192.168.4.1"), Bound: setup.Data}
+	w := &setup.Wlan{Dir: setup.Dir, Card: "wlan0", Air: os.Getenv("AIR"), AirOn: os.Getenv("AIR_ON"), File: "/data/wifi/wpa.conf", IP: netip.MustParseAddr("192.168.4.1"), Bound: setup.Data}
 	s := &setup.Setup{Dir: setup.Dir, Page: "http://192.168.4.1", Radio: w, Times: setup.Usual, Name: func() string { return called(state, f.ShortName()) }}
 	if err := s.Begin(); err != nil {
 		return err

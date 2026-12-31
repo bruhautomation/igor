@@ -380,6 +380,7 @@ igor:
   version: ${version}
   settings: gen/settings.json.gz
   page: gen/page.html.gz
+  tunes: gen/sounds.bin
   microphone: mics
   wake_words: ears
   assistant: assistant

@@ -67,6 +67,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_VERSION): cv.version_number,
             cv.Required("settings"): cv.file_,
             cv.Required("page"): cv.file_,
+            cv.Required("tunes"): cv.file_,
             cv.Optional("front", default=0): cv.positive_int,
             cv.Optional("words_size", default=0x200000): cv.positive_int,
             cv.Required("texts"): {cv.Required(k): cv.use_id(text_sensor.TextSensor) for k in TEXTS},
@@ -106,6 +107,7 @@ async def to_code(config):
     cg.add(var.set_front(config["front"]))
     _file(var, config, "settings", var.set_settings)
     _file(var, config, "page", var.set_page)
+    _file(var, config, "tunes", var.set_tunes)
     for key in PARTS:
         if key in config:
             cg.add(getattr(var, f"set_{key}")(await cg.get_variable(config[key])))

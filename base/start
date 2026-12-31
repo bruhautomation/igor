@@ -21,7 +21,7 @@ grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
 grep -q ' /data ' /proc/mounts && sh $O/update watch $WEB > /run/igor-update.log 2>&1 &   # new versions over the network
 sh $O/alive $S/alive.log &
 # Without a Wi-Fi network it opens one of its own to be told of one; and holding the volume buttons erases everything.
-grep -q ' /data ' /proc/mounts && (AIR=$(sed -n 's/^AIR=//p' /etc/igor/device.env 2>/dev/null); export AIR
+grep -q ' /data ' /proc/mounts && ([ -r /etc/igor/device.env ] && . /etc/igor/device.env; export AIR AIR_ON
   while on; do $O/igord -watch -device $O/device -state $S -in $IN >> /run/igor-watch.log 2>&1; sleep 10; done) &
 # A kernel with Bluetooth of its own keeps the radio for itself: this lends it to the program.
 [ -d /sys/class/bluetooth ] && (while on; do $O/igord -radio >> /run/igor-radio.log 2>&1; sleep 10; done) &
