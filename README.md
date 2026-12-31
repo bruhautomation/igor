@@ -53,7 +53,7 @@ unlocked device goes back by itself to what it had right before.
 | <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [No lock, over USB](devices/nabucasa-voice-pe/install.md) | New |
 | <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [By hand](devices/vizio-xr6m10), no installer yet | In use |
 | <img src="docs/pictures/devices/amazon-crumpet.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-crumpet)**<br>3rd generation, 2019 | C78MP8 | No installer yet | Described: nobody has started Igor on one |
-| <img src="docs/pictures/devices/lenovo-tb-x606f.svg" alt="" width="64"> | **[Lenovo Tab M10 FHD Plus](devices/lenovo-tb-x606f)**<br>2nd generation, 2020 | TB-X606F | [Unlock over USB](devices/lenovo-tb-x606f/first-try.md), and build it yourself | Runs on one since December 2026. The speakers are measured and still to be judged by ear |
+| <img src="docs/pictures/devices/lenovo-tb-x606f.svg" alt="" width="64"> | **[Lenovo Tab M10 FHD Plus](devices/lenovo-tb-x606f)**<br>2nd generation, 2020 | TB-X606F | [Unlock over USB](devices/lenovo-tb-x606f/first-try.md), and build it yourself | Runs on one since December 2026 |
 
 ### What works on which
 

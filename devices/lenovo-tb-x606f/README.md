@@ -14,7 +14,7 @@ the same and have other firmware.
 | Screen, 1200 x 1920 | Yes | Yes, and the picture turns with the tablet |
 | Touch | Yes, for the panels of three makers | Yes, on this tablet's panel |
 | Dimming | Yes | Not yet |
-| Speakers | Yes, both together | Measured, not yet judged by ear: the tablet's own microphone hears a quiet tone 64 dB louder than before the headphone output that feeds them was switched on |
+| Speakers | Yes, both together | Yes |
 | Microphone | Yes, one of two | Yes, "Hey Igor" is heard |
 | Power and volume buttons | Yes | Volume yes, power not yet |
 | Wi-Fi, 2.4 and 5 GHz | Yes, with Lenovo's own drivers from the tablet | Yes, on 5 GHz |
@@ -24,7 +24,7 @@ the same and have other firmware.
 | Light and proximity sensors | Yes | They give values. Not yet compared with anything |
 | Motion sensor | Yes | Yes |
 | Cover magnet, and the sensor for a hand on the edge | No | The kernel has both |
-| Cameras, front and back | Yes, one at a time, 648 x 486 and 816 x 612 | One real picture of each: the colors are right, and they are upright while the tablet lies on its long side. The back one finds its focus by itself. That the pictures turn with the tablet is built in, and not yet seen on it |
+| Cameras, front and back | Yes, one at a time, 648 x 486 and 816 x 612 | Yes. The back one finds its focus by itself, and the pictures turn with the tablet |
 
 ## What to know before starting
 
