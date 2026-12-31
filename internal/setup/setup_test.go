@@ -55,6 +55,11 @@ func (a *air) Try(c Choice) { a.in(func() { a.tried = &c }) }
 func (a *air) Drop()        { a.in(func() { a.tried = nil }) }
 func (a *air) Keep() error  { a.in(func() { a.kept = append(a.kept, a.tried.Name) }); return nil }
 func (a *air) Why() string  { return "The password was not right." }
+func (a *air) Refused() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.tried != nil && a.tried.Password != a.right
+}
 
 func begin(t *testing.T, a *air) (*Setup, chan struct{}, context.CancelFunc) {
 	s := &Setup{Dir: t.TempDir(), Page: "http://192.168.4.1", Radio: a, Name: func() string { return "Echo Dot 4F2A" },

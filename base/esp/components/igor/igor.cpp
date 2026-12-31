@@ -893,8 +893,15 @@ void Igor::every_second_() {
     this->forced_ = false;
   this->loud_();
   this->dress_();
-  if (this->http_ == nullptr && network::is_connected())
+  // Without a network the page makes room, long before the device opens one of its own (after 90 seconds): the page
+  // for choosing a Wi-Fi needs the same port. By then nobody waits for an answer any more, which stopping needs.
+  this->alone_ = network::is_connected() ? 0 : this->alone_ + 1;
+  if (this->http_ == nullptr && this->alone_ == 0) {
     this->serve_();
+  } else if (this->http_ != nullptr && this->alone_ >= 40) {
+    httpd_stop(this->http_);
+    this->http_ = nullptr;
+  }
   if (this->wants_ && millis() - this->wanted_ > 600000) {
     this->wants_ = false;
     this->versions_();

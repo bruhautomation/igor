@@ -55,6 +55,7 @@ type Radio interface {
 	Keep() error            // what was tried is one it knows now
 	Drop()                  // it is not
 	Why() string            // what the radio says about a try that did not work
+	Refused() bool          // the password was wrong: more waiting changes nothing
 }
 
 // Times are how long it waits for what.
@@ -140,6 +141,10 @@ func (s *Setup) arrives(ctx context.Context, most time.Duration) bool {
 	for end := time.Now().Add(most); time.Now().Before(end); {
 		if s.Radio.Address() != "" {
 			return true
+		}
+		// A weak radio is refused too now and then, so it gets some tries.
+		if most == s.Times.Join && time.Until(end) < most*3/5 && s.Radio.Refused() {
+			return false
 		}
 		if !pause(ctx, s.Times.Step) {
 			return false

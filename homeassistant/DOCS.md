@@ -18,7 +18,7 @@ A device that does not find a network it knows opens one of its own after three 
 1. On your phone, open the Wi-Fi settings and join the network with the device's name, such as **Echo Dot 4F2A**. It has no password. A
    device with a screen shows a code to scan instead.
 2. A page opens by itself. If not, open `http://192.168.4.1`.
-3. Choose your Wi-Fi, type its password, and select **Join**. The device's own network goes away as it joins yours. If the password was
+3. Choose your Wi-Fi, type its password, and select **Connect**. The device's own network goes away as it joins yours. If the password was
    wrong, it comes back and says so.
 
 Then add the device to that house's Home Assistant. The networks it knew before are kept, so it also works again where it came from.

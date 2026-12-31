@@ -245,6 +245,7 @@ class Igor final : public Component {
 
   // The page, and versions.
   httpd_handle_t http_{nullptr};
+  uint32_t alone_{0};  // seconds without a network
   std::string code_;
   std::vector<std::string> visitors_;
   std::mutex door_;

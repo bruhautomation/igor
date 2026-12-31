@@ -178,10 +178,15 @@ func own(name string, mhz int) string {
 	return fmt.Sprintf("ap_scan=2\nnetwork={\n ssid=%s\n mode=2\n key_mgmt=NONE\n frequency=%d\n}\n", hex.EncodeToString([]byte(name)), mhz)
 }
 
-// why reads in what wpa_supplicant wrote what went wrong.
+// refused is whether the network turned the password down, by what wpa_supplicant wrote.
+func refused(log string) bool {
+	return strings.Contains(log, "WRONG_KEY") || strings.Contains(log, "pre-shared key may be incorrect")
+}
+
+// why reads in the same what went wrong.
 func why(log, name string) string {
 	switch {
-	case strings.Contains(log, "WRONG_KEY") || strings.Contains(log, "pre-shared key may be incorrect"):
+	case refused(log):
 		return "The password for “" + name + "” was not right."
 	case strings.Contains(log, "CTRL-EVENT-CONNECTED"):
 		return "“" + name + "” let it in, but gave it no address."

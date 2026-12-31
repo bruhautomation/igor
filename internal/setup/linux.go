@@ -274,6 +274,12 @@ func (w *Wlan) Why() string {
 	return why(string(b), w.last.Name)
 }
 
+// Refused is whether the password was the reason.
+func (w *Wlan) Refused() bool {
+	b, _ := os.ReadFile("/run/wpa.log")
+	return refused(string(b))
+}
+
 const lock = "/run/data.lock"
 
 // Data makes /data ready to be written to, as base/keep does, and read-only again.
