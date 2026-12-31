@@ -101,6 +101,14 @@ func OpenNear(root string) func() (float64, bool) {
 	return nil
 }
 
+// OpenNearFile reads one whose driver gives the number in a file of its own.
+func OpenNearFile(path string) func() (float64, bool) {
+	return func() (float64, bool) {
+		v, err := number(path)
+		return v, err == nil
+	}
+}
+
 func heat(id, name string, c float64) hw.Sense {
 	return hw.Sense{ID: id, Name: name, Value: math.Round(c*10) / 10, Unit: "°C", Say: fmt.Sprintf("%.0f °C", c)}
 }

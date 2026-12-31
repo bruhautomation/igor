@@ -1,14 +1,26 @@
 # MediaTek MT6765 (Helio P22, P22T, MT8768)
 
-**Nobody has run Igor on this chip.** Installing and going back were rehearsed in the emulator. The rest comes from makers' kernel
-sources and from others' work, and is to be checked.
+Igor runs on one tablet with this chip, since 31 December 2026. Going back was only rehearsed in the emulator.
 
 - One of each partition, no halves. The start-up image has version 2, with the device tree inside. An older kernel image without one does
   not start.
-- **Igor's start-up system is in `recovery`**, with the kernel and device tree of the unit's own `boot`. `para`, which others call `misc`,
-  tells the bootloader to start from there. After an ordinary start the bootloader protects the start of the storage: writing seems to
-  work, and nothing is written. Started from recovery it is not protected.
-- Started this way, the bootloader does not wake the processor that reads the sensors: no light, motion or proximity.
+- **A start-up system begins in `recovery` and ends in `boot`**, with the kernel and device tree of the unit's own `boot`. `para`, which
+  others call `misc`, tells the bootloader to start from recovery. After an ordinary start `boot` is closed (*Operation not
+  permitted*) and `recovery` is open; started from recovery, both are open. So a new one is tried from `recovery`, and copied to `boot`
+  when it has proved itself. The last word of `/proc/device-tree/chosen/atag,boot` says which start it was: 0 ordinary, 2 recovery.
+- **Only an ordinary start wakes the processor that reads the sensors.** Its log in `expdb` says *DISABLE SCP* otherwise, and the
+  sensors then read zero.
+- Each sensor is switched on in `/sys/class/sensor`, with its number: 0 motion, 4 light, 7 proximity. First `accbatch`, `alsbatch`,
+  `psbatch`: `<number>,0,<nanoseconds>,0`. Then `alsactive`, `psactive`: `<number>,1`. `accactive` wants a plain `1`. A wrong number is
+  taken without a word. The values are in hexadecimal in `/sys/bus/platform/drivers`: `gsensor/sensordata` (9807 is 1 g), `als_ps/als`, `als_ps/ps`.
+- **On a 64-bit system the radio's driver wants its request numbers with a size of 8** for an address, and answers *invalid argument*
+  to the ones with 4. The first byte of the address in its software's header is a count. Taken as part of the address, everything lands a
+  few bytes off, and the radio says *connsys clock check fail*.
+- `mdev` gives `/dev/stpbt` to root after the driver has made it, so its owner is in `mdev.conf`.
+- The microphone takes no request that leaves the size of the buffer or the period open.
+- USB: leave `cmode` of the controller as it is. With 2 the connection drops.
+- The cameras only answer with their clock on: `KDIMGSENSORIOC_X_SET_MCLK_PLL` first, then the search. Places count from 0. Their
+  pictures would need this chip's camera registers, which the driver only opens to a program.
 - The maker's 4.9 kernel cannot unpack xz, so the start-up system is gzip. It has no devtmpfs, squashfs or namespaces, and its own
   Bluetooth is not built in.
 - The screen is a framebuffer, `/dev/fb0`. Its light is in `/sys/class/leds/lcd-backlight`, not in `backlight`.

@@ -1,5 +1,5 @@
-# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Nobody has run Igor on one yet. What is here comes from Lenovo's
-# kernel source and Android 10, and from others who ran a Linux of their own on it.
+# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Igor runs on one since 31 December 2026. What is not "measured" comes
+# from Lenovo's kernel source and Android 10, and from others who ran a Linux of their own on it.
 format: 1
 id: lenovo-tb-x606f
 name: Tab M10 FHD Plus
@@ -14,12 +14,12 @@ memory_mb: 2048                    # some have 4096
 storage_gb: 32                     # some have 64 or 128
 
 route: android
-status: described
+status: experimental
 needs_soldering: false
 erases_everything: true
 way_back:
   possible: true
-  how: Android stays in its own partitions; Lenovo's rescue tool writes all of it again
+  how: what started Android is kept, and the rest of it stays in its own partitions; Lenovo's rescue tool writes all of it again
   tested: unknown
   never: write the preloader, lk or tee1, or format all in a flashing tool
 
@@ -48,10 +48,12 @@ speaker:
   once_playing:                    # both amplifiers
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
 microphone:
-  known_by: listed
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D1c
   count: 1                         # there are two; the second comes when the first is heard
+  buffer_frames: [1280, 5120]      # its driver takes no request that leaves these open
+  period_frames: 320
   gain: 4                          # a first value
   card: /dev/snd/controlC0
   before_opening:
@@ -66,14 +68,17 @@ buttons:
   names: [mtk-kpd]
   keys: { 116: power, 115: volume-up, 114: volume-down }
 mute: none
-sensors: none                      # behind a processor of their own, which the bootloader leaves asleep when it starts this way
+sensors:                           # behind a processor of their own; the chip's hooks switch them on
+  motion: { driver: file, path: /run/sensors/motion, one_g: 9807, right: x, up: y }   # as Android has them
+  light: { driver: file, path: /run/sensors/light }
+  near: { driver: file, path: /run/sensors/near }
 vibration: none
-camera: none                       # it has two, with no driver here
+camera: none                       # an S5K4H7 on the back and a GC5035 in front: both answer, with no driver here
 
 bluetooth: { driver: file, path: /dev/stpbt, address: /run/radio/address }
 
 wifi:
-  known_by: listed
+  known_by: measured
   calibration: per-unit            # read from the tablet itself, at every start
   power_saving: unknown
   prefer: unknown

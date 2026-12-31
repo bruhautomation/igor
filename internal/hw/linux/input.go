@@ -258,5 +258,15 @@ func number(path string) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
+	s := strings.TrimSpace(string(b))
+	if h, ok := strings.CutPrefix(s, "0x"); ok {
+		return hexadecimal(h)
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+// hexadecimal reads a number as some drivers print it: 32 bits, the highest of them the sign.
+func hexadecimal(s string) (float64, error) {
+	v, err := strconv.ParseUint(s, 16, 32)
+	return float64(int32(v)), err
 }

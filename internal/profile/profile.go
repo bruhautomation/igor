@@ -121,9 +121,11 @@ type File struct {
 	Sensors struct {
 		Motion struct {
 			Part  `yaml:",inline"`
-			Right string `yaml:"right"`
-			Up    string `yaml:"up"`
+			Right string  `yaml:"right"`
+			Up    string  `yaml:"up"`
+			One   float64 `yaml:"one_g"` // what a driver with a file of its own gives for 1 g
 		} `yaml:"motion"`
+		Near  Part              `yaml:"near"` // where the kernel does not list it like the others
 		Light Part              `yaml:"light"`
 		Or    []string          `yaml:"or_light"` // other files its light can be in
 		Names map[string]string `yaml:"names"`    // what the kernel's temperatures are, "-" for one that says nothing
@@ -279,7 +281,10 @@ func (f *File) Check(folder string) error {
 	one("mute", f.Mute.Driver, "", "files", "switch", Firmware)
 	say(f.Mute.Driver != "switch" || f.Mute.Name != "", "mute: the name the kernel gives its button is needed")
 	say(f.Mute.Driver != "files" || f.Mute.Path != "", "mute: the file that holds its state is needed")
-	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
+	one("motion sensor", f.Sensors.Motion.Driver, "", "iio", "file")
+	say(f.Sensors.Motion.Driver != "file" || f.Sensors.Motion.Path != "" && f.Sensors.Motion.One != 0, "motion sensor: its file and its number for 1 g are needed")
+	one("proximity sensor", f.Sensors.Near.Driver, "", "file")
+	say(f.Sensors.Near.Driver != "file" || f.Sensors.Near.Path != "", "proximity sensor: its file is needed")
 	if m := f.Sensors.Motion; m.Driver != "" {
 		say(unmeasured(m.Right) == unmeasured(m.Up), "motion sensor: one direction is measured and the other is not")
 	}
@@ -359,6 +364,12 @@ func (f *File) Open() *hw.Device {
 	}
 	if m := f.Sensors.Motion; m.Driver == "iio" && !unmeasured(m.Right) {
 		d.Motion = linux.OpenMotion(m.Name, m.Right, m.Up)
+	} else if m.Driver == "file" && !unmeasured(m.Right) {
+		if _, err := os.Stat(m.Path); err != nil {
+			lack("motion sensor", err)
+		} else {
+			d.Motion = linux.OpenMotionFile(m.Path, m.One, m.Right, m.Up)
+		}
 	}
 	if f.Sensors.Light.Driver == "iio" {
 		d.Light = linux.OpenLight(f.Sensors.Light.Name)
@@ -376,6 +387,13 @@ func (f *File) Open() *hw.Device {
 		}
 	}
 	d.Others, d.Near = linux.Others("", f.Sensors.Names), linux.OpenNear("")
+	if n := f.Sensors.Near; n.Driver == "file" {
+		if _, err := os.Stat(n.Path); err != nil {
+			lack("proximity sensor", err)
+		} else {
+			d.Near = linux.OpenNearFile(n.Path)
+		}
+	}
 	if f.Vibration.Driver == "input" {
 		d.Buzzer = linux.OpenBuzzer(f.Vibration.Name, time.Duration(f.Vibration.Least)*time.Millisecond)
 	}
