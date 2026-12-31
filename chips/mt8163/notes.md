@@ -4,6 +4,11 @@ In the Echo Dot of 2016 and the Echo of 2017. Igor runs on both.
 
 - Amazon's bootloader adds `skip_initramfs` when it starts from a boot partition, so Igor's start-up system is in the recovery
   partition. `misc` tells the bootloader to start from there.
+- When a start-up system does not start: hold **volume down** while plugging in, on an unlocked Echo. The ring turns through all colors, and
+  `fastboot -s <serial> flash recovery <image>` writes the one from `backups/`. Tried on a Dot as far as fastboot answering. That mode
+  leaves `misc` empty, so the next start is Amazon's: hold **volume up** while plugging in once, and Igor puts the message back.
+- The kernel plays a show of its own on the ring when the device tree says `play-boot-animation`. `bootset` takes that out. The solid
+  blue before it is the bootloader's, and stays.
 - The kernel is Amazon's own 3.18, taken from the unit. It has no devtmpfs, overlayfs, squashfs or namespaces: `base/init` makes the
   devices with `mdev`.
 - USB is Android's own gadget, not configfs. Windows gives its serial port the Android driver, so no COM port
