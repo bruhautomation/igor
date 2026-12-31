@@ -98,6 +98,9 @@ type thermostats struct {
 }
 
 func (l *look) addThermostats(e Elem, b box) {
+	if len(e.List) == 0 { // nothing to draw
+		return
+	}
 	u := l.u
 	p := &thermostats{still: still{b.grow(12*u, 0, 12*u, 14*u).rect().Intersect(l.base.Rect)}, e: e}
 	n := float64(len(e.List))

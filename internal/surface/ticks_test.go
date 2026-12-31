@@ -103,3 +103,18 @@ func TestAKeyKeepsItsSound(t *testing.T) {
 }
 
 type key_ = key // the test has a key of its own
+
+// A part whose list is empty is no reason to stop.
+func TestEmptyParts(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"thermostats", "chart", "cameras"} {
+		s, now := built(t, 1280, 800, Room{Pages: []Page{{Name: "One", Parts: []Elem{{Kind: kind, At: [4]Num{num(100), num(100), num(900), num(600)}}}}}})
+		for _, y := range []int{150, 400, 650} {
+			s.Down(1, 500, y)
+			s.Move(1, 560, y+30)
+			s.Up(1, false)
+			*now++
+			s.Step()
+		}
+	}
+}
