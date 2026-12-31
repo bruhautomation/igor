@@ -1,0 +1,73 @@
+name: A device, and how it went
+description: You tried Igor on a device, or tried to get into one. What worked and what did not are worth the same.
+title: "Device: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The next person with the same device starts where you stopped.
+
+        **Claude can fill this in for you.** In the folder of Igor, say: *"Share how it went with my device."* It writes the text, takes out what is private, and shows it to you first.
+
+        **This page is public.** Please leave out serial numbers, passwords, the name of your Wi-Fi, addresses, and names of people and rooms. Do not attach the maker's software or a backup.
+  - type: input
+    id: device
+    attributes:
+      label: Device and model number
+      description: As it is printed on the device. Models that look the same often are not.
+      placeholder: "Example: Lenovo Tab M10 FHD Plus, TB-X606F"
+    validations:
+      required: true
+  - type: input
+    id: result
+    attributes:
+      label: How far it got
+      description: In a few words.
+      placeholder: "Igor runs / some parts work / could not get in / stopped half way / it no longer starts"
+    validations:
+      required: true
+  - type: input
+    id: igor
+    attributes:
+      label: Igor's version
+      placeholder: "Example: 0.7.1, or none"
+  - type: input
+    id: before
+    attributes:
+      label: What was on it before
+      description: The system and its version or build number. It decides whether a way in works.
+      placeholder: "Example: Android 10, build S200123"
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      placeholder: "Screen, touch, Wi-Fi, speaker, microphones, buttons, lights, sensors, Bluetooth, battery, camera, updates"
+  - type: textarea
+    id: fails
+    attributes:
+      label: What does not work
+      description: With what it said or did. "Not tried" is an answer too.
+  - type: textarea
+    id: tested
+    attributes:
+      label: How it was tested
+      description: What was measured, and what somebody saw or heard. How many cold starts?
+    validations:
+      required: true
+  - type: textarea
+    id: back
+    attributes:
+      label: The way back
+      description: Did you go back to what was on it before? How, or was it not tried?
+  - type: textarea
+    id: next
+    attributes:
+      label: What the next person should know
+      description: The steps that helped, with the pages you used, and what cost you time.
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send it
+      options:
+        - label: I read it through. There are no serial numbers, passwords, network names, addresses or names in it.
+          required: true

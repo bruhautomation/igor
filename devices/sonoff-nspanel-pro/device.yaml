@@ -1,0 +1,52 @@
+# Sonoff NSPanel Pro, the square one (86 by 86 mm). Nobody has run Igor on one yet. What is here comes from PanelOS, an open system that
+# runs on it, whose author measured one: see notes.md.
+format: 1
+id: sonoff-nspanel-pro
+name: NSPanel Pro 86
+maker: Sonoff
+model: unknown                     # what is printed on the back is to be read from the first one
+known_as: unknown
+seen_as:
+  label: [NSPanel86P, NSPanel Pro]
+not_the_same_as: [NSPanel, NSPanel120P, NSPanel Pro 120]   # the small one with an ESP32, and the wide ones: nobody has shown that this fits them
+chip: px30
+cpu: arm64
+memory_mb: 2048
+storage_gb: 8
+
+route: linux
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write the copy taken before, over the network, or over the USB port inside
+  tested: reported
+  never: write uboot, trust or the first 16384 sectors; there is no way in below them that anybody has shown
+
+screen:
+  known_by: reported
+  size: [480, 480]
+  diagonal_in: 4
+backlight: { known_by: reported }  # PWM, 0 to 1000
+touch: { known_by: reported }      # Hynitron CST226SE
+
+speaker: { known_by: reported }    # in the RK809 power chip
+microphone:
+  known_by: reported
+  count: 2                         # digital, on the chip's PDM part
+sensors: unknown                   # light and proximity: STK3x3x
+buttons: none
+mute: none
+lights: none
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: free                   # RTL8723DS, with the driver in the kernel
+  power_saving: unknown
+  prefer: 2.4GHz                   # it has no other
+battery: { present: false }
+storage_care: normal
+badges: []

@@ -1,0 +1,58 @@
+# Lenovo Smart Clock, the first one (2019). Nobody has run Igor on one yet. What is here comes from somebody who put a Linux of their own
+# on it, and wrote down everything: see notes.md.
+format: 1
+id: lenovo-cd-24501f
+name: Smart Clock
+maker: Lenovo
+model: CD-24501F
+known_as: unknown                  # what it calls itself is to be read from the first one
+seen_as:
+  label: [CD-24501F]
+not_the_same_as: [CD-24502F, CD-24503F]   # the Smart Clock 2, and the Essential, with another chip
+chip: mt8167
+cpu: arm64
+memory_mb: 1024                    # about 680 can be used
+storage_gb: 8
+
+route: linux
+status: described
+needs_soldering: false             # but it takes a cable with a USB-A plug on both ends
+erases_everything: true            # the owner's settings. Lenovo's system can stay in its own half
+way_back:
+  possible: true
+  how: choose the half that Lenovo's system is in, or write the copy taken before in MediaTek emergency mode
+  tested: reported
+  never: write the preloader, lk or tee
+
+screen:
+  known_by: reported
+  size: [480, 800]                 # the panel is upright, the clock lies on its long side
+  stands: landscape                # which of the two ways is up is to be checked
+  driver: fb
+  diagonal_in: 4
+backlight: { known_by: reported }  # SGM37603A, as lcd-backlight
+touch:
+  known_by: reported
+  driver: input
+  name: mtk-tpd                    # FocalTech FT6336U
+
+speaker:                           # TAS5805M. The kernel does not know it: it is set up by hand after every start
+  known_by: reported
+microphone:                        # TLV320ADC3101, set up by hand as well
+  known_by: reported
+  count: 2
+sensors: unknown                   # light and proximity: LTR-578ALS. Movement: BMA253, which feels taps on the case
+buttons: { known_by: reported }    # two for the volume, on pins and not as keys
+mute: { known_by: reported }       # a slide, on a pin
+lights: { known_by: reported }     # one LED in three colours
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7668
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: normal
+badges: []

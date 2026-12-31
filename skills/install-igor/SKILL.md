@@ -24,7 +24,7 @@ python install.py --check
 | A device's name and that it has to be unlocked | step 2 |
 | That a device on a port does not say what it is, and `--as` | Compare its picture and label with that device's page. When it is the one, add `--as <id>` |
 | That it runs Igor already | Nothing to install: updates come over Wi-Fi, from the Igor app |
-| That it does not know the device | [add-a-device](../add-a-device/SKILL.md), and say so |
+| That there is no installer for it yet, or that it does not know the device | [add-a-device](../add-a-device/SKILL.md). Say plainly that nobody has run Igor on this one yet, and what that means for them |
 | That nothing is plugged in | Another cable first: many only charge. Then another port, without a hub |
 
 `python install.py --devices` lists what it can install on. Ask for the model number on the bottom when in doubt. Two
@@ -72,6 +72,11 @@ Without the app it is under **Settings → Devices & services → Discovered**.
 
 Ask them to say the wake word. Done is when it has answered.
 
+## 5. Offer to share it
+
+Once, at the end, also when it did not work out: *"Shall I write down how it went, for the next person with this device? You see the
+text first, and nothing private is in it."* On a yes, follow [sharing.md](../add-a-device/references/sharing.md). On a no, leave it.
+
 ## When it stops
 
 - **It says it went back.** Nothing is broken: the device has what it had before. Its record is on it, in
@@ -81,4 +86,4 @@ Ask them to say the wake word. Done is when it has answered.
 - **Neither.** Wait ten minutes: a start that does not work out ends by itself and the device goes back. Then unplug it and plug it
   in again.
 - **The same failure twice:** stop, and look for the reason. Not a third try.
-- Something wrong with Igor itself: offer to write an issue. Leave out names, addresses, serial numbers and passwords.
+- Something wrong with Igor itself: offer to write an issue, the same way as in step 5. Leave out names, addresses, serial numbers and passwords.

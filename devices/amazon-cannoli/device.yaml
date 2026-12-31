@@ -1,0 +1,51 @@
+# Amazon Echo Dot, 5th generation, the 2022 ball. Nobody has run Igor on one yet. All of this is what others published: see notes.md.
+# The one with a clock (cheesecake) and the Echo Pop (churro) are close, with their own ways in.
+format: 1
+id: amazon-cannoli
+name: Echo Dot 5th generation (2022)
+maker: Amazon
+model: C2N6L4
+known_as: unknown                  # read /proc/idme/device_type_id from the first one; its vendor Android calls itself cannoli
+seen_as:
+  model: [AEOCA]
+  product: [cannoli]
+  label: [C2N6L4]
+not_the_same_as: [C4E8S3, AEOCZ, AEOCO]   # the one with a clock (cheesecake), and the Echo Pop (churro): close, other ways in
+chip: mt8519
+cpu: arm                           # the processor and the unit's kernel are 64-bit, its programs 32-bit
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: true              # or a printed holder with spring pins; five volts must never be connected
+erases_everything: false           # the unlock keeps Fire OS in one half and writes a recovery system into the other
+way_back:
+  possible: true
+  how: the half that still has Fire OS; others also write Fire OS again
+  tested: reported
+  never: write the preloader, lk or tee1 with anything but the unlock
+
+screen: none
+backlight: none
+touch: none
+
+speaker: { known_by: reported }    # needs a driver built to match the unit's kernel; others ship a small fix-up module beside it
+microphone: { known_by: reported }
+lights: { known_by: reported }     # a light ring
+buttons:
+  known_by: reported
+  names: [keys]
+mute: { known_by: reported }       # a mute button cuts the microphones
+sensors: unknown
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7663 over SDIO. Never unload its driver; it needs a patched wpa_supplicant
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

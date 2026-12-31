@@ -47,6 +47,7 @@ is, never what.
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
 | `not_the_same_as` | Models that look alike and are not |
+| `seen_as` | What such a device calls itself, for `whatis.py`: `model`, `product` and `label`, each a list on one line. `label` is what is printed on it |
 | `memory_mb`, `storage_gb` | As sold |
 | `needs_soldering`, `erases_everything` | `true`, `false` or `unknown` |
 | `way_back` | `possible`, `how`, `tested`, each `unknown` until it is known |
