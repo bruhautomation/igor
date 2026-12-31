@@ -109,6 +109,17 @@ func (l *Lights) Here() {
 	l.poke()
 }
 
+// Ask shows that it waits for somebody to hold a button, until that is over.
+func (l *Lights) Ask(on bool) {
+	l.mu.Lock()
+	l.here = time.Time{}
+	if on {
+		l.here = time.Now().Add(time.Hour)
+	}
+	l.mu.Unlock()
+	l.poke()
+}
+
 // Run shows until ctx is done, and then puts the lights out. Lights that stand still take no work.
 func (l *Lights) Run(ctx context.Context) {
 	n := l.Ring.Count()

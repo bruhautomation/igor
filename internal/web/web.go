@@ -41,7 +41,10 @@ type Server struct {
 	Version string
 	Up      func() bool   // Home Assistant is there
 	House   func() string // the address signed in to, or ""
+	Through func() bool   // the Igor app passes on what is asked of it, and nobody has to sign in
 	SignIn  func(base, clientID, code string) error
+	Forget  func() error           // lets go of Home Assistant, so that it can be added again
+	Press   *Press                 // for a device without a screen to show its code on; nil for others
 	Shot    func() *image.RGBA     // nil without a screen
 	Eye     func() ([]byte, error) // a JPEG from the device's own camera; nil without one
 	Here    func()                 // makes itself seen, for whoever has several
@@ -188,9 +191,10 @@ type State struct {
 	Update  Update            `json:"update"`
 	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
 	Groups  []Group           `json:"groups"`
-	Late    *int              `json:"late,omitempty"`  // how often sound came too late, where that is known
-	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
-	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
+	Late    *int              `json:"late,omitempty"`    // how often sound came too late, where that is known
+	Alone   bool              `json:"alone,omitempty"`   // it has no use for a sign-in to Home Assistant
+	Through bool              `json:"through"` // the Igor app passes on what it asks Home Assistant
+	Words   map[string]string `json:"words"`             // wake words that were taken in, and their versions; null when it takes none
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -250,7 +254,12 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		n := s.Late()
 		late = &n
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, own})
+	house, through := s.House(), s.Through != nil && s.Through()
+	signed := house != ""
+	if through {
+		house = "" // it is the app's, and nothing to sign in to
+	}
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own})
 }
 
 // set changes a setting, or many.
@@ -388,6 +397,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/state", only(s.state))
 	mux.HandleFunc("POST /api/set", only(s.set))
 	mux.HandleFunc("POST /api/signin", only(s.signin))
+	if s.Forget != nil {
+		mux.HandleFunc("POST /api/forget", only(func(w http.ResponseWriter, _ *http.Request) {
+			if err := s.Forget(); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+	// Whoever has no code yet may ask how to show that the device is theirs.
+	mux.HandleFunc("POST /api/mine", s.mine)
+	mux.HandleFunc("GET /api/mine", s.mine)
 	mux.HandleFunc("POST /api/find", only(func(http.ResponseWriter, *http.Request) {
 		if s.Here != nil {
 			s.Here()

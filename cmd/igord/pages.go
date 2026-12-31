@@ -95,6 +95,15 @@ func (p *pages) again() {
 	}
 }
 
+// doorOf is a port of the app that asks.
+func doorOf(r *http.Request, port int, key string) (string, error) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil || port < 1 || port > 65535 || len(key) < 32 || len(key) > 200 {
+		return "", errors.New("that is no place in the app")
+	}
+	return net.JoinHostPort(host, strconv.Itoa(port)), nil
+}
+
 // paneled is the app saying at which of its ports this screen's panel is, or that it has none.
 func (g *igor) paneled(r *http.Request, port int, key string) error {
 	if g.shell == nil || g.pages.change == nil {
@@ -102,11 +111,11 @@ func (g *igor) paneled(r *http.Request, port int, key string) error {
 	}
 	var is paged
 	if key != "" {
-		host, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil || port < 1 || port > 65535 || len(key) < 32 || len(key) > 200 {
-			return errors.New("that is no place for a panel")
+		at, err := doorOf(r, port, key)
+		if err != nil {
+			return err
 		}
-		is = paged{net.JoinHostPort(host, strconv.Itoa(port)), key}
+		is = paged{at, key}
 	}
 	g.mu.Lock()
 	same := g.pages.is == is

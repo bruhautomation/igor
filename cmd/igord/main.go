@@ -181,10 +181,13 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	g.house = ha.NewDevice(g.id, g.set)
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
-		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
+		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, Through: g.line.Through, SignIn: g.line.SignIn, Forget: g.forget, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
 		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
 	if c, ok := d.Speaker.(hw.Constant); ok && c.Constant() {
 		g.web.Late = c.Late
+	}
+	if d.Screen == nil && d.Keys != nil {
+		g.web.Press = &web.Press{Show: g.asks}
 	}
 	if err := g.web.Setup(state); err != nil {
 		return err
@@ -289,6 +292,22 @@ func (g *igor) here() {
 	g.post(func(s *ui.Shell) { s.Wake(); s.Say("info", "This is "+g.set.Str("device.name")) })
 }
 
+// forget lets go of Home Assistant, so that it can be added again.
+func (g *igor) forget() error {
+	if err := g.house.Forget(); err != nil {
+		return err
+	}
+	g.post(func(s *ui.Shell) { s.Say("check", "Ready to be added again") })
+	return nil
+}
+
+// asks is the device waiting for somebody to hold a button, or no longer.
+func (g *igor) asks(on bool) {
+	if g.lights != nil {
+		g.lights.Ask(on)
+	}
+}
+
 func (g *igor) post(f func(*ui.Shell)) {
 	if g.shell != nil {
 		g.shell.Post(f)
@@ -298,10 +317,10 @@ func (g *igor) post(f func(*ui.Shell)) {
 // full makes one of Home Assistant's own addresses whole.
 func (g *igor) full(u string) string {
 	if strings.HasPrefix(u, "/") {
-		if b := g.line.Base(); b != "" {
-			return b + u
+		if g.line.Base() != "" && !g.line.Through() {
+			return g.line.Full(u)
 		}
-		if p := g.house.Peer(); p != "" {
+		if p := g.house.Peer(); p != "" { // what is to be heard comes the shortest way
 			return "http://" + p + ":8123" + u
 		}
 	}
@@ -413,6 +432,14 @@ func (g *igor) hands() ui.Do {
 		}
 	}
 	return ui.Do{
+		Forget: func() {
+			go func() {
+				if err := g.forget(); err != nil {
+					slog.Error("Home Assistant could not be forgotten", "err", err)
+					g.post(func(s *ui.Shell) { s.Say("info", "That did not work") })
+				}
+			}()
+		},
 		Measure: func() {
 			go func() {
 				all := g.senses().All

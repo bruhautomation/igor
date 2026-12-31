@@ -45,9 +45,10 @@ var files embed.FS
 type Panel struct {
 	Dir  string // where it keeps what lets it in
 	Find func(context.Context) ([]Found, error)
-	New  func(context.Context) ([]New, []Room, error)     // what could be added; nil when nothing can
-	Add  func(ctx context.Context, id, room string) error // adds it
-	From string                                           // the only address it answers, Home Assistant's own; "" is any
+	New  func(context.Context) ([]New, []Room, error)                  // what could be added; nil when nothing can
+	Add  func(ctx context.Context, id, room string, afresh bool) error // adds it
+	Key  func(ctx context.Context, entry string) (string, error)       // what locks the line between it and Home Assistant
+	From string                                                        // the only address it answers, Home Assistant's own; "" is any
 	// Rename gives a device a name and a room, and answers what the room is called.
 	Rename func(ctx context.Context, id, name, room string) (string, error)
 	Sun    func(context.Context) (rise, set time.Time, zone string, err error)
@@ -64,6 +65,7 @@ type Panel struct {
 	mu      sync.Mutex
 	kept    kept
 	known   map[string]Found
+	nodes   map[string]string // what Home Assistant calls a device, by its name on the network
 	http    *http.Client
 	slow    *http.Client      // for what takes long: a new version
 	told    map[string]string // what a device was told of the house last
@@ -76,6 +78,7 @@ type Panel struct {
 	plans   map[string]*ha.Agenda // for previews, by which calendars
 	plansAt time.Time
 	words   words
+	pause   time.Duration // between two tries to add a device; 0 is the usual one
 }
 
 type kept struct {
@@ -85,6 +88,7 @@ type kept struct {
 	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
 	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
 	House   map[string]any    `json:"house,omitempty"`   // how every device should be set; see standard.go
+	Mine    map[string]string `json:"mine,omitempty"`    // the keys again, by hardware address: that stays when a device leaves Home Assistant
 }
 
 // Setup reads what was kept.
@@ -497,16 +501,7 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		}
 		answer(w, map[string]any{"new": all, "rooms": rooms})
 	})
-	mux.HandleFunc("POST /api/add", func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ ID, Room string }
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1000)).Decode(&q) != nil || p.Add == nil {
-			http.Error(w, "That could not be read.", http.StatusBadRequest)
-			return
-		}
-		if err := p.Add(r.Context(), q.ID, q.Room); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		}
-	})
+	p.adding(mux)
 	mux.HandleFunc("POST /api/apply", p.apply)
 	mux.HandleFunc("GET /api/house", p.house)
 	mux.HandleFunc("POST /api/house", p.house)

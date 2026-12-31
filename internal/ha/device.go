@@ -29,13 +29,14 @@ type Device struct {
 	peers    atomic.Int32
 	lastPeer atomic.Value
 	serves   atomic.Pointer[esphome.Server]
+	rekey    chan struct{}
 	mu       sync.Mutex
 	show     map[string]func()
 }
 
 // NewDevice makes it, with an entity for every setting that asks for one.
 func NewDevice(id *Identity, set *settings.Store) *Device {
-	d := &Device{ID: id, Ents: esphome.NewEntities(), Sat: &esphome.VoiceSatellite{}, Set: set, show: map[string]func(){}, Up: func(bool) {}}
+	d := &Device{ID: id, Ents: esphome.NewEntities(), Sat: &esphome.VoiceSatellite{}, Set: set, show: map[string]func(){}, Up: func(bool) {}, rekey: make(chan struct{}, 1)}
 	set.Watch(func(k string) {
 		d.mu.Lock()
 		f := d.show[k]
@@ -139,6 +140,24 @@ func (d *Device) Again() {
 	}
 }
 
+// Forget lets go of the Home Assistant the device belongs to: whichever adds it next has it. Its settings stay.
+func (d *Device) Forget() error {
+	if err := d.ID.forget(); err != nil {
+		return err
+	}
+	slog.Info("The device forgot its Home Assistant, and can be added again")
+	d.afresh()
+	return nil
+}
+
+// afresh has the device served anew, with the key it has now.
+func (d *Device) afresh() {
+	select {
+	case d.rekey <- struct{}{}:
+	default:
+	}
+}
+
 // Peer is the address Home Assistant last came from.
 func (d *Device) Peer() string { s, _ := d.lastPeer.Load().(string); return s }
 
@@ -185,7 +204,6 @@ func (d *Device) Run(ctx context.Context) {
 		}
 	}
 	defer stopAdv()
-	rekey := make(chan struct{}, 1)
 	go func() { // the name on the network follows the address
 		for t := time.NewTicker(5 * time.Second); ; {
 			ips := Addresses()
@@ -219,12 +237,7 @@ func (d *Device) Run(ctx context.Context) {
 					return err
 				}
 				slog.Info("A Home Assistant added this device")
-				time.AfterFunc(2*time.Second, func() {
-					select {
-					case rekey <- struct{}{}:
-					default:
-					}
-				})
+				time.AfterFunc(2*time.Second, d.afresh)
 				return nil
 			}
 		}
@@ -232,7 +245,7 @@ func (d *Device) Run(ctx context.Context) {
 		srv.OnSubscribed = func() { d.Up(true) }
 		go func() {
 			select {
-			case <-rekey:
+			case <-d.rekey:
 				stop()
 			case <-run.Done():
 			}

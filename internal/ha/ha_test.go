@@ -40,6 +40,12 @@ func TestIdentity(t *testing.T) {
 	if b.take(two) == nil || *b.key() != one {
 		t.Error("a second Home Assistant took it over")
 	}
+	if err := b.forget(); err != nil || b.Paired() || b.take(two) != nil || *b.key() != two {
+		t.Error("it cannot be added again", err)
+	}
+	if c, err := WhoAmI(dir, "x"); err != nil || c.Node != a.Node || c.MAC != a.MAC || *c.key() != two {
+		t.Error("it is not the same device after being added again", err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "identity.json"), []byte("{half"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +105,19 @@ func TestSignIn(t *testing.T) {
 	}
 	if NewClient(dir).Base() != s.URL {
 		t.Error("a failed sign-in threw the good one away")
+	}
+}
+
+// A sign-in somebody made is worth more than what the app offers.
+func TestGiven(t *testing.T) {
+	c := NewClient(t.TempDir())
+	c.acc = access{URL: "http://192.0.2.7:8123", Refresh: "r"}
+	if err := c.Given("http://192.0.2.8:8098/line", "key"); err != nil || c.Through() || c.Base() != "http://192.0.2.7:8123" {
+		t.Error("a sign-in was thrown away", err)
+	}
+	c.acc = access{}
+	if err := c.Given("http://192.0.2.8:8098/line", "key"); err != nil || c.Full("/a") != "http://192.0.2.8:8098/line/key/a" {
+		t.Error(c.Full("/a"), err)
 	}
 }
 

@@ -25,6 +25,8 @@ type Found struct {
 	Code    string          // what lets one in
 	Area    string          // the room as Home Assistant names it to itself
 	Picks   map[string]Pick // what Home Assistant keeps for it: the assistants that answer
+	MAC     string          // bare
+	Entry   string          // what Home Assistant calls the connection to it
 }
 
 // House asks Home Assistant for the devices there are, over the line an app is given.
@@ -43,6 +45,9 @@ type registered struct {
 	Area         string  `json:"area_id"`
 	Disabled     *string `json:"disabled_by"`
 	Kind         *string `json:"entry_type"` // "service" is this app itself, as Home Assistant lists it
+	Entry        string  `json:"primary_config_entry"`
+
+	Connections [][]string `json:"connections"`
 }
 
 // talk is a line to Home Assistant for as long as a question takes.
@@ -173,7 +178,12 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil || !direct[d.ID] {
 			continue
 		}
-		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area], Area: d.Area}
+		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area], Area: d.Area, Entry: d.Entry}
+		for _, c := range d.Connections {
+			if len(c) == 2 && c[0] == "mac" {
+				f.MAC = bare(c[1])
+			}
+		}
 		if d.NameByUser != "" {
 			f.Name = d.NameByUser
 		}
@@ -243,6 +253,7 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		Context struct {
 			UniqueID string `json:"unique_id"`
 		} `json:"context"`
+		Step string `json:"step_id"`
 	}
 	if err := t.ask("config/area_registry/list", nil, false, &areas); err != nil {
 		return nil, nil, err
@@ -296,7 +307,7 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 			}
 		}
 		for _, f := range flows {
-			if f.Handler == "esphome" && bare(f.Context.UniqueID) == n.ID {
+			if f.Handler == "esphome" && bare(f.Context.UniqueID) == n.ID && f.Step != keyStep {
 				n.flow = f.ID
 			}
 		}
@@ -474,8 +485,37 @@ func (h House) post(ctx context.Context, path string, body any) (s step, err err
 	return s, json.Unmarshal(b, &s)
 }
 
+// keyStep is where Home Assistant asks somebody to type a device's key.
+const keyStep = "encryption_key"
+
+// ErrLocked is a device that keeps to a Home Assistant which no longer knows its key.
+var ErrLocked = errors.New("it still belongs to a Home Assistant that does not know its key any more")
+
+// Key is what the line between Home Assistant and a device is locked with. Nobody needs it as long as
+// the app adds the devices; it is there for whoever wants to keep it.
+func (h House) Key(ctx context.Context, entry string) (string, error) {
+	ctx, done := context.WithTimeout(ctx, 15*time.Second)
+	defer done()
+	t, err := h.call(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer t.c.Close()
+	var r struct {
+		Key string `json:"encryption_key"`
+	}
+	if err := t.ask("esphome/get_encryption_key", map[string]any{"entry_id": entry}, false, &r); err != nil {
+		return "", err
+	}
+	if r.Key == "" {
+		return "", errors.New("Home Assistant has no key for it")
+	}
+	return r.Key, nil
+}
+
 // Add puts a device into Home Assistant, which gives it a key of its own as it does, and into a room.
-func (h House) Add(ctx context.Context, id, room string) error {
+// One that has just forgotten its key is added afresh: what Home Assistant noted of it before counts no more.
+func (h House) Add(ctx context.Context, id, room string, afresh bool) error {
 	ctx, done := context.WithTimeout(ctx, 60*time.Second)
 	defer done()
 	all, _, err := h.New(ctx)
@@ -487,16 +527,19 @@ func (h House) Add(ctx context.Context, id, room string) error {
 		return errors.New("it is not on the network any more, or it was added already")
 	}
 	s := step{Flow: all[i].flow}
-	if s.Flow != "" {
+	if s.Flow != "" && !afresh {
 		s, err = h.post(ctx, "/config/config_entries/flow/"+s.Flow, map[string]any{})
 	} else if s, err = h.post(ctx, "/config/config_entries/flow", map[string]any{"handler": "esphome"}); err == nil && s.Type == "form" {
 		s, err = h.post(ctx, "/config/config_entries/flow/"+s.Flow, map[string]any{"host": all[i].Address, "port": 6053})
 	}
-	for tries := 0; err == nil && s.Type == "form" && len(s.Errors) == 0 && tries < 3; tries++ { // it asks once more whether to
+	for tries := 0; err == nil && s.Type == "form" && len(s.Errors) == 0 && s.Step != keyStep && tries < 3; tries++ { // it asks once more whether to
 		s, err = h.post(ctx, "/config/config_entries/flow/"+s.Flow, map[string]any{})
 	}
 	if err != nil {
 		return err
+	}
+	if s.Step == keyStep {
+		return ErrLocked
 	}
 	if s.Type != "create_entry" {
 		why := s.Reason

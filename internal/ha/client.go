@@ -29,6 +29,7 @@ type access struct {
 	URL      string `json:"url"`
 	ClientID string `json:"client_id"`
 	Refresh  string `json:"refresh_token"`
+	Key      string `json:"key,omitempty"` // instead of a sign-in: what the Igor app lets this device in with
 }
 
 // Client is the signed-in line. It keeps itself connected.
@@ -116,12 +117,45 @@ func (c *Client) SignIn(base, clientID, code string) error {
 	return nil
 }
 
+// Given is the Igor app saying that it passes on what the device asks Home Assistant, so that nobody has to
+// sign it in. A sign-in somebody made is kept. An empty key takes back what was given.
+func (c *Client) Given(base, key string) error {
+	c.mu.Lock()
+	if c.acc.Refresh != "" || c.acc.URL == base && c.acc.Key == key || key == "" && c.acc.Key == "" {
+		c.mu.Unlock()
+		return nil
+	}
+	acc := access{URL: base, Key: key}
+	if key == "" {
+		acc = access{}
+	}
+	b, _ := json.Marshal(acc)
+	if err := settings.Write(c.path, b); err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	c.acc, c.token = acc, ""
+	conn := c.conn
+	c.mu.Unlock()
+	if conn != nil {
+		conn.Close()
+	}
+	select {
+	case c.kick <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
 func (c *Client) bearer() (access, string, error) {
 	c.mu.Lock()
 	acc, token, until := c.acc, c.token, c.until
 	c.mu.Unlock()
 	if acc.URL == "" {
 		return acc, "", errors.New("nobody signed in to Home Assistant yet")
+	}
+	if acc.Key != "" {
+		return acc, acc.Key, nil
 	}
 	if token != "" && time.Now().Before(until) {
 		return acc, token, nil
@@ -359,11 +393,19 @@ func (c *Client) Fetch(ctx context.Context, id string) ([]byte, error) {
 
 // Full makes one of Home Assistant's own addresses whole.
 func (c *Client) Full(u string) string {
-	if strings.HasPrefix(u, "/") {
-		return c.Base() + u
+	if !strings.HasPrefix(u, "/") {
+		return u
 	}
-	return u
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.acc.Key != "" {
+		return c.acc.URL + "/" + c.acc.Key + u
+	}
+	return c.acc.URL + u
 }
+
+// Through says whether the Igor app passes everything on, and nobody signed this device in.
+func (c *Client) Through() bool { c.mu.Lock(); defer c.mu.Unlock(); return c.acc.Key != "" }
 
 // Hour and Day are pieces of a forecast.
 type Hour struct {

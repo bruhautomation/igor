@@ -111,7 +111,7 @@ func TestPanel(t *testing.T) {
 
 func TestFind(t *testing.T) {
 	answers := map[string]string{
-		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up"},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"},{"id":"5","manufacturer":"OpenIgor","name":"the first one as a player in Music Assistant"}]`,
+		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up","primary_config_entry":"e1","connections":[["mac","AA:00:00:00:00:01"]]},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"},{"id":"5","manufacturer":"OpenIgor","name":"the first one as a player in Music Assistant"}]`,
 		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1","platform":"esphome"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"},{"entity_id":"select.hall_assistant_2","unique_id":"AA-pipeline_2","device_id":"1","platform":"esphome"},{"entity_id":"media_player.hall_2","unique_id":"z","device_id":"5","platform":"music_assistant"}]`,
 		"config/area_registry/list":   `[{"area_id":"up","name":"Upstairs"}]`,
 		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"},{"entity_id":"select.hall_assistant_2","state":"Butler","attributes":{"options":["preferred","Butler"]}}]`,
@@ -120,7 +120,7 @@ func TestFind(t *testing.T) {
 	defer h.Close()
 	u := "ws" + strings.TrimPrefix(h.URL, "http")
 	got, err := House{URL: u, Token: "good"}.Find(context.Background())
-	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345", "up", map[string]Pick{agent2: {"select.hall_assistant_2", "Butler", []string{"preferred", "Butler"}}}}) {
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], Found{"1", "Hall", "Upstairs", "10.1.2.3", "012345", "up", map[string]Pick{agent2: {"select.hall_assistant_2", "Butler", []string{"preferred", "Butler"}}}, "aa0000000001", "e1"}) {
 		t.Errorf("%+v %v", got, err)
 	}
 	if _, err := (House{URL: u, Token: "bad"}).Find(context.Background()); err == nil {
@@ -200,18 +200,18 @@ func TestAdd(t *testing.T) {
 	if err != nil || len(all) != 2 || all[0] != (New{"aa0000000002", "Dot", "10.0.0.2", "Echo", "f2"}) || all[1].Name != "pad" || len(rooms) != 1 {
 		t.Fatalf("%+v %+v %v", all, rooms, err)
 	}
-	if err := h.Add(context.Background(), "aa0000000002", "den"); err != nil {
+	if err := h.Add(context.Background(), "aa0000000002", "den", false); err != nil {
 		t.Error(err)
 	}
 	answers["config/device_registry/list"] = was
-	if err := h.Add(context.Background(), "aa0000000004", ""); err != nil {
+	if err := h.Add(context.Background(), "aa0000000004", "", false); err != nil {
 		t.Error(err)
 	}
 	if got := strings.Join(asked, " "); got != `flow/f2{} flow{"handler":"esphome"} flow/f4{"host":"10.0.0.4","port":6053}` {
 		t.Error(got)
 	}
 	answers["config/device_registry/list"] = was
-	if h.Add(context.Background(), "aa0000000001", "") == nil {
+	if h.Add(context.Background(), "aa0000000001", "", false) == nil {
 		t.Error("one that is there already was added")
 	}
 }

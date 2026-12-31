@@ -349,10 +349,23 @@ function about(sel) {
           if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
         } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
           el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
-        el('dl', {}, fact('Device', d.is.model), fact('Igor', d.is.version), fact('Firmware', d.is.update.system), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.signed ? 'Signed in' : d.is.screen ? 'Not signed in' : '')),
+        el('dl', {}, fact('Device', d.is.model), fact('Igor', d.is.version), fact('Firmware', d.is.update.system), fact('Address', (d.address || '').replace(/:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
         el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
+        keyed(d),
         d.is.update.can ? el('details', {}, el('summary', {}, 'Install a firmware file'), el('div', {}, el('small', {}, 'Firmware you built for this device, ending in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
   });
+}
+
+// Nobody needs the key as long as devices are added here. It is there for whoever wants a copy.
+function keyed(d) {
+  const out = el('code', { hidden: true }), bad = el('p', { className: 'bad', role: 'alert' }), copy = el('button', { type: 'button', className: 'soft', hidden: true, onclick: async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied' } catch { getSelection().selectAllChildren(out); copy.textContent = 'Selected: copy it now' } } }, 'Copy');
+  const show = el('button', { type: 'button', className: 'soft', onclick: async () => {
+    if (!out.hidden) { out.hidden = copy.hidden = true; out.textContent = ''; show.textContent = 'Show the key'; return }
+    bad.textContent = ''; let r; try { r = await post('api/key/' + encodeURIComponent(d.id)) } catch { r = null }
+    if (!r || !r.ok) { bad.textContent = r ? await r.text() : 'The panel does not answer.'; return }
+    out.textContent = (await r.json()).key; out.hidden = copy.hidden = false; copy.textContent = 'Copy'; show.textContent = 'Hide it';
+  } }, 'Show the key');
+  return el('details', {}, el('summary', {}, 'Encryption key'), el('div', {}, el('small', {}, 'Locks the line between Home Assistant and this device. You do not need it: if the device ever has to be added again, this app does that without it.'), out, el('div', { className: 'line' }, show, copy), bad));
 }
 
 /* what the devices measure, and what they do with it */
@@ -448,19 +461,36 @@ async function bring(d, send, to) {
 
 /* devices that wait to be added */
 async function find() { try { const r = await fetch('api/new'); if (!r.ok) return; const j = await r.json(); near = j.new || []; rooms = j.rooms || []; draw() } catch { } }
+// One that belonged to a Home Assistant before may want to see that somebody is there: ask is what it needs, by device.
+const ask = {};
+async function add(n, room, more = {}) {
+  const had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room, ...more }) } catch { r = null }
+  if (r && r.status == 423) { ask[n.id] = { ...await r.json(), room }; adding = ''; draw(); $('code-' + n.id)?.focus(); if (ask[n.id].needs == 'button') holding(n, room); return }
+  delete ask[n.id]; adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x.id != n.id); draw();
+  if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare settings” gives it the settings of your other devices.'; draw() } find() }
+}
+async function holding(n, room) {
+  while (ask[n.id]?.needs == 'button') {
+    await wait(1500); let j = null; try { const r = await fetch('api/mine/' + encodeURIComponent(n.id)); if (r.ok) j = await r.json() } catch { }
+    if (!ask[n.id] || !j || j.state == 'waiting') continue;
+    delete ask[n.id]; if (j.state == 'done') return add(n, room, { held: true });
+    said = 'No button was held on ' + n.name + '. Add it again to try once more.'; draw();
+  }
+}
+function proof(n) {
+  const q = ask[n.id], stop = el('button', { type: 'button', className: 'soft', onclick: () => { delete ask[n.id]; draw() } }, 'Cancel');
+  if (q.needs == 'button') return el('div', { className: 'proof', role: 'status' }, el('p', {}, el('b', {}, 'Hold any button on it for 5 seconds.')), el('small', {}, 'Its lights show that it waits. It belonged to a Home Assistant before, and this shows that it is yours. Its settings stay.'), el('div', { className: 'addto' }, stop));
+  const code = el('input', { type: 'text', id: 'code-' + n.id, inputMode: 'numeric', autocomplete: 'off', maxLength: 7, required: true, placeholder: '123 456', 'aria-label': 'Access code of ' + n.name });
+  return el('form', { className: 'proof', onsubmit: e => { e.preventDefault(); add(n, q.room, { code: code.value.replace(/\D/g, '') }) } }, el('p', {}, el('b', {}, 'Type the code on its screen.')), el('small', {}, 'It is under Settings, About, as Access code. It belonged to a Home Assistant before, and this shows that it is yours. Its settings stay.'), q.why ? el('p', { className: 'bad', role: 'alert' }, q.why) : null, el('div', { className: 'addto' }, code, el('button', { className: 'go', disabled: !!adding }, adding == n.id ? 'Adding…' : 'Add'), stop));
+}
 function waiting() {
   return near.length ? el('section', { className: 'card note', 'aria-label': 'New devices' }, el('div', { className: 'top' }, el('h2', {}, 'New on your network')), ...near.map(n => {
     const at = el('select', { id: 'room-' + n.id, 'aria-label': 'Room for ' + n.name }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id }, r.name)));
-    return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), el('div', { className: 'addto' }, at, el('button', {
-      className: 'go', disabled: !!adding, onclick: async () => {
-        const room = at.value, had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room }) } catch { r = null }
-        adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x != n); draw(); if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare settings” gives it the settings of your other devices.'; draw() } find() }
-      }
-    }, adding == n.id ? 'Adding…' : 'Add')));
+    return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), ask[n.id] ? proof(n) : el('div', { className: 'addto' }, at, el('button', { className: 'go', disabled: !!adding, onclick: () => add(n, at.value) }, adding == n.id ? 'Adding…' : 'Add')));
   })) : null;
 }
 
-/* photos and the weather come over a line of the device's own, for which somebody signs it in once */
+/* photos and the weather come through this app; a device from before that has somebody sign it in once */
 let signing = '';
 async function signIn(d) {
   const w = window.open('', '_blank'), i = d.id; // at once, or the browser takes it for an advertisement
@@ -475,7 +505,8 @@ async function signIn(d) {
   }
   if (signing == i) { signing = ''; draw() }
 }
-const unsigned = sel => sel.filter(d => d.is.screen && !d.is.signed).map(d => el('div', { className: 'card note signin' }, el('div', {}, el('b', {}, nameOf(d) + ' is not signed in to Home Assistant'), el('small', {}, signing == d.id ? 'Sign in on the page that opened. This one notices by itself.' : 'It shows your photos, your calendars and the weather once somebody signs it in.')), el('button', { className: 'go', id: 'sign-' + d.id, onclick: () => signIn(d) }, 'Sign in')));
+const old = d => d.is.through === undefined; // it is from before devices asked through this app
+const unsigned = sel => sel.filter(d => d.is.screen && !d.is.signed && old(d)).map(d => el('div', { className: 'card note signin' }, el('div', {}, el('b', {}, nameOf(d) + ' is not signed in to Home Assistant'), el('small', {}, signing == d.id ? 'Sign in on the page that opened. This one notices by itself.' : 'It shows your photos, your calendars and the weather once somebody signs it in.')), el('button', { className: 'go', id: 'sign-' + d.id, onclick: () => signIn(d) }, 'Sign in')));
 
 /* bringing a device into line with the others */
 // What belongs to a place, or lets it hear and see: offered, but not chosen beforehand.

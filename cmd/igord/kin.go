@@ -193,6 +193,10 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 			Port int    `json:"port"`
 			Key  string `json:"key"`
 		} `json:"pages"` // the panel it is to show
+		Line *struct {
+			Port int    `json:"port"`
+			Key  string `json:"key"`
+		} `json:"line"` // where the app passes on what is asked of Home Assistant; nil from an app that does not
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 100000)).Decode(&h); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -209,5 +213,14 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := g.paneled(r, h.Pages.Port, h.Pages.Key); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+	}
+	if h.Line != nil {
+		at, err := doorOf(r, h.Line.Port, h.Line.Key)
+		if err == nil {
+			err = g.line.Given("http://"+at+"/line", h.Line.Key)
+		}
+		if err != nil {
+			slog.Warn("The app's line to Home Assistant could not be kept", "err", err)
+		}
 	}
 }

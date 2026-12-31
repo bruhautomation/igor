@@ -333,6 +333,9 @@ func (b *Book) Key(device string) string {
 	return b.keys[device]
 }
 
+// Whose is the device a key belongs to, or "".
+func (b *Book) Whose(key string) string { return b.whose(key) }
+
 // changed is the house saying that some things are different, or with nil that anything may be.
 func (b *Book) changed(touched map[string]bool) {
 	b.mu.Lock()

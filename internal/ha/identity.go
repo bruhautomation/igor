@@ -104,3 +104,16 @@ func (id *Identity) take(k esphome.PSK) error {
 	id.Key = k.String()
 	return id.save()
 }
+
+// forget lets go of the Home Assistant that added the device, so that one can add it afresh.
+func (id *Identity) forget() error {
+	id.mu.Lock()
+	defer id.mu.Unlock()
+	was := id.Key
+	id.Key = ""
+	if err := id.save(); err != nil {
+		id.Key = was
+		return err
+	}
+	return nil
+}

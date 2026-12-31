@@ -36,6 +36,10 @@ type house struct {
 		Port int    `json:"port,omitempty"`
 		Key  string `json:"key,omitempty"`
 	} `json:"pages"`
+	Line struct {
+		Port int    `json:"port"`
+		Key  string `json:"key"`
+	} `json:"line,omitzero"`
 }
 
 // Run looks after the devices until ctx is done.
@@ -74,7 +78,16 @@ func (p *Panel) round(ctx context.Context) {
 	}
 	wg.Wait()
 	p.mu.Lock()
+	if p.nodes == nil {
+		p.nodes = map[string]string{}
+	}
+	for i, f := range all {
+		if s := is[i]; s != nil && s.Node != "" {
+			p.nodes[s.Node] = f.ID
+		}
+	}
 	p.known = known
+	p.own(all)
 	key := p.kept.Kin
 	p.mu.Unlock()
 	h := house{Latest: p.Version}
@@ -105,6 +118,9 @@ func (p *Panel) round(ctx context.Context) {
 			}
 		}
 		to.Pages.Port, to.Pages.Key = p.paged(s.Node)
+		if p.Pages != nil && !s.Alone {
+			to.Line.Port, to.Line.Key = PagesPort, p.Pages.Key(s.Node)
+		}
 		wg.Go(func() { p.tell(ctx, f, to) })
 		wg.Go(func() { p.agree(ctx, f, s) })
 		wg.Go(func() { p.share(ctx, f, s) })

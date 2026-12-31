@@ -29,11 +29,11 @@ func main() {
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Key: h.Key, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
-		p.From, p.Add, p.Photos, p.Sun = "127.0.0.1", nil, nil, nil
+		p.From, p.Add, p.Key, p.Photos, p.Sun = "127.0.0.1", nil, nil, nil, nil
 		if *house != "" {
 			var err error
 			if l, err = pages.Pretend(*house); err != nil {
@@ -87,6 +87,9 @@ func main() {
 			door := http.NewServeMux()
 			door.Handle("/", p.Pages.Handler())
 			door.Handle("/train/", p.Trainer())
+			if *pretend == "" {
+				door.Handle("/line/", p.Line(h))
+			}
 			s := &http.Server{Addr: fmt.Sprint(":", panel.PagesPort), Handler: door, ReadHeaderTimeout: 10 * time.Second}
 			slog.Error("The panels ended", "err", s.ListenAndServe())
 		}()

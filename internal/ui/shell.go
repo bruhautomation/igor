@@ -78,6 +78,7 @@ type Do struct {
 	Cast    func(v any)
 	Live    func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
 	Again   func()                        // starts the device again
+	Forget  func()                        // lets go of Home Assistant, so that it can be added again
 	Awake   func(bool)
 	Call    func(what, who string)
 	Measure func()            // has Senses made anew
@@ -187,6 +188,7 @@ type Shell struct {
 
 	light     lamp
 	measured  time.Time
+	sure      time.Time // until then a second touch forgets Home Assistant
 	motionAt  time.Time
 	motionWas hw.Turn
 	level     float64
