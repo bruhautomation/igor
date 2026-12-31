@@ -51,7 +51,7 @@ the background. Later ones take a minute or two.
 ```
 python tools/install-esp.py backup --port <port> --out <folder outside the repository>
 tools/build-esp devices/<id> out
-python tools/install-esp.py write --port <port> --backup <that folder> out/whole.bin
+python tools/install-esp.py write --port <port> --backup <that folder> out/igor-<id>.bin
 python tools/install-esp.py wifi --port <port> --name "<network>"
 ```
 

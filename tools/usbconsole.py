@@ -211,6 +211,56 @@ def ports():
     return out
 
 
+def serial_ports(ids):
+    """The serial ports whose USB maker and product is one of these, such as 303a:1001."""
+    import glob, subprocess
+    ids = {i.lower() for i in ids}
+    if os.name == 'nt':
+        import winreg as r
+        out = []
+
+        def values(path):
+            try:
+                with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
+                    return [r.EnumValue(k, i)[:2] for i in range(r.QueryInfoKey(k)[1])]
+            except OSError:
+                return []
+
+        def keys(path):
+            try:
+                with r.OpenKey(r.HKEY_LOCAL_MACHINE, path) as k:
+                    return [r.EnumKey(k, i) for i in range(r.QueryInfoKey(k)[0])]
+            except OSError:
+                return []
+
+        here = {v for _, v in values(r'HARDWARE\DEVICEMAP\SERIALCOMM')}    # the registry also remembers those that are gone
+        usb = r'SYSTEM\CurrentControlSet\Enum\USB'
+        for kind in keys(usb):
+            m = re.match(r'VID_(\w{4})&PID_(\w{4})', kind, re.I)
+            if m and ('%s:%s' % m.groups()).lower() in ids:
+                for one in keys(usb + '\\' + kind):
+                    port = dict(values('%s\\%s\\%s\\Device Parameters' % (usb, kind, one))).get('PortName')
+                    if port in here and port not in out:
+                        out.append(port)
+        return sorted(out)
+    if sys.platform == 'darwin':    # a port does not say its maker here; that one is plugged in at all, the system does
+        try:
+            said = subprocess.run(['ioreg', '-p', 'IOUSB', '-l', '-w0'], capture_output=True, text=True, timeout=20).stdout
+        except (OSError, subprocess.SubprocessError):
+            return []
+        return sorted(glob.glob('/dev/cu.usbmodem*')) if any('"idVendor" = %d\n' % int(i[:4], 16) in said for i in ids) else []
+    out = []
+    for t in sorted(glob.glob('/sys/class/tty/ttyACM*')):
+        up = os.path.realpath(t + '/device') + '/../'
+        try:
+            with open(up + 'idVendor') as v, open(up + 'idProduct') as p:
+                if '%s:%s' % (v.read().strip(), p.read().strip()) in ids:
+                    out.append('/dev/' + os.path.basename(t))
+        except OSError:
+            pass
+    return out
+
+
 there, Console = (windows, Windows) if os.name == 'nt' else (ports, Port)
 
 

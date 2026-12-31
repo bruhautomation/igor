@@ -3,7 +3,7 @@
 *Bring your old hardware back to life.*
 
 A Home Assistant voice assistant and wall panel system for hardware people already own: Echos, old tablets,
-old PCs and smart displays.
+old PCs, smart displays and small voice devices.
 
 **[Read the documentation](https://www.bruhautomation.com/igor/)** · [Quick Start](https://www.bruhautomation.com/igor/quickstart/) · [Devices and installing](https://www.bruhautomation.com/igor/devices/)
 
@@ -44,13 +44,34 @@ unlocked device goes back by itself to what it had right before.
 
 ## Devices
 
-| Device | How to get in | Status |
-|---|---|---|
-| [Echo Dot, 2nd generation](devices/amazon-biscuit) | [Unlock over USB](devices/amazon-biscuit/install.md), no opening | In use |
-| [Echo Show 8, 2nd generation](devices/amazon-athena) | [Unlock over USB](devices/amazon-athena/install.md), no opening | In use. Touch and buttons not checked |
-| [Echo, 2nd generation](devices/amazon-radar) | [Has to be opened](devices/amazon-radar/install.md) for three contacts | In use. Microphones not checked |
-| [Vizio XR6M10 tablet remote](devices/vizio-xr6m10) | [By hand](devices/vizio-xr6m10), there is no installer yet | In use |
-| [Echo Dot, 3rd generation (2019)](devices/amazon-crumpet) | | Described only: nobody has started Igor on one |
+| | Device | It says | How to get in | Igor on it |
+|:---:|---|---|---|---|
+| <img src="docs/pictures/devices/amazon-biscuit.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-biscuit)**<br>2nd generation, 2016 | RS03QR | [Unlock over USB](devices/amazon-biscuit/install.md) | In use |
+| <img src="docs/pictures/devices/amazon-athena.svg" alt="" width="64"> | **[Echo Show 8](devices/amazon-athena)**<br>2nd generation, 2021 | A8H3N2 | [Unlock over USB](devices/amazon-athena/install.md) | In use |
+| <img src="docs/pictures/devices/amazon-radar.svg" alt="" width="64"> | **[Echo](devices/amazon-radar)**<br>2nd generation, 2017 | XC56PY | [Open it for three contacts](devices/amazon-radar/install.md) | In use |
+| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [No lock, over USB](devices/nabucasa-voice-pe/install.md) | New: it runs, its sound is not tested |
+| <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [By hand](devices/vizio-xr6m10), no installer yet | In use |
+| <img src="docs/pictures/devices/amazon-crumpet.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-crumpet)**<br>3rd generation, 2019 | C78MP8 | No installer yet | Described: nobody has started Igor on one |
+
+### What works on which
+
+| | Echo Dot 2 | Echo Show 8 | Echo 2 | Voice PE | Vizio |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Wake words and voice** | ● | ● | ◐ | ◐ | ● |
+| **Speaker, music, chimes** | ● | ● | ● | ◐ | ● |
+| **Screen with panels** | – | ● | – | – | ● |
+| **Touch** | – | ◐ | – | – | ● |
+| **Live video from cameras** | – | ● | – | – | ● |
+| **Ring of lights** | ● | – | ● | ◐ | – |
+| **Buttons you can assign** | ◐ | ◐ | ◐ | ◐ | ● |
+| **Microphones off by a switch** | ● | ◐ | ● | ◐ | – |
+| **Light sensor** | ○ | ● | ● | – | ● |
+| **Motion sensor** | – | – | – | – | ● |
+| **Camera of its own** | – | ◐ | – | – | – |
+| **Updates over Wi-Fi** | ● | ● | ● | ◐ | ● |
+| **Bluetooth** | ○ | ○ | ○ | ○ | ○ |
+
+● works &nbsp;·&nbsp; ◐ there, not tested by hand yet &nbsp;·&nbsp; ○ does not work &nbsp;·&nbsp; – the device has none
 
 All of this is new. Each device's page says what was tested on it, and what was not.
 
@@ -111,8 +132,9 @@ The panels for your rooms are made there too, by dragging things into place:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/editor-dark.webp"><img src="docs/pictures/editor-light.webp" alt="The panel editor: a kitchen panel with one button selected, and its action, name, icon and color beside it" width="100%"></picture>
 
-Devices still talk to Home Assistant through its own ESPHome integration, encrypted, so voice and every control keep
-working when the app is stopped or not installed.
+Devices talk to Home Assistant through its own ESPHome integration, encrypted, so voice and every control keep working when the
+app is stopped or not installed. Photos, calendars and the weather come through the app, so there is no second sign-in and no key to
+type. A device that was removed is added again with one touch.
 
 ## How it is built
 
@@ -126,7 +148,7 @@ working when the app is stopped or not installed.
 | `cmd/igorpanel`, `internal/panel`, `pages`, `homeassistant` | The Home Assistant app, with the panels and their editor |
 | `internal/update`, `cmd/igorpack` | New versions over the network |
 | `devices`, `chips` | What is known of each device and chip, and what they need to start |
-| `base` | The small system around the program: it starts the device, updates it, and goes back |
+| `base` | The small system around the program: it starts the device, updates it, and goes back. `base/esp` is Igor as firmware, for devices that are no computers |
 | `install.py`, `tools` | The installer, and what builds the images |
 | `skills` | What Claude follows to install Igor and to add a device |
 

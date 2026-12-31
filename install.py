@@ -7,11 +7,12 @@
 
     --wifi <name>       the Wi-Fi network. The password is asked for, or taken from IGOR_WIFI_PASSWORD
     --file <file>       an image you built yourself (tools/build), instead of the newest one from GitHub
-    --device <serial>   which one, when several are plugged in
+    --device <serial>   which one, when several are plugged in; or its port, such as COM5
+    --as <device>       which kind it is, for a microcontroller that does not say so itself; its name in devices/
     --yes               does not ask before it erases the device
     --forget            keeps nothing: neither the settings of an Igor that is there, nor the Wi-Fi it knows
 
-It needs Python 3.8 and nothing else. On a device whose maker locked it, the lock comes off first: --check says how.
+It needs Python 3.8 and nothing else; for a device with a microcontroller it gets Espressif's tool by itself. On a device whose maker locked it, the lock comes off first: --check says how.
 The easy way is to let Claude Code do all of it: see the README.
 """
 import argparse, getpass, gzip, hashlib, io, json, os, platform, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.request, zipfile
@@ -37,7 +38,9 @@ def known():
     for f in sorted(HERE.glob('devices/*/device.yaml')):
         t = f.read_text(encoding='utf-8')
         m = re.search(r'^known_as: *\{ *file: *(\S+?), *is: *(\S+?) *\}', t, re.M)
+        u = re.search(r'^known_as: *\{ *usb: *"([0-9a-f:]+)", *chip: *([\w-]+), *firmware: *(.+?) *\}', t, re.M)    # a microcontroller: no system to ask
         out.append({'id': f.parent.name, 'name': re.search(r'^name: *(.+)', t, re.M).group(1).strip(), 'file': m and m.group(1), 'is': m and m.group(2),
+                    'usb': u and u.group(1), 'chip': u and u.group(2), 'firmware': u and u.group(3),
                     'ready': (f.parent / 'install.md').exists(), 'page': 'devices/%s/README.md' % f.parent.name})
     return out
 
@@ -92,6 +95,59 @@ class Usb:
     def get(self, away, here):
         with self._open() as c:
             c.get(away, str(here))
+
+
+class Chip:
+    """A microcontroller on a serial port. Espressif's own tool reads and writes it: it gets a place of its own, once."""
+
+    def __init__(self, port, python):
+        self.port, self.python = port, python
+
+    @staticmethod
+    def tool():
+        env = HOME / 'esptool'
+        python = env / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        if not (env / 'ready').exists():
+            print("Getting Espressif's tool for such devices (esptool), into %s" % env)
+            try:
+                subprocess.run([sys.executable, '-m', 'venv', '--clear', str(env)], check=True)
+                subprocess.run([str(python), '-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'esptool>=5,<6', 'pyserial'], check=True)
+            except (OSError, subprocess.CalledProcessError):
+                fail('Espressif\'s tool could not be installed.', 'It needs Python 3.10 or newer, and the internet. On Linux: also the package python3-venv.')
+            (env / 'ready').write_text('')
+        return str(python)
+
+    def do(self, *args, quiet=False, **more):
+        """Runs one of the commands of tools/install-esp.py."""
+        cmd = [self.python, str(HERE / 'tools' / 'install-esp.py'), args[0], '--port', self.port] + [str(a) for a in args[1:]]
+        return subprocess.run(cmd, stdout=subprocess.PIPE if quiet else None, stderr=subprocess.STDOUT if quiet else None, text=True, **more)
+
+    def says(self):
+        """Its processor, and the names in its firmware."""
+        r = self.do('which', quiet=True, timeout=120)
+        m = re.search(r'^chip=(.*)\nnames=(.*)$', r.stdout, re.M)
+        return (m.group(1), m.group(2).split()) if m else ('', [])
+
+
+def chips(args, devices):
+    """Microcontrollers on the cable that are one of ours: (way, port, state, device)."""
+    ids = {d['usb'] for d in devices if d['usb']}
+    ports = [p for p in usbconsole.serial_ports(ids) if not args.device or p == args.device]
+    out = []
+    for port in ports:
+        way = Chip(port, Chip.tool())
+        chip, names = way.says()
+        hits = [d for d in devices if d['chip'] == chip and any(n == 'OpenIgor.' + d['id'] or n.startswith(d['firmware']) for n in names)]
+        if not hits and args.kind:
+            hits = [d for d in devices if d['chip'] == chip and d['id'] == args.kind]
+        for d in hits:
+            out.append((way, port, 'igor' if 'OpenIgor.' + d['id'] in names else 'firmware', d))
+        if chip and not hits:
+            could = [d for d in devices if d['chip'] == chip]
+            print('On %s is a device with an %s that does not say what it is%s.' % (port, chip, ': ' + names[0] if names else ''))
+            for d in could:
+                print('  If it is the %s: --as %s' % (d['name'], d['id']))
+    return out
 
 
 def adb_tool(fetch):
@@ -158,6 +214,7 @@ def find(args, devices):
         except (OSError, TimeoutError, subprocess.SubprocessError, SystemExit):
             w = d = None
         (ours if d else others).append((w, serial, state, d))
+    ours += chips(args, devices)
     if len(ours) > 1:
         fail('several devices are plugged in:\n' + '\n'.join('  %s  %s' % (o[1], o[3]['name']) for o in ours), 'Unplug all but one, or say which with --device.')
     if not ours and any(o[2] == 'unauthorized' for o in others):
@@ -180,14 +237,14 @@ def image(args, d):
     """The file to install, checked."""
     if args.file:
         return Path(args.file)
-    name = 'igor-%s.tar.gz' % d['id']
+    name = 'igor-%s.%s' % (d['id'], 'bin' if d['chip'] else 'tar.gz')
     print('Getting the newest Igor from GitHub')
     ask = urllib.request.Request(RELEASES, headers={'User-Agent': 'igor-installer', 'Accept': 'application/vnd.github+json'})
     try:
         with urllib.request.urlopen(ask, timeout=30) as r:
             files = {a['name']: a['browser_download_url'] for a in json.load(r)['assets']}
         if name not in files or 'SHA256SUMS' not in files:
-            fail('the newest version has no file for the %s yet.' % d['name'], 'Build one: tools/build %s out, then --file out/%s' % (d['id'], name))
+            fail('the newest version has no file for the %s yet.' % d['name'], 'Build one: tools/build%s, then --file out/%s' % ('-esp devices/%s out' % d['id'] if d['chip'] else ' %s out' % d['id'], name))
         with urllib.request.urlopen(files['SHA256SUMS'], timeout=30) as r:
             sums = dict(reversed(l.split()) for l in r.read().decode().splitlines() if l.strip())
         HOME.mkdir(exist_ok=True)
@@ -286,6 +343,33 @@ def install(args, way, serial, state, d):
     return version
 
 
+def install_chip(args, way, state, d):
+    """The same for a microcontroller: Igor is its firmware, and there is no second system to go back to."""
+    if state == 'igor' and not args.forget:
+        sys.exit('The %s runs Igor already. New versions come over Wi-Fi: Update, in the Igor app or in Home Assistant.\nTo start over with it, settings and all: --forget' % d['name'])
+    file = image(args, d)
+    print('\n%s, on %s.\n' % (d['name'], way.port))
+    print('Igor becomes its firmware. What is on it now is erased, the Wi-Fi it knows as well. A copy of all of it is saved first,\nso that it can go back: %s' % d['page'])
+    if not args.yes and input('\nGo ahead? [y/N] ').strip().lower() not in ('y', 'yes'):
+        sys.exit('Nothing was changed.')
+    name = args.wifi or input('\nThe name of your Wi-Fi network (2.4 GHz): ').strip()
+    word = os.environ.get('IGOR_WIFI_PASSWORD') or getpass.getpass('Its password (it does not show while you type; empty for none): ')
+    if not name or len(name.encode()) > 32:
+        fail('that is no name for a network.')
+    to = HERE / 'backups' / ('%s-%s' % (d['id'], time.strftime('%Y%m%d-%H%M%S')))
+    print('\n1. Saving all that is on it, twice, to compare. A minute or two')
+    if way.do('backup', '--out', to).returncode:
+        fail('there is no good copy of it.', 'Nothing was changed. Try another cable or port.')
+    (to / 'README.txt').write_text('All that was on a %s before Igor. Keep it to yourself: a Wi-Fi password can be in it.\n' % d['name'])
+    print('2. Writing Igor. Leave it plugged in')
+    if way.do('write', '--backup', to, file).returncode:
+        fail('it was not written whole.', 'Run this again. The device can always be written again over USB.')
+    print('3. Telling it your Wi-Fi')
+    if way.do('wifi', '--name', name, env=dict(os.environ, IGOR_WIFI_PASSWORD=word)).returncode:
+        fail('it runs Igor, but is not on your Wi-Fi.', 'Once more, only this: tools/install-esp.py wifi --port %s --name "<network>"' % way.port)
+    print('\nDone. Open Igor in Home Assistant: it is under New on your network.\nWithout the app: Settings, Devices & services, Discovered.')
+
+
 def watch(serial):
     """Waits for it to come up, where the cable says so."""
     t0, was = time.time(), ''
@@ -316,6 +400,7 @@ def main():
         p.add_argument('--' + a, action='store_true')
     for a in 'wifi', 'file', 'device':
         p.add_argument('--' + a)
+    p.add_argument('--as', dest='kind')
     args = p.parse_args()
     sys.stdout.reconfigure(line_buffering=True, errors='replace')
     devices = known()
@@ -324,9 +409,14 @@ def main():
             print('%-36s %s' % (d['name'], 'devices/%s/install.md' % d['id'] if d['ready'] else 'not yet: ' + d['page']))
         return
     way, serial, state, d = find(args, devices)
-    if args.check:
-        print('%s, by its %s. It is ready: python install.py' % (d['name'], {'recovery': 'recovery system', 'device': 'own Android'}.get(state, 'USB console')))
+    if args.check and state == 'igor':
+        print('%s. It runs Igor already; new versions come over Wi-Fi.' % d['name'])
         return
+    if args.check:
+        print('%s, by its %s. It is ready: python install.py' % (d['name'], {'recovery': 'recovery system', 'device': 'own Android', 'firmware': 'own firmware', 'igor': 'Igor'}.get(state, 'USB console')))
+        return
+    if d['chip']:
+        return install_chip(args, way, state, d)
     install(args, way, serial, state, d)
     address = watch(serial)
     if address:

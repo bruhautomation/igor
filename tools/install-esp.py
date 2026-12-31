@@ -2,9 +2,10 @@
 """Puts Igor on a device with a microcontroller, over USB, and tells it the Wi-Fi network.
 
     install-esp.py ports
+    install-esp.py which  --port COM5         its processor, and the names in its firmware
     install-esp.py backup --port COM5 --out folder           reads all of it, twice, and compares
-    install-esp.py write  --port COM5 --backup folder whole.bin
-    install-esp.py wifi   --port COM5 --name "My network"    asks for the password, or --password-file
+    install-esp.py write  --port COM5 --backup folder igor-<id>.bin
+    install-esp.py wifi   --port COM5 --name "My network"    asks for the password, or --password-file, or IGOR_WIFI_PASSWORD
     install-esp.py restore --port COM5 folder/flash-1.bin
 
 Needs: pip install esptool pyserial. The password goes to the device and nowhere else: it is not printed.
@@ -13,9 +14,12 @@ Needs: pip install esptool pyserial. The password goes to the device and nowhere
 import argparse
 import getpass
 import hashlib
+import os
 import pathlib
+import re
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -29,6 +33,35 @@ def ports(_):
     for p in list_ports.comports():
         usb = f"{p.vid:04x}:{p.pid:04x}" if p.vid else "-"
         print(f"{p.device}\t{usb}\t{p.description}")
+
+
+def which(a):
+    """A firmware names itself at its beginning; where one begins, the table at 0x8000 says. Igor also names its device."""
+    with tempfile.TemporaryDirectory() as t:
+        f = pathlib.Path(t) / "part"
+
+        def read(at, size):
+            r = subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "921600", "read-flash", hex(at), hex(size), str(f)], capture_output=True, text=True)
+            if r.returncode:
+                sys.exit("It does not answer on that port.")
+            return f.read_bytes(), r.stdout
+
+        table, said = read(0x8000, 0xC00)
+        chip = re.search(r"ESP32[\w-]*", said)
+        names = []
+        for n in range(0, len(table), 32):
+            if table[n : n + 3] not in (b"\xaa\x50\x00",) or table[n + 3] == 0x20:  # programs only
+                continue
+            at = int.from_bytes(table[n + 4 : n + 8], "little")
+            head = read(at, 0x1000)[0]
+            if head[:1] != b"\xe9" or head[0x20:0x24] != b"\x32\x54\xcd\xab":
+                continue
+            names.append(head[0x50:0x70].split(b"\0")[0].decode(errors="replace"))
+            if names[-1].startswith("igor") and (m := re.search(rb"OpenIgor\.[a-z0-9-]+", read(at, 0x20000)[0])):
+                names[-1] = m.group(0).decode()
+                break  # what the other half still holds is the firmware before it
+    print("chip=" + (chip.group(0) if chip else ""))
+    print("names=" + " ".join(names))
 
 
 def digest(p):
@@ -92,7 +125,9 @@ def frames(s, until):
 def wifi(a):
     import serial
 
-    word = a.password_file.read_text(encoding="utf-8").strip("\r\n") if a.password_file else getpass.getpass("Password: ")
+    word = a.password_file.read_text(encoding="utf-8").strip("\r\n") if a.password_file else os.environ.get("IGOR_WIFI_PASSWORD")
+    if word is None:
+        word = getpass.getpass("Password: ")
     name, word = a.name.encode(), word.encode()
     body = bytes([len(name)]) + name + bytes([len(word)]) + word
     s = serial.Serial()
@@ -129,7 +164,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(required=True)
     sub.add_parser("ports").set_defaults(run=ports)
-    for name, run in (("backup", backup), ("write", write), ("wifi", wifi), ("restore", restore)):
+    for name, run in (("which", which), ("backup", backup), ("write", write), ("wifi", wifi), ("restore", restore)):
         q = sub.add_parser(name)
         q.add_argument("--port", required=True)
         q.set_defaults(run=run)
@@ -140,7 +175,7 @@ def main():
             q.add_argument("image", type=pathlib.Path)
         elif name == "restore":
             q.add_argument("image", type=pathlib.Path)
-        else:
+        elif name == "wifi":
             q.add_argument("--name", required=True, help="the network's name")
             q.add_argument("--password-file", type=pathlib.Path)
     a = p.parse_args()

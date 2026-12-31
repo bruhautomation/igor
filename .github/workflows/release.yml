@@ -19,6 +19,8 @@ jobs:
           - device: amazon-radar
           - device: amazon-athena
             screen: arm64
+          - device: nabucasa-voice-pe
+            esp: true
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -38,10 +40,22 @@ jobs:
           [ -s $P/kernel ] || bash devices/${{ matrix.device }}/kernel/build ~/work $P
           [ -s $P/ffmpeg ] || bash tools/ffmpeg ${{ matrix.screen }} ~/work-ff $P
       - run: bash tools/build ${{ matrix.device }} out
+        if: ${{ !matrix.esp }}
+      - uses: actions/setup-python@v6
+        if: matrix.esp
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        if: matrix.esp
+        with:
+          path: ~/.cache/esphome
+          key: esphome-2026.12.3
+      - run: pip install esphome==2026.12.3 && bash tools/build-esp devices/${{ matrix.device }} out
+        if: matrix.esp
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.device }}
-          path: out/igor-${{ matrix.device }}.tar.gz
+          path: out/igor-${{ matrix.device }}.*
   release:
     needs: build
     runs-on: ubuntu-latest
@@ -54,8 +68,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(cat VERSION); cd files; sha256sum igor-*.tar.gz > SHA256SUMS; cat SHA256SUMS
+          V=$(cat VERSION); cd files; sha256sum igor-* > SHA256SUMS; cat SHA256SUMS
           if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$V is out already"; exit 0; fi
           awk -v v="## $V" '$0==v{p=1;next} /^## /{p=0} p' ../homeassistant/CHANGELOG.md > notes.md
           { echo; echo "**To install:** plug the device in and tell Claude Code *\"Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.\"* Or clone it and run \`python install.py\`, which gets the right file from here by itself."; } >> notes.md
-          gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Igor $V" --notes-file notes.md igor-*.tar.gz SHA256SUMS
+          gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Igor $V" --notes-file notes.md igor-* SHA256SUMS
