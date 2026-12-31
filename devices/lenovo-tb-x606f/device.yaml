@@ -45,7 +45,12 @@ speaker:
   volume: { card: /dev/snd/controlC0, range_db: 40 }   # the program does the volume
   before_opening:
     - { name: Ext_Speaker_Amp_Switch, value: "Off" }
-  once_playing:                    # both amplifiers
+    - { name: Audio_Amp_L_Switch, value: "Off" }
+    - { name: Audio_Amp_R_Switch, value: "Off" }
+    - { name: Headset_PGAL_GAIN, value: "-2Db" }    # a first value, for both sides
+  once_playing:                    # the headphone output feeds both amplifiers
+    - { name: Audio_Amp_L_Switch, value: "On" }
+    - { name: Audio_Amp_R_Switch, value: "On" }
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
 microphone:
   known_by: measured
