@@ -29,6 +29,8 @@ Igor runs on one tablet with this chip, since 31 December 2026. Going back was o
 - The calibration is a file on `nvdata`, `APCFG/APRDEB/WIFI`, given to the driver before it is switched on. Without it the
   radio has no address of its own.
 - `/proc/last_kmsg` and the `expdb` partition hold what was said before a crash.
+- The battery's percentage is counted by a program of the maker's. Without it the kernel says 0, and Igor estimates from the volts.
+- From a computer's USB port it takes 500 mA, less than the tablet uses with its screen on: there the battery slowly runs down.
 - Charging can be stopped through `/proc/mtk_battery_cmd/current_cmd`. Igor does not use it yet.
 
 Read: [the kernel source](https://github.com/redzrush101/tb-x606f-kernel), [a port of Ubuntu

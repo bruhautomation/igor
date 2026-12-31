@@ -206,11 +206,13 @@ type power struct {
 // volts when empty and full, for a rough percentage when the kernel gives none.
 func OpenPower(low, full float64) hw.Power { return &power{low: low, full: full} }
 
+var supplies = "/sys/class/power_supply"
+
 func (p *power) Battery() (b hw.Battery, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	b.Percent = -1
-	all, _ := filepath.Glob("/sys/class/power_supply/*")
+	all, _ := filepath.Glob(supplies + "/*")
 	found := false
 	for _, d := range all {
 		kind, _ := os.ReadFile(d + "/type")
@@ -218,6 +220,9 @@ func (p *power) Battery() (b hw.Battery, err error) {
 			b.Plugged = true
 		}
 		if strings.TrimSpace(string(kind)) != "Battery" {
+			continue
+		}
+		if v, err := number(d + "/voltage_now"); err == nil && v < 0 { // a gauge this model does not have
 			continue
 		}
 		found = true
@@ -229,7 +234,8 @@ func (p *power) Battery() (b hw.Battery, err error) {
 		if v, err := number(d + "/temp"); err == nil {
 			b.Celsius = v / 10
 		}
-		if v, err := number(d + "/capacity"); err == nil {
+		// Some kernels leave the counting to a program of the maker's, and say 0 without it.
+		if v, err := number(d + "/capacity"); err == nil && (v > 0 || p.full <= p.low || b.Volts < p.low+.1) {
 			b.Percent = int(v)
 		} else if p.full > p.low && b.Volts > 0 {
 			b.Percent = int(math.Round(100 * min(max((b.Volts-p.low)/(p.full-p.low), 0), 1)))

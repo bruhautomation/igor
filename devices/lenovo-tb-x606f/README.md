@@ -19,7 +19,7 @@ the same and have other firmware.
 | Power and volume buttons | Yes | Not yet |
 | Wi-Fi, 2.4 and 5 GHz | Yes, with Lenovo's own drivers from the tablet | Yes, on 5 GHz |
 | Bluetooth | Yes, the same way | It starts. Not yet tried with another device |
-| Battery level | Yes | Yes |
+| Battery level | Yes, estimated from the volts | Yes |
 | Holding the charge at 80% | No | |
 | Light and proximity sensors | Yes | They give values. Not yet compared with anything |
 | Motion sensor | Yes | It knows that it lies on its back. The other directions are to be checked |

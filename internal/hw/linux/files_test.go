@@ -43,3 +43,32 @@ func TestSensorFiles(t *testing.T) {
 		t.Error("a file that is not there")
 	}
 }
+
+// A kernel that leaves the counting to the maker's program, and lists a gauge that is not there.
+func TestBatteryWithoutItsProgram(t *testing.T) {
+	was := supplies
+	supplies = t.TempDir()
+	defer func() { supplies = was }()
+	put := func(name, what, s string) {
+		_ = os.MkdirAll(supplies+"/"+name, 0o700)
+		_ = os.WriteFile(supplies+"/"+name+"/"+what, []byte(s+"\n"), 0o600)
+	}
+	for k, v := range map[string]string{"type": "Battery", "status": "Charging", "capacity": "0", "voltage_now": "4155000", "temp": "260"} {
+		put("battery", k, v)
+	}
+	for k, v := range map[string]string{"type": "Battery", "voltage_now": "-99", "temp": "-99"} {
+		put("gauge", k, v)
+	}
+	p := OpenPower(3.4, 4.35)
+	if b, err := p.Battery(); err != nil || b.Volts != 4.155 || b.Celsius != 26 || b.Percent != 79 || !b.Charging {
+		t.Errorf("%+v %v", b, err)
+	}
+	put("battery", "voltage_now", "3420000") // this one is empty
+	if b, _ := p.Battery(); b.Percent != 0 {
+		t.Errorf("empty: %+v", b)
+	}
+	put("battery", "capacity", "57")
+	if b, _ := p.Battery(); b.Percent != 57 {
+		t.Errorf("the kernel's own number: %+v", b)
+	}
+}
