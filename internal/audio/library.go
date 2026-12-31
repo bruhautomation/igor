@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -260,15 +261,30 @@ func (l *Library) Release(name, down string) []int16 {
 	return l.Sound(name)
 }
 
-// Both is a key as somebody hears who tries it: down, and up a moment later. A notch is heard as some of them
-// in a row.
+// slide is what a slider sounds like that a finger moves from one end to the other: slowly at first, then faster.
+func (l *Library) slide(name string) []int16 {
+	const n, long = 40, hw.Rate * 9 / 10
+	out := make([]int16, 2*(long+take))
+	for i := 1; i <= n; i++ {
+		k := .5
+		if i == n {
+			k = 1
+		}
+		at := 2 * int(math.Acos(1-2*float64(i)/n)/math.Pi*long)
+		for j, v := range l.key(name, 0, k) {
+			if at+j < len(out) {
+				out[at+j] = int16(min(max(int(out[at+j])+int(v), -32768), 32767))
+			}
+		}
+	}
+	return out
+}
+
+// Both is a key as somebody hears who tries it: down, and up a moment later. A notch is heard as all of
+// those along a slider.
 func (l *Library) Both(name string) []int16 {
 	if _, part, _ := settings.Themed(name); ways(name) && part == settings.Notch {
-		var out []int16
-		for _, k := range []float64{.45, .45, .45, .45, .65, 1} {
-			out = append(out, l.key(name, 0, k)...)
-		}
-		return out
+		return l.slide(name)
 	} else if ways(name) {
 		return l.key(name, 0, 1)
 	}
@@ -294,7 +310,7 @@ func (l *Library) Taste(theme string) (out []int16) {
 	}
 	put(l.Both(theme+"-press"), 420*time.Millisecond)
 	put(l.Both(theme+"-press"), 520*time.Millisecond)
-	put(l.Both(theme+"-notch"), 760*time.Millisecond)
+	put(l.Both(theme+"-notch"), 1050*time.Millisecond)
 	put(l.Sound(theme+"-heard"), 950*time.Millisecond)
 	put(l.Sound(theme+"-done"), 950*time.Millisecond)
 	put(l.Sound(theme+"-note"), 0)

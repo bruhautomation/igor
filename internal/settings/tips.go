@@ -159,7 +159,7 @@ var tips = map[string]string{
 	"sound.theme":     "Sets all sounds that follow it, so that they belong together: touches, listening, timers and the intercom. Below, each one can still be another.",
 	"sound.tap":       "What a button on the screen sounds like as your finger goes down.",
 	"sound.notch":     "The notches that a slider or a knob passes under your finger.",
-	"sound.swipe":     "Turning a page, going back, and gestures with one or more fingers.",
+	"sound.swipe":     "Turning a page, going back, and gestures with one or more fingers. Silent unless you choose a sound.",
 	"sound.let":       "What it sounds like as your finger comes up again.",
 	"sound.step":      "Lets you hear how loud it is now.",
 	"sound.heard":     "Plays after the wake word, or when you press a button to talk.",

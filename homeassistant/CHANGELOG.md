@@ -11,6 +11,10 @@
   Turning its dial and moving its microphone switch make a sound now. It cannot play sounds you added yourself.
 - **The Lenovo Tab M10 FHD Plus keeps its speakers and microphone.** 0.9.0 lacked what they need. Both of its cameras work too: choose one
   under Camera.
+- **A slider sounds like something that slides.** It clicked once for each tenth of the way, like a few presses of a button. Now light ticks run
+  into each other, in every theme, and the sliders for brightness and volume at the top of the screen have them too. The choice for it is
+  now called "When you move a slider".
+- **Swipes are silent**, unless you choose a sound under "When you swipe". Those are far quieter than before.
 - The start picture says "It’s alive!", with the exclamation mark it was missing.
 
 ## 0.9.0

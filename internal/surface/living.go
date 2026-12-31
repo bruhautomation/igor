@@ -429,7 +429,7 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 	stride := s.stride(p.e)
 	set := func(v float64) {
 		v = Snap(to, v, stride)
-		s.ticks(to, v, max(stride, 10), 100)
+		s.ticks(to, v, stride)
 		to = v
 		s.drag(c, v)
 	}

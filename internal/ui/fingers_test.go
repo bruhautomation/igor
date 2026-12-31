@@ -384,3 +384,34 @@ func TestPressAndLift(t *testing.T) {
 		t.Error("it sounds although that is off:", got)
 	}
 }
+
+// The sliders of the quick panel have notches of their own all the way, and the volume says how loud it is at the end.
+func TestPanelNotches(t *testing.T) {
+	b := newBench(t, 1280, 800, false)
+	b.set("sound.level", 20.)
+	b.run(6 * time.Second)
+	b.Act("panel")
+	b.run(time.Second)
+	n, others, ends := 0, 0, 0
+	b.Do.Tick = func(what string, _ float64) {
+		if what == surface.Notch {
+			n++
+		} else {
+			others++
+		}
+	}
+	b.Do.Sound = func(string) { ends++ }
+	p := b.view(onPanel)
+	for _, id := range []string{"bright", "volume"} {
+		n, others, ends = 0, 0, 0
+		for i := range p.parts {
+			if r := p.parts[i].r; p.parts[i].id == id {
+				b.drag(r.Min.X+r.Dx()/4, r.Min.Y+r.Dy()/2, r.Min.X+r.Dx()*3/4, r.Min.Y+r.Dy()/2, 30, true)
+				break
+			}
+		}
+		if want := map[string]int{"volume": 1}[id]; n < 12 || others != 0 || ends != want {
+			t.Errorf("%s: %d notches on the way, %d other touches, %d sounds at the end", id, n, others, ends)
+		}
+	}
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/openigor/internal/surface"
 )
 
 // The quick panel comes down from the top edge, over whatever is there.
@@ -46,9 +47,25 @@ func (s *Shell) slider(id, icon string, x, y, w float32, v float64, to func(v fl
 		if p == hw.Down {
 			s.slid = v
 		}
-		s.slid = s.snap(s.slid, float64((px-x)/w))
+		was := s.slid
+		s.slid = s.snap(was, float64((px-x)/w))
+		if p != hw.Down { // press has made the sound of taking hold of it
+			s.notches(was, s.slid)
+		}
 		to(s.slid, p == hw.Up)
 	}}
+}
+
+// notches is what a slider sounds like on its way from one place to another, the same as those on a dashboard.
+func (s *Shell) notches(from, to float64) {
+	a, b := math.Round(from*100/surface.Fine), math.Round(to*100/surface.Fine)
+	switch {
+	case a == b:
+	case to <= 0 || to >= 1:
+		s.click(surface.Notch, 1)
+	default:
+		s.click(surface.Notch, .5)
+	}
 }
 
 type tile struct {

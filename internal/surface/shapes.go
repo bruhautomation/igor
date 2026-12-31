@@ -525,7 +525,7 @@ func (m *made) warmth(s *Surface, c *control, x, y float64) *finger {
 				by = dx / run
 			}
 			w := min(max(w0+by, 0), 1)
-			s.ticks(c.w*100, w*100, 12.5, 100)
+			s.ticks(c.w*100, w*100, 0)
 			s.setWarmth(c, w)
 		},
 		up: func() { c.held--; c.calm = s.now + quiet },

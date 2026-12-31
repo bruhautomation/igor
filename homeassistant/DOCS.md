@@ -134,9 +134,9 @@ voice and a character of its own.
 ## Sounds
 
 **Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with a press, the
-notches of a slider, a swipe and all the short tunes that belong to it. The triangle plays a little of each.
+ticks of a slider and all the short tunes that belong to it. The triangle plays a little of each.
 
-Below it is one line for each moment in which a device makes a sound: when you press and let go, along a slider, when you swipe, when it
+Below it is one line for each moment in which a device makes a sound: when you press and let go, move a slider, or swipe, when it
 starts to listen and has heard you, when something goes wrong, when a timer ends, when the intercom rings, when the microphone goes off, and more. All of
 them follow the theme until you choose something else, and the line under the theme brings those back that do not. The triangle plays what is chosen. Click the name to hear the others and choose one. **Play on** plays them on a device
 instead of in your browser, which tells you best how they will sound.

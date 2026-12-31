@@ -210,7 +210,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 			}
 			if side {
 				w := min(max(w0+dx/(wide*2.2), 0), 1)
-				s.ticks(c.w*100, w*100, 12.5, 100)
+				s.ticks(c.w*100, w*100, 0)
 				s.setWarmth(c, w)
 				return
 			}
@@ -247,7 +247,7 @@ func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 	}
 	if stride > 0 && c.strides() {
 		v := Snap(was, raw, stride)
-		s.ticks(was, v, max(stride, 10), 100)
+		s.ticks(was, v, stride)
 		return v
 	}
 	if c.Steps > 0 {
@@ -266,7 +266,7 @@ func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 		return v
 	}
 	v := catch(raw)
-	s.ticks(was, v, 10, 100)
+	s.ticks(was, v, 0)
 	return v
 }
 
@@ -342,7 +342,7 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 			} else {
 				v = catch(v)
 			}
-			s.ticks(prev, v, max(s.stride(f.e), 10), 100)
+			s.ticks(prev, v, s.stride(f.e))
 			prev = v
 			for i, c := range of {
 				to := v
@@ -711,7 +711,7 @@ func (b *slide) grab(s *Surface, x, y float64) *finger {
 	return &finger{
 		move: func(dx, _, _, _ float64) {
 			v := min(max(from+dx/(b.at.w-b.gripW-14*s.look.u), 0), 1)
-			s.ticks(c.slide*100, v*100, 12.5, 100)
+			s.ticks(c.slide*100, v*100, 0)
 			c.slide = v
 		},
 		up: func() {

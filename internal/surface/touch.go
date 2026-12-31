@@ -149,23 +149,21 @@ func catch(v float64) float64 {
 	return v
 }
 
-// ticks clicks when something passes a notch every n, louder at the ends and at the halves.
-func (s *Surface) ticks(a, b, n, top float64) {
-	q, to := math.Round(a/n), math.Round(b/n)
-	for q != to {
-		q += math.Copysign(1, to-q)
-		s.notch(q, n, top)
-	}
-}
+// Fine is how far the notches along a slider are from each other, in hundredths of the way: so close that they run
+// into each other, and sound like something that slides and not like keys.
+const Fine = 2.5
 
-func (s *Surface) notch(q, n, top float64) {
+// ticks clicks when something slides past a notch, louder at the ends. A finger that passes several between two
+// pictures makes one click: all of them at once would be a bang. steps is how far it moves at a time, 0 for freely.
+func (s *Surface) ticks(a, b, steps float64) {
+	n := max(steps, Fine)
+	from, to := math.Round(a/n), math.Round(b/n)
 	switch {
-	case q == 0 || q*n == top:
+	case from == to:
+	case b <= 0 || b >= 100:
 		s.Click(Notch, 1)
-	case n == 10 && math.Mod(q, 5) == 0:
-		s.Click(Notch, .65)
 	default:
-		s.Click(Notch, .45)
+		s.Click(Notch, .5)
 	}
 }
 
