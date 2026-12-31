@@ -59,10 +59,11 @@ Any part may be `none` or `unknown` instead of a description.
 | `screen` | `drm` | `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
 | `backlight` | `sysfs` | `curve` |
 | `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
-| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing` |
+| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing`, `jack` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
 | `sensors.light` | `iio` | `name`. It may measure lux, or count red, green and blue |
+| `sensors.light` | `file` | `path` of a file with the lux. `sensors.or_light` lists other files, for models that come with one sensor or another |
 | `buttons` | | `names` of the input devices, `keys`: the kernel's numbers and our names |
 | `mute` | `files` | `path` of the state, `cut` and `listen`: what a program writes. Leave out what only the button can do |
 | `mute` | `switch` | `name` of the input device that shows the button as a switch. Only the button moves it |
@@ -70,6 +71,7 @@ Any part may be `none` or `unknown` instead of a description.
 | `lights` | `leds` | `name` in `/sys/class/leds` |
 | `vibration` | `input` | `name`, `least_ms`: how long until anything is felt |
 | `battery` | `sysfs`, `report` | `present`, `volts` empty and full, `path` |
+| `bluetooth` | `file`, `kernel` | `path`, `address` |
 | `camera` | `raw` | `sensor` and `behind_it`: how the V4L2 names of the sensor and of what receives it begin and end. `size`, `first_colors` (`bggr`, `rggb`), `longest_exposure` in lines, `gain_of_one`, `most_gain`, `black` |
 
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
@@ -83,6 +85,13 @@ sound begins, and the start of a beep is lost. Only for devices that stay plugge
 number, a word from the control's own list, or bytes. `from` instead of `value` names a file with the bytes, for
 what may not be published or differs from unit to unit; `setup` writes it. `wait_ms` waits first, `twice` writes the
 other value first, `if_there_is` says that not every kernel has it.
+
+**`jack`** is for a headphone jack that the sound chip has to be told about: `state` is a file that is 0 while nothing is
+plugged in, `plugged` and `unplugged` are controls in the same form.
+
+**`bluetooth`** says where the radio is. Igor brings its own Bluetooth and needs only the line to the radio. `file`: the maker's
+driver offers it as a file, `path`. `kernel`: the kernel has Bluetooth, and `base/start` borrows the radio from it. `address` is a
+file with the unit's own address, for radios that all wake with the same one.
 
 **A microcontroller** (`route: esphome`) has no kernel that hands its parts over. Its `speaker`, `microphone`, `lights`
 and `mute` have the driver `firmware`, which says only that they are there. How they are wired is in

@@ -72,6 +72,8 @@ vibration: { driver: input, name: vib, least_ms: 42 }   # under 40 ms nothing is
 lights: none
 camera: none
 
+bluetooth: { driver: kernel }
+
 wifi:
   known_by: measured
   calibration: per-unit          # taken from the owner's own tablet during backup

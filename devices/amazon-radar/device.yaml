@@ -112,6 +112,8 @@ sensors:
 vibration: none
 camera: none
 
+bluetooth: { driver: file, path: /dev/stpbt, address: /proc/idme/bt_mac_addr }
+
 wifi:
   known_by: reported
   firmware: per-unit               # taken from the unit's own Fire OS

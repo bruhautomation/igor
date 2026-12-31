@@ -8,6 +8,7 @@ package hw
 import (
 	"context"
 	"image"
+	"io"
 	"time"
 )
 
@@ -35,6 +36,8 @@ type Device struct {
 	Ring      Ring
 	Shutter   Shutter
 	Camera    Camera
+	Bluetooth *Radio
+	Jack      func() bool               // whether something is plugged into the headphone jack
 	Others    func() []Sense            // what else it measures
 	Near      func() (float64, bool)    // higher the closer something is to the screen
 	Boost     func(why string, on bool) // the processor at full speed for as long as there is a reason
@@ -205,4 +208,10 @@ type Ring interface {
 	Count() int
 	// Set shows one color for each light.
 	Set(colors [][3]uint8) error
+}
+
+// Radio is Bluetooth.
+type Radio struct {
+	Open    func() (io.ReadWriteCloser, error) // the line to it: whole packets, both ways
+	Address string                             // the unit's own, when the radio does not know it by itself
 }

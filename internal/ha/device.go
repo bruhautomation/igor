@@ -24,6 +24,7 @@ type Device struct {
 	Info     esphome.Info
 	Ents     *esphome.Entities
 	Sat      *esphome.VoiceSatellite
+	Radio    *Proxy // its Bluetooth, when it has that
 	Set      *settings.Store
 	Up       func(bool) // Home Assistant came or went
 	peers    atomic.Int32
@@ -151,6 +152,31 @@ func (d *Device) Forget() error {
 }
 
 // afresh has the device served anew, with the key it has now.
+// Lend tells Home Assistant anew whether it may use the Bluetooth here.
+func (d *Device) Lend(on bool) {
+	d.mu.Lock()
+	d.Info.BluetoothFeatures = 0
+	if on {
+		d.Info.BluetoothFeatures = RadioCan
+	}
+	d.mu.Unlock()
+	d.afresh()
+}
+
+func (d *Device) handlers() []esphome.Handler {
+	out := []esphome.Handler{d.Ents, d.Sat}
+	if d.Radio != nil {
+		out = append(out, d.Radio)
+	}
+	return out
+}
+
+func (d *Device) info() esphome.Info {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.Info
+}
+
 func (d *Device) afresh() {
 	select {
 	case d.rekey <- struct{}{}:
@@ -230,7 +256,7 @@ func (d *Device) Run(ctx context.Context) {
 	}()
 	for ctx.Err() == nil {
 		run, stop := context.WithCancel(ctx)
-		srv := &esphome.Server{Info: d.Info, PSK: d.ID.key(), WriteTimeout: 10 * time.Second, Handler: esphome.Chain(d.Ents, d.Sat), Logger: slog.Default().With("part", "esphome")}
+		srv := &esphome.Server{Info: d.info(), PSK: d.ID.key(), WriteTimeout: 10 * time.Second, Handler: esphome.Chain(d.handlers()...), Logger: slog.Default().With("part", "esphome")}
 		if !d.ID.Paired() {
 			srv.OnSetEncryptionKey = func(k esphome.PSK) error {
 				if err := d.ID.take(k); err != nil {

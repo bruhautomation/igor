@@ -13,6 +13,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 
 	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/ui"
 )
@@ -22,6 +23,9 @@ func (g *igor) entities() error {
 	d, name := g.dev, g.set.Str("device.name")
 	g.house.Info = esphome.Info{Name: g.id.Node, FriendlyName: name, MACAddress: g.id.MAC, Manufacturer: "OpenIgor", Model: d.Maker + " " + d.Model,
 		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "OpenIgor." + d.ID, WebserverPort: 80}
+	if d.Bluetooth != nil && g.set.Is("bluetooth.lend") {
+		g.house.Info.BluetoothFeatures = ha.RadioCan
+	}
 	if g.ears != nil {
 		// Replies come as addresses, not as sound over the line: those the mixer fetches itself.
 		g.house.Info.VoiceFeatures = esphome.FeatureVoiceAssistant | esphome.FeatureAPIAudio | esphome.FeatureTimers | esphome.FeatureAnnounce | esphome.FeatureStartConversation
@@ -62,6 +66,11 @@ func (g *igor) entities() error {
 	g.say["next_timer"].Set("None")
 	if d.Light != nil {
 		num("lux", "Lux", "mdi:brightness-5", "lx", "illuminance", 0)
+	}
+	if d.Jack != nil {
+		g.jack = &esphome.BinarySensor{Base: base("headphone_jack", "Headphone jack", "mdi:headphones"), DeviceClass: "plug"}
+		g.jack.Set(d.Jack())
+		ents = append(ents, g.jack)
 	}
 	if d.Near != nil {
 		num("proximity", "Proximity", "mdi:hand-wave-outline", "", "", 0)

@@ -48,6 +48,12 @@ func (g *igor) senses() web.Senses {
 			add(hw.Sense{ID: "near", Name: "Proximity", Value: v, Say: map[bool]string{true: "Something is close", false: "Nothing close"}[g.close.Load()], More: fmt.Sprintf("Reads %.0f. It goes up as something comes closer to the glass", v)})
 		}
 	}
+	if d.Jack != nil {
+		add(hw.Sense{ID: "jack", Name: "Headphone jack", Say: map[bool]string{true: "Plugged in", false: "Nothing plugged in"}[d.Jack()], More: "What is plugged in there plays instead of the speaker"})
+	}
+	if d.Bluetooth != nil {
+		add(g.radio.sense())
+	}
 	if d.Power != nil {
 		s := hw.Sense{ID: "battery", Name: "Battery", Say: "No reading"}
 		var warm *hw.Sense

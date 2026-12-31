@@ -28,6 +28,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/cast"
 	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/openigor/internal/hw/linux"
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/photos"
@@ -55,6 +56,7 @@ type igor struct {
 	plans atomic.Pointer[context.CancelFunc] // ends asking for the calendars
 	mix   *audio.Mixer
 	shelf *audio.Library
+	radio radio
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
 	album *photos.Album
@@ -85,6 +87,7 @@ type igor struct {
 	num    map[string]*esphome.Sensor
 	screen *esphome.Switch
 	near   *esphome.BinarySensor
+	jack   *esphome.BinarySensor
 	close  atomic.Bool // something is in front of the screen
 	night  *esphome.Switch
 	events map[string]*esphome.Event
@@ -107,6 +110,7 @@ func main() {
 	near := flag.String("kin", ":6054", "where it listens for the other devices")
 	music := flag.String("music", ":8928", "where it listens for Music Assistant; nowhere when empty")
 	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
+	lends := flag.Bool("radio", false, "lend the kernel's Bluetooth radio to the program, which is an ordinary user: the only thing here that needs root")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
 	version := flag.Bool("version", false, "say the version")
 	base := flag.String("base", "", "the folder of the system this is part of")
@@ -125,6 +129,10 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	}
+	if *lends {
+		slog.Error("The Bluetooth radio is not lent any more", "err", linux.Radio(linux.RadioDoor, 1000))
+		os.Exit(1)
 	}
 	if *needs {
 		f, err := profile.Read(*device)
@@ -163,7 +171,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.dev = f.Open()
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "near": d.Near != nil && d.Screen != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil}
 	if k, ok := d.Power.(hw.Keeper); ok {
 		has["charge"], has["rest"] = true, k.Rests()
 	}
@@ -226,6 +234,7 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	if d.Camera != nil {
 		g.web.Eye = g.picture
 	}
+	g.bluetooth(state)
 	g.family(state, near)
 	if err := g.entities(); err != nil {
 		return err
@@ -560,12 +569,15 @@ func (g *igor) changed(k string) {
 	g.speakerSet(k)
 	g.sounded(k)
 	switch k {
+	case "bluetooth.lend", "bluetooth.play", "bluetooth.pair", "bluetooth.forget", "device.name":
+		g.radio.changed()
 	case "camera.on", "voice.mute":
 		if g.dev.Camera != nil && g.sees() != nil {
 			g.dev.Camera.Stop()
 		}
 	case "sound.level":
 		if g.mix != nil {
+			g.radio.level(g.set.Num(k) / 100)
 			g.mute(false)
 			v := g.set.Num(k) / 100
 			if !g.ringing.Load() {
@@ -805,6 +817,9 @@ func (g *igor) watch() {
 				if v, err := g.dev.Light.Lux(); err == nil {
 					g.num["lux"].Set(float32(v))
 				}
+			}
+			if g.jack != nil {
+				g.jack.Set(g.dev.Jack())
 			}
 			if g.dev.Near != nil {
 				if v, ok := g.dev.Near(); ok {

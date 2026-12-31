@@ -16,7 +16,7 @@ import (
 
 // apart is what no house begins with: it belongs to a place, lets a device hear or see, or says where things
 // come from. Whoever wants the same everywhere can still set it for the house.
-var apart = []string{"voice.mute", "camera.on", "sound.level", "look.turn", "calendar.of", "weather.of", "photos.from", "cast.at", "music.assistant", "music.delay", "battery.once"}
+var apart = []string{"voice.mute", "bluetooth.pair", "bluetooth.forget", "camera.on", "sound.level", "look.turn", "calendar.of", "weather.of", "photos.from", "cast.at", "music.assistant", "music.delay", "battery.once"}
 
 // usual is what a house begins with.
 func usual() map[string]any {

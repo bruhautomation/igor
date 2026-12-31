@@ -65,11 +65,13 @@ unlocked device goes back by itself to what it had right before.
 | **Ring of lights** | ● | – | ● | ● | – |
 | **Buttons you can assign** | ● | ● | ● | ● | ● |
 | **Microphones off by a switch** | ● | ● | ● | ● | – |
-| **Light sensor** | ○ | ● | ● | – | ● |
+| **Light sensor** | ● | ● | ● | – | ● |
 | **Motion sensor** | – | – | – | – | ● |
 | **Camera of its own** | – | ● | – | – | – |
 | **Updates over Wi-Fi** | ● | ● | ● | ◐ | ● |
-| **Bluetooth** | ○ | ○ | ○ | ○ | ○ |
+| **Bluetooth for Home Assistant** | ● | ○ | ◐ | ○ | ● |
+| **Music from a phone over Bluetooth** | ◐ | ○ | ◐ | ○ | ◐ |
+| **Headphone jack** | ◐ | – | ○ | – | – |
 
 ● works &nbsp;·&nbsp; ◐ there, not tested by hand yet &nbsp;·&nbsp; ○ does not work &nbsp;·&nbsp; – the device has none
 
@@ -165,8 +167,7 @@ The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMA
 
 ## Not there yet
 
-Bluetooth, the Android and iPad apps, installers for the Vizio and for the Echo Dot of the 3rd generation, and the light sensor of the
-Echo Dots.
+Bluetooth on the Echo Show 8 and the Voice Preview Edition, the Android and iPad apps, and installers for the Vizio and for the Echo Dot of the 3rd generation.
 
 ## License
 

@@ -1,5 +1,21 @@
 # Changes
 
+## 0.7.0
+
+### App
+
+- **A page Bluetooth** in the settings, for the devices that have it. It needs nothing to be set up.
+
+### Devices
+
+- **Bluetooth for Home Assistant.** Thermometers, plant sensors, locks and other Bluetooth devices near an Echo or a tablet now reach Home
+  Assistant through it. Home Assistant finds these Bluetooth proxies by itself.
+- **Music from a phone.** Turn on "Let a phone pair", and choose the device in your phone's Bluetooth settings. The phone's volume buttons
+  work, and the screen shows the song. New phones can only pair while that is on, for three minutes at most.
+- **The light sensor of the Echo Dot of the 2nd generation works**, so its ring can be darker at night by itself.
+- **The headphone jack of the Echo Dot of the 2nd generation** plays instead of the speaker when something is plugged in. Nobody has
+  listened to that yet: please say how it sounds.
+
 ## 0.6.0
 
 ### App

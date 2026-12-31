@@ -46,12 +46,19 @@ func call(f *os.File, what uint, arg uintptr) (int, error) {
 
 // open opens a driver's device, which nothing else makes a node for.
 func open(path string, major, minor uint32) (*os.File, error) {
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-		if err := unix.Mknod(path, unix.S_IFCHR|0o600, int(unix.Mkdev(major, minor))); err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
-		}
+	if err := node(path, major, minor); err != nil {
+		return nil, err
 	}
 	return os.OpenFile(path, os.O_RDWR, 0)
+}
+
+func node(path string, major, minor uint32) error {
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+		if err := unix.Mknod(path, unix.S_IFCHR|0o600, int(unix.Mkdev(major, minor))); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+	}
+	return nil
 }
 
 // number finds a driver's number in the kernel's list of them.
@@ -70,7 +77,7 @@ func driver(name string) (uint32, bool) {
 	return number(string(b), name)
 }
 
-const main_, wifi = "mtk_stp_wmt", "mtk_wmt_WIFI_chrdev"
+const main_, wifi, tooth = "mtk_stp_wmt", "mtk_wmt_WIFI_chrdev", "mtk_stp_BT_chrdev"
 
 // chip brings the drivers to life: once in each start of the device.
 func chip() error {
@@ -159,6 +166,13 @@ func radio(folder string) error {
 	}
 	if _, err := call(f, tellLink, inside); err != nil {
 		return fmt.Errorf("the link to the radio: %w", err)
+	}
+	if n, ok := driver(tooth); ok { // the program is an ordinary user, and nothing else makes this node either
+		if err := node("/dev/stpbt", n, 0); err != nil {
+			log.Print("Bluetooth: ", err)
+		} else if err := os.Chown("/dev/stpbt", 1000, 1000); err != nil {
+			log.Print("Bluetooth: ", err)
+		}
 	}
 	go func() {
 		n, ok := driver(wifi)

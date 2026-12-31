@@ -77,7 +77,7 @@ The contract is the fixed list of things a device can offer. The core asks what 
 | Sensors | Light, motion, temperature, presence, which way it is held |
 | Power | Plugged in, battery level and temperature, allow or stop charging |
 | Camera | Still pictures, video, lens cover |
-| Radios | Wi-Fi state, Bluetooth |
+| Radios | Wi-Fi state, Bluetooth: the line to the radio, `internal/bt` does the rest |
 | Vibration | Short pulses |
 
 Two things fulfil the contract:

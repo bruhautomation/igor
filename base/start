@@ -20,6 +20,8 @@ P=/proc/sys/net/ipv4/ip_unprivileged_port_start; WEB=80; if [ -e $P ]; then echo
 grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
 grep -q ' /data ' /proc/mounts && sh $O/update watch $WEB > /run/igor-update.log 2>&1 &   # new versions over the network
 sh $O/alive $S/alive.log &
+# A kernel with Bluetooth of its own keeps the radio for itself: this lends it to the program.
+[ -d /sys/class/bluetooth ] && (while on; do $O/igord -radio >> /run/igor-radio.log 2>&1; sleep 10; done) &
 quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)

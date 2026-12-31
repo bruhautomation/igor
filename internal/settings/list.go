@@ -104,6 +104,7 @@ var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"camera", "Camera", "camera", "The device's own camera, off until you turn it on"},
 	{"sound", "Volume", "volume", "How loud everything is, vibration, and music from elsewhere"},
 	{"sounds", "Sounds", "music", "What you hear when you touch, talk, or a timer ends"},
+	{"bluetooth", "Bluetooth", "bluetooth", "Sensors nearby for Home Assistant, and music from phones"},
 	{"battery", "Battery", "battery", "Charging, and care for a battery that stays plugged in"},
 	{"sensors", "Sensors", "gauge", "What the device measures now"},
 	{"about", "About", "info", "Name, connections and version"},
@@ -322,6 +323,11 @@ var List = []Def{
 	{Key: "battery.once", Group: "battery", Name: "Fill it up once", Help: "Before you carry it around. Then the limit holds again.", Kind: Switch, Default: false, HA: true, Needs: "rest", When: "battery.care=limit"},
 	{Key: "battery.warm", Group: "battery", Name: "Pause charging above", Help: "The device's own safety limits always hold", Kind: Range, Default: 38., Min: 30, Max: 45, Step: 1, Unit: "°C", Needs: "charge", Uses: "battery"},
 	{Key: "battery.save", Group: "battery", Name: "Save power when unplugged and low", Help: "A darker screen below 20%", Kind: Switch, Default: true, Needs: "battery&screen", Uses: "battery"},
+
+	{Key: "bluetooth.lend", Group: "bluetooth", Name: "Bluetooth for Home Assistant", Help: "Home Assistant hears sensors near this device, and reaches devices through it", Kind: Switch, Default: true, Needs: "bluetooth"},
+	{Key: "bluetooth.play", Group: "bluetooth", Name: "Play music from phones", Help: "Phones and computers can use this device as a speaker", Kind: Switch, Default: true, Needs: "bluetooth&speaker"},
+	{Key: "bluetooth.pair", Group: "bluetooth", Name: "Let a phone pair", Help: "Then choose this device in the phone's Bluetooth settings. It turns off by itself after three minutes.", Kind: Switch, Default: false, HA: true, Needs: "bluetooth&speaker", When: "bluetooth.play=true"},
+	{Key: "bluetooth.forget", Group: "bluetooth", Name: "Forget all phones", Help: "None of them can play here until it is paired again", Kind: Switch, Default: false, Needs: "bluetooth&speaker", When: "bluetooth.play=true"},
 
 	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
 

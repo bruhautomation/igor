@@ -105,7 +105,11 @@ var tips = map[string]string{
 	"motion.lift": "What happens when somebody picks the device up.",
 	"motion.down": "What happens when the device is laid with its screen down.",
 
-	"camera.on": "Lets Home Assistant and the Igor page ask for pictures. It is on only while somebody looks, and a small camera shows on the screen then. Turning the microphone off turns the camera off too.",
+	"bluetooth.lend":   "Makes this device a Bluetooth proxy. Thermometers, plant sensors, locks and the like that are near it show up in Home Assistant, as if Home Assistant stood here itself.",
+	"bluetooth.play":   "A paired phone finds this device among its speakers. The phone's volume buttons work here, and the song shows on the screen. Off lets no phone in.",
+	"bluetooth.pair":   "Only while this is on can a new phone find this device. One phone is let in at a time, then it turns off.",
+	"bluetooth.forget": "For when you give the device away, or no longer know who is paired. It turns off again once that is done.",
+	"camera.on":        "Lets Home Assistant and the Igor page ask for pictures. It is on only while somebody looks, and a small camera shows on the screen then. Turning the microphone off turns the camera off too.",
 
 	"lights.on":           "Lets the ring show what the device does. When off, it still lights for a closed microphone and for alarms.",
 	"lights.bright":       "How bright the ring is when it shows something.",

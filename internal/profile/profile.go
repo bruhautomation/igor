@@ -103,6 +103,7 @@ type File struct {
 			Full     int      `yaml:"full"`
 			Range    int      `yaml:"range_db"`
 		} `yaml:"volume"`
+		Jack linux.Jack `yaml:"jack"`
 	} `yaml:"speaker"`
 	Mic struct {
 		Part   `yaml:",inline"`
@@ -120,7 +121,8 @@ type File struct {
 			Up    string `yaml:"up"`
 		} `yaml:"motion"`
 		Light Part              `yaml:"light"`
-		Names map[string]string `yaml:"names"` // what the kernel's temperatures are, "-" for one that says nothing
+		Or    []string          `yaml:"or_light"` // other files its light can be in
+		Names map[string]string `yaml:"names"`    // what the kernel's temperatures are, "-" for one that says nothing
 	} `yaml:"sensors"`
 	Buttons struct {
 		Names []string          `yaml:"names"`
@@ -153,6 +155,11 @@ type File struct {
 		Most   float64  `yaml:"most_gain"`
 		Black  int      `yaml:"black"`
 	} `yaml:"camera"`
+	Bluetooth struct {
+		Driver  string `yaml:"driver"`
+		Path    string `yaml:"path"`
+		Address string `yaml:"address"` // a file with the unit's own, when the radio does not know it
+	} `yaml:"bluetooth"`
 }
 
 func (f *File) camera() linux.Camera {
@@ -178,7 +185,7 @@ func Read(dir string) (*File, error) {
 }
 
 // parts are what may be just a word, "none" or "unknown", instead of a description.
-var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera"}
+var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "bluetooth"}
 
 // plain leaves out the parts that are just a word.
 func plain(doc *yaml.Node) *yaml.Node {
@@ -282,6 +289,8 @@ func (f *File) Check(folder string) error {
 		}
 	}
 	one("battery", f.Battery.Driver, "", "sysfs", "report")
+	one("bluetooth", f.Bluetooth.Driver, "", "file", "kernel")
+	say(f.Bluetooth.Driver != "file" || f.Bluetooth.Path != "", "bluetooth: the path of its file is needed")
 	say(f.Battery.Driver != "report" || f.Battery.Path != "", "battery: the report's path is needed")
 	say(!f.Battery.Present || f.Battery.Driver != "", "battery: a device with one needs a driver for it")
 	return errors.Join(bad...)
@@ -322,6 +331,10 @@ func (f *File) Open() *hw.Device {
 		wire.Constant = f.Speaker.Runs
 		d.Speaker = linux.OpenSpeaker(f.Speaker.Path, wire, f.Speaker.Queue*hw.Rate/1000,
 			linux.Volume{Card: v.Card, Controls: v.Controls, Full: v.Full, RangeDB: v.Range}, f.Speaker.Before, f.Speaker.Playing)
+		if j := f.Speaker.Jack; j.State != "" {
+			linux.PlugIn(d.Speaker, &j)
+			d.Jack = j.In
+		}
 	}
 	if f.Mic.Driver == "alsa" {
 		if m, err := linux.OpenMic(f.Mic.Path, f.Mic.wire(), f.Mic.Gain, time.Duration(f.Mic.Settle)*time.Millisecond, f.Mic.Card, f.Mic.Before); err != nil {
@@ -336,10 +349,16 @@ func (f *File) Open() *hw.Device {
 	if f.Sensors.Light.Driver == "iio" {
 		d.Light = linux.OpenLight(f.Sensors.Light.Name)
 	} else if f.Sensors.Light.Driver == "file" {
-		if _, err := os.Stat(f.Sensors.Light.Path); err != nil {
+		// One model can come with one sensor or another: the first that is there.
+		var err error
+		for _, p := range append([]string{f.Sensors.Light.Path}, f.Sensors.Or...) {
+			if _, err = os.Stat(p); err == nil {
+				d.Light = linux.OpenLightFile(p)
+				break
+			}
+		}
+		if err != nil {
 			lack("light sensor", err)
-		} else {
-			d.Light = linux.OpenLightFile(f.Sensors.Light.Path)
 		}
 	}
 	d.Others, d.Near = linux.Others("", f.Sensors.Names), linux.OpenNear("")
@@ -377,6 +396,16 @@ func (f *File) Open() *hw.Device {
 	if f.Camera.Driver == "raw" {
 		d.Camera = linux.OpenCamera(f.camera())
 	}
+	switch f.Bluetooth.Driver {
+	case "file":
+		d.Bluetooth = &hw.Radio{Open: linux.RadioFile(f.Bluetooth.Path)}
+	case "kernel":
+		d.Bluetooth = &hw.Radio{Open: linux.RadioFrom(linux.RadioDoor)}
+	}
+	if d.Bluetooth != nil && f.Bluetooth.Address != "" {
+		b, _ := os.ReadFile(f.Bluetooth.Address)
+		d.Bluetooth.Address = strings.Trim(string(b), " \r\n\x00")
+	}
 	if f.Battery.Present {
 		if d.Power = linux.OpenPower(f.Battery.Volts[0], f.Battery.Volts[1]); f.Battery.Driver == "report" {
 			d.Power = linux.OpenPowerReport(f.Battery.Path, f.Battery.Volts[0], f.Battery.Volts[1], f.Battery.Rests)
@@ -406,7 +435,7 @@ func (f *File) Needs() (out []string) {
 	} else if f.Lights.Driver == "leds" {
 		add(filepath.Join("/sys/class/leds", f.Lights.Name, "brightness"))
 	}
-	add(f.Mute.Path)
+	add(f.Mute.Path, f.Bluetooth.Path)
 	for _, s := range slices.Concat(f.Mute.Cut, f.Mute.Listen) {
 		add(s.File)
 	}

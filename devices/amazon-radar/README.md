@@ -14,7 +14,8 @@ The cylinder with a ring of twelve lights and a cover that comes off. Igor repla
 | Microphone button | Yes | |
 | Wi-Fi | Yes | WPA2. WPA3 does not work |
 | Light sensor | Yes | Night mode can go by it |
-| Bluetooth | No | |
+| Bluetooth | Not tested | The same radio as in the Echo Dot of the 2nd generation, where it works |
+| Headphone jack | No | |
 
 One is in use, since December 2026.
 

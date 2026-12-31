@@ -156,6 +156,16 @@ group. If Music Assistant asks, allow it once. Whatever Music Assistant can play
 way. If a device is behind or ahead of other speakers, set **Play later
 by** on the **Sound** page, or turn the player off there.
 
+## Bluetooth
+
+A device with Bluetooth is a **Bluetooth proxy** for Home Assistant: thermometers, plant sensors, locks and the like that are near
+it show up in Home Assistant under **Settings > Devices & services**. There is nothing to set up. To stop it, turn off **Bluetooth for
+Home Assistant** on the **Bluetooth** page.
+
+**To play music from a phone**, turn on **Let a phone pair** on the same page, then choose the device in the phone's Bluetooth settings.
+The phone's volume buttons work here. New phones find the device only while the switch is on, for three minutes at most. **Forget all
+phones** removes those that are paired.
+
 ## Updates
 
 Each device has one version. When something is new for it, the list says so: press **Update** or **Update all**, or use Home Assistant's update page.

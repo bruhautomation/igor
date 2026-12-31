@@ -223,6 +223,7 @@ type speaker struct {
 	at              time.Time
 	turned          time.Time
 	dry             int // how often nothing had come in time
+	jack            *Jack
 }
 
 // Constant says that it wants silence too. Some amplifiers are set up anew each time sound begins, which takes
@@ -312,8 +313,12 @@ func (s *speaker) pack(b []int16) []byte {
 
 // began turns what must wait until sound runs, as an amplifier that would click.
 func (s *speaker) began() {
-	if len(s.playing) > 0 {
-		go turn(s.vol.Card, s.playing)
+	knobs := s.playing
+	if s.jack != nil && s.jack.In() {
+		knobs = s.jack.Plugged
+	}
+	if len(knobs) > 0 {
+		go turn(s.vol.Card, knobs)
 	}
 }
 
