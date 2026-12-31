@@ -1,4 +1,4 @@
 # The systems this app brings to devices over Wi-Fi: <device> <sha256> <address of its .igor file>
-# 0.8.1: the start picture of a ring of lights belongs to the start-up system, so the program alone is not enough.
-amazon-biscuit 40de35745623493ab227cf75e5f69be751e99d6b98358de91a4fdcd38741e47f https://github.com/bruhautomation/igor/releases/download/systems-0.8.1/openigor-amazon-biscuit-0.8.1.igor
-amazon-radar 5efd1c6ab3773a31d360697d590b44820d92fc36762af98ef036c8a478960696 https://github.com/bruhautomation/igor/releases/download/systems-0.8.1/openigor-amazon-radar-0.8.1.igor
+# 0.9.1: a start without Wi-Fi opens the device's own network, and the reset by hand: both are the start-up system, so the program alone is not enough.
+amazon-biscuit b3d11a1b6afdb891a5ff4f5c9c4a2d881e9d60ed3f1edc238c105439a89b1e5c https://github.com/bruhautomation/igor/releases/download/systems-0.9.1/openigor-amazon-biscuit-0.9.1.igor
+amazon-radar 5c42e1ced342229e0b6288a6e10bae912f4f168534a5b32144e5d5db7e4ba0b0 https://github.com/bruhautomation/igor/releases/download/systems-0.9.1/openigor-amazon-radar-0.9.1.igor
