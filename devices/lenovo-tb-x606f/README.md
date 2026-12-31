@@ -14,7 +14,7 @@ the same and have other firmware.
 | Screen, 1200 x 1920 | Yes | Yes, and the picture turns with the tablet |
 | Touch | Yes, for the panels of three makers | Yes, on this tablet's panel |
 | Dimming | Yes | Not yet |
-| Speakers | Yes, both together | Not yet. They were silent at first because the headphone output that feeds them was off. That is changed, and nobody has listened since |
+| Speakers | Yes, both together | Measured, not yet judged by ear: the tablet's own microphone hears a quiet tone 64 dB louder than before the headphone output that feeds them was switched on |
 | Microphone | Yes, one of two | Yes, "Hey Igor" is heard |
 | Power and volume buttons | Yes | Volume yes, power not yet |
 | Wi-Fi, 2.4 and 5 GHz | Yes, with Lenovo's own drivers from the tablet | Yes, on 5 GHz |
