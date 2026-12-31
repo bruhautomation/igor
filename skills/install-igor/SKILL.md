@@ -61,6 +61,22 @@ A voice device with a microcontroller always needs its Wi-Fi told again, and onl
 It saves what only this device has to `backups/`, sends Igor, and watches it start. That takes three to five minutes. The
 device stays plugged in.
 
+### Over the network, from another Linux
+
+For a device that runs another Linux already and lets them in as root over SSH. It stays where it stands. Its lock is off, so step 2 falls away.
+
+1. Look first, changing nothing: `ssh root@<address> 'cat /proc/device-tree/model /proc/idme/device_type_id 2>/dev/null; df -k /data; ls /data'`. The type
+   has to be the one under `known_as` in the `device.yaml` of its folder in `devices/`, and `/data` needs 500 MB free or so.
+2. Save what only this device has, as `save` in `install.py` does: copy the partitions named in its list `SAVE` to `backups/`, and compare a checksum of each.
+   For an Echo also `idme`. If one cannot be read, say so before going on.
+3. Get `igor-<id>.tar.gz` and `SHA256SUMS` from the newest release, and compare. Ask before the next step, with the device's name: it is erased once Igor runs.
+4. ```
+   ssh root@<address> 'mkdir -p /data/igor-new && cat > /data/igor-new/all.tar.gz' < igor-<id>.tar.gz
+   ssh root@<address> 'cd /data/igor-new && gunzip -c all.tar.gz | tar xf - && rm all.tar.gz && sh ./takeover'
+   ```
+   (PowerShell has no `<` for files: use Git Bash.) It takes the Wi-Fi over from the other system and says `DONE`, or `FAILED` and why; then nothing has changed.
+5. Wait up to ten minutes for it on port 6053. After that SSH is gone: Igor has none.
+
 ## 4. Home Assistant
 
 The Igor app comes first, once for the whole house: add this repository to Home Assistant's app store, install **Igor**, open it in the
