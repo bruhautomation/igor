@@ -107,9 +107,13 @@ Two, three and four fingers can also slide: choose **Slide: volume** or **Slide:
 right, and the value follows your fingers. About the whole screen is all of it. With **Swipe: an action each way**, two more
 settings say what each direction does.
 
-**Sliders and knobs go in steps of** has lights, blinds and volumes on the screen's panels snap to 5, 10, 20, 25 or 50 percent, and
-its own volume and brightness too. Under **Panels**, a slider, a dial, a blind, a player or a volume button can have steps of
-its own. What something was set to elsewhere is shown as it is.
+Light sliders are **dynamic**: slide quickly and the light goes in steps of 10 percent, take your time and it goes in fives, go slowly
+and it goes one percent at a time, with more room for each. Below 10 percent it always goes one at a time. So you can slide to about
+where you want it, slow down, and dial it in without letting go.
+
+**Sliders and knobs go in steps of** has lights, blinds and volumes on the screen's panels snap to 5, 10, 20, 25 or 50 percent
+instead, and its own volume and brightness too. Under **Panels**, a slider, a dial, a blind, a player or a volume button can have steps of
+its own, and all but the button can be dynamic. What something was set to elsewhere is shown as it is.
 
 ## Sensors
 

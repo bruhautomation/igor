@@ -201,7 +201,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 	s.Click(Grip, .8)
 	c.held++
 	v0, w0, decided, side := c.v, c.w, false, false
-	to := v0
+	to, feel := v0, s.feel(stride, v0)
 	return &finger{
 		upright: !(c.Warm && c.v > 0),
 		move: func(dx, dy, _, _ float64) {
@@ -215,7 +215,8 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 				return
 			}
 			s.lit = ""
-			to = s.stepped_(c, to, v0-dy/run*100, stride)
+			raw, step := feel.at(v0-dy/run*100, to, s.now)
+			to = s.stepped_(c, to, raw, step)
 			s.drag(c, to)
 		},
 		tap: func() {
@@ -232,7 +233,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 // its steps or of the stride it is given, or anywhere with a catch at the quarters.
 func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 	raw = min(max(raw, 0), 100)
-	if c.Steps == 0 && !c.Dim && c.Kind != "volume" && c.Kind != "climate" {
+	if c.plain() {
 		v := 100.0
 		if raw < 50 {
 			v = 0
@@ -331,18 +332,18 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 		}
 	}
 	level := average(of)
-	prev := level
+	prev, feel := level, s.feel(s.stride(f.e), level)
 	return &finger{
 		upright: true,
 		move: func(_, dy, _, _ float64) {
 			s.lit = ""
-			v := min(max(level-dy/(f.slot.h-f.capH)*100, 0), 100)
-			if stride := s.stride(f.e); stride > 0 {
+			v, stride := feel.at(level-dy/(f.slot.h-f.capH)*100, prev, s.now)
+			if v = min(max(v, 0), 100); stride > 0 {
 				v = Snap(prev, v, stride)
 			} else {
 				v = catch(v)
 			}
-			s.ticks(prev, v, s.stride(f.e))
+			s.ticks(prev, v, stride)
 			prev = v
 			for i, c := range of {
 				to := v
@@ -352,7 +353,7 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 				if v == 100 {
 					to = 100
 				}
-				if !c.Dim && to > 0 {
+				if c.plain() && to > 0 {
 					to = 100
 				}
 				s.set(c, to)
@@ -508,7 +509,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 	c.held++
 	angle := func(x, y float64) float64 { return math.Atan2(y-cy, x-cx) * 180 / math.Pi }
 	v0 := c.v
-	a0, turn, to := angle(x, y), 0.0, v0
+	a0, turn, to, feel := angle(x, y), 0.0, v0, s.feel(stride, v0)
 	return &finger{
 		move: func(_, _, x, y float64) {
 			a := angle(x, y)
@@ -516,9 +517,9 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 			d -= 360 * math.Round(d/360)
 			a0 = a
 			turn = min(max(turn+d, -v0*2.7-20), (100-v0)*2.7+20)
-			raw := v0 + turn/2.7
+			raw, step := feel.at(v0+turn/2.7, to, s.now)
 			s.lit = ""
-			to = s.stepped_(c, to, raw, stride)
+			to = s.stepped_(c, to, raw, step)
 			s.drag(c, to)
 			if c.Steps > 0 {
 				c.pull = min(max((raw-to)/100*float64(c.Steps), -.5), .5)

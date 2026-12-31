@@ -693,9 +693,13 @@ func (m *maker) piece(kind string, made elem, d *dict) elem {
 	out := elem{"kind": is, "at": m.at(d, false)}
 	has := func(k string) bool { return d.is[k] != nil }
 	if has("step") {
-		step := m.number(d.is["step"], "step", 1, 50)
-		if !slices.Contains(surface.Strides, step) {
-			m.no("`step` is one of 1, 5, 10, 20, 25 and 50, in percent")
+		step := surface.Dynamic
+		if d.is["step"] != "dynamic" {
+			if step = m.number(d.is["step"], "step", 1, 50); !slices.Contains(surface.Strides, step) {
+				m.no("`step` is dynamic, or one of 1, 5, 10, 20, 25 and 50, in percent")
+			}
+		} else if is == "key" {
+			m.no("only what is slid or turned can have `step: dynamic`")
 		}
 		if do := d.is["do"]; is == "key" && do != "volume_up" && do != "volume_down" {
 			m.no("`step` belongs to a key with `do: volume_up` or `do: volume_down`, and to what is slid or turned")

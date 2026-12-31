@@ -10,6 +10,10 @@
   on the device's web page too, and a button or a swipe can open the page. Power off is there on devices with a battery.
 - **Every button has the same press sound.** Each sound theme had several recordings of a press, and every button got one of them, some much
   louder than others. Now there is one for each theme, equally loud on every button. The same goes for the press sounds you choose yourself.
+- **Light sliders on a panel are dynamic.** A quick slide goes in steps of 10%, an unhurried one in 5%, and a slow one goes 1% at a time, with more
+  room for each. Below 10% it is always 1%. Under **Panels**, any slider, dial, blind or player can be dynamic or have fixed steps, and
+  **Gestures** has the choice for the whole screen.
+- A slider for several speakers or fans at once no longer jumps to 100%.
 - Unplug a tablet before you power it off: on the cable it starts again by itself.
 - **Restart** restarts the whole device. It used to restart only Igor. This and Power off need the system under Igor of this version too. Until a
   device has that, Restart does what it did, and Power off is not there. Right after an update, Restart first waits up to a minute and a half for

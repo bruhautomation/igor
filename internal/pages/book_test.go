@@ -127,6 +127,7 @@ func TestCheck(t *testing.T) {
 		{page(`{kind: calendar, at: [1, 1, 500, 300], of: calendar.nobody}`), 1, 1, "calendar.nobody", true},
 		{page(`{kind: media, at: [1, 1, 500, 300], of: light.den_lamp_1}`), 1, 1, "player", false},
 		{page(`{kind: fader, at: [1, 1, 200, 300], of: light.den_lamp_1, step: 7}`), 1, 1, "1, 5, 10, 20, 25 and 50", false},
+		{page(key + `do: volume_up, of: media_player.thing_1, step: dynamic}`), 1, 1, "slid or turned", false},
 		{page(`{kind: fader, at: [1, 1, 200, 300], of: light.den_lamp_1, step: many}`), 1, 1, "step", false},
 		{page(`{kind: slide, at: [1, 1, 500, 300], of: lock.bolt_1, step: 10}`), 1, 1, "step", false},
 		{page(key + `do: toggle, of: light.den_lamp_1, step: 10}`), 1, 1, "volume_up", false},

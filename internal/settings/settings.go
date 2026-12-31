@@ -306,12 +306,9 @@ func (s *Store) Is(key string) bool     { v, _ := s.Get(key).(bool); return v }
 func (s *Store) Num(key string) float64 { v, _ := s.Get(key).(float64); return v }
 func (s *Store) Str(key string) string  { v, _ := s.Get(key).(string); return v }
 
-// Stride is what sliders go in, in percent.
+// Stride is what sliders go in, in percent; 0 is dynamic for lights, and 1 as fine as each is.
 func (s *Store) Stride() float64 {
-	n, err := strconv.ParseFloat(s.Str("touch.step"), 64)
-	if err != nil || n < 1 {
-		return 1
-	}
+	n, _ := strconv.ParseFloat(s.Str("touch.step"), 64)
 	return n
 }
 

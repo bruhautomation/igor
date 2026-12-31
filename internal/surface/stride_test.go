@@ -1,6 +1,9 @@
 package surface
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestSnap(t *testing.T) {
 	for _, c := range []struct{ was, raw, step, want float64 }{
@@ -118,5 +121,86 @@ func TestStridesElsewhere(t *testing.T) {
 	s.Stride = 1
 	if s.press(s.room.Pages[0].Parts[2]); sent[2].Step != 0 {
 		t.Errorf("louder has steps of its own: %+v", sent[2])
+	}
+}
+
+// A finger on a dynamic slider: quick for far, slow for one percent, in one go.
+func TestDynamic(t *testing.T) {
+	t.Parallel()
+	light, volume := Item{ID: "light.a", Kind: "light", Dim: true}, Item{ID: "media_player.a", Kind: "volume", Steps: 20}
+	type leg struct{ way, secs float64 } // so many percent of the slot, in so many seconds
+	for _, c := range []struct {
+		name     string
+		it       Item
+		own, all float64
+		from     float64
+		legs     []leg
+		low, top float64
+	}{
+		{"a quick slide up", light, 0, 0, 20, []leg{{50, .3}}, 70, 70},
+		{"and down", light, 0, 0, 80, []leg{{-50, .3}}, 30, 30},
+		{"all the way", light, 0, 0, 0, []leg{{100, .4}}, 100, 100},
+		{"and off", light, 0, 0, 100, []leg{{-100, .4}}, 0, 0},
+		{"unhurried", light, 0, 0, 40, []leg{{40, .8}}, 70, 80},
+		{"slowly", light, 0, 0, 50, []leg{{10, 1}}, 53, 55},
+		{"slowly down", light, 0, 0, 50, []leg{{-10, 1}}, 45, 47},
+		{"quick, then slowly on", light, 0, 0, 20, []leg{{50, .3}, {0, .3}, {5, .6}}, 71, 73},
+		{"quick, then slowly back", light, 0, 0, 20, []leg{{50, .3}, {0, .3}, {-5, .6}}, 67, 69},
+		{"slowly, then all the way", light, 0, 0, 50, []leg{{-20, 1.5}, {75, .4}}, 100, 100},
+		{"quick at the bottom", light, 0, 0, 2, []leg{{5, .04}}, 3, 8},
+		{"back from beyond the end", light, 0, 0, 80, []leg{{40, .2}, {0, .3}, {-10, .1}}, 85, 95},
+		{"one percent was chosen", light, 0, 1, 20, []leg{{47, .3}}, 67, 67},
+		{"or for this one", light, 1, 0, 20, []leg{{47, .3}}, 67, 67},
+		{"a volume is not", volume, 0, 0, 20, []leg{{50, .3}}, 70, 70},
+		{"unless it is chosen", volume, Dynamic, 10, 50, []leg{{10, 1}}, 53, 55},
+	} {
+		for _, kind := range []string{"fader", "several", "dial"} {
+			things, of := []Item{c.it}, []string{c.it.ID}
+			if kind == "several" {
+				second := c.it
+				second.ID += "2"
+				things, of = append(things, second), append(of, second.ID)
+			}
+			e := Elem{Kind: map[bool]string{true: "dial", false: "fader"}[kind == "dial"], Name: "X", Of: of, Step: c.own, At: [4]Num{num(100), num(100), num(300), num(500)}}
+			s, now := built(t, 1280, 800, Room{Things: things, Pages: []Page{{Name: "One", Parts: []Elem{e}}}})
+			s.Stride = c.all
+			for _, id := range of {
+				s.SetState(id, State{V: c.from})
+			}
+			*now++
+			s.Step()
+			thing := s.byID[of[0]]
+			var move func(way float64)
+			way, was := 0., thing.v
+			if kind == "dial" {
+				k := s.look.parts[0].(*dial)
+				at := func() (int, int) {
+					a := way * 2.7 * math.Pi / 180
+					return int(math.Round(k.cx + 90*math.Sin(a))), int(math.Round(k.cy - 90*math.Cos(a)))
+				}
+				x, y := at()
+				s.Down(1, x, y)
+				move = func(d float64) { way += d; x, y := at(); s.Move(1, x, y) }
+			} else {
+				f := s.look.parts[0].(*fader)
+				s.Down(1, 250, 400)
+				move = func(d float64) { way += d; s.Move(1, 250, 400-int(math.Round((f.slot.h-f.capH)*way/100))) }
+			}
+			for _, l := range c.legs {
+				n := int(math.Round(l.secs / .01))
+				for range n {
+					*now += .01
+					move(l.way / float64(n))
+					if l.way*(thing.v-was) < 0 {
+						t.Errorf("%s, %s: it goes from %v to %v against the finger", c.name, kind, was, thing.v)
+					}
+					was = thing.v
+				}
+			}
+			s.Up(1, false)
+			if v := math.Round(thing.v); v < c.low || v > c.top {
+				t.Errorf("%s, %s: %v, not %v to %v", c.name, kind, thing.v, c.low, c.top)
+			}
+		}
 	}
 }

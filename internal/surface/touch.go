@@ -224,7 +224,7 @@ func (s *Surface) press(e Elem) {
 	}
 	cmd := Command{ID: e.Press, Press: true}
 	if strings.HasPrefix(e.Press, "volume_") {
-		cmd.Step = s.stride(e)
+		cmd.Step = max(s.stride(e), 0)
 	}
 	s.Send(cmd)
 }

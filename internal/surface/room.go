@@ -77,7 +77,7 @@ type Elem struct {
 	Tones [][2]string `json:"tones,omitempty"`
 	Date  bool        `json:"date,omitempty"`
 	Lines int         `json:"lines,omitempty"`
-	// Step is what its controls go in, in percent; 0 is as the screen has it.
+	// Step is what its controls go in, in percent; 0 is as the screen has it, and Dynamic as the finger goes.
 	Step float64 `json:"step,omitempty"`
 	// What the larger parts are for: cameras, thermostats, a chart's rows by view, light colors. The first
 	// of the weather and of a calendar is which Chart they draw.

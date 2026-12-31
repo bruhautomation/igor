@@ -266,8 +266,8 @@ var List = []Def{
 	{Key: "gesture.four.across", Group: "gestures", Name: "Four fingers left or right", Kind: Choice, Default: "nothing", Needs: "screen", Options: slides},
 	{Key: "gesture.four.left", Group: "gestures", Name: "Swipe four fingers left", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
 	{Key: "gesture.four.right", Group: "gestures", Name: "Swipe four fingers right", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
-	{Key: "touch.step", Group: "gestures", Name: "Sliders and knobs go in steps of", Help: "On panels, and for the volume and the brightness of the device", Kind: Choice, Default: "1", Needs: "screen",
-		Options: opts("1", "1%", "5", "5%", "10", "10%", "20", "20%", "25", "25%", "50", "50%")},
+	{Key: "touch.step", Group: "gestures", Name: "Sliders and knobs go in steps of", Help: "On panels, and for the volume and the brightness of the device", Kind: Choice, Default: "dynamic", Needs: "screen",
+		Options: opts("dynamic", "Dynamic for lights", "1", "1%", "5", "5%", "10", "10%", "20", "20%", "25", "25%", "50", "50%")},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
 	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},
