@@ -83,8 +83,8 @@ func read(path string) (m image, err error) {
 	return m, err
 }
 
-// build writes an image like another one, with its own start-up system.
-func build(like, kernel, initrd, cmdline string, adds []string, most int, out string) error {
+// build writes an image like another one, with its own start-up system, and without the properties in without.
+func build(like, kernel, initrd, cmdline string, adds, without []string, most int, out string) error {
 	m, err := read(like)
 	if err != nil {
 		return err
@@ -93,6 +93,10 @@ func build(like, kernel, initrd, cmdline string, adds []string, most int, out st
 		if m.kernel, err = os.ReadFile(kernel); err != nil {
 			return err
 		}
+	}
+	for _, name := range without {
+		off(m.kernel, name)
+		off(m.tree, name)
 	}
 	start, err := os.ReadFile(initrd)
 	if err != nil {

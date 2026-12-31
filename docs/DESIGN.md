@@ -236,7 +236,8 @@ An update is one of two kinds, so that a change to the program doesn't mean rebu
 
 On a device with a ring of lights, `base/init` shows the start from its first moment with `igorstart ring`, in the owner's color as soon as the
 settings can be read, and `igord` goes on with the same picture until the device can answer (`internal/lights/start`). What the ring shows before
-that is the maker's kernel, or the bootloader, which stays as it is.
+that is the bootloader's, which stays as it is. A maker's kernel may have a show of its own: `chips/mt8163/bootset` takes the order
+for it out of the device tree (`igorstart bootimage -without`).
 
 Nobody has to know the difference. A device shows one version, the program's, and one button brings what it needs: the system first when that is
 newer, then the program. An update is offered only when a part called Devices in the changelog is newer than the device.

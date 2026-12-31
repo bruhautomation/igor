@@ -25,6 +25,22 @@ sh $B new $T/b 2; ok "another one goes in" "grep -aq two-in $T/recovery"
 sh $B back; ok "and back to ours" "grep -aq one-in $T/recovery"; sh $B new $T/a 1; ok "which is known again" "[ $? = 3 ]"
 rm -f $T/b/initrd; sh $B new $T/b 3 > /dev/null; ok "nothing to put in: nothing happens" "[ $? = 1 ] && grep -aq one-in $T/recovery"
 head -c 70000 /dev/urandom > $T/b/initrd; sh $B new $T/b 3 > /dev/null 2>&1; ok "too large: nothing happens" "[ $? = 1 ] && grep -aq one-in $T/recovery"
+# A kernel with what describes the hardware behind it, and in that the order for the maker's own show.
+python3 - $T/boot_a <<'P'
+import struct, sys
+w = lambda *v: struct.pack('>%dI' % len(v), *v)
+body = w(1, 0, 3, 0, 0, 3, 4, 20, 63, 2, 9); names = b'play-boot-animation\0reg\0'
+tree = w(0xd00dfeed, 40 + len(body) + len(names), 40, 40 + len(body), 0, 17, 16, 0, len(names), len(body)) + body + names
+kernel = b'maker' * 900 + tree
+h = b'ANDROID!' + struct.pack('<10I', len(kernel), 0x40008000, 4, 0x46000000, 0, 0x40f00000, 0x48000000, 2048, 0, 7)
+pad = lambda b: b + bytes(-len(b) % 2048)
+open(sys.argv[1], 'wb').write((pad(h) + pad(kernel) + pad(b'fire')).ljust(65536, b'\0'))
+P
+kernel() { igorstart kernel $T/$1 $T/$1.kernel; }; kernel boot_a
+sha256sum $T/a/initrd | cut -c1-64 > $T/igor-os/boot.sum
+sh $B new $T/a 3; ok "the same start-up system goes in again where the maker's show is still on" "[ $? = 0 ]"; kernel recovery
+ok "the order for it is gone, and nothing else" "[ \$(cmp -l $T/boot_a.kernel $T/recovery.kernel | awk '\$3 == 4' | wc -l) = 3 ] && [ \$(stat -c %s $T/boot_a.kernel) = \$(stat -c %s $T/recovery.kernel) ]"
+sh $B new $T/a 3; ok "and then it is the same" "[ $? = 3 ]"
 for f in boot_a boot_b; do head -c 9000 /dev/zero > $T/$f; done; echo three-in > $T/b/initrd
 sh $B new $T/b 3; ok "without the maker's kernel, the one in use stays" "[ $? = 0 ] && grep -aq maker $T/recovery && grep -aq three-in $T/recovery"
 echo "bootset: $n checks"

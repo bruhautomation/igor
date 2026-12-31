@@ -46,13 +46,14 @@ func main() {
 		initrd := f.String("initrd", "", "the start-up system")
 		cmdline := f.String("cmdline", "", "what the kernel is told")
 		most := f.Int("most", 16<<20, "the size of the partition")
-		var adds list
+		var adds, without list
 		f.Var(&adds, "add", "path=file: one more file for the start-up system, of this unit's own; may be repeated")
+		f.Var(&without, "without", "a property to take out of the kernel's device tree, where it is there; may be repeated")
 		f.Parse(os.Args[2:])
 		if f.NArg() != 1 || *like == "" || *initrd == "" {
-			log.Fatal("bootimage -like <image> -initrd <file> [-kernel <file>] [-add path=file] -cmdline <text> <out>")
+			log.Fatal("bootimage -like <image> -initrd <file> [-kernel <file>] [-add path=file] [-without <property>] -cmdline <text> <out>")
 		}
-		if err := build(*like, *kernel, *initrd, *cmdline, adds, *most, f.Arg(0)); err != nil {
+		if err := build(*like, *kernel, *initrd, *cmdline, adds, without, *most, f.Arg(0)); err != nil {
 			log.Fatal(err)
 		}
 	case "radio":

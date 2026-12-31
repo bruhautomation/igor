@@ -39,7 +39,7 @@ func TestBootImage(t *testing.T) {
 		start := bytes.Repeat([]byte("start"), 500) // not a multiple of four
 		start = append(start, 1)
 		out := filepath.Join(t.TempDir(), "out")
-		if err := build(like, "", keep(t, "initrd", start), "igor.installed a=b", []string{"lib/firmware/x.bin=" + keep(t, "x", []byte("mine"))}, 1<<20, out); err != nil {
+		if err := build(like, "", keep(t, "initrd", start), "igor.installed a=b", []string{"lib/firmware/x.bin=" + keep(t, "x", []byte("mine"))}, nil, 1<<20, out); err != nil {
 			t.Fatal(err)
 		}
 		img, _ := os.ReadFile(out)
@@ -93,7 +93,7 @@ func TestBootImageWithTree(t *testing.T) {
 		img = append(img, make([]byte, 4096)...)
 		start := bytes.Repeat([]byte("start"), 1000)
 		out := filepath.Join(t.TempDir(), "out")
-		if err := build(keep(t, "like", img), "", keep(t, "initrd", start), "igor.installed", nil, 1<<20, out); err != nil {
+		if err := build(keep(t, "like", img), "", keep(t, "initrd", start), "igor.installed", nil, nil, 1<<20, out); err != nil {
 			t.Fatal(err)
 		}
 		m, err := read(out)
@@ -118,7 +118,7 @@ func TestBootImageWithTree(t *testing.T) {
 			t.Error("the sum is wrong")
 		}
 		cut := img[:len(img)-4096-3000]
-		if build(keep(t, "cut", cut), "", keep(t, "initrd", start), "", nil, 1<<20, out) == nil {
+		if build(keep(t, "cut", cut), "", keep(t, "initrd", start), "", nil, nil, 1<<20, out) == nil {
 			t.Error("a tree that is not whole was taken")
 		}
 	}
@@ -129,11 +129,11 @@ func TestBootImageRefuses(t *testing.T) {
 	like, start := keep(t, "like", maker(0, kernel)), keep(t, "initrd", []byte("start"))
 	out := filepath.Join(t.TempDir(), "out")
 	for what, err := range map[string]error{
-		"no image":       build(keep(t, "zero", make([]byte, 9000)), "", start, "", nil, 1<<20, out),
-		"cut off":        build(keep(t, "cut", maker(0, kernel)[:4000]), "", start, "", nil, 1<<20, out),
-		"no room":        build(like, "", start, "", nil, 5000, out),
-		"too many words": build(like, "", start, strings.Repeat("a", 512), nil, 1<<20, out),
-		"outside":        build(like, "", start, "", []string{"../x=" + start}, 1<<20, out),
+		"no image":       build(keep(t, "zero", make([]byte, 9000)), "", start, "", nil, nil, 1<<20, out),
+		"cut off":        build(keep(t, "cut", maker(0, kernel)[:4000]), "", start, "", nil, nil, 1<<20, out),
+		"no room":        build(like, "", start, "", nil, nil, 5000, out),
+		"too many words": build(like, "", start, strings.Repeat("a", 512), nil, nil, 1<<20, out),
+		"outside":        build(like, "", start, "", []string{"../x=" + start}, nil, 1<<20, out),
 	} {
 		if err == nil {
 			t.Error("taken all the same: ", what)
