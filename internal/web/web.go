@@ -29,6 +29,9 @@ import (
 //go:embed page.html
 var page []byte
 
+// Page is the page itself, for a device that is no computer and serves it another way.
+func Page() []byte { return page }
+
 // Server is the page.
 type Server struct {
 	Set     *settings.Store
@@ -185,8 +188,9 @@ type State struct {
 	Update  Update            `json:"update"`
 	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
 	Groups  []Group           `json:"groups"`
-	Late    *int              `json:"late,omitempty"` // how often sound came too late, where that is known
-	Words   map[string]string `json:"words"`          // wake words that were taken in, and their versions; null when it takes none
+	Late    *int              `json:"late,omitempty"`  // how often sound came too late, where that is known
+	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
+	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -246,7 +250,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		n := s.Late()
 		late = &n
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, own})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, own})
 }
 
 // set changes a setting, or many.

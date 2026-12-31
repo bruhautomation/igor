@@ -17,10 +17,19 @@ Do this before any other work. One tablet was set up for a whole day and then ke
 | `linux` | Tablets and displays whose chip has a modern kernel | Our small Linux, running from memory |
 | `echo` | Amazon's Echos | The maker's kernel from the unit, or a newer one, and our small Linux from memory |
 | `pc` | Old laptops and all-in-ones | Any small Linux, from a USB stick first |
-| `android` | Devices with no way in | An app. It does not exist yet, so say so |
+| `esphome` | Voice devices with an ESP32-S3 | Igor is the firmware: [microcontroller.md](microcontroller.md) |
+| `android` | **Last resort:** no way in, or no kernel that can be made to work | An app on Android. It is young and little tested, so say so |
 
-Choose the first that has a good answer to all three: is there a kernel that knows this chip, is there a
-published way to start our software, and is there a way back?
+Every route above `android` makes OpenIgor the device's own system, and one of those is always tried first. Choose the
+one with a good answer to all three: is there a kernel for this chip, is there a published way to start our
+software, and is there a way back?
+
+**An old kernel is no reason for the app.** When no modern kernel knows the chip, take the source that the maker
+had to publish, with our small Linux on top. Settle the doubtful part first, which is mostly Wi-Fi: without it
+nothing else matters. Then the sound. Android's own files on the device show which drivers and firmware they need.
+LineageOS is something to compare with and to go back to.
+
+Before anybody takes the `android` route, `notes.md` says what was tried for an own system and what stopped it.
 
 ## Where to look, in this order
 

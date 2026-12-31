@@ -279,7 +279,12 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 	for _, d := range near.Add {
 		say := func(k string) string { s, _ := d.Properties[k].(string); return s }
 		n := New{ID: bare(say("mac")), Name: say("friendly_name"), Model: say("board")}
-		if !strings.HasPrefix(d.Type, "_esphomelib.") || say("platform") != "OpenIgor" || n.ID == "" || here[n.ID] {
+		// Firmware for a microcontroller names its processor as the platform, and Igor as the project.
+		project, firmware := strings.CutPrefix(say("project_name"), "OpenIgor.")
+		if firmware {
+			n.Model = strings.ReplaceAll(project, "-", " ")
+		}
+		if !strings.HasPrefix(d.Type, "_esphomelib.") || say("platform") != "OpenIgor" && !firmware || n.ID == "" || here[n.ID] {
 			continue
 		}
 		if n.Name == "" {

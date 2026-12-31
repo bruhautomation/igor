@@ -3,7 +3,7 @@ name: app
 on:
   push:
     branches: [main]
-    paths: [homeassistant/**, cmd/**, internal/**, base/models/**, devices/*/device.yaml, tools/programs, go.mod, .github/workflows/app.yml]
+    paths: [homeassistant/**, cmd/**, internal/**, base/models/**, devices/*/device.yaml, devices/*/firmware.yaml, base/esp/**, tools/programs, tools/build-esp, go.mod, .github/workflows/app.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,12 +11,20 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/esphome
+          key: esphome-2026.12.3
+      - run: pip install esphome==2026.12.3
       - run: go test ./internal/panel ./internal/pages ./internal/web ./internal/settings
       - name: Build and publish
         env:
@@ -27,6 +35,12 @@ jobs:
           cp LICENSE NOTICE homeassistant/
           # The app brings its own version of the program to the devices.
           bash tools/programs "$version" homeassistant/programs
+          # And the firmware for those that are no computers.
+          for f in devices/*/firmware.yaml; do
+            d=${f%/firmware.yaml}; id=${d##*/}
+            bash tools/build-esp "$d" "$RUNNER_TEMP/$id" "$version"
+            cp "$RUNNER_TEMP/$id/program-$id.igor" homeassistant/programs/
+          done
           for a in amd64:amd64 arm64:aarch64; do
             go=${a%:*} ha=${a#*:}; image=ghcr.io/bruhautomation/$ha-openigor
             # A version that is out stays as it is: Home Assistant would not notice another one behind it.

@@ -13,6 +13,7 @@ devices/<maker>-<model>/
   build         how its install files are made from shared parts; needs the next two
   device.env    the names of its partitions, and the battery's limits
   hooks         what must run early (before the drivers) and late (once storage is there)
+  firmware.yaml only for the route esphome: how its parts are wired
   tests/        results, one file per test run
 
 chips/<chip>/
@@ -39,8 +40,8 @@ is, never what.
 
 | Field | What it says |
 |---|---|
-| `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64` |
-| `route` | `linux`, `echo`, `pc` or `android` |
+| `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64`, or the chip itself for a microcontroller |
+| `route` | `linux`, `echo`, `pc`, `android`, or `esphome` for a microcontroller |
 | `status` | `described`: only facts so far, nobody has run Igor on one. Then `experimental`, `supported`, `unmaintained` |
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
@@ -82,6 +83,11 @@ sound begins, and the start of a beep is lost. Only for devices that stay plugge
 number, a word from the control's own list, or bytes. `from` instead of `value` names a file with the bytes, for
 what may not be published or differs from unit to unit; `setup` writes it. `wait_ms` waits first, `twice` writes the
 other value first, `if_there_is` says that not every kernel has it.
+
+**A microcontroller** (`route: esphome`) has no kernel that hands its parts over. Its `speaker`, `microphone`, `lights`
+and `mute` have the driver `firmware`, which says only that they are there. How they are wired is in
+`firmware.yaml`, an ESPHome file beside this one, and what they do is Igor's own component in `base/esp`. The settings,
+wake words and page come from the same lists as on every other device: `cmd/igoresp` writes them into the build.
 
 Every button can be given a job in the settings, for a press, a double press and a hold. A device's file only
 names them.

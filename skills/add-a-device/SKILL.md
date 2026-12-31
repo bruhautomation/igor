@@ -9,8 +9,12 @@ You take somebody from "I have this old thing in a drawer" to a device that work
 Assume they can plug in a cable and follow clear steps, and do not know what a bootloader is. Explain a term
 once, in plain words. Ask for one thing at a time. Do everything you can do yourself.
 
-A device is one folder, `devices/<id>/`. Shared code never learns a device's name. If the port seems to need a
-change to shared code, say so and stop: it is a change of its own, for every device.
+**The goal is OpenIgor as the device's own system:** it starts straight into Igor and nothing of the maker's runs
+beside it. Try for that first on every device, and build what is missing, a kernel included. An app on Android is
+the last resort, for when the notes show why an own system cannot be done, and the owner agrees.
+
+A device is one folder, `devices/<id>/`. Shared code never learns a device's name. If the port needs a change to
+shared code, say so and get a yes. Make it for every device, with a test, and as a commit of its own.
 
 ## Rules that are never broken
 
@@ -38,7 +42,7 @@ failures included: it is worth more than the port.
 
 | Stage | Do | Done when | Read |
 |---|---|---|---|
-| 1. Identify | `scripts/survey.sh`, which changes nothing. Read the label too. | The exact model and chip are known | |
+| 1. Identify | `scripts/survey.sh`, which changes nothing. Read the label too. **Is it in use already?** Look for it in Home Assistant, and ask which automations need it. | The exact model and chip are known | |
 | 2. Judge | Health, a known chip, a way in | A clear yes, or "not worth it" and why | [routes.md](references/routes.md) |
 | 3. Plan | What is erased, what can go wrong, the way back | **The owner says yes** | [routes.md](references/routes.md) |
 | 4. Unlock | The published method, step by step | It takes our software | [unlocking.md](references/unlocking.md) |
@@ -85,5 +89,6 @@ when Igor runs on a real one.
 
 Say it early and kindly, with the reason: a dead battery or one that swells, a device that restarts by itself,
 no published way in for the exact model, or too little memory (under 200 MB without a screen, 500 MB with
-one). An old tablet with no way in can still show a dashboard with an app. A failed port is worth sharing too:
+one). That limit is for Linux: an ESP32-S3 has its own, in [microcontroller.md](references/microcontroller.md).
+An old tablet with no way in can still run the Android app. A failed port is worth sharing too:
 "this model cannot be unlocked, and here is why" saves the next person a weekend.

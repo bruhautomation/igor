@@ -50,10 +50,25 @@ func NewDevice(id *Identity, set *settings.Store) *Device {
 // names some settings had before, kept so that what was built on them goes on working.
 var names = map[string]string{"voice.mute": "mic_mute", "bright.auto": "screen_auto_brightness", "photos.every": "slideshow_interval", "saver.after": "slideshow_screensaver_idle", "look.color": "screen_theme"}
 
-// custom is what Home Assistant is told of a color that has no name.
-const custom = "Custom"
+// Custom is what Home Assistant is told of a color that has no name.
+const Custom = "Custom"
 
 var icons = map[string]string{"screensaver": "mdi:image-multiple", "display": "mdi:brightness-6", "night": "mdi:weather-night", "home": "mdi:home-clock", "voice": "mdi:microphone", "camera": "mdi:camera", "intercom": "mdi:deskphone", "sound": "mdi:volume-high", "lights": "mdi:circle-outline", "gestures": "mdi:gesture-swipe"}
+
+// Entity is what a setting is called in Home Assistant.
+func Entity(def settings.Def) (object, name, icon string) {
+	if object = names[def.Key]; object == "" {
+		object = strings.ReplaceAll(def.Key, ".", "_")
+	}
+	name = def.Name
+	if def.Group == "lights" && def.Key != "lights.on" {
+		name = "Lights: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
+	}
+	if def.Group == "screensaver" && def.Key != "saver.on" {
+		name = "Screensaver: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
+	}
+	return object, name, icons[def.Group]
+}
 
 // AddSettings offers the settings that are Home Assistant's business too.
 func (d *Device) AddSettings() error {
@@ -62,19 +77,9 @@ func (d *Device) AddSettings() error {
 			continue
 		}
 		def := def
-		object := names[def.Key]
-		if object == "" {
-			object = strings.ReplaceAll(def.Key, ".", "_")
-		}
-		name := def.Name
-		if def.Group == "lights" && def.Key != "lights.on" {
-			name = "Lights: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
-		}
-		if def.Group == "screensaver" && def.Key != "saver.on" {
-			name = "Screensaver: " + strings.ToLower(def.Name[:1]) + def.Name[1:]
-		}
+		object, name, icon := Entity(def)
 		base := func() esphome.Base {
-			return esphome.Base{ObjectID: object, Name: name, Icon: icons[def.Group], Category: esphome.CategoryConfig}
+			return esphome.Base{ObjectID: object, Name: name, Icon: icon, Category: esphome.CategoryConfig}
 		}
 		take := func(v any) {
 			if err := d.Set.Set(def.Key, v); err != nil {
@@ -96,7 +101,7 @@ func (d *Device) AddSettings() error {
 				o = append(o, p.Name)
 			}
 			if def.Kind == settings.Color {
-				o = append(o, custom)
+				o = append(o, Custom)
 			}
 			e := &esphome.Select{Base: base(), Options: o, OnCommand: func(v string) {
 				if i := slices.Index(o, v); i >= 0 && i < len(def.Options) {
@@ -112,7 +117,7 @@ func (d *Device) AddSettings() error {
 					}
 				}
 				if def.Kind == settings.Color {
-					e.Set(custom)
+					e.Set(Custom)
 				}
 			}
 		default:

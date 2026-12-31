@@ -38,8 +38,8 @@ async function start(){const r=await fetch('/api/state');if(r.status==401)return
  m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · Igor '+s.version),
   s.screen?el('img',{src:'/api/screen.png?'+Date.now(),alt:'What the screen shows now'}):null,
   el('h2',{},'Home Assistant'),el('div',{className:'card'},el('p',{},s.up?'Connected.':'Not connected. Home Assistant finds this device by itself: look under Settings, Devices.'),
-   el('p',{className:'dim'},s.signed?'Signed in, for photos and the weather.':'Sign in to show your photos and the weather.'),
-   el('form',{className:'row',onsubmit:async e=>{e.preventDefault();const name=await fetch('http://'+s.node+'.local'+(location.port?':'+location.port:'')+'/',{mode:'no-cors',signal:AbortSignal.timeout(2000)}).then(()=>true,()=>false);const r=await post('/api/signin',{url:url.value,name});r.ok?location.href=await r.text():alert(await r.text())}},url,el('button',{className:s.signed?'quiet':''},s.signed?'Sign in again':'Sign in'))),
+   s.alone?null:el('p',{className:'dim'},s.signed?'Signed in, for photos and the weather.':'Sign in to show your photos and the weather.'),
+   s.alone?null:el('form',{className:'row',onsubmit:async e=>{e.preventDefault();const name=await fetch('http://'+s.node+'.local'+(location.port?':'+location.port:'')+'/',{mode:'no-cors',signal:AbortSignal.timeout(2000)}).then(()=>true,()=>false);const r=await post('/api/signin',{url:url.value,name});r.ok?location.href=await r.text():alert(await r.text())}},url,el('button',{className:s.signed?'quiet':''},s.signed?'Sign in again':'Sign in'))),
   el('h2',{},'Sensors'),sensors,
   ...s.groups.flatMap(g=>[el('h2',{},g.name),...g.settings.map(field)]));scrollTo(0,y)}
 start()</script></html>

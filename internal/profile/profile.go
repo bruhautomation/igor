@@ -18,6 +18,9 @@ import (
 	"github.com/bruhautomation/openigor/internal/hw/linux"
 )
 
+// Firmware is the driver of what a microcontroller runs by itself.
+const Firmware = "firmware"
+
 // Format is the newest device file this program understands.
 const Format = 1
 
@@ -214,7 +217,14 @@ func (f *File) Check(folder string) error {
 	say(f.Name != "" && f.Maker != "", "name and maker are needed")
 	say(slices.Contains([]string{"described", "experimental", "supported", "unmaintained"}, f.Status), "status: %q is not described, experimental, supported or unmaintained", f.Status)
 	say(f.Status != "described" || len(f.Badges) == 0, "badges are earned on a device, and nobody has run this one")
-	say(slices.Contains([]string{"linux", "android", "pc", "echo"}, f.Route), "route: %q is not linux, android, pc or echo", f.Route)
+	say(slices.Contains([]string{"linux", "android", "pc", "echo", "esphome"}, f.Route), "route: %q is not linux, android, pc, echo or esphome", f.Route)
+	// A microcontroller has no kernel to hand its parts over: they are in the firmware, firmware.yaml beside this file.
+	firmware := func(driver string) {
+		say(driver != Firmware || f.Route == "esphome", "driver %q is for the esphome route", driver)
+	}
+	for _, d := range []string{f.Speaker.Driver, f.Mic.Driver, f.Lights.Driver, f.Mute.Driver} {
+		firmware(d)
+	}
 	for what, by := range map[string]string{"screen": f.Screen.KnownBy, "touch": f.Touch.KnownBy, "speaker": f.Speaker.KnownBy, "microphone": f.Mic.KnownBy} {
 		say(slices.Contains([]string{"", "measured", "listed", "vendor", "reported", "unknown"}, by), "%s: known_by %q is not measured, listed, vendor, reported or unknown", what, by)
 	}
@@ -226,8 +236,8 @@ func (f *File) Check(folder string) error {
 	one("backlight", f.Backlight.Driver, "", "sysfs")
 	one("touch", f.Touch.Driver, "", "input")
 	say(f.Touch.Driver == "" || f.Touch.Name != "", "touch: the name the kernel gives it is needed")
-	one("speaker", f.Speaker.Driver, "", "alsa")
-	one("microphone", f.Mic.Driver, "", "alsa")
+	one("speaker", f.Speaker.Driver, "", "alsa", Firmware)
+	one("microphone", f.Mic.Driver, "", "alsa", Firmware)
 	if err := f.Speaker.wire().Check(hw.Rate); err != nil {
 		say(false, "speaker: %v", err)
 	}
@@ -241,7 +251,7 @@ func (f *File) Check(folder string) error {
 	if err := f.Mic.wire().Check(hw.MicRate); err != nil {
 		say(false, "microphone: %v", err)
 	}
-	one("lights", f.Lights.Driver, "", "strip", "leds")
+	one("lights", f.Lights.Driver, "", "strip", "leds", Firmware)
 	if f.Lights.Driver == "strip" {
 		say(f.Lights.Path != "" && f.Lights.Count > 0, "lights: their file and how many there are is needed")
 		say(f.Lights.Front >= 0 && f.Lights.Front < max(f.Lights.Count, 1), "lights: number %d is not one of them", f.Lights.Front)
@@ -249,7 +259,7 @@ func (f *File) Check(folder string) error {
 		slices.Sort(o)
 		say(len(o) == 0 || string(o) == "bgr", "lights: the order %q is not one of r, g and b", f.Lights.Order)
 	}
-	one("mute", f.Mute.Driver, "", "files", "switch")
+	one("mute", f.Mute.Driver, "", "files", "switch", Firmware)
 	say(f.Mute.Driver != "switch" || f.Mute.Name != "", "mute: the name the kernel gives its button is needed")
 	say(f.Mute.Driver != "files" || f.Mute.Path != "", "mute: the file that holds its state is needed")
 	one("motion sensor", f.Sensors.Motion.Driver, "", "iio")
@@ -304,7 +314,7 @@ func (f *File) Open() *hw.Device {
 		d.Touch = linux.OpenTouch(f.Touch.Name, a)
 	}
 	if len(f.Buttons.Keys) > 0 {
-		d.Keys, d.Buttons = linux.OpenKeys(f.Buttons.Names, f.Buttons.Keys), f.buttons()
+		d.Keys, d.Buttons = linux.OpenKeys(f.Buttons.Names, f.Buttons.Keys), f.ButtonNames()
 	}
 	if f.Speaker.Driver == "alsa" {
 		v := f.Speaker.Volume
@@ -412,8 +422,8 @@ func (f *File) Needs() (out []string) {
 	return out
 }
 
-// buttons are the names of a device's buttons, the usual ones first.
-func (f *File) buttons() (out []string) {
+// ButtonNames are the names of a device's buttons, the usual ones first.
+func (f *File) ButtonNames() (out []string) {
 	usual := []string{"power", "volume-up", "volume-down", "mute", "action"}
 	for _, n := range f.Buttons.Keys {
 		if !slices.Contains(out, n) {

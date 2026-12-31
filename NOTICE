@@ -87,6 +87,15 @@ base/models: the wake word model hey_igor
   Voices: Piper en_US-libritts-high and en_US-libritts_r-medium (MIT), from LibriTTS and LibriTTS-R (CC BY 4.0).
   Background: MUSAN and Google FLEURS, English (CC BY 4.0); room echoes from MIT (no license is stated).
 
+base/esp, devices/nabucasa-voice-pe: Igor as firmware for microcontrollers
+  Built with ESPHome, https://github.com/esphome/esphome. Its C++ part is under the GNU General Public License 3.0
+  and its Python part under the MIT License. A firmware image made with it is under the GPL 3.0 as a whole; the
+  source is here and there.
+  The wiring in devices/nabucasa-voice-pe/firmware.yaml comes from
+  https://github.com/esphome/home-assistant-voice-pe (MIT License for its YAML), Copyright (c) Nabu Casa, Inc. The
+  build takes its component voice_kit from there. The sound processor keeps the firmware it came with: none
+  is here, and none is written.
+
 internal/paint/fonts/inter: the typeface Inter
   Copyright (c) 2016 The Inter Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).
 

@@ -1,0 +1,8 @@
+chip: esp32s3
+maker: Espressif
+also_called: []
+cpu: esp32s3
+kernel: { from: none, tested: none }       # no Linux: Igor is firmware here, base/esp, built with ESPHome
+bootloader: { name: ESP-IDF second stage, from: https://github.com/espressif/esp-idf, license: Apache-2.0 }
+emergency_mode: { usb: "303a:1001", tool: https://github.com/espressif/esptool }
+tested_on: []

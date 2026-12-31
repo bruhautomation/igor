@@ -1,0 +1,50 @@
+// Prints what the firmware makes of a few things, for cmd/igoresp's test to hold against what the program
+// for every other device makes of them.
+#include "../components/igor/hear.h"
+#include "../components/igor/ring.h"
+
+#include <cstdio>
+#include <iostream>
+
+using namespace esphome::igor;
+
+int main() {
+  std::string what;
+  while (std::cin >> what) {
+    if (what == "ring") {  // the state in a line, then every light in a line
+      Shine s;
+      int phase, ringing, muted, lost, n;
+      double volume, t, level;
+      std::cin >> phase >> ringing >> muted >> lost >> s.bright >> s.dim >> s.speed >> volume >> t >> level >> n;
+      s.phase = Phase(phase), s.ringing = ringing, s.muted = muted, s.lost = lost;
+      auto rgb = [](Rgb &c) {
+        for (auto &v : c.c) {
+          int x;
+          std::cin >> x;
+          v = uint8_t(x);
+        }
+      };
+      rgb(s.color);
+      for (Style *y : {&s.listen, &s.think, &s.reply, &s.ring, &s.mute, &s.idle}) {
+        std::cin >> y->show;
+        rgb(y->color);
+      }
+      Rgb out[64];
+      ring_frame(s, volume, t, level, out, n);
+      for (int i = 0; i < n; i++)
+        printf("%d %d %d ", out[i].c[0], out[i].c[1], out[i].c[2]);
+      printf("\n");
+    } else if (what == "asked") {
+      std::string said, who;
+      std::getline(std::cin >> std::ws, said);
+      bool is = asked(said, who);
+      printf("%d|%s|%d\n", is, who.c_str(), is && !who.empty() && (same_name(who, "Living room") || same_name(who, "Echo 2")));
+    } else if (what == "bell") {
+      auto b = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
+      printf("%d", int(b.size()));
+      for (size_t i = 0; i < b.size(); i += 160)
+        printf(" %d", b[i]);
+      printf("\n");
+    }
+  }
+}
