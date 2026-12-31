@@ -22,3 +22,11 @@ In the Echo Dot of 2016 and the Echo of 2017. Igor runs on both.
 - Microphone and speaker are closed after a bare start: silence is no sign of a broken driver.
 - **Never read `amz_privacy/power_button_state`.** It restarts the device. A tool that walks all of `/sys`
   does it by accident.
+
+## The Fire tablets on this chip
+
+The Fire HD 8 of 2016 (`giza`), 2017 (`douglas`) and 2018 (`karnak`), and the Fire 7 of 2019 (`mustang`), have this chip too, and Igor has never run on one.
+
+- They run a **4.9 kernel**, not Amazon's 3.18 for the Echoes, so the drivers above are a guide, not a fit. The radios and their traps should still hold.
+- The way in is not Igor's: [amonet](https://github.com/chaosmaster/amonet) over USB, with the case left shut, and it is in each device's own folder.
+- **Sound is the open question.** The Echoes drive it through ALSA; whether the Fire's 4.9 kernel gives ALSA or MediaTek's closed `/dev/eac` is not known. Until it does, a Fire tablet is a panel, not a voice device.

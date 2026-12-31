@@ -155,7 +155,10 @@ var tips = map[string]string{
 
 	"sound.level":     "How loud replies and music are. The volume buttons change the same.",
 	"sound.click":     "A quiet sound when you touch something on the screen.",
-	"sound.tap":       "What a button on the screen sounds like as your finger goes down. All of them are recordings of real keys and switches.",
+	"sound.theme":     "Sets all sounds that follow it, so that they belong together: touches, listening, timers and the intercom. Below, each one can still be another.",
+	"sound.tap":       "What a button on the screen sounds like as your finger goes down.",
+	"sound.notch":     "The notches that a slider or a knob passes under your finger.",
+	"sound.swipe":     "Turning a page, going back, and gestures with one or more fingers.",
 	"sound.let":       "What it sounds like as your finger comes up again.",
 	"sound.step":      "Lets you hear how loud it is now.",
 	"sound.heard":     "Plays after the wake word, or when you press a button to talk.",

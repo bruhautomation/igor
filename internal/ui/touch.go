@@ -324,9 +324,9 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 			case p.roll: // it may only be there to pull the list by: it clicks once it is a tap
 			case p.tap != nil:
 				f.down = true
-				s.click(.8)
+				s.click(surface.Tap, .8)
 			default:
-				s.click(.35)
+				s.click(surface.Notch, .35)
 			}
 			if p.slide != nil && p.tap == nil && !p.roll {
 				f.what = sliding
@@ -419,7 +419,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 			f.what = pulling
 		} else {
 			f.what = nothing
-			s.act(s.Set.Str("gesture.top"))
+			s.act(s.Set.Str("gesture.top"), surface.Swipe)
 		}
 	case f.edge == 1 && dy < 0 && !across:
 		f.what = nothing
@@ -427,7 +427,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 			s.panel.to, s.setting.to = 0, 0
 			return
 		}
-		s.act(s.Set.Str("gesture.bottom"))
+		s.act(s.Set.Str("gesture.bottom"), surface.Swipe)
 	case f.on == onPanel:
 		if f.part != nil && f.part.slide != nil && across {
 			f.what = sliding
@@ -446,7 +446,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 			f.what, f.from = rolling, s.roll
 		case across && dx > 0: // back, as everywhere
 			f.what = nothing
-			s.click(.4)
+			s.click(surface.Swipe, 1)
 			s.back()
 		default:
 			f.what = nothing
@@ -486,7 +486,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 					f.down = false
 					s.lift(50 * time.Millisecond)
 				} else if p.roll {
-					s.click(.8)
+					s.click(surface.Tap, .8)
 					s.lift(70 * time.Millisecond)
 				}
 				p.tap()
@@ -521,7 +521,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
 		if s.strip.to != f.from {
-			s.click(.4)
+			s.click(surface.Swipe, 1)
 		}
 	case pulling, leaving:
 		g, up := &s.panel, f.vy < 0
@@ -588,7 +588,14 @@ func (s *Shell) gesture(n nap, key string) {
 			s.saved.to = 1
 		}
 	}
-	s.act(what)
+	switch {
+	case key == "hold": // it was felt when it began
+		s.Act(what)
+	case strings.HasSuffix(key, "tap"), key == "double":
+		s.act(what, surface.Tap)
+	default:
+		s.act(what, surface.Swipe)
+	}
 }
 
 func turns(what string) bool { return strings.HasPrefix(what, "photo-") }
@@ -624,7 +631,7 @@ func (s *Shell) scroll() {
 			continue
 		}
 		f.held, f.what = true, holding
-		s.click(1)
+		s.click(surface.Tap, 1)
 		s.gesture(s.nap, "hold")
 	}
 	if held {
@@ -678,10 +685,10 @@ func (s *Shell) Near() {
 	}
 }
 
-// act does what a gesture is for.
-func (s *Shell) act(what string) {
+// act does what a gesture is for, with the sound of a tap or a swipe.
+func (s *Shell) act(what, how string) {
 	if what != "nothing" {
-		s.click(.5)
+		s.click(how, map[string]float64{surface.Tap: .5, surface.Swipe: 1}[how])
 	}
 	s.Act(what)
 }

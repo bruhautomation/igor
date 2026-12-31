@@ -24,7 +24,7 @@ python install.py --check
 | A device's name and that it has to be unlocked | step 2 |
 | That a device on a port does not say what it is, and `--as` | Compare its picture and label with that device's page. When it is the one, add `--as <id>` |
 | That it runs Igor already | Nothing to install: updates come over Wi-Fi, from the Igor app |
-| That it does not know the device | [add-a-device](../add-a-device/SKILL.md), and say so |
+| That there is no installer for it yet, or that it does not know the device | [add-a-device](../add-a-device/SKILL.md). Say plainly that nobody has run Igor on this one yet, and what that means for them |
 | That nothing is plugged in | Another cable first: many only charge. Then another port, without a hub |
 
 `python install.py --devices` lists what it can install on. Ask for the model number on the bottom when in doubt. Two
@@ -61,6 +61,22 @@ A voice device with a microcontroller always needs its Wi-Fi told again, and onl
 It saves what only this device has to `backups/`, sends Igor, and watches it start. That takes three to five minutes. The
 device stays plugged in.
 
+### Over the network, from another Linux
+
+For a device that runs another Linux already and lets them in as root over SSH. It stays where it stands. Its lock is off, so step 2 falls away.
+
+1. Look first, changing nothing: `ssh root@<address> 'cat /proc/device-tree/model /proc/idme/device_type_id 2>/dev/null; df -k /data; ls /data'`. The type
+   has to be the one under `known_as` in the `device.yaml` of its folder in `devices/`, and `/data` needs 500 MB free or so.
+2. Save what only this device has, as `save` in `install.py` does: copy the partitions named in its list `SAVE` to `backups/`, and compare a checksum of each.
+   For an Echo also `idme`. If one cannot be read, say so before going on.
+3. Get `igor-<id>.tar.gz` and `SHA256SUMS` from the newest release, and compare. Ask before the next step, with the device's name: it is erased once Igor runs.
+4. ```
+   ssh root@<address> 'mkdir -p /data/igor-new && cat > /data/igor-new/all.tar.gz' < igor-<id>.tar.gz
+   ssh root@<address> 'cd /data/igor-new && gunzip -c all.tar.gz | tar xf - && rm all.tar.gz && sh ./takeover'
+   ```
+   (PowerShell has no `<` for files: use Git Bash.) It takes the Wi-Fi over from the other system and says `DONE`, or `FAILED` and why; then nothing has changed.
+5. Wait up to ten minutes for it on port 6053. After that SSH is gone: Igor has none.
+
 ## 4. Home Assistant
 
 The Igor app comes first, once for the whole house: add this repository to Home Assistant's app store, install **Igor**, open it in the
@@ -72,6 +88,11 @@ Without the app it is under **Settings → Devices & services → Discovered**.
 
 Ask them to say the wake word. Done is when it has answered.
 
+## 5. Offer to share it
+
+Once, at the end, also when it did not work out: *"Shall I write down how it went, for the next person with this device? You see the
+text first, and nothing private is in it."* On a yes, follow [sharing.md](../add-a-device/references/sharing.md). On a no, leave it.
+
 ## When it stops
 
 - **It says it went back.** Nothing is broken: the device has what it had before. Its record is on it, in
@@ -81,4 +102,4 @@ Ask them to say the wake word. Done is when it has answered.
 - **Neither.** Wait ten minutes: a start that does not work out ends by itself and the device goes back. Then unplug it and plug it
   in again.
 - **The same failure twice:** stop, and look for the reason. Not a third try.
-- Something wrong with Igor itself: offer to write an issue. Leave out names, addresses, serial numbers and passwords.
+- Something wrong with Igor itself: offer to write an issue, the same way as in step 5. Leave out names, addresses, serial numbers and passwords.

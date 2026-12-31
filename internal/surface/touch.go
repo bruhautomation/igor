@@ -161,11 +161,11 @@ func (s *Surface) ticks(a, b, n, top float64) {
 func (s *Surface) notch(q, n, top float64) {
 	switch {
 	case q == 0 || q*n == top:
-		s.Click(1)
+		s.Click(Notch, 1)
 	case n == 10 && math.Mod(q, 5) == 0:
-		s.Click(.65)
+		s.Click(Notch, .65)
 	default:
-		s.Click(.45)
+		s.Click(Notch, .45)
 	}
 }
 

@@ -1,0 +1,7 @@
+chip: mt8167
+maker: MediaTek
+also_called: [MT8167S, MT8167A]
+cpu: arm64
+kernel: { from: https://github.com/deadman96385/android_kernel_lenovo_mt8167s, tested: none, license: GPL-2.0 }
+bootloader: { name: unknown, from: unknown }
+tested_on: []

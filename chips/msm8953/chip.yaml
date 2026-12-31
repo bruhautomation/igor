@@ -1,0 +1,8 @@
+chip: msm8953
+maker: Qualcomm
+also_called: [APQ8053, SDM450, Snapdragon 625]    # the APQ is the same without a phone modem, the SDM450 a slower one
+cpu: arm64
+kernel: { from: https://github.com/msm8953-mainline/linux, tested: none, license: GPL-2.0 }
+bootloader: { name: lk2nd, from: https://github.com/msm8916-mainline/lk2nd, license: BSD-3-Clause }
+emergency_mode: { usb: "05c6:9008", tool: https://github.com/bkerler/edl }
+tested_on: []

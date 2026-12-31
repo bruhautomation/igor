@@ -5,15 +5,20 @@ const PLAY = 'M8 5.5v13l10.5-6.5z', PAUSE = 'M9 6v12M15 6v12', CHECK = 'M5 12.5l
 const isOwn = v => String(v).startsWith('own-'), silent = v => v == 'none' || v == 'home' || v === undefined || v === '';
 let tunes = null, playAt = '', playing = null, playsWhat = '', tuneSaid = '', tuneBusy = false;
 
-// Hearing one. What a key does depends on which key is chosen for going down.
-const tapOf = l => { const v = new Set((atHouse ? [HOUSE] : l).filter(d => d.all.has('sound.tap')).map(d => val(d, 'sound.tap'))); return [...v][0] || 'clicky' };
+// Hearing one. What a key does depends on which key is chosen for going down, and what the theme's own is on the theme.
+const oneOf = (l, k, or) => (atHouse ? [HOUSE] : l).filter(d => d.all.has(k)).map(d => val(d, k)).find(v => v !== undefined) || or;
+const themeOf = l => oneOf(l, 'sound.theme', 'mechanical'), themeName = l => { const v = themeOf(l); if (new Set((atHouse ? [HOUSE] : l).filter(d => d.all.has('sound.theme')).map(d => val(d, 'sound.theme'))).size > 1) return ''; for (const d of devs) { const o = d.all?.get('sound.theme')?.options?.find(o => o.Value == v); if (o) return o.Name } return v };
+const ofTheme = (k, v, l) => v == 'theme' ? themeOf(l) + '-' + (k == 'sound.tap' ? 'press' : k.replace('sound.', '')) : v;
+const tapOf = l => ofTheme('sound.tap', oneOf(l, 'sound.tap', 'clicky'), l), isThemes = v => /^(mechanical|felt|wood|kalimba|chimes|soft)-/.test(v);
+const fromTheme = l => { const n = themeName(l); return 'From the theme' + (n ? ': ' + n : '') };
 function hush() { if (playing) { playing.pause(); playing = null } playsWhat = ''; marks() }
 const marks = () => { for (const b of document.querySelectorAll('[data-plays]')) { const is = b.dataset.plays == playsWhat; b.classList.toggle('on', is); b.replaceChildren(icon(is ? PAUSE : PLAY)) } };
 async function hear(s, v, l) {
   const was = playsWhat; hush(); if (silent(v) || was && was == s.key + v) return;
-  if (playAt) { let r; try { r = await post('api/try/' + encodeURIComponent(playAt), { id: v, kind: s.sound }) } catch { r = null } tuneSaid = r?.ok ? '' : r ? 'It did not play: ' + (await r.text()).trim() : 'The panel does not answer.'; const p = $('tune-said'); if (p) p.textContent = tuneSaid; return }
-  const key = v == 'tap' || s.sound == 'press', of = tapOf(l), id = v == 'tap' ? of : v;
-  const a = new Audio('api/sound/' + encodeURIComponent(id) + (key ? '?as=press' : s.sound == 'release' ? '?as=release&of=' + encodeURIComponent(of) : ''));
+  const sound = ofTheme(s.key, v, l);
+  if (playAt) { let r; try { r = await post('api/try/' + encodeURIComponent(playAt), { id: sound, kind: s.sound }) } catch { r = null } tuneSaid = r?.ok ? '' : r ? 'It did not play: ' + (await r.text()).trim() : 'The panel does not answer.'; const p = $('tune-said'); if (p) p.textContent = tuneSaid; return }
+  const of = tapOf(l), id = v == 'tap' ? of : sound, as = v == 'tap' ? 'press' : ['press', 'notch', 'swipe', 'theme'].find(k => k == s.sound);
+  const a = new Audio('api/sound/' + encodeURIComponent(id) + (as ? '?as=' + as : s.sound == 'release' ? '?as=release&of=' + encodeURIComponent(of) : ''));
   playing = a; playsWhat = s.key + v; marks(); a.onended = a.onerror = () => { if (playing == a) hush() }; a.play().catch(() => { if (playing == a) hush() });
 }
 
@@ -23,6 +28,14 @@ function soundControl(s, v, id, to, l) {
   return el('span', { className: 'sound' }, silent(v) ? null : el('button', { className: 'icon', type: 'button', 'aria-label': 'Play ' + name, title: 'Play', 'data-plays': s.key + v, onclick: () => hear(s, v, l) }, icon(PLAY)),
     el('button', { id, type: 'button', className: 'pick', 'aria-haspopup': 'dialog', 'aria-label': s.name + ': ' + name, onclick: () => chooser(s, v, to, l) }, el('span', {}, name), icon(DOWN)));
 }
+// What was chosen by itself and so does not follow the theme, with a way to have it follow.
+function offTheme(l) {
+  const by = new Map; for (const d of l) for (const [k, s] of d.all) { const v = val(d, k); if (s.sound && s.options.some(o => o.Value == 'theme') && v !== undefined && v != 'theme' && v != 'none') by.set(k, [...(by.get(k) || []), d]) }
+  if (!by.size) return null;
+  const names = [...by].map(([k, on]) => on[0].all.get(k).name), n = names.length;
+  return el('small', {}, (n > 3 ? plural(n, 'sound') + ' below ' + 'do' : list(names) + (n == 1 ? ' does' : ' do')) + ' not follow it, as ' + (n == 1 ? 'it was' : 'they were') + ' chosen by hand. ',
+    el('button', { className: 'link', type: 'button', onclick: () => { if (atHouse) keep({ set: Object.fromEntries([...by.keys()].map(k => [k, 'theme'])) }); else for (const [k, on] of by) set(on, k, 'theme') } }, 'Let ' + (n == 1 ? 'it' : 'them') + ' follow the theme'));
+}
 async function tunesOf() { try { const r = await fetch('api/sounds'); if (r.ok) tunes = (await r.json()).sounds } catch { } return tunes || [] }
 
 const tuneTone = () => tuneSaid.startsWith('Only') ? 'dim' : 'bad';
@@ -30,16 +43,18 @@ function chooser(s, v, to, l) {
   tuneSaid = ''; const at = devs.filter(d => d.is?.sounds), box = el('div', { className: 'pickone sounds' });
   if (playAt && !at.some(d => d.id == playAt)) playAt = '';
   const choose = x => { v = x; to(x); body() };
+  const parts = [['Your own', o => isOwn(o.Value)], ['', o => ['theme', 'none', 'home', 'same', 'tap'].includes(o.Value)], ['The same from a theme', o => isThemes(o.Value)], [s.sound == 'theme' ? '' : 'More', () => true]];
   const line = o => el('div', { className: 'tune' + (o.Value === v ? ' on' : '') },
     silent(o.Value) ? el('span', { className: 'gap' }) : el('button', { className: 'icon', type: 'button', 'aria-label': 'Play ' + o.Name, 'data-plays': s.key + o.Value, onclick: () => hear(s, o.Value, l) }, icon(PLAY)),
-    el('button', { className: 'name', type: 'button', 'aria-pressed': String(o.Value === v), onclick: () => { choose(o.Value); if (playsWhat != s.key + o.Value) hear(s, o.Value, l) } }, el('span', {}, o.Name), o.Value === v ? icon(CHECK) : null));
+    el('button', { className: 'name', type: 'button', 'aria-pressed': String(o.Value === v), onclick: () => { choose(o.Value); if (playsWhat != s.key + o.Value) hear(s, o.Value, l) } }, el('span', {}, o.Value == 'theme' ? fromTheme(l) : o.Name), o.Value === v ? icon(CHECK) : null));
   function body() {
-    const y = box.querySelector('.tunes')?.scrollTop || 0, own = (tunes || []).map(t => ({ Value: t.id, Name: t.name })), base = s.options.filter(o => !isOwn(o.Value));
+    const y = box.querySelector('.tunes')?.scrollTop || 0, own = s.sound == 'theme' ? [] : (tunes || []).map(t => ({ Value: t.id, Name: t.name })); let rest = [...own, ...s.options.filter(o => !isOwn(o.Value))]; const rows = [];
+    for (const [h, is] of parts) { const some = rest.filter(is); rest = rest.filter(o => !some.includes(o)); if (some.length) rows.push(h ? el('h3', {}, h) : null, ...some.map(line)) }
     box.replaceChildren(...[el('h2', {}, s.name), s.tip ? el('p', { className: 'dim' }, s.tip) : null,
       at.length ? el('label', { className: 'playat' }, 'Play on', el('select', { id: 'play-at', onchange: e => { hush(); playAt = e.target.value } }, el('option', { value: '' }, 'This browser'), ...at.map(d => el('option', { value: d.id, selected: d.id == playAt }, nameOf(d))))) : null,
-      el('div', { className: 'tunes', role: 'group', 'aria-label': s.name }, own.length ? el('h3', {}, 'Your own') : null, ...own.map(line), own.length ? el('h3', {}, 'From Igor') : null, ...base.map(line)),
+      el('div', { className: 'tunes', role: 'group', 'aria-label': s.name }, ...rows.filter(Boolean)),
       el('p', { className: tuneTone(), role: 'status', id: 'tune-said' }, tuneSaid),
-      el('div', { className: 'line' }, tuneAdder(id => { s = { ...s, options: [...s.options, ...(tunes || []).filter(t => t.id == id).map(t => ({ Value: t.id, Name: t.name }))] }; choose(id) }, body), el('button', { className: 'go', type: 'button', onclick: () => $('card').close() }, 'Done'))].filter(Boolean));
+      el('div', { className: 'line' }, s.sound == 'theme' ? null : tuneAdder(id => { s = { ...s, options: [...s.options, ...(tunes || []).filter(t => t.id == id).map(t => ({ Value: t.id, Name: t.name }))] }; choose(id) }, body), el('button', { className: 'go', type: 'button', onclick: () => $('card').close() }, 'Done'))].filter(Boolean));
     box.querySelector('.tunes').scrollTop = y; marks();
   }
   body(); const d = dialog(true, box); d.onclose = () => { d.onclose = null; hush() };

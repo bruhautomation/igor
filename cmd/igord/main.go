@@ -452,11 +452,6 @@ func (g *igor) calendars() {
 
 // hands is what the screen may do.
 func (g *igor) hands() ui.Do {
-	effect := func(b []int16) {
-		if g.mix != nil {
-			g.mix.Effect(b)
-		}
-	}
 	return ui.Do{
 		Forget: func() {
 			go func() {
@@ -503,10 +498,10 @@ func (g *igor) hands() ui.Do {
 		Act:   g.actOn,
 		Call:  func(what, who string) { go g.call(what, who) },
 		Music: func(w string) { go g.command(w) },
-		Tick:  func(k float64) { effect(g.shelf.Press(g.set.Str("sound.tap"), k)) },
+		Tick:  g.touched,
 		Lift:  g.lift,
 		Sound: g.chime,
-		Try:   func(key string) { go g.try(g.set.Str(key), g.set.Kind(key)) },
+		Try:   func(key string) { go g.try(g.set.Sound(key), g.set.Kind(key)) },
 		Level: func() float64 {
 			if g.ears == nil {
 				return 0

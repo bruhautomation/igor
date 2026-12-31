@@ -9,6 +9,7 @@ import (
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/kin"
+	"github.com/bruhautomation/openigor/internal/surface"
 )
 
 // Several fingers tap and swipe; two that slide set the brightness, and two that tap do not.
@@ -236,7 +237,13 @@ func TestSlides(t *testing.T) {
 		}
 		b.run(3 * time.Second)
 		clicks, last := 0, 0.
-		b.Do.Tick = func(k float64) { clicks++; last = k }
+		b.Do.Tick = func(what string, k float64) {
+			clicks++
+			last = k
+			if tap := strings.HasSuffix(c.key, "tap") || c.key == "double" || c.key == "hold" || c.did == "play"; !tap && what == surface.Tap {
+				t.Errorf("%s sounds like a key", c.key)
+			}
+		}
 		b.Do.Sound = func(string) { clicks++ } // how loud it is now
 		b.did = nil
 		at := func(p hw.Phase, i int, k float64) {
@@ -338,7 +345,7 @@ func TestPressAndLift(t *testing.T) {
 	b := newBench(t, 1280, 800, false)
 	b.run(6 * time.Second)
 	var got []string
-	b.Do.Tick = func(float64) { got = append(got, "down") }
+	b.Do.Tick = func(string, float64) { got = append(got, "down") }
 	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
 	b.OpenSettings("display")
 	b.run(2 * time.Second)
@@ -371,7 +378,7 @@ func TestPressAndLift(t *testing.T) {
 	}
 	b.set("sound.click", false)
 	got = nil
-	b.click(1)
+	b.click(surface.Tap, 1)
 	b.lift(0)
 	if len(got) != 0 {
 		t.Error("it sounds although that is off:", got)

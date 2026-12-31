@@ -422,7 +422,7 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 	if c.Kind != "volume" || !p.bar.grow(16*u, 20*u, 66*u, 26*u).has(x, y) {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Notch, .35)
 	c.held++
 	from := c.v
 	to := from

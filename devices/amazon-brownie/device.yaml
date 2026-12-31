@@ -1,0 +1,56 @@
+# Amazon Echo Dot, 4th generation, the 2020 ball. Nobody has run Igor on one yet. All of this is what others published: see notes.md.
+# The one with a clock on its front (ganache) is the same board; the Echo of the same year (laser) shares the chip.
+format: 1
+id: amazon-brownie
+name: Echo Dot 4th generation (2020)
+maker: Amazon
+model: B7W64E
+known_as: unknown                  # read /proc/idme/device_type_id from the first one; its vendor Android calls itself brownie
+seen_as:
+  model: [AEOBN]
+  product: [brownie]
+  label: [B7W64E]
+not_the_same_as: [B7W644, L4S3RE]  # the one with a clock (same board), and the Echo of 2020 (same chip, other board)
+chip: mt8512
+cpu: arm                           # the processor and the unit's kernel are 64-bit, its programs 32-bit
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: true              # or a printed holder with spring pins; the 12 volt pad must be covered, see notes.md
+erases_everything: true
+way_back:
+  possible: true
+  how: firebreak writes Fire OS again and locks it
+  tested: reported
+  never: write the preloader, lk or tee1 with anything but the unlock
+
+screen: none
+backlight: none
+touch: none
+
+speaker: { known_by: reported }    # a TI TAS5805M or a Maxim MAX98396, by unit; the MAX98396 starts ~30 dB down and must be cleared
+microphone:
+  known_by: reported
+  count: 4                         # TI TLV320ADC5140 or AKM AK5704, by unit
+lights:
+  known_by: reported
+  count: 12                        # TI LP5036. No driver here yet
+buttons:
+  known_by: reported
+  names: [keys]
+  keys: { 40: volume-up, 41: volume-down, 42: action }
+mute: { known_by: reported }       # a hardware latch plus a mute button cuts the microphones
+sensors: unknown                   # light: TSL2572
+vibration: none
+camera: none
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7663 over SDIO. Never unload its driver; it needs a patched wpa_supplicant
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

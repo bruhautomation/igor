@@ -72,4 +72,6 @@ jobs:
           if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$V is out already"; exit 0; fi
           awk -v v="## $V" '$0==v{p=1;next} /^## /{p=0} p' ../homeassistant/CHANGELOG.md > notes.md
           { echo; echo "**To install:** plug the device in and tell Claude Code *\"Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.\"* Or clone it and run \`python install.py\`, which gets the right file from here by itself."; } >> notes.md
-          gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Igor $V" --notes-file notes.md igor-* SHA256SUMS
+          publish() { gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$1" --title "Igor $V" --notes-file notes.md igor-* SHA256SUMS; }
+          # GitHub lets nobody tag a commit from here when main has other workflow files by now: then main gets the tag.
+          publish "$GITHUB_SHA" || publish main

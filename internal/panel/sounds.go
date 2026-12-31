@@ -227,8 +227,10 @@ func (p *Panel) sounding(mux *http.ServeMux) {
 		if b == nil {
 			var s []int16
 			switch as := r.URL.Query().Get("as"); as {
-			case settings.Press:
+			case settings.Press, settings.Notch, settings.Swipe:
 				s = p.shelf.Both(id)
+			case settings.Theme:
+				s = p.shelf.Taste(id)
 			case settings.Release:
 				down := r.URL.Query().Get("of")
 				s = p.shelf.Release(id, down)

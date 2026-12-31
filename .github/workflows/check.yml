@@ -24,7 +24,8 @@ jobs:
       - run: |
           for f in base/{init,start,keep,update,pick,alive,settle,takeover,firewall,install} chips/*/{install,bootset,chip,hooks} devices/*/hooks skills/add-a-device/scripts/survey.sh; do [ ! -f $f ] || sh -n $f; done
           for f in tools/build tools/build-esp tools/programs tools/ffmpeg base/image.sh chips/*/image.sh devices/*/build devices/*/kernel/build; do bash -n $f; done
-          python3 -m py_compile install.py tools/*.py base/esp/components/igor/*.py && python3 install.py --devices
+          python3 -m py_compile install.py tools/*.py base/esp/components/igor/*.py skills/add-a-device/scripts/*.py && python3 install.py --devices
+          python3 skills/add-a-device/scripts/scripts_test.py
       - run: for t in chips/*/battery-test chips/*/bootset-test; do bash $t ${t%-test}; done
       - run: bash base/pick-test base/pick
       - run: bash base/alive-test

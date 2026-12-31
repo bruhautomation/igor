@@ -129,7 +129,7 @@ function row(m, where) {
   const pics = THUMBS[m.key] && glassy(m.on)[0];
   return el('div', { className: 'row' + (m.new ? ' new' : '') + (one ? ' one' : '') + (s.kind == 'switch' ? ' flat' : '') },
     el('div', {}, el('span', { className: 'what' }, el('label', { htmlFor: id }, s.name), info(s.name, s.tip), houseMark(m)), s.help ? el('small', {}, s.help) : null,
-      ...note.map(t => el('small', {}, t)), houseNote(m), m.new ? el('small', {}, el('button', { className: 'link', title: 'Leave it as it was', onclick: () => set(m.on, m.key) }, 'Undo')) : null),
+      ...note.map(t => el('small', {}, t)), houseNote(m), m.key == 'sound.theme' ? offTheme(m.on) : null, m.new ? el('small', {}, el('button', { className: 'link', title: 'Leave it as it was', onclick: () => set(m.on, m.key) }, 'Undo')) : null),
     el('div', { className: 'ctl' }, pics ? '' : control(s, m.value, id, v => set(m.on, m.key, v), m.on)),
     one ? null : el('button', { className: 'icon', id: 'e-' + m.key, title: 'Set each device by itself', 'aria-label': s.name + ': set each device by itself', 'aria-expanded': String(each), onclick: () => { each ? open.delete(m.key) : open.add(m.key); draw() } }, icon(SPLIT)),
     pics ? thumbs(m, pics) : null,
