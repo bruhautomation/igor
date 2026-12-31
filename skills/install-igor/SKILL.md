@@ -22,6 +22,8 @@ python install.py --check
 |---|---|
 | A device's name and "It is ready" | step 3 |
 | A device's name and that it has to be unlocked | step 2 |
+| That a device on a port does not say what it is, and `--as` | Compare its picture and label with that device's page. When it is the one, add `--as <id>` |
+| That it runs Igor already | Nothing to install: updates come over Wi-Fi, from the Igor app |
 | That it does not know the device | [add-a-device](../add-a-device/SKILL.md), and say so |
 | That nothing is plugged in | Another cable first: many only charge. Then another port, without a hub |
 
@@ -39,7 +41,8 @@ something differs from the page, stop, read the page's table of odd things, and 
 
 ## 3. Installing
 
-Tell them once: everything on the device is erased, and Alexa no longer works on it. Ask for the name of their Wi-Fi if the
+Tell them once: everything on the device is erased, and an Echo no longer works with Alexa. A voice device that Home Assistant knows
+already is removed there first; note the automations that name it. Ask for the name of their Wi-Fi if the
 device does not know one. **Never ask for the password in the chat**: `install.py` asks for it in the terminal, so let them
 run this one themselves:
 
@@ -53,13 +56,19 @@ When the device knows its Wi-Fi already, or runs Igor, run it yourself, after th
 python install.py --yes
 ```
 
+A voice device with a microcontroller always needs its Wi-Fi told again, and only joins 2.4 GHz.
+
 It saves what only this device has to `backups/`, sends Igor, and watches it start. That takes three to five minutes. The
 device stays plugged in.
 
 ## 4. Home Assistant
 
-Igor shows up by itself under **Settings → Devices & services → Discovered**. Then the Igor app, once for the whole house:
-add this repository to Home Assistant's app store, install **Igor**, open it in the side bar. The device is in the list.
+The Igor app comes first, once for the whole house: add this repository to Home Assistant's app store, install **Igor**, open it in the
+side bar. The device is under **New on your network**: choose its room, press **Add**. There is no key to type. If the device was in Home
+Assistant before, the app asks for the code on its screen, or for a button held for five seconds. Photos, calendars and the weather
+come through the app too.
+
+Without the app it is under **Settings → Devices & services → Discovered**.
 
 Ask them to say the wake word. Done is when it has answered.
 

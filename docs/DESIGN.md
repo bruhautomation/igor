@@ -142,7 +142,8 @@ integration then does the work. It gives us:
 Our name and the device model appear in Home Assistant, not "ESPHome", through the protocol's project name
 field.
 
-**Why not build with ESPHome itself?** It is made for microcontrollers. On Linux we found no speaker or
+**Why not build with ESPHome itself?** On a microcontroller we do: there Igor is a component of ESPHome's firmware (`base/esp`).
+But it is made for those. On Linux we found no speaker or
 microphone support, its wake word engine is for ESP32 chips only, and its updates replace one program, not a
 system. Its device code is also GPLv3, which would then apply to ours. We use the published protocol, not that
 code.
@@ -161,6 +162,15 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 The Igor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
 changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
 settings page, with the code the device gives to Home Assistant. It also serves the panels and has their editor.
+
+**One connection, set up once.** Photos, calendars, the weather and live video are not in ESPHome's protocol. A device used to
+sign in to Home Assistant a second time for them. Now the app passes these questions on (`/line/` on port 8098), with a key it
+gives each device by itself. It lets through only what devices ask for: a short list of requests, and of all states only those of media
+players. A device that somebody signed in by hand keeps that.
+
+**Keys are nobody's work.** Home Assistant makes a device's encryption key and keeps it. When it has lost it, the device has to forget it
+too, or nobody gets in. So a device forgets its key when its owner says so: on its screen, on its page, or through the app. The app proves
+that it may ask by the cookie it has from before, by the code on the device's screen, or by a button held for five seconds.
 
 Everything basic must work without a companion: voice, clock, timers, media, sensors and updates. That is why the
 app does not take the place of ESPHome's connection: an app cannot give Home Assistant a voice satellite, a media

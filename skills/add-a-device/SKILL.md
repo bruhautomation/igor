@@ -9,8 +9,8 @@ You take somebody from "I have this old thing in a drawer" to a device that work
 Assume they can plug in a cable and follow clear steps, and do not know what a bootloader is. Explain a term
 once, in plain words. Ask for one thing at a time. Do everything you can do yourself.
 
-**The goal is OpenIgor as the device's own system:** it starts straight into Igor and nothing of the maker's runs
-beside it. Try for that first on every device, and build what is missing, a kernel included. An app on Android is
+**The goal is Igor as the device's own system:** it starts straight into Igor and nothing of the maker's runs
+beside it. Plan for that on every device without being asked, and build what is missing, a kernel included. An app on Android is
 the last resort, for when the notes show why an own system cannot be done, and the owner agrees.
 
 A device is one folder, `devices/<id>/`. Shared code never learns a device's name. If the port needs a change to
@@ -42,7 +42,7 @@ failures included: it is worth more than the port.
 
 | Stage | Do | Done when | Read |
 |---|---|---|---|
-| 1. Identify | `scripts/survey.sh`, which changes nothing. Read the label too. **Is it in use already?** Look for it in Home Assistant, and ask which automations need it. | The exact model and chip are known | |
+| 1. Identify | `scripts/survey.sh`, which changes nothing; a device that is only a serial port has no shell for it: [microcontroller.md](references/microcontroller.md). Read the label too. **Is it in use already?** Look for it in Home Assistant, and ask which automations need it. | The exact model and chip are known | |
 | 2. Judge | Health, a known chip, a way in | A clear yes, or "not worth it" and why | [routes.md](references/routes.md) |
 | 3. Plan | What is erased, what can go wrong, the way back | **The owner says yes** | [routes.md](references/routes.md) |
 | 4. Unlock | The published method, step by step | It takes our software | [unlocking.md](references/unlocking.md) |
@@ -66,7 +66,8 @@ later ones easier. On a battery, charging moves up as soon as it runs down.
 ```
 devices/<maker>-<model>/
   device.yaml   what it is and has, and how to drive it (docs/DEVICE-FORMAT.md)
-  README.md     for people: a photo, what works, what does not, how to install
+  README.md     for people: what works, what does not, what to know first
+  install.md    how to get in and install. Only once it was done on a real one: with it, install.py offers the device
   notes.md      what was learned, and what did not work
   setup         optional: what must run before the program does, kept short
   build         what an install is made of. Until it is there, the device can only be tried from memory

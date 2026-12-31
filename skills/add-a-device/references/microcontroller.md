@@ -5,6 +5,9 @@ Some voice devices are no computers: an ESP32-S3 with a few megabytes of memory 
 to such a device as firmware: route `esphome`, the component `base/esp/components/igor`, and one file that says how the
 parts are wired.
 
+**Is it a device that is here already?** `python install.py --check` says so, and `python install.py` does all of what
+follows by itself. This page is for a new one.
+
 ## Is it one, and will it do
 
 A plug that appears only as a serial port is the hint. `303a:` is Espressif itself; `10c4:`, `1a86:` and
@@ -61,19 +64,25 @@ python tools/install-esp.py wifi --port <port> --name "<network>"
 - Let the owner type the password, or name a file that holds it. Never print it, and never pass it as an argument.
 - Only 2.4 GHz networks work.
 
-Then Home Assistant finds it, and the Igor app finds it as it finds the others. Later versions come over Wi-Fi.
+Then the Igor app shows it under **New on your network**. Later versions come over Wi-Fi.
+
+In `device.yaml`, `known_as: { usb: "303a:1001", chip: ESP32-S3, firmware: <how the name in its firmware begins> }` lets
+`install.py` recognize it: `python tools/install-esp.py which --port <port>` shows the names. An `install.md` makes the installer offer it, and
+`.github/workflows/release.yml` builds its file, once it is in the list there.
 
 **When Home Assistant knew it before**, look at that before you write anything: such a device is usually in daily use,
 under a name of its own. esptool shows the chip's own address, and Home Assistant may list another that the maker
 gave it (`espefuse summary`, `CUSTOM_MAC`), so compare both. Save the automations that name it, and tell the owner.
 Afterwards Home Assistant shows **Reconfigure**, because the old encryption key is gone: confirm it, and it sets a
-new one. If the entities of Igor do not appear after that and ESPHome Builder still lists the old name, restart
+new one. Nobody has to type or look for a key. If it asks for one all the same, delete the entry and add the device in the Igor app,
+which asks for a held button instead. If the entities of Igor do not appear after that and ESPHome Builder still lists the old name, restart
 the device once. Do not reload the entry, which brings the fault back. The old configuration in ESPHome Builder
 would write the old firmware again, so the owner should not install it.
 
 ## Test it like the others
 
 `scripts/selftest.py` needs a key file that such a device does not have. Use its page instead, with the code that Home
-Assistant shows as **Settings code**, and go through [testing.md](testing.md) by hand. Watch the serial port
-while you do: a device that restarts by itself says why there, once. Compare what Home Assistant shows for each
+Assistant shows as **Settings code**, and go through [testing.md](testing.md) by hand, the table for devices without a screen too. Watch the serial port
+while you do: a device that restarts by itself says why there. That record stays until the power is cut, so compare its address
+and its build before you take an old one for a new one. Compare what Home Assistant shows for each
 setting with the device's page too: they come by different ways.

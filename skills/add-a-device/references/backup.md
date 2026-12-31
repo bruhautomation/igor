@@ -7,6 +7,8 @@
 2. The partition table and every start-up partition.
 3. The system partition, if there is room. It also holds the firmware for the radio.
 
+A microcontroller is simpler: `tools/install-esp.py backup` reads all of it, twice, and compares.
+
 Then **check the copies**: read each twice and compare the sums, look at the sizes, and open one. A backup that
 was only made is a guess. Keep them outside the repository, in a folder that says which unit they are from.
 

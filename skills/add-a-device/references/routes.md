@@ -20,7 +20,7 @@ Do this before any other work. One tablet was set up for a whole day and then ke
 | `esphome` | Voice devices with an ESP32-S3 | Igor is the firmware: [microcontroller.md](microcontroller.md) |
 | `android` | **Last resort:** no way in, or no kernel that can be made to work | An app on Android. It is young and little tested, so say so |
 
-Every route above `android` makes OpenIgor the device's own system, and one of those is always tried first. Choose the
+Every route above `android` makes Igor the device's own system, and one of those is always tried first. Choose the
 one with a good answer to all three: is there a kernel for this chip, is there a published way to start our
 software, and is there a way back?
 

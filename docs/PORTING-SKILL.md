@@ -4,7 +4,8 @@ A Claude skill that takes someone from "I have this old tablet" to a working, te
 is its specification. The skill is in [skills/add-a-device](../skills/add-a-device/SKILL.md), written from the
 port of the Vizio XR6M10. On 2026-12-30 a fresh session that had
 never seen the project was given the skill and a tablet's survey. It wrote a device file that passed the check, and
-found 15 faults in the documents, which were mended. **Nobody has ported a second device with it yet** (section 8).
+found 15 faults in the documents, which were mended. The same day it brought its second device, the Home Assistant Voice Preview Edition.
+That one is a microcontroller, which the skill did not know: it got a page and a route of its own.
 
 ## 1. Who it's for
 
