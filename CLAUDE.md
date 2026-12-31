@@ -9,6 +9,12 @@ its own: it starts the device, joins the Wi-Fi, updates itself and goes back whe
   [skills/install-igor/SKILL.md](skills/install-igor/SKILL.md).
 - **Their device is not in `devices/`, or has no `install.md`** ("can my old tablet run this?"): follow
   [skills/add-a-device/SKILL.md](skills/add-a-device/SKILL.md).
+- **Which device is it, and what is known about it?** `python skills/add-a-device/scripts/whatis.py` asks what is plugged in, or
+  `whatis.py <model number>` without it. It only reads. [docs/DEVICES.md](docs/DEVICES.md) lists the devices that are prepared, and
+  those that cannot be done now.
+- **"Share how it went with my device"**, or somebody stops, with or without success: follow
+  [sharing.md](skills/add-a-device/references/sharing.md).
+- **Bringing a report from an issue into the notes:** the last part of the same page.
 - **Changing the code:** read [docs/DESIGN.md](docs/DESIGN.md) first.
 
 ## Always
