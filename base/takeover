@@ -54,7 +54,7 @@ rm -rf "$DATA/igor-os"; mkdir -p "$O" || fail "$Y cannot be written to"
 # An older Igor writes its settings down first.
 [ -f /opt/igor/keep ] && [ -d /run/igor ] && KEEP_DIR=$DATA/igor KEEP_LOG=/dev/null sh /opt/igor/keep now /run/igor
 wifi
-[ -s "$DATA/wifi/wpa.conf" ] || fail "no Wi-Fi settings: give them to the installer"
+[ -s "$DATA/wifi/wpa.conf" ] || echo "no Wi-Fi settings: it opens a network of its own, to be told of one with a phone"
 echo "copying the system"
 gunzip -c "$P/system.img.gz" > "$O/a" && sync || fail "the system could not be copied"
 echo 3 > /proc/sys/vm/drop_caches

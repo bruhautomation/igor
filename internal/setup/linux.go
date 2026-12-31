@@ -1,0 +1,351 @@
+//go:build linux
+
+package setup
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"golang.org/x/sys/unix"
+
+	"github.com/bruhautomation/openigor/internal/hw"
+)
+
+// listen opens a port for what comes in at one interface only.
+func listen(ctx context.Context, port, at string) (net.PacketConn, error) {
+	c := net.ListenConfig{Control: func(_, _ string, r syscall.RawConn) (err error) {
+		e := r.Control(func(fd uintptr) {
+			err = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1)
+			if err == nil {
+				err = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_BROADCAST, 1)
+			}
+			if err == nil {
+				err = unix.BindToDevice(int(fd), at)
+			}
+		})
+		if err == nil {
+			err = e
+		}
+		return err
+	}}
+	return c.ListenPacket(ctx, "udp4", port)
+}
+
+// Serve gives addresses to the phones and answers for every name with its own, until ctx is done.
+func Serve(ctx context.Context, at string, ip netip.Addr) error {
+	l := &leases{ip: ip, of: map[string]byte{}}
+	to := func(from net.Addr) net.Addr { return from }
+	// Whoever asks for an address has none yet, so the answer goes to everybody.
+	all := func(net.Addr) net.Addr { return &net.UDPAddr{IP: net.IPv4bcast, Port: 68} }
+	for port, a := range map[string]struct {
+		answer func([]byte) []byte
+		to     func(net.Addr) net.Addr
+	}{":67": {l.answer, all}, ":53": {func(q []byte) []byte { return named(q, ip) }, to}} {
+		c, err := listen(ctx, port, at)
+		if err != nil {
+			return err
+		}
+		go func() { <-ctx.Done(); c.Close() }()
+		go func() {
+			b := make([]byte, 2048)
+			for ctx.Err() == nil {
+				n, from, err := c.ReadFrom(b)
+				if err != nil {
+					time.Sleep(100 * time.Millisecond)
+					continue
+				}
+				if r := a.answer(b[:n]); r != nil {
+					_, _ = c.WriteTo(r, a.to(from))
+				}
+			}
+		}()
+	}
+	return nil
+}
+
+// Wlan is the Wi-Fi of a device that base/init started: it keeps joining the networks it knows, and holds still
+// while there is a file "open" in Dir.
+type Wlan struct {
+	Dir   string // setup's
+	Card  string // wlan0
+	Air   string // the name under which this radio opens a network of its own, when that is another
+	File  string // the known networks
+	IP    netip.Addr
+	Bound func(rw bool) // makes the settings partition ready to be written to, and read-only again
+
+	mu   sync.Mutex
+	near []Network
+	last Choice
+	stop func()
+}
+
+func run(name string, arg ...string) string {
+	ctx, end := context.WithTimeout(context.Background(), 20*time.Second)
+	defer end()
+	b, err := exec.CommandContext(ctx, name, arg...).CombinedOutput()
+	if err != nil {
+		slog.Debug("setup", "ran", name, "args", arg, "err", err, "said", strings.TrimSpace(string(b)))
+	}
+	return string(b)
+}
+
+func (w *Wlan) path(name string) string { return filepath.Join(w.Dir, name) }
+
+func (w *Wlan) Known() bool {
+	b, _ := os.ReadFile(w.File)
+	return blocks.Match(b)
+}
+
+func (w *Wlan) Scan() []Network {
+	run("ifconfig", w.Card, "up")
+	for range 4 {
+		if n := seen(run("iw", "dev", w.Card, "scan")); len(n) > 0 {
+			w.near = n
+			return n
+		}
+		time.Sleep(2 * time.Second)
+	}
+	return nil
+}
+
+func (w *Wlan) Address() string {
+	if _, err := os.Stat(w.path("open")); err == nil {
+		return ""
+	}
+	i, err := net.InterfaceByName(w.Card)
+	if err != nil {
+		return ""
+	}
+	all, _ := i.Addrs()
+	for _, a := range all {
+		if p, err := netip.ParsePrefix(a.String()); err == nil && p.Addr().Is4() && !p.Addr().IsLinkLocalUnicast() && p.Addr() != w.IP {
+			return p.Addr().String()
+		}
+	}
+	return ""
+}
+
+func (w *Wlan) air() string {
+	if w.Air != "" {
+		return w.Air
+	}
+	return w.Card
+}
+
+func (w *Wlan) Phones() int {
+	return strings.Count(run("iw", "dev", w.air(), "station", "dump"), "Station ")
+}
+
+func (w *Wlan) Open(name string) error {
+	if err := os.WriteFile(w.path("open"), nil, 0o644); err != nil {
+		return err
+	}
+	run("killall", "wpa_supplicant")
+	run("killall", "udhcpc")
+	time.Sleep(time.Second)
+	run("ifconfig", w.Card, "0.0.0.0")
+	conf := w.path("own.conf")
+	if err := os.WriteFile(conf, []byte(own(name, emptiest(w.near))), 0o600); err != nil {
+		return err
+	}
+	at := w.air()
+	ctx, end := context.WithCancel(context.Background())
+	run("ifconfig", at, "up")
+	log, err := os.Create(w.path("own.log"))
+	if err != nil {
+		end()
+		return err
+	}
+	c := exec.CommandContext(ctx, "wpa_supplicant", "-i", at, "-D", "nl80211", "-c", conf)
+	c.Stdout, c.Stderr = log, log
+	c.Cancel = func() error { return c.Process.Signal(syscall.SIGTERM) }
+	c.WaitDelay = 3 * time.Second
+	if err := c.Start(); err != nil {
+		log.Close()
+		end()
+		return err
+	}
+	gone := make(chan struct{})
+	go func() { _ = c.Wait(); log.Close(); close(gone) }()
+	w.stop = func() { end(); <-gone; run("ifconfig", at, "0.0.0.0"); run("firewall") }
+	for i := 0; ; i++ {
+		select {
+		case <-gone:
+			return fmt.Errorf("wpa_supplicant ended, see %s", log.Name())
+		case <-time.After(500 * time.Millisecond):
+		}
+		if strings.Contains(run("iw", "dev", at, "info"), "type AP") {
+			break
+		}
+		if i > 20 {
+			return fmt.Errorf("the radio does not open one, see %s", log.Name())
+		}
+	}
+	run("ifconfig", at, w.IP.String(), "netmask", "255.255.255.0", "up")
+	w.fence(at)
+	return Serve(ctx, at, w.IP)
+}
+
+// fence lets the phones reach the page and nothing else of the device.
+func (w *Wlan) fence(at string) {
+	for _, t := range []string{"iptables", "ip6tables"} {
+		rule := func(more ...string) {
+			run("xtables-legacy-multi", append([]string{t, "-I", "INPUT", "-i", at}, more...)...)
+		}
+		rule("-j", "DROP") // each one goes before the last
+		if t == "iptables" {
+			rule("-p", "icmp", "-j", "ACCEPT")
+			rule("-p", "tcp", "--dport", "80", "-j", "ACCEPT")
+			rule("-p", "tcp", "--dport", "8080", "-j", "ACCEPT")
+			rule("-p", "udp", "--dport", "53", "-j", "ACCEPT")
+			rule("-p", "udp", "--dport", "67", "-j", "ACCEPT")
+		}
+	}
+}
+
+func (w *Wlan) Close() {
+	if w.stop != nil {
+		w.stop()
+		w.stop = nil
+	}
+	_ = os.Remove("/run/wpa.log")
+	_ = os.Remove(w.path("open"))
+}
+
+// Try has init look for one network only. What it knows is not touched until that one works.
+func (w *Wlan) Try(c Choice) {
+	w.last = c
+	if err := os.WriteFile(w.path("try.conf"), []byte(head+c.block()), 0o600); err != nil {
+		slog.Error("The network could not be tried", "err", err)
+	}
+}
+
+func (w *Wlan) Drop() { _ = os.Remove(w.path("try.conf")) }
+
+func (w *Wlan) Keep() error {
+	was, _ := os.ReadFile(w.File)
+	if w.Bound != nil {
+		w.Bound(true)
+		defer w.Bound(false)
+	}
+	if err := os.MkdirAll(filepath.Dir(w.File), 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(w.File+".new", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(with(string(was), w.last))
+	if e := f.Sync(); err == nil {
+		err = e
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(w.File+".new", w.File)
+}
+
+func (w *Wlan) Why() string {
+	b, _ := os.ReadFile("/run/wpa.log")
+	return why(string(b), w.last.Name)
+}
+
+const lock = "/run/data.lock"
+
+// Data makes /data ready to be written to, as base/keep does, and read-only again.
+func Data(rw bool) {
+	if !rw {
+		unix.Sync()
+		_ = unix.Mount("", "/data", "", unix.MS_REMOUNT|unix.MS_RDONLY|unix.MS_NOATIME, "")
+		_ = os.Remove(lock)
+		return
+	}
+	for i := 0; os.Mkdir(lock, 0o755) != nil && i < 60; i++ {
+		time.Sleep(time.Second)
+	}
+	if err := unix.Mount("", "/data", "", unix.MS_REMOUNT|unix.MS_NOATIME, ""); err != nil {
+		slog.Error("The settings cannot be written to", "err", err)
+	}
+}
+
+// Kept is what makes a device somebody's. The maker's files for the radio and the sound stay, and so does the
+// system: without them it would not start.
+var Kept = []string{"igor", "igor-app", "wifi/wpa.conf", "wifi/wpa.conf.new"}
+
+// Erase takes everything away that was set or saved since the device was made one of Igor's, and starts it again.
+func (s *Setup) Erase(data string, again func()) {
+	s.Is(func(is *State) { is.Erasing, is.Reset = true, 0 })
+	time.Sleep(2 * s.Times.Step) // it is shown
+	Data(true)                   // and stays that way: nothing may be saved once more
+	for _, k := range Kept {
+		if err := os.RemoveAll(filepath.Join(data, k)); err != nil {
+			slog.Error("Not everything could be erased", "what", k, "err", err)
+		}
+	}
+	unix.Sync()
+	slog.Info("Everything was erased")
+	again()
+}
+
+// Restart starts the device again.
+func Restart() {
+	run("reboot")
+	time.Sleep(20 * time.Second)
+	run("reboot", "-f")
+}
+
+// Doors has the page answer at a socket in Dir, for the program to hand on what comes to its own.
+func (s *Setup) Doors(ctx context.Context, user int) error {
+	p := filepath.Join(s.Dir, "page")
+	_ = os.Remove(p)
+	l, err := net.Listen("unix", p)
+	if err != nil {
+		return err
+	}
+	if err := os.Chown(p, user, user); err != nil {
+		slog.Warn("The page belongs to nobody", "err", err)
+	}
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	go func() { <-ctx.Done(); _ = srv.Close() }()
+	go func() { _ = srv.Serve(l) }()
+	return nil
+}
+
+// Watch erases everything when the buttons are held long enough, or the program asks for it with a file.
+func (s *Setup) Watch(ctx context.Context, keys <-chan hw.Key, h Hold, ask string, erase func()) {
+	t := time.NewTicker(200 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case k := <-keys:
+			h.Key(k.Name, k.Down, time.Now())
+		case <-t.C:
+		}
+		left, now := h.Left(time.Now())
+		s.Is(func(is *State) { is.Reset = left })
+		if b, err := os.ReadFile(ask); err == nil {
+			_ = os.Remove(ask)
+			now = now || strings.TrimSpace(string(b)) == "erase"
+		}
+		if now {
+			erase()
+			return
+		}
+	}
+}

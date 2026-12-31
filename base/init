@@ -87,15 +87,22 @@ fi
 wifi() {
   for i in $(seq 1 60); do [ -e /sys/class/net/wlan0 ] && break; load; sleep 1; done
   nodes; ifconfig lo up; command -v firewall > /dev/null && firewall
-  [ -e /sys/class/net/wlan0 ] || { say "no Wi-Fi device"; return; }
-  [ -s /data/wifi/wpa.conf ] || { say "no saved Wi-Fi network"; return; }
-  # Without an address for a quarter of an hour, joining starts over from the beginning.
-  (n=0; while sleep 60; do ifconfig wlan0 2>/dev/null | grep -q "inet addr" && n=0 || n=$((n+1)); [ $n -ge 15 ] && { n=0; say "no address for long, joining again"; killall wpa_supplicant; ifconfig wlan0 down; sleep 1; ifconfig wlan0 up; }; done) &
+  [ -e /sys/class/net/wlan0 ] || { say "no Wi-Fi device"; : > /run/igor.mac; return; }
   command -v address > /dev/null && address
+  cat /sys/class/net/wlan0/address > /run/igor.mac.new; mv /run/igor.mac.new /run/igor.mac     # it is this unit's own from here on
+  # While the device has a network of its own open, "igord -watch" has the radio. It also says which one to try.
+  own() { [ -e /run/igor-setup/open ]; }
+  [ -s /data/wifi/wpa.conf ] || say "no saved Wi-Fi network"
+  # Without an address for a quarter of an hour, joining starts over from the beginning.
+  (n=0; while sleep 60; do ifconfig wlan0 2>/dev/null | grep -q "inet addr" && n=0 || n=$((n+1)); own && n=0; [ $n -ge 15 ] && { n=0; say "no address for long, joining again"; killall wpa_supplicant; ifconfig wlan0 down; sleep 1; ifconfig wlan0 up; }; done) &
   ifconfig wlan0 up; iw dev wlan0 set power_save off
-  (while :; do wpa_supplicant -i wlan0 -D nl80211 -c /data/wifi/wpa.conf > /run/wpa.log 2>&1; say "wpa_supplicant ended, starting it again"; sleep 3; done) &
+  (while :; do
+    C=/data/wifi/wpa.conf; [ -s /run/igor-setup/try.conf ] && C=/run/igor-setup/try.conf
+    if own || [ ! -s $C ]; then sleep 1; continue; fi
+    wpa_supplicant -i wlan0 -D nl80211 -c $C > /run/wpa.log 2>&1; own || { say "wpa_supplicant ended, starting it again"; sleep 3; }
+  done) &
   # Some routers answer only when asked to answer everybody, others only when not: one way after the other.
-  (B=; while :; do udhcpc -f -n -i wlan0 -t 10 -T 1 $B > /run/dhcp.log 2>&1; [ -n "$B" ] && B= || B=-B; sleep 2; done) &
+  (B=; while :; do own && { sleep 1; continue; }; udhcpc -f -n -i wlan0 -t 10 -T 1 $B > /run/dhcp.log 2>&1; [ -n "$B" ] && B= || B=-B; sleep 2; done) &
   (until timeout 10 ntpd -n -q -p pool.ntp.org > /dev/null 2>&1; do sleep 2; done; say "clock set"; hwclock -w -u 2>/dev/null; exec ntpd -n -p pool.ntp.org > /dev/null 2>&1) &
 }
 wifi &

@@ -18,6 +18,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/setup"
 	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
@@ -55,7 +56,8 @@ type Model struct {
 	Voice     voice.State
 	Battery   *hw.Battery
 	NoNetwork bool
-	Watched   bool // the device's own camera is on
+	Joins     setup.State // how it comes into a network, while it has none
+	Watched   bool        // the device's own camera is on
 	Call      kin.CallState
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
@@ -81,6 +83,7 @@ type Do struct {
 	Live    func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
 	Again   func()                        // starts the device again
 	Forget  func()                        // lets go of Home Assistant, so that it can be added again
+	Erase   func()                        // takes it back to how it came; nil where that cannot be done
 	Awake   func(bool)
 	Call    func(what, who string)
 	Measure func()            // has Senses made anew
@@ -153,6 +156,7 @@ type Shell struct {
 
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
+	later                                 bool // somebody does not want to bring it into a network now
 	typing                                *writing
 	many                                  many    // fingers that are down together
 	nap                                   nap     // what they woke the screen from
@@ -191,6 +195,7 @@ type Shell struct {
 	light     lamp
 	measured  time.Time
 	sure      time.Time // until then a second touch forgets Home Assistant
+	surer     time.Time // and until then one erases everything
 	motionAt  time.Time
 	motionWas hw.Turn
 	level     float64
@@ -573,7 +578,7 @@ func (s *Shell) beat() {
 			s.sleep(s.forced)
 		}
 	}
-	if s.Set.Is("saver.on") && !busy && s.saved.to == 0 && s.waits.IsZero() && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
+	if s.Set.Is("saver.on") && !busy && !(s.joining() && !s.Joins.Known) && s.saved.to == 0 && s.waits.IsZero() && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
 		s.sleep(false)
 	}
 	if off := s.Set.Num("saver.off_after"); s.saved.to == 1 && off > 0 && idle > time.Duration((off+s.Set.Num("saver.after"))*float64(time.Minute)) {
@@ -1003,6 +1008,9 @@ func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
 	case "weather":
 		return s.weather.outOf(s.drawWeather())
 	case "home":
+		if s.joining() {
+			return s.home.outOf(s.drawJoin())
+		}
 		return s.home.outOf(s.drawHome())
 	}
 	if up {

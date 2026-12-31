@@ -292,9 +292,12 @@ def wifi_settings(args, way):
         if '/data' in out:
             print('It keeps the Wi-Fi it knows. (Another one: --wifi <name>)')
             return None
-    name = args.wifi or input('\nThe name of your Wi-Fi network: ').strip()
+    name = args.wifi or input('\nThe name of your Wi-Fi network (empty to choose it later, from a phone): ').strip()
+    if not name:
+        print('It opens a Wi-Fi network of its own when it starts, named after the device. Join that with a phone.')
+        return None
     word = os.environ.get('IGOR_WIFI_PASSWORD') or getpass.getpass('Its password (it does not show while you type; empty for none): ')
-    if not name or len(name.encode()) > 32:
+    if len(name.encode()) > 32:
         fail('that is no name for a network.')
     if word and not 8 <= len(word) <= 63:
         fail('a Wi-Fi password has 8 to 63 characters.')

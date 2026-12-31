@@ -61,9 +61,15 @@ func WhoAmI(dir, model string, mac func() string) (*Identity, error) {
 	if id.Node == "" {
 		end := strings.ReplaceAll(id.MAC, ":", "")[6:]
 		id.Node = strings.Trim(strings.Trim(cut(Slug(model), 24), "-")+"-"+strings.ToLower(end), "-")
-		id.First = strings.TrimSpace(model + " " + end[2:])
+		id.First = FirstName(model, id.MAC)
 	}
 	return id, id.save()
+}
+
+// FirstName is what a device of this model is called until somebody names it: two of a kind have different addresses.
+func FirstName(model, mac string) string {
+	end := strings.ToUpper(strings.ReplaceAll(mac, ":", ""))
+	return strings.TrimSpace(model + " " + end[max(len(end)-4, 0):])
 }
 
 func cut(s string, n int) string { return s[:min(len(s), n)] }

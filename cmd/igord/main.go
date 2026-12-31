@@ -47,6 +47,7 @@ var Version = "0.1.0-dev"
 
 // igor is the parts and how they are joined.
 type igor struct {
+	joins joins
 	ctx   context.Context
 	stop  context.CancelFunc
 	dev   *hw.Device
@@ -111,6 +112,7 @@ func main() {
 	near := flag.String("kin", ":6054", "where it listens for the other devices")
 	music := flag.String("music", ":8928", "where it listens for Music Assistant; nowhere when empty")
 	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
+	over := flag.Bool("watch", false, "bring the device into a Wi-Fi network when it knows none, and take it back to how it came when the volume buttons are held: runs as root")
 	lends := flag.Bool("radio", false, "lend the kernel's Bluetooth radio to the program, which is an ordinary user: the only thing here that needs root")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
 	version := flag.Bool("version", false, "say the version")
@@ -130,6 +132,11 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	}
+	if *over {
+		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
+		slog.Error("Nobody brings it into a network or erases it any more", "err", watchOver(*device, *state, *in))
+		os.Exit(1)
 	}
 	if *lends {
 		slog.Error("The Bluetooth radio is not lent any more", "err", linux.Radio(linux.RadioDoor, 1000))
@@ -211,6 +218,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	if d.Screen == nil && d.Keys != nil {
 		g.web.Press = &web.Press{Show: g.asks}
 	}
+	if sim == "" {
+		g.web.Door, g.web.Erase = g.door(), g.eraser(in)
+	}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
@@ -227,6 +237,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	if d.Screen != nil {
 		do := g.hands()
 		do.Live = g.watchLive()
+		if g.web.Erase != nil {
+			do.Erase = func() { _ = g.web.Erase() }
+		}
 		g.shell = ui.New(d, g.set, do)
 		g.shell.Version, g.shell.Paired, g.shell.Code, g.shell.Signed = Version, g.id.Paired(), g.web.Code(), g.line.Base() != ""
 		if g.ears != nil {
@@ -261,6 +274,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 
 	if !g.id.Paired() { // Home Assistant does not know it yet, and it waits for being added
 		g.awake()
+	}
+	if sim == "" {
+		go g.setups()
 	}
 	go g.line.Run(g.ctx)
 	go g.house.Run(g.ctx)

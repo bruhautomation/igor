@@ -477,26 +477,31 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 		c.Text(plain, 27*u, "Restart", x+84*u, y0+h/2, 0, k.text)
 	}}, 0)
 	y += h + 12*u
-	if s.Paired && s.Do.Forget != nil { // two touches: the first one asks
-		y1, sure := y, s.now.Before(s.sure)
-		say, more := "Forget Home Assistant", "To add this device again. Its settings stay."
+	twice := func(id, say, more, sureSay, sureMore string, until *time.Time, do func()) { // the first touch asks
+		y1, sure := y, s.now.Before(*until)
 		if sure {
-			say, more = "Touch again to forget it", "Home Assistant loses this device until somebody adds it."
+			say, more = sureSay, sureMore
 		}
 		h := 104 * u
-		row(part{id: "forget", r: s.box(x, y1, w, h), key: fmt.Sprint(y1, sure, s.lit("forget")), tap: func() {
-			if s.now.Before(s.sure) {
-				s.sure = time.Time{}
-				s.Do.Forget()
+		row(part{id: id, r: s.box(x, y1, w, h), key: fmt.Sprint(y1, sure, s.lit(id)), tap: func() {
+			if s.now.Before(*until) {
+				*until = time.Time{}
+				do()
 				return
 			}
-			s.sure = s.now.Add(6 * time.Second)
+			*until = s.now.Add(6 * time.Second)
 		}, draw: func(c *paint.Canvas) {
-			c.Round(x, y1, w, h, 24*u, s.press_(k.card, "forget"))
+			c.Round(x, y1, w, h, 24*u, s.press_(k.card, id))
 			c.Text(plain, 27*u, say, x+28*u, y1+38*u, 0, k.text)
 			c.Text(plain, 21*u, paint.Fit(plain, 21*u, more, w-56*u), x+28*u, y1+74*u, 0, k.dim)
 		}}, 0)
 		y += h + 12*u
+	}
+	if s.Paired && s.Do.Forget != nil {
+		twice("forget", "Forget Home Assistant", "To add this device again. Its settings stay.", "Touch again to forget it", "Home Assistant loses this device until somebody adds it.", &s.sure, s.Do.Forget)
+	}
+	if s.Do.Erase != nil {
+		twice("erase", "Factory reset", "Erases the Wi-Fi, Home Assistant and all settings.", "Touch again to erase everything", "It starts again as if it were new.", &s.surer, s.Do.Erase)
 	}
 	return y - from + float32(math.Ceil(float64(4*u)))
 }

@@ -72,6 +72,9 @@ type Lights struct {
 	ready  time.Time // when the device could answer
 	wake   chan struct{}
 	round  float64
+
+	open, tries, erasing bool
+	left                 float64
 }
 
 // Setup makes it ready to run.
@@ -156,6 +159,15 @@ func (l *Lights) Ask(on bool) {
 	l.poke()
 }
 
+// Joins shows that it waits for somebody to bring it into a network, that it is trying to join one, and how long the
+// buttons still have to be held until everything is erased.
+func (l *Lights) Joins(open, tries bool, left float64, erasing bool) {
+	l.mu.Lock()
+	l.open, l.tries, l.left, l.erasing = open, tries, left, erasing
+	l.mu.Unlock()
+	l.poke()
+}
+
 // Run shows until ctx is done, and then puts the lights out. Lights that stand still take no work.
 func (l *Lights) Run(ctx context.Context) {
 	n := l.Ring.Count()
@@ -172,6 +184,20 @@ func (l *Lights) Run(ctx context.Context) {
 		if now.Before(l.here) {
 			s = State{Ringing: true, Bright: max(s.Bright, .6), Ring: Style{Show: "rainbow"}}
 			t = 2 * float64(now.UnixMilli()%60000) / 1000
+		}
+		blue := [3]uint8{0, 110, 255}
+		switch {
+		case s.Ringing || s.Phase != voice.Idle:
+		case l.open:
+			s = State{Bright: .6, Dim: .6, Idle: Style{"breathe", blue}}
+		case l.tries:
+			s = State{Bright: .6, Dim: .6, Idle: Style{"spin", blue}}
+		}
+		if l.left > 0 || l.erasing { // the ring empties while the buttons are held
+			s, v = State{Bright: 1, Color: [3]uint8{255, 30, 0}}, min(l.left/10, 1)
+			if l.erasing {
+				s, v = State{Bright: 1, Dim: 1, Idle: Style{"pulse", s.Color}}, -1
+			}
 		}
 		begins := l.starting(now, s, v >= 0, n)
 		l.mu.Unlock()
