@@ -64,7 +64,7 @@ unlocked device goes back by itself to what it had right before.
 | **Touch** | – | ● | – | – | ● |
 | **Live video from cameras** | – | ● | – | – | ● |
 | **Ring of lights** | ● | – | ● | ● | – |
-| **Buttons you can assign** | ● | ● | ● | ● | ● |
+| **Buttons you can assign** | ● | ● | ● | ◐ | ● |
 | **Microphones off by a switch** | ● | ● | ● | ● | – |
 | **Light sensor** | ● | ● | ● | – | ● |
 | **Motion sensor** | – | – | – | – | ● |
