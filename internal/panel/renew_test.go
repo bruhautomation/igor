@@ -158,3 +158,18 @@ func TestRenew(t *testing.T) {
 		t.Error("there was more to send:", c)
 	}
 }
+
+// Home Assistant shows beside an update what it brings: the newest that is for the devices, in whole pieces.
+func TestTold(t *testing.T) {
+	at := filepath.Join(t.TempDir(), "news.md")
+	_ = os.WriteFile(at, []byte("# Changelog\n\n## 0.9.0\n\n### App\n\n- **Search.** It finds.\n\n## 0.8.0\n\n### App\n\n- **No.**\n\n### Devices\n\n- **Sound themes:** six.\n  More of it.\n- **"+strings.Repeat("x", 100)+"** y\n- **"+strings.Repeat("z", 160)+"** y\n\n## 0.7.0\n\n### Devices\n\n- **Old.**\n"), 0o644)
+	if s := told(at); s != "Sound themes. "+strings.Repeat("x", 100)+"." {
+		t.Error(s)
+	}
+	if s := told("none"); s != "" {
+		t.Error(s)
+	}
+	if s := told("../../homeassistant/CHANGELOG.md"); s == "" || len([]rune(s)) > 255 {
+		t.Error(s)
+	}
+}

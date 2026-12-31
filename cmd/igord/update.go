@@ -33,6 +33,7 @@ type renewal struct {
 
 	mu     sync.Mutex
 	latest string // the newest there is, as the panel says
+	news   string // what it brings
 	wants  bool   // Home Assistant's Install was pressed: the panel brings it
 	since  time.Time
 	busy   bool
@@ -91,17 +92,17 @@ func (r *renewal) state() web.Update {
 }
 
 // told is the panel saying what the newest version is.
-func (r *renewal) told(latest string) {
+func (r *renewal) told(latest, news string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if latest == "" || r.show == nil {
 		return
 	}
-	r.latest = latest
+	r.latest, r.news = latest, news
 	if !update.Newer(latest, Version) || r.in == "" {
-		latest = Version
+		latest, news = Version, ""
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "Igor", InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
+	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "Igor", ReleaseSummary: news, ReleaseURL: releases + latest, InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
 }
 
 func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
@@ -113,13 +114,16 @@ func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
 		}
 		r.mu.Lock()
 		r.wants, r.since = true, time.Now()
-		l := r.latest
+		l, n := r.latest, r.news
 		r.mu.Unlock()
-		r.told(l)
+		r.told(l, n)
 	}
 	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "Igor"})
 	return r.show
 }
+
+// releases is where it says what is new in a version.
+const releases = "https://github.com/bruhautomation/igor/releases/tag/v"
 
 const parcelMost = 400 << 20
 

@@ -251,7 +251,7 @@ class Igor final : public Component {
   int wrong_{0};
   uint32_t locked_{0};
   bool is_locked_{false};
-  std::string latest_, said_;
+  std::string latest_, news_, said_;
   std::atomic<bool> renewing_{false};
   bool wants_{false};
   uint32_t wanted_{0};
@@ -300,10 +300,14 @@ class Meter final : public speaker::Speaker, public Component {
   float level() const { return millis() - this->at_ > 250 ? 0 : this->level_.load(); }
 
  protected:
+  // The player begins the next reply only when this one says that it has played everything, so "idle" is passed on too:
+  // the speaker behind it never stops, and without that word only the first reply after a start would be heard.
+  bool has_unplayed_audio() const override { return !this->to_->is_played_out(); }
   void follow_() {
-    this->state_ = this->to_->is_stopped()   ? speaker::STATE_STOPPED
-                   : this->to_->is_running() ? speaker::STATE_RUNNING
-                                             : speaker::STATE_STARTING;
+    this->state_ = this->to_->is_stopped()      ? speaker::STATE_STOPPED
+                   : this->to_->is_played_out() ? speaker::STATE_IDLE
+                   : this->to_->is_running()    ? speaker::STATE_RUNNING
+                                                : speaker::STATE_STARTING;
   }
   speaker::Speaker *to_{nullptr};
   std::atomic<float> level_{0};
@@ -332,7 +336,9 @@ class Renewal final : public update::UpdateEntity {
   void set_parent(Igor *p) { this->parent_ = p; }
   void perform(bool force) override { this->parent_->install(); }
   void check() override {}
-  void say(const std::string &is, const std::string &latest, bool busy) {
+  void say(const std::string &is, const std::string &latest, bool busy, const std::string &news) {
+    this->update_info_.summary = is == latest ? "" : news;
+    this->update_info_.release_url = "https://github.com/bruhautomation/igor/releases/tag/v" + latest;
     this->update_info_.title = "Igor";
     this->update_info_.current_version = is;
     this->update_info_.latest_version = latest;

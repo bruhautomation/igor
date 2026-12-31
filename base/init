@@ -94,7 +94,7 @@ wifi() {
   own() { [ -e /run/igor-setup/open ]; }
   [ -s /data/wifi/wpa.conf ] || say "no saved Wi-Fi network"
   # Without an address for a quarter of an hour, joining starts over from the beginning.
-  (n=0; while sleep 60; do ifconfig wlan0 2>/dev/null | grep -q "inet addr" && n=0 || n=$((n+1)); own && n=0; [ $n -ge 15 ] && { n=0; say "no address for long, joining again"; killall wpa_supplicant; ifconfig wlan0 down; sleep 1; ifconfig wlan0 up; }; done) &
+  (n=0; while sleep 60; do ifconfig wlan0 2>/dev/null | grep -q "inet addr" && n=0 || n=$((n+1)); own && n=0; [ $n -ge 15 ] && { n=0; say "no address for long, joining again"; killall wpa_supplicant udhcpc; ifconfig wlan0 down; sleep 1; ifconfig wlan0 up; }; done) &
   ifconfig wlan0 up; iw dev wlan0 set power_save off
   (while :; do
     C=/data/wifi/wpa.conf; [ -s /run/igor-setup/try.conf ] && C=/run/igor-setup/try.conf

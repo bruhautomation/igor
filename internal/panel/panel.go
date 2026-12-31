@@ -70,6 +70,7 @@ type Panel struct {
 	when    map[string]time.Time
 	going   map[string]string    // devices a new version is on its way to
 	changed string               // the newest version with something new for the devices
+	brings  string               // and what that is, in a few words
 	wishes  map[string]*wish     // Install was pressed in Home Assistant
 	based   map[string]time.Time // when a device was sent a system
 	seen    previews
@@ -104,6 +105,7 @@ func (p *Panel) Setup() error {
 	p.http, p.slow = &http.Client{Timeout: 6 * time.Second, CheckRedirect: stay}, &http.Client{Timeout: 15 * time.Minute, CheckRedirect: stay}
 	p.kick = make(chan struct{}, 1)
 	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
+	p.brings = told(p.News)
 	p.changed, p.wishes, p.based = changed(p.News), map[string]*wish{}, map[string]time.Time{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {

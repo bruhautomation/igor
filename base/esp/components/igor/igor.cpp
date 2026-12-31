@@ -931,7 +931,7 @@ void Igor::versions_() {
     return;
   bool there = newer(this->latest_, this->version_);
   static_cast<Renewal *>(this->update_)
-      ->say(this->version_, there ? this->latest_ : this->version_, there && this->wants_);
+      ->say(this->version_, there ? this->latest_ : this->version_, there && this->wants_, this->news_);
 }
 
 }  // namespace esphome::igor

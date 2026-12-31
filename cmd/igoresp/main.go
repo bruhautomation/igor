@@ -108,6 +108,9 @@ func groups(defs []settings.Def) (out []group) {
 	for _, g := range settings.Groups {
 		o := group{ID: g.ID, Name: g.Name}
 		for _, d := range defs {
+			if d.Key == "device.name" {
+				d.Default = "" // ESPHome gives each one a name of its own
+			}
 			if d.Group == g.ID {
 				o.Settings = append(o.Settings, setting{web.Setting{Key: d.Key, Name: d.Name, Help: d.Help, Kind: d.Kind, Min: d.Min, Max: d.Max, Step: d.Step, Unit: d.Unit,
 					Options: d.Options, When: d.When, Own: d.Own, Uses: d.Uses, Tip: d.Tip(), Stops: d.Stops, None: d.None}, d.Default})

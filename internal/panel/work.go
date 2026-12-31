@@ -27,6 +27,7 @@ import (
 type house struct {
 	kin.House
 	Latest string    `json:"latest,omitempty"`
+	News   string    `json:"news,omitempty"` // what that brings
 	Rise   time.Time `json:"rise,omitzero"`
 	Set    time.Time `json:"set,omitzero"`
 	Zone   string    `json:"zone,omitempty"`
@@ -112,7 +113,7 @@ func (p *Panel) round(ctx context.Context) {
 		n, more := p.next(s)
 		to.Latest = s.Version // Home Assistant is told of an update only when this device gets something from it
 		if more {
-			to.Latest = p.Version
+			to.Latest, to.News = p.Version, p.brings
 		}
 		to.Peers = []kin.Peer{}
 		for _, q := range peers {

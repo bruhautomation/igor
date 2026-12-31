@@ -55,6 +55,34 @@ func changed(news string) string {
 	return ""
 }
 
+// told is what the newest version for the devices brings them, in as many words as Home Assistant shows beside an update.
+func told(news string) string {
+	b, _ := os.ReadFile(news)
+	const most = 250 // it takes 255 characters
+	var out string
+	in := false
+	for l := range strings.Lines(string(b)) {
+		l = strings.TrimRight(l, "\r\n")
+		switch {
+		case strings.HasPrefix(l, "#"):
+			if in {
+				return out
+			}
+			in = l == "### Devices"
+		case in && strings.HasPrefix(l, "- **"):
+			head, _, ok := strings.Cut(l[len("- **"):], "**")
+			if head = strings.TrimRight(strings.TrimSpace(head), ".:") + "."; !ok {
+				continue
+			}
+			if len([]rune(out))+len([]rune(head)) >= most {
+				return out
+			}
+			out = strings.TrimSpace(out + " " + head)
+		}
+	}
+	return out
+}
+
 // parcel is one that came with this app.
 func (p *Panel) parcel(kind, of string) string {
 	if p.Programs == "" || of == "" || strings.ContainsAny(of, `/\.`) {

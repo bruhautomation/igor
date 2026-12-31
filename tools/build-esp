@@ -19,4 +19,6 @@ go run ./cmd/igoresp "$device" "$work/gen"
 built=$(find "$work/.esphome/build" -name firmware.factory.bin -printf '%T@ %h\n' | sort -n | tail -1 | cut -d' ' -f2-)
 cp "$built/firmware.factory.bin" "$out/igor-$id.bin"
 cp "$built/firmware.ota.bin" "$out/program-$id.igor"
+# A device takes only a program that carries its name and version. The compiler has thrown that line away before.
+grep -aqF "IGOR-FIRMWARE:$id:$version:" "$out/program-$id.igor" || { echo "the program does not say which device it is for: no device would take it" >&2; exit 1; }
 ( cd "$out" && sha256sum "igor-$id.bin" "program-$id.igor" )

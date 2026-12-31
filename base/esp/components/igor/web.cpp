@@ -413,9 +413,10 @@ esp_err_t Igor::house_(httpd_req_t *r) {
       this->rise_ = rise;
       this->sets_ = sets;
     }
-    std::string latest = d["latest"] | "";
-    if (latest != this->latest_) {
+    std::string latest = d["latest"] | "", news = d["news"] | "";
+    if (latest != this->latest_ || news != this->news_) {
       this->latest_ = latest;
+      this->news_ = news;
       this->versions_();
     }
   });
@@ -607,7 +608,7 @@ esp_err_t Igor::word_(httpd_req_t *r) {
 
 esp_err_t Igor::renew_(httpd_req_t *r) {
   // It stands in the program, where another device looks for it before it takes this one's.
-  static const char MINE[] = MARK IGOR_DEVICE ":" IGOR_VERSION ":";
+  __attribute__((used)) static const char MINE[] = MARK IGOR_DEVICE ":" IGOR_VERSION ":";
   std::string want = header(r, "X-Igor-Sum"), is = std::string(MARK) + this->device_ + ":", said;
   const esp_partition_t *p = esp_ota_get_next_update_partition(nullptr);
   bool busy = this->renewing_.exchange(true);
