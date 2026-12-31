@@ -11,18 +11,18 @@ the same and have other firmware.
 | Part | Igor has | Seen working on the tablet |
 |---|---|---|
 | Start and updates, with going back | Yes | Yes. Going back was only rehearsed |
-| Screen, 1200 x 1920 | Yes | It shows Igor. Which way is up is to be checked |
-| Touch | Yes, for the panels of three makers | Not yet |
+| Screen, 1200 x 1920 | Yes | Yes, and the picture turns with the tablet |
+| Touch | Yes, for the panels of three makers | Yes, on this tablet's panel |
 | Dimming | Yes | Not yet |
 | Speakers | Yes, both together | They open. Nobody has listened yet |
 | Microphone | Yes, one of two | It runs. Not yet tried with a voice |
-| Power and volume buttons | Yes | Not yet |
+| Power and volume buttons | Yes | Volume yes, power not yet |
 | Wi-Fi, 2.4 and 5 GHz | Yes, with Lenovo's own drivers from the tablet | Yes, on 5 GHz |
 | Bluetooth | Yes, the same way | It starts. Not yet tried with another device |
 | Battery level | Yes, estimated from the volts | Yes |
 | Holding the charge at 80% | No | |
 | Light and proximity sensors | Yes | They give values. Not yet compared with anything |
-| Motion sensor | Yes | It knows that it lies on its back. The other directions are to be checked |
+| Motion sensor | Yes | Yes |
 | Cover magnet, and the sensor for a hand on the edge | No | The kernel has both |
 | Cameras | No | Both answer: an S5K4H7 on the back and a GC5035 in front. Igor has no way yet to get their pictures |
 
