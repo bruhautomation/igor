@@ -13,6 +13,7 @@ The small round Echo with a flat top and a ring of twelve lights. Igor replaces 
 | Volume and action buttons | Yes | Each can be given other jobs |
 | Microphone button | Yes | It cuts the microphones itself |
 | Wi-Fi | Yes | WPA2. WPA3 does not work |
+| Setup over your phone, factory reset | Yes | Tested with another device in the place of the phone, and a program that held the buttons |
 | Bluetooth | Yes | Hears sensors for Home Assistant and connects to them. A phone can play music here: tested with another device as the phone, not with a real one yet |
 | Light sensor | Yes | Night mode can go by it. Tested on the unit with the TSL2584 so far, in the dark |
 | Headphone jack | Not tested | What is plugged in should play instead of the speaker. The switch was tried, nobody has listened yet |

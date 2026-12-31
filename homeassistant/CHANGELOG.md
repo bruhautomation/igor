@@ -1,5 +1,18 @@
 # Changes
 
+## 0.9.1
+
+### Devices
+
+- **Setup over your phone and the reset by hand reach the Echo Dot and the Echo of the 2nd generation.** 0.9.0 did not bring them the part
+  that does it, and could not have opened a network on them. This update changes the system under Igor, so the Echo restarts once and needs a
+  few minutes. Leave it plugged in.
+- **The Voice Preview Edition has the sound themes.** It follows the theme of the house, and you can choose another theme for each sound.
+  Turning its dial and moving its microphone switch make a sound now. It cannot play sounds you added yourself.
+- **The Lenovo Tab M10 FHD Plus keeps its speakers and microphone.** 0.9.0 lacked what they need. Both of its cameras work too: choose one
+  under Camera.
+- The start picture says "It’s alive!", with the exclamation mark it was missing.
+
 ## 0.9.0
 
 ### App

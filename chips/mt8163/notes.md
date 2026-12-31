@@ -15,6 +15,8 @@ In the Echo Dot of 2016 and the Echo of 2017. Igor runs on both.
   appears: `tools/usbconsole.py` speaks to it as it is.
 - An ordinary user cannot open port 80, and gets no network at all unless it is in group 3003 (`inet`).
 - Wi-Fi needs a helper after every start (`igorstart radio`), and firmware from the unit's own Fire OS. WPA3 does not work.
+- `wlan0` cannot open a network. Writing `A` to `/dev/wmtWifi` makes a second interface that can, `ap0`, and `wlan0` stays joined
+  meanwhile. The write reports an error although it worked.
 - Bluetooth is a file, `/dev/stpbt`, once `igorstart radio` has woken the radio: opening it turns Bluetooth on. One packet for
   each write, reading without waiting only, and no more than 1024 bytes at a time or the log fills. The radio wakes with an address all of
   them share; the unit's own is in `/proc/idme/bt_mac_addr`.

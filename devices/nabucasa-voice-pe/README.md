@@ -16,6 +16,7 @@ plugged in"*, or run `python install.py`. [The guide](install.md) also says how 
 | Its page and all settings | Yes | The same page as on every Igor |
 | Two microphones, wake words | Yes | Tested with "Hey Igor" |
 | Speaker | Yes | Spoken answers are tested; music and an alarm are not |
+| Sounds | Yes | The six themes, and no sounds of your own |
 | Ring of lights | Yes | Dark at rest, lit while it listens and thinks, red while the microphones are off |
 | Button and dial | Yes | A press, a double press and a hold can each be given a job; only the press is tested |
 | Mute slide | Yes | It cuts the microphones by itself, whatever the firmware does |
