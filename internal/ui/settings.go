@@ -452,7 +452,7 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	if !s.House {
 		house = "Not connected"
 	}
-	signed := "Signed in"
+	signed := "Connected"
 	if !s.Signed {
 		signed = "Sign in on the web page"
 	}

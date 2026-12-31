@@ -8,7 +8,22 @@ A page in the side bar for all your Igor devices.
    https://github.com/bruhautomation/igor and install Igor on the device I plugged in."* Or run its
    [installer](https://github.com/bruhautomation/igor#get-started) yourself.
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
-3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
+3. Choose its room and press **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
+   weather come to its screen through this app. Nobody types a key or signs a device in.
+
+### Adding one again
+
+Remove a device from Home Assistant, or move to a new Home Assistant, and it shows up under **New on your network** again. Press
+**Add** as before. If Home Assistant does not know its key any more, the device lets go of it and gets a new one:
+
+- One this app has known before does that by itself.
+- One with a screen asks for the **access code** on its screen, under **Settings**, **About**.
+- One without a screen asks you to **hold any button on it for 5 seconds**. Its lights show that it waits.
+
+Its settings stay. You can also start from the device: **Forget Home Assistant** on its screen under **Settings**, **About**, or on
+its own web page.
+
+**Encryption key** under **About** shows the key of a device, should you want a copy. This app does not need it.
 
 Two devices look the same? Press **Find** and the one you mean lights up.
 
@@ -32,8 +47,8 @@ remembers it. Choose one device, several, or all of them. Everything you change 
 - **Compare settings**, also below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
   leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
   place, such as the volume or a microphone that is off, is not ticked beforehand.
-- **Sign in** shows up for a screen that is not signed in to Home Assistant. It opens Home Assistant's own page, and gives the
-  device your photos, your calendars and the weather.
+- **Sign in** only shows up for a screen that is from before 0.5.0. Update it instead: newer ones get your photos, your calendars and
+  the weather through this app.
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
@@ -51,7 +66,7 @@ the calendar, and the weather for the forecast.
 Choose Home Assistant's calendars under **Calendar**, for the screens that should show them. Each keeps its color from Home
 Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
 **Next events** under **Home screen** puts the next ones on the home screen, in the styles without a list of their own. Under **Screensaver**, they can be the screensaver, or
-the next event a line on another one. The device reads them itself, so it has to be signed in to Home Assistant. It looks for changes
+the next event a line on another one. They come through this app. The device looks for changes
 every few minutes, and does not change events.
 
 ## Gestures

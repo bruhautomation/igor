@@ -191,10 +191,10 @@ type State struct {
 	Update  Update            `json:"update"`
 	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
 	Groups  []Group           `json:"groups"`
-	Late    *int              `json:"late,omitempty"`    // how often sound came too late, where that is known
-	Alone   bool              `json:"alone,omitempty"`   // it has no use for a sign-in to Home Assistant
-	Through bool              `json:"through"` // the Igor app passes on what it asks Home Assistant
-	Words   map[string]string `json:"words"`             // wake words that were taken in, and their versions; null when it takes none
+	Late    *int              `json:"late,omitempty"`  // how often sound came too late, where that is known
+	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
+	Through bool              `json:"through"`         // the Igor app passes on what it asks Home Assistant
+	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
 }
 
 // Senses is what a device measures, and what it makes of that.

@@ -461,32 +461,32 @@ async function bring(d, send, to) {
 
 /* devices that wait to be added */
 async function find() { try { const r = await fetch('api/new'); if (!r.ok) return; const j = await r.json(); near = j.new || []; rooms = j.rooms || []; draw() } catch { } }
-// One that belonged to a Home Assistant before may want to see that somebody is there: ask is what it needs, by device.
-const ask = {};
-async function add(n, room, more = {}) {
+// One that belonged to a Home Assistant before may want to see that somebody is there: proving is what it needs, by device.
+const proving = {};
+async function joined(n, room, more = {}) {
   const had = devs.map(d => d.id); adding = n.id; said = ''; draw(); let r; try { r = await post('api/add', { id: n.id, room, ...more }) } catch { r = null }
-  if (r && r.status == 423) { ask[n.id] = { ...await r.json(), room }; adding = ''; draw(); $('code-' + n.id)?.focus(); if (ask[n.id].needs == 'button') holding(n, room); return }
-  delete ask[n.id]; adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x.id != n.id); draw();
+  if (r && r.status == 423) { proving[n.id] = { ...await r.json(), room }; adding = ''; draw(); $('code-' + n.id)?.focus(); if (proving[n.id].needs == 'button') holding(n, room); return }
+  delete proving[n.id]; adding = ''; said = r && r.ok ? n.name + ' was added.' : r ? await r.text() : 'The panel does not answer.'; if (r && r.ok) near = near.filter(x => x.id != n.id); draw();
   if (r && r.ok) { await wait(4e3); await load(); const l = devs.filter(d => d.is && !had.includes(d.id)); if (l.length && devs.length > 1) { on = new Set(l.map(d => d.id)); said = n.name + ' was added. “Compare settings” gives it the settings of your other devices.'; draw() } find() }
 }
 async function holding(n, room) {
-  while (ask[n.id]?.needs == 'button') {
+  while (proving[n.id]?.needs == 'button') {
     await wait(1500); let j = null; try { const r = await fetch('api/mine/' + encodeURIComponent(n.id)); if (r.ok) j = await r.json() } catch { }
-    if (!ask[n.id] || !j || j.state == 'waiting') continue;
-    delete ask[n.id]; if (j.state == 'done') return add(n, room, { held: true });
+    if (!proving[n.id] || !j || j.state == 'waiting') continue;
+    delete proving[n.id]; if (j.state == 'done') return joined(n, room, { held: true });
     said = 'No button was held on ' + n.name + '. Add it again to try once more.'; draw();
   }
 }
 function proof(n) {
-  const q = ask[n.id], stop = el('button', { type: 'button', className: 'soft', onclick: () => { delete ask[n.id]; draw() } }, 'Cancel');
+  const q = proving[n.id], stop = el('button', { type: 'button', className: 'soft', onclick: () => { delete proving[n.id]; draw() } }, 'Cancel');
   if (q.needs == 'button') return el('div', { className: 'proof', role: 'status' }, el('p', {}, el('b', {}, 'Hold any button on it for 5 seconds.')), el('small', {}, 'Its lights show that it waits. It belonged to a Home Assistant before, and this shows that it is yours. Its settings stay.'), el('div', { className: 'addto' }, stop));
   const code = el('input', { type: 'text', id: 'code-' + n.id, inputMode: 'numeric', autocomplete: 'off', maxLength: 7, required: true, placeholder: '123 456', 'aria-label': 'Access code of ' + n.name });
-  return el('form', { className: 'proof', onsubmit: e => { e.preventDefault(); add(n, q.room, { code: code.value.replace(/\D/g, '') }) } }, el('p', {}, el('b', {}, 'Type the code on its screen.')), el('small', {}, 'It is under Settings, About, as Access code. It belonged to a Home Assistant before, and this shows that it is yours. Its settings stay.'), q.why ? el('p', { className: 'bad', role: 'alert' }, q.why) : null, el('div', { className: 'addto' }, code, el('button', { className: 'go', disabled: !!adding }, adding == n.id ? 'Adding…' : 'Add'), stop));
+  return el('form', { className: 'proof', onsubmit: e => { e.preventDefault(); joined(n, q.room, { code: code.value.replace(/\D/g, '') }) } }, el('p', {}, el('b', {}, 'Type the code on its screen.')), el('small', {}, 'It is under Settings, About, as Access code. It belonged to a Home Assistant before, and this shows that it is yours. Its settings stay.'), q.why ? el('p', { className: 'bad', role: 'alert' }, q.why) : null, el('div', { className: 'addto' }, code, el('button', { className: 'go', disabled: !!adding }, adding == n.id ? 'Adding…' : 'Add'), stop));
 }
 function waiting() {
   return near.length ? el('section', { className: 'card note', 'aria-label': 'New devices' }, el('div', { className: 'top' }, el('h2', {}, 'New on your network')), ...near.map(n => {
     const at = el('select', { id: 'room-' + n.id, 'aria-label': 'Room for ' + n.name }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id }, r.name)));
-    return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), ask[n.id] ? proof(n) : el('div', { className: 'addto' }, at, el('button', { className: 'go', disabled: !!adding, onclick: () => add(n, at.value) }, adding == n.id ? 'Adding…' : 'Add')));
+    return el('div', { className: 'dev new' }, el('b', {}, n.name), el('small', {}, n.model), proving[n.id] ? proof(n) : el('div', { className: 'addto' }, at, el('button', { className: 'go', disabled: !!adding, onclick: () => joined(n, at.value) }, adding == n.id ? 'Adding…' : 'Add')));
   })) : null;
 }
 

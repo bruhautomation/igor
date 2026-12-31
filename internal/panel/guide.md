@@ -14,7 +14,7 @@ that may manage others. Bodies and answers are JSON. A refusal is `{"error": "a 
 - `POST /api/find/{id}`: it chimes or lights up, to tell which one it is.
 - `POST /api/update/{id}`: brings it the version of the app. It goes on when you stop waiting.
 - `GET /api/screen/{id}`: a PNG of what its screen shows.
-- `GET /api/new`, `POST /api/add` `{"id": "…", "room": "<area id>"}`: devices waiting to be added.
+- `GET /api/new`, `POST /api/add` `{"id": "…", "room": "<area id>"}`: devices waiting to be added. 423 with `{"needs": "code"}` means that it belonged to a Home Assistant before: send the access code on its screen as `code` too. With `{"needs": "button"}` somebody holds a button on it for 5 seconds; follow `GET /api/mine/<id>` until `state` is `done`, then send `"held": true`.
 
 ## Panels
 

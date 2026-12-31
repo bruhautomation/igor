@@ -1,5 +1,21 @@
 # Changes
 
+## 0.5.0
+
+### App
+
+- **No more encryption keys to type.** **Add** also works for a device that was in Home Assistant before and whose key is lost. The
+  device lets go of its old key by itself, or once you type the code on its screen or hold a button on it. Its settings stay.
+- **No more signing in.** Photos, calendars and the weather come through this app as soon as a device is added. A device you signed in
+  by hand goes on as before.
+- **Encryption key** under **About** shows a device's key, should you want a copy.
+
+### Devices
+
+- **Igor runs on the Home Assistant Voice Preview Edition.** It has the same settings, page and wake words as the others, and is updated from
+  this app. What was tested on it so far is on its own page.
+- **Forget Home Assistant** is new on each device: on its screen under **Settings**, **About**, and on its own web page.
+
 ## 0.4.3
 
 ### App
