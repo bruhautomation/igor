@@ -30,6 +30,11 @@ type Camera struct {
 	Connector int  // of the chip
 	Lanes     int  // that the sensor uses
 	Pattern   bool // the sensor's own test pattern instead of what it sees
+	Lens      Lens // the motor of its focus, if it has one
+
+	Upright hw.Turn // the turn of the screen with which its pictures stand upright
+	Turns   bool    // whether that is known
+	Back    bool    // it looks away from whoever looks at the screen
 
 	Sensor string   // how the sensor's name begins
 	Chain  []string // how the names of what is behind it end; the last one has the pictures
@@ -57,6 +62,12 @@ var orders = map[string][2]uint32{"bggr": {0x3007, 0x41414270}, "rggb": {0x300f,
 
 // Check finds what is wrong with a description.
 func (c Camera) Check() error {
+	if err := c.Lens.Check(); err != nil {
+		return err
+	}
+	if c.Lens != (Lens{}) && !c.Mediatek {
+		return errors.New("this driver moves no lens")
+	}
 	if c.Mediatek {
 		if c.Place < 0 || c.Place > 7 || c.Connector < 0 || c.Connector > 2 || c.Lanes < 1 || c.Lanes > 4 {
 			return errors.New("its place, connector or lanes make no sense")
@@ -83,7 +94,11 @@ var videos = "/sys/class/video4linux"
 // Files are the nodes of its parts, the sensor first and the pictures last; nil when one is missing.
 func (c Camera) Files() (out []string) {
 	if c.Mediatek {
-		return []string{sensorDoor, receiveDoor, memoryDoor}
+		out = []string{sensorDoor, receiveDoor, memoryDoor}
+		if c.Lens.Path != "" {
+			out = append(out, c.Lens.Path)
+		}
+		return out
 	}
 	all, _ := filepath.Glob(videos + "/*")
 	find := func(is func(string) bool) (path, name string) {
@@ -114,6 +129,18 @@ type camera struct {
 	asks   chan chan shot
 	cancel context.CancelFunc
 	done   chan struct{}
+	focus  focuser // it stays between the times it is on
+}
+
+// Upright is how far its pictures have to be turned while the screen is held so.
+func (c *camera) Upright(held hw.Turn) hw.Turn {
+	if !c.Turns {
+		return 0
+	}
+	if c.Back { // it sees the device turn the other way round
+		return (c.Camera.Upright - held + 360) % 360
+	}
+	return (held - c.Camera.Upright + 360) % 360
 }
 
 type shot struct {
@@ -191,6 +218,8 @@ type source interface {
 	next() (raw []byte, back func() error, err error)
 	// expose says how long the next pictures take, and how much what comes is raised.
 	expose(lines int, gain float64)
+	// focus moves the lens. It has nothing to do without one.
+	focus(to int)
 	stop()
 	close()
 }
@@ -228,6 +257,11 @@ func (c *camera) run(ctx context.Context, asks chan chan shot, done chan struct{
 	defer v.stop()
 	e := exposer{Camera: c.Camera, set: v.expose}
 	e.begin()
+	f, most := &c.focus, 3*time.Second // a dark room takes a while, and so does the lens
+	if f.Camera, f.move = c.Camera, v.focus; c.Lens.Path != "" {
+		f.begin()
+		most = 6 * time.Second
+	}
 	began, wanted, came := time.Now(), time.Now(), time.Now()
 	for n := 0; ctx.Err() == nil; {
 		for more := true; more; {
@@ -256,7 +290,10 @@ func (c *camera) run(ctx context.Context, asks chan chan shot, done chan struct{
 		came = time.Now()
 		n++
 		calm := e.look(raw)
-		if len(waits) > 0 && (calm && n > 3 || n > 45 || n > 3 && time.Since(began) > 3*time.Second) { // a dark room takes a while
+		if calm && c.Lens.Path != "" {
+			calm = f.look(raw)
+		}
+		if len(waits) > 0 && (calm && n > 3 || n > 45 || n > 3 && time.Since(began) > most) {
 			tell(shot{m: c.develop(raw)})
 		}
 		if err := back(); err != nil {
@@ -387,6 +424,8 @@ func (v *video) start() error {
 	}
 	return nil
 }
+
+func (v *video) focus(int) {}
 
 func (v *video) stop() { t := int32(capture); _ = control(v.out(), 1, 19, unsafe.Pointer(&t), 4) }
 

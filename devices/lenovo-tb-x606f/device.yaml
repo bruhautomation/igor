@@ -85,6 +85,7 @@ camera:                            # a GC5035, in front, at a quarter of its poi
   lanes: 2
   size: [1296, 972]
   first_colors: rggb
+  upright: landscape
   longest_exposure: 6000           # lines, a tenth of a second at the most
   gain_of_one: 64
   most_gain: 15.5
@@ -96,6 +97,8 @@ camera_behind:                     # an S5K4H7, on the back, at a quarter of its
   lanes: 4
   size: [1632, 1224]
   first_colors: gbrg               # its test pattern says rggb, a real picture this
+  upright: landscape
+  lens: { path: /dev/MAINAF, motor: GT9768AF, far: 100, near: 800 }
   longest_exposure: 7500
   gain_of_one: 64
   most_gain: 15.5

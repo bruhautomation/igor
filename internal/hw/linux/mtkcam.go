@@ -75,6 +75,7 @@ type mtkCamera struct {
 	now                   int // the one that is written
 	raw                   []byte
 	on                    bool // the sensor
+	lens                  *motor
 }
 
 func ask(fd int, what uintptr, p unsafe.Pointer) error {
@@ -127,6 +128,11 @@ func (c Camera) openMediatek() (_ source, err error) {
 		return nil, fmt.Errorf("the camera's sensor does not answer: %w", err)
 	}
 	v.receive()
+	if v.Lens.Path != "" { // a picture that is not sharp is better than none
+		if v.lens, err = v.Lens.open(); err != nil {
+			slog.Warn("The camera's lens does not move", "err", err)
+		}
+	}
 	return v, nil
 }
 
@@ -381,7 +387,18 @@ func (v *mtkCamera) expose(lines int, gain float64) {
 	}
 }
 
+func (v *mtkCamera) focus(to int) {
+	if v.lens != nil {
+		if err := v.lens.move(to); err != nil {
+			slog.Warn("The camera's lens cannot be moved", "err", err)
+		}
+	}
+}
+
 func (v *mtkCamera) close() {
+	if v.lens != nil {
+		v.lens.close()
+	}
 	if v.front != nil {
 		for half := range 2 {
 			v.front.field(v.Connector*0x2000+half*0x1000, 3, 2, 0)

@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"image"
 	"image/jpeg"
 	"testing"
 
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/settings"
 )
 
@@ -66,5 +68,20 @@ func TestTwoCameras(t *testing.T) {
 	g.changed("camera.on")
 	if g.dev.Behind.On() {
 		t.Fatal("the one on the back is still on")
+	}
+}
+
+// turned takes the upper left corner round to the right.
+func TestTurned(t *testing.T) {
+	m := image.NewRGBA(image.Rect(0, 0, 5, 3))
+	copy(m.Pix, []byte{9, 8, 7, 255})
+	for turn, at := range map[hw.Turn]image.Point{0: {0, 0}, 90: {2, 0}, 180: {4, 2}, 270: {0, 4}} {
+		o := turned(m, turn)
+		if want := image.Pt(5, 3); turn%180 != 0 && o.Rect.Max != image.Pt(3, 5) || turn%180 == 0 && o.Rect.Max != want {
+			t.Error(turn, o.Rect)
+		}
+		if c := o.RGBAAt(at.X, at.Y); c.R != 9 || c.B != 7 {
+			t.Error(turn, "the corner is not at", at)
+		}
 	}
 }

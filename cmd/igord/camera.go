@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
 	"image/jpeg"
 	"time"
 
@@ -50,7 +51,7 @@ func (g *igor) picture() ([]byte, error) {
 		return nil, err
 	}
 	g.sign()
-	ctx, stop := context.WithTimeout(g.ctx, 5*time.Second)
+	ctx, stop := context.WithTimeout(g.ctx, 8*time.Second)
 	defer stop()
 	m, err := g.eye().Picture(ctx)
 	if off := g.sees(); off != nil { // somebody turned it off in the meantime
@@ -60,9 +61,43 @@ func (g *igor) picture() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if u, ok := g.eye().(hw.Upright); ok && g.dev.Motion != nil {
+		if t, clear := g.dev.Motion.Held(); clear { // lying flat it is as it was held last
+			g.held.Store(int32(t) + 1)
+		}
+		if t := g.held.Load(); t > 0 {
+			m = turned(m, u.Upright(hw.Turn(t-1)))
+		}
+	}
 	var b bytes.Buffer
 	err = jpeg.Encode(&b, m, &jpeg.Options{Quality: 85})
 	return b.Bytes(), err
+}
+
+// turned is a picture turned to the right.
+func turned(m *image.RGBA, t hw.Turn) *image.RGBA {
+	if t == 0 {
+		return m
+	}
+	w, h := m.Rect.Dx(), m.Rect.Dy()
+	size := image.Rect(0, 0, w, h)
+	if t%180 != 0 {
+		size = image.Rect(0, 0, h, w)
+	}
+	out := image.NewRGBA(size)
+	for y := range h {
+		for x := range w {
+			tx, ty := w-1-x, h-1-y
+			switch t {
+			case 90:
+				tx, ty = h-1-y, x
+			case 270:
+				tx, ty = y, w-1-x
+			}
+			copy(out.Pix[ty*out.Stride+4*tx:][:4], m.Pix[y*m.Stride+4*x:][:4])
+		}
+	}
+	return out
 }
 
 // sign shows on the screen that the camera is on, for as long as it is.

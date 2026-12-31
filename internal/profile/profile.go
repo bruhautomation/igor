@@ -162,22 +162,25 @@ type File struct {
 // Eye is a camera.
 type Eye struct {
 	Part      `yaml:",inline"`
-	Sensor    string   `yaml:"sensor"`
-	Chain     []string `yaml:"behind_it"`
-	Place     int      `yaml:"place"`
-	Connector int      `yaml:"connector"`
-	Lanes     int      `yaml:"lanes"`
-	Pattern   bool     `yaml:"test_pattern"`
-	Size      [2]int   `yaml:"size"`
-	First     string   `yaml:"first_colors"`
-	Lines     int      `yaml:"longest_exposure"`
-	Gain      int      `yaml:"gain_of_one"`
-	Most      float64  `yaml:"most_gain"`
-	Black     int      `yaml:"black"`
+	Sensor    string     `yaml:"sensor"`
+	Chain     []string   `yaml:"behind_it"`
+	Place     int        `yaml:"place"`
+	Connector int        `yaml:"connector"`
+	Lanes     int        `yaml:"lanes"`
+	Pattern   bool       `yaml:"test_pattern"`
+	Size      [2]int     `yaml:"size"`
+	First     string     `yaml:"first_colors"`
+	Lines     int        `yaml:"longest_exposure"`
+	Gain      int        `yaml:"gain_of_one"`
+	Most      float64    `yaml:"most_gain"`
+	Black     int        `yaml:"black"`
+	Lens      linux.Lens `yaml:"lens"`
+	Upright   string     `yaml:"upright"`
 }
 
-func (c Eye) camera() linux.Camera {
-	return linux.Camera{Mediatek: c.Driver == "mediatek", Place: c.Place, Connector: c.Connector, Lanes: c.Lanes, Pattern: c.Pattern,
+func (c Eye) camera(screen [2]int, back bool) linux.Camera {
+	up, turns := hw.TurnTo(c.Upright, screen[0], screen[1])
+	return linux.Camera{Upright: up, Turns: turns, Back: back, Lens: c.Lens, Mediatek: c.Driver == "mediatek", Place: c.Place, Connector: c.Connector, Lanes: c.Lanes, Pattern: c.Pattern,
 		Sensor: c.Sensor, Chain: c.Chain, Size: c.Size, First: c.First, Lines: c.Lines, Gain: c.Gain, Most: c.Most, Black: c.Black}
 }
 
@@ -308,9 +311,11 @@ func (f *File) Check(folder string) error {
 	one("vibration", f.Vibration.Driver, "", "input")
 	for what, c := range map[string]Eye{"camera": f.Camera, "camera_behind": f.Behind} {
 		if one(what, c.Driver, "", "raw", "mediatek"); c.Driver == "raw" || c.Driver == "mediatek" {
-			if err := c.camera().Check(); err != nil {
+			if err := c.camera(f.Screen.Size, false).Check(); err != nil {
 				say(false, "%s: %v", what, err)
 			}
+			_, ok := hw.TurnTo(c.Upright, f.Screen.Size[0], f.Screen.Size[1])
+			say(ok || c.Upright == "", "%s: upright is one of portrait, landscape, portrait-flipped, landscape-flipped", what)
 		}
 	}
 	say(f.Behind.Driver == "" || f.Camera.Driver != "", "camera_behind: a device's only camera is its camera")
@@ -437,10 +442,10 @@ func (f *File) Open() *hw.Device {
 		}
 	}
 	if f.Camera.Driver != "" {
-		d.Camera = linux.OpenCamera(f.Camera.camera())
+		d.Camera = linux.OpenCamera(f.Camera.camera(f.Screen.Size, false))
 	}
 	if f.Behind.Driver != "" {
-		d.Behind = linux.OpenCamera(f.Behind.camera())
+		d.Behind = linux.OpenCamera(f.Behind.camera(f.Screen.Size, true))
 	}
 	switch f.Bluetooth.Driver {
 	case "file":
@@ -490,7 +495,7 @@ func (f *File) Needs() (out []string) {
 	}
 	for _, c := range []Eye{f.Camera, f.Behind} {
 		if c.Driver != "" {
-			add(c.camera().Files()...)
+			add(c.camera(f.Screen.Size, false).Files()...)
 		}
 	}
 	names := append(append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name), f.Touch.Or...)

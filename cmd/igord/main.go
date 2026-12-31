@@ -72,8 +72,9 @@ type igor struct {
 	timers   []ui.Timer
 	dry      atomic.Int64 // until when what a finger does stays on the glass
 	ringing  atomic.Bool
-	signs    atomic.Bool // the screen says that the camera is on
-	hushed   atomic.Bool // the speaker is muted
+	signs    atomic.Bool  // the screen says that the camera is on
+	held     atomic.Int32 // the turn the device was last held in, and one more; 0 is not known
+	hushed   atomic.Bool  // the speaker is muted
 	farAgain chan struct{}
 	away     atomic.Bool // Home Assistant is not there
 	rang     time.Time
