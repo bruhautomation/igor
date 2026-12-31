@@ -24,7 +24,7 @@ the same and have other firmware.
 | Light and proximity sensors | Yes | They give values. Not yet compared with anything |
 | Motion sensor | Yes | Yes |
 | Cover magnet, and the sensor for a hand on the edge | No | The kernel has both |
-| Cameras, front and back | Yes, one at a time, 648 x 486 and 816 x 612 | Both send their test pattern without an error. No real picture has been taken yet, so the colors and which way is up are open |
+| Cameras, front and back | Yes, one at a time, 648 x 486 and 816 x 612 | One real picture of each: the colors are right, and they are upright while the tablet lies on its long side. The picture does not turn with the tablet. The back one was not sharp up close, probably because Igor does not move its lens yet |
 
 ## What to know before starting
 

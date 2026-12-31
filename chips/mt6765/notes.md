@@ -29,6 +29,8 @@ Igor runs on one tablet with this chip, since 31 December 2026. Going back was o
 - Set the address translation of the camera's writers on before the first picture (`ISP_LARB_MMU_CTL`, request 36, larb 3). Without it a
   wrong address would write anywhere in memory.
 - `test_pattern: true` has the sensor send its own bars. Find the way with that: nobody is photographed, and an error shows at once.
+  The order of the colors can be another one in a real picture: the two of the four points that are most alike are the greens.
+- A back camera's lens has a motor of its own, `/dev/MAINAF`. Igor does not move it yet.
 - The speakers' amplifier can hang on the codec's headphone output. `MTK_AUDIO_SPEAKER_PATH` in the maker's `AudioParamOptions.xml` says so
   (`int_hp_buf`): then `Audio_Amp_L_Switch` and `Audio_Amp_R_Switch` have to be on besides the amplifier's own switch.
 - The maker's 4.9 kernel cannot unpack xz, so the start-up system is gzip. It has no devtmpfs, squashfs or namespaces, and its own
