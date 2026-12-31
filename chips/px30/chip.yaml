@@ -1,0 +1,8 @@
+chip: px30
+maker: Rockchip
+also_called: []
+cpu: arm64
+kernel: { from: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git, tested: none, license: GPL-2.0 }
+bootloader: { name: unknown, from: unknown }
+emergency_mode: { usb: "2207:330d", tool: https://github.com/rockchip-linux/rkdeveloptool }
+tested_on: []
