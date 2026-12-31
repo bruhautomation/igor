@@ -70,7 +70,8 @@ unlocked device goes back by itself to what it had right before.
 | **Light sensor** | ● | ● | ● | – | ● |
 | **Motion sensor** | – | – | – | – | ● |
 | **Camera of its own** | – | ● | – | – | – |
-| **Updates over Wi-Fi** | ● | ● | ● | ◐ | ● |
+| **Updates over Wi-Fi** | ● | ● | ● | ● | ● |
+| **Setup over your phone** | ◐ | ◐ | ◐ | ◐ | ◐ |
 | **Bluetooth for Home Assistant** | ● | ○ | ● | ○ | ● |
 | **Music from a phone over Bluetooth** | ◐ | ○ | ◐ | ○ | ◐ |
 | **Headphone jack** | ◐ | – | ○ | ◐ | – |
