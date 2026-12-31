@@ -91,6 +91,7 @@ type File struct {
 		Part    `yaml:",inline"`
 		Wire    `yaml:",inline"`
 		Queue   int          `yaml:"queue_ms"`
+		Runs    bool         `yaml:"never_stops"`
 		Before  []linux.Knob `yaml:"before_opening"`
 		Playing []linux.Knob `yaml:"once_playing"`
 		Volume  struct {
@@ -307,7 +308,9 @@ func (f *File) Open() *hw.Device {
 	}
 	if f.Speaker.Driver == "alsa" {
 		v := f.Speaker.Volume
-		d.Speaker = linux.OpenSpeaker(f.Speaker.Path, f.Speaker.wire(), f.Speaker.Queue*hw.Rate/1000,
+		wire := f.Speaker.wire()
+		wire.Constant = f.Speaker.Runs
+		d.Speaker = linux.OpenSpeaker(f.Speaker.Path, wire, f.Speaker.Queue*hw.Rate/1000,
 			linux.Volume{Card: v.Card, Controls: v.Controls, Full: v.Full, RangeDB: v.Range}, f.Speaker.Before, f.Speaker.Playing)
 	}
 	if f.Mic.Driver == "alsa" {

@@ -26,6 +26,8 @@ type Timed interface {
 
 const piece = hw.Piece * 2 // samples in one Write, both channels
 
+var quiet = make([]int16, piece)
+
 // stream reads ahead of what is heard.
 type stream struct {
 	buf    chan []int16
@@ -243,6 +245,8 @@ func (m *Mixer) run() {
 	out := make([]int16, piece)
 	mix := make([]float32, piece)
 	silent := 0
+	c, constant := m.out.(hw.Constant)
+	constant = constant && c.Constant()
 	for {
 		some := m.fill(mix)
 		if !some {
@@ -251,6 +255,11 @@ func (m *Mixer) run() {
 				m.mu.Lock()
 				m.level = 0
 				m.mu.Unlock()
+				if constant { // some amplifiers would miss the beginning of the next sound
+					at, _ := m.out.Write(quiet)
+					m.remember(quiet, at, false)
+					continue
+				}
 				<-m.wake
 				silent = 0
 				continue
@@ -404,6 +413,9 @@ func (m *Mixer) remember(out []int16, at time.Time, some bool) {
 	m.next = at.Add(time.Second / 50)
 	p := heardPiece{at: at}
 	for i := range p.s {
+		if !some {
+			break
+		}
 		sum := float32(0)
 		for k, h := range low {
 			if j := i*3 + k - 12; j >= 0 && j < hw.Piece {

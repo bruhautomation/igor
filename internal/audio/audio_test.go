@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -72,6 +73,7 @@ func TestDecode(t *testing.T) {
 }
 
 type tape struct {
+	mu   sync.Mutex
 	got  []int16
 	at   time.Time
 	pace time.Duration
@@ -82,7 +84,9 @@ func (s *tape) Write(b []int16) (time.Time, error) {
 		s.at = time.Now()
 	}
 	h := s.at.Add(80 * time.Millisecond)
+	s.mu.Lock()
 	s.got = append(s.got, b...)
+	s.mu.Unlock()
 	s.at = s.at.Add(time.Second / 50)
 	time.Sleep(time.Until(s.at))
 	return h, nil
@@ -249,5 +253,40 @@ func TestTaps(t *testing.T) {
 				t.Errorf("%s: %d samples, %d at the loudest", o.Name, n, top)
 			}
 		}
+	}
+}
+
+type awake struct{ tape }
+
+func (*awake) Constant() bool { return true }
+func (*awake) Late() int      { return 0 }
+
+// A speaker that must not stop gets silence before and after a sound, and the whole sound.
+func TestConstant(t *testing.T) {
+	out := &awake{}
+	m := New(out)
+	time.Sleep(500 * time.Millisecond)
+	e := make([]int16, 3*piece)
+	for i := range e {
+		e[i] = 1000
+	}
+	m.Effect(e)
+	time.Sleep(700 * time.Millisecond)
+	if m.Sounding() {
+		t.Error("silence sounds")
+	}
+	m.mu.Lock()
+	n := len(m.heard)
+	m.mu.Unlock()
+	out.mu.Lock()
+	defer out.mu.Unlock()
+	loud := 0
+	for _, v := range out.got {
+		if v == 1000 {
+			loud++
+		}
+	}
+	if loud != len(e) || len(out.got) < 45*piece || out.got[len(out.got)-1] != 0 || n < 40 {
+		t.Error(loud, len(out.got)/piece, n)
 	}
 }

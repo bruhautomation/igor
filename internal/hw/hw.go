@@ -116,6 +116,12 @@ type Speaker interface {
 	Close() error
 }
 
+// Constant is a Speaker that wants silence too while nothing plays, because its amplifier takes too long to begin.
+type Constant interface {
+	Constant() bool
+	Late() int // how often sound came too late for it, since the start
+}
+
 // Rate and Piece are the speaker's: samples a second, and the samples per channel in one Write.
 const (
 	Rate  = 48000

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.17
+
+- **Echo Show 8**: beeps are whole again. Its amplifier needs a moment each time sound begins, and the start of every beep, or all of
+  a short one, was lost in it. The speaker now stays ready. When sound comes late, there is a short gap and not a long one, and
+  **About** says how often that happened.
+
 ## 0.3.16
 
 - **Search** at the top of this page finds settings by what they are called or what they do, and you change them right there. It

@@ -58,7 +58,7 @@ Any part may be `none` or `unknown` instead of a description.
 | `screen` | `drm` | `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
 | `backlight` | `sysfs` | `curve` |
 | `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
-| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `volume`, `before_opening`, `once_playing` |
+| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
 | `sensors.light` | `iio` | `name`. It may measure lux, or count red, green and blue |
@@ -74,6 +74,9 @@ Any part may be `none` or `unknown` instead of a description.
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels
 for the speaker, 16000 with one for the microphone.
+
+**`never_stops`** keeps a speaker running on silence while nothing plays. Some amplifiers are set up anew each time
+sound begins, and the start of a beep is lost. Only for devices that stay plugged in.
 
 **`before_opening` and `once_playing`** set a sound chip's controls in order. Each has a `name` and a `value`: a
 number, a word from the control's own list, or bytes. `from` instead of `value` names a file with the bytes, for

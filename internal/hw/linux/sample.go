@@ -71,6 +71,7 @@ type Wire struct {
 	Buffer   [2]int // the least and the most frames the driver's buffer may have; 0 leaves it to the driver
 	Period   int    // frames between its interrupts; 0 leaves that to it as well
 	Swap     bool   // a speaker's: left and right are the other way round
+	Constant bool   // a speaker's: it is never let stop, see speaker.catchUp
 }
 
 func (w Wire) or(rate, channels int) Wire {

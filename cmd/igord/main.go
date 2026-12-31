@@ -183,6 +183,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
 		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
 		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
+	if c, ok := d.Speaker.(hw.Constant); ok && c.Constant() {
+		g.web.Late = c.Late
+	}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
