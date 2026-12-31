@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.3
+
+### App
+
+- **A device is listed once.** One that is also a player in Music Assistant showed up a second time, as a device that does not answer.
+
 ## 0.4.2
 
 ### App

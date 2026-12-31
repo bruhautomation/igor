@@ -111,8 +111,8 @@ func TestPanel(t *testing.T) {
 
 func TestFind(t *testing.T) {
 	answers := map[string]string{
-		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up"},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"}]`,
-		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"},{"entity_id":"select.hall_assistant_2","unique_id":"AA-pipeline_2","device_id":"1"}]`,
+		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up"},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"},{"id":"5","manufacturer":"OpenIgor","name":"the first one as a player in Music Assistant"}]`,
+		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1","platform":"esphome"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"},{"entity_id":"select.hall_assistant_2","unique_id":"AA-pipeline_2","device_id":"1","platform":"esphome"},{"entity_id":"media_player.hall_2","unique_id":"z","device_id":"5","platform":"music_assistant"}]`,
 		"config/area_registry/list":   `[{"area_id":"up","name":"Upstairs"}]`,
 		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"},{"entity_id":"select.hall_assistant_2","state":"Butler","attributes":{"options":["preferred","Butler"]}}]`,
 	}

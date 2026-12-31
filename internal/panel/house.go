@@ -133,6 +133,7 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 		EntityID string `json:"entity_id"`
 		UniqueID string `json:"unique_id"`
 		Device   string `json:"device_id"`
+		Platform string `json:"platform"`
 	}
 	var areas []struct {
 		ID   string `json:"area_id"`
@@ -160,9 +161,16 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 	for _, s := range states {
 		state[s.EntityID], options[s.EntityID] = s.State, s.Attributes.Options
 	}
+	// Other integrations list a device once more and copy its maker, as Music Assistant does with its players.
+	direct := map[string]bool{}
+	for _, e := range entities {
+		if e.Platform == "esphome" {
+			direct[e.Device] = true
+		}
+	}
 	out := []Found{}
 	for _, d := range devices {
-		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil {
+		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil || !direct[d.ID] {
 			continue
 		}
 		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area], Area: d.Area}
