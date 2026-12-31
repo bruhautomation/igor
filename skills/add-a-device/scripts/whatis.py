@@ -41,7 +41,7 @@ def folders():
         seen = t[t.index('\nseen_as:'):] if '\nseen_as:' in t else ''
         known = re.findall(r'^known_as: *\{.*?\b(?:is|model): *([\w-]+)', t, re.M)
         out.append({'id': f.parent.name, 'at': f.parent, 'maker': field(t, 'maker'), 'name': field(t, 'name'), 'chip': field(t, 'chip'), 'status': field(t, 'status'),
-                    'names': [n for k in ('model', 'product', 'label') for n in listed(seen, k)] + known + ([field(t, 'model')] if field(t, 'model') else []),
+                    'names': [n for k in ('model', 'product', 'label') for n in listed(seen, k)] + known + ([field(t, 'model')] if field(t, 'model') not in ('', 'unknown') else []),
                     'not': [v.strip() for v in re.sub(r'^\[|\].*$', '', field(t, 'not_the_same_as')).split(',') if v.strip()]})
     return out
 

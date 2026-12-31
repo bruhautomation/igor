@@ -1,7 +1,7 @@
 # Espressif ESP32-S3-BOX-3, a small voice box. A microcontroller, not a computer: it has no Linux, and Igor comes to it as firmware of its
 # own, the same as on the Voice PE. How its parts are wired is in firmware.yaml.
 format: 1
-id: espressif-s3-box-3
+id: espressif-s3box3
 name: ESP32-S3-BOX-3
 maker: Espressif
 model: ESP32-S3-BOX-3
