@@ -1,5 +1,16 @@
 # Changes
 
+## 0.5.2
+
+### App
+
+- **A firmware file for the Voice Preview Edition** is sent with the checksum the device asks for. Without it, the device refused every file.
+
+### Devices
+
+- **The Voice Preview Edition answers to its wake word.** It recognized the word and then ended the request at once, so only the button worked.
+- **Its ring shows what it is doing**, and turns red while the microphones are off. Before, it stayed white all the time.
+
 ## 0.5.1
 
 ### App
@@ -26,7 +37,7 @@
 ### Devices
 
 - **A first version for the Home Assistant Voice Preview Edition.** It can be set up and changed like the others, but it is not ready for
-  daily use: it does not hear yet, and its ring stays white.
+  daily use: only its button starts a request, not the wake word, and its ring stays white. 0.5.2 mends both.
 - **Forget Home Assistant** is new on each device: on its screen under **Settings**, **About**, and on its own web page.
 
 ## 0.4.3
