@@ -44,6 +44,8 @@ type Server struct {
 	Through func() bool   // the Igor app passes on what is asked of it, and nobody has to sign in
 	SignIn  func(base, clientID, code string) error
 	Forget  func() error                                  // lets go of Home Assistant, so that it can be added again
+	Again   func()                                        // starts the device again
+	Off     func() error                                  // switches it off; nil where that cannot be done
 	Erase   func() error                                  // takes the device back to how it came; nil where that cannot be done
 	Door    func(http.ResponseWriter, *http.Request) bool // answers instead, while the device has no network yet
 	Press   *Press                                        // for a device without a screen to show its code on; nil for others
@@ -201,6 +203,8 @@ type State struct {
 	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
 	Sounds  map[string]string `json:"sounds"`          // the same for sounds, and their names
 	Erase   bool              `json:"erase,omitempty"` // it can be taken back to how it came
+	Again   bool              `json:"again,omitempty"` // it can be started again
+	Off     bool              `json:"off,omitempty"`   // it can be switched off
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -270,7 +274,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if through {
 		house = "" // it is the app's, and nothing to sign in to
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil})
 }
 
 // set changes a setting, or many.
@@ -411,6 +415,16 @@ func (s *Server) Handler() http.Handler {
 	if s.Forget != nil {
 		mux.HandleFunc("POST /api/forget", only(func(w http.ResponseWriter, _ *http.Request) {
 			if err := s.Forget(); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+	if s.Again != nil {
+		mux.HandleFunc("POST /api/restart", only(func(http.ResponseWriter, *http.Request) { s.Again() }))
+	}
+	if s.Off != nil {
+		mux.HandleFunc("POST /api/off", only(func(w http.ResponseWriter, _ *http.Request) {
+			if err := s.Off(); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
 		}))

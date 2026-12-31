@@ -780,7 +780,6 @@ func (y *switches) draw(s *Surface, on *image.RGBA) {
 func (y *switches) grab(s *Surface, px, py float64) *finger {
 	for i, b := range y.each {
 		if c := s.thing(y.e.Of[i]); b.has(px, py) && !c.gone {
-			s.which += i // each has its own
 			s.Click(Tap, .8)
 			return &finger{tap: func() { s.set(c, c.other(0)); s.lit = "" }}
 		}

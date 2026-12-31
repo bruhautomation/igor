@@ -25,17 +25,20 @@ func (g *igor) shelve(state string) {
 			g.shelf.Sound(g.set.Sound(d.Key))
 		}
 		for _, k := range []string{surface.Tap, surface.Swipe} {
-			g.shelf.Press(g.set.Sound("sound."+k), 0, 0)
+			g.shelf.Press(g.set.Sound("sound."+k), 0)
 		}
 	}()
 }
 
-// touched plays what a finger did: surface.Tap or Swipe, and which key it was.
-func (g *igor) touched(what string, which int, k float64) {
+// touched plays what a finger did: surface.Tap or Swipe. A press is as loud on one button as on every other.
+func (g *igor) touched(what string, k float64) {
 	if g.mix == nil {
 		return
 	}
-	if s := g.shelf.Press(g.set.Sound("sound."+what), which, k); s != nil {
+	if what == surface.Tap {
+		k = 1
+	}
+	if s := g.shelf.Press(g.set.Sound("sound."+what), k); s != nil {
 		g.mix.Effect(s)
 	}
 }
@@ -81,7 +84,7 @@ func (g *igor) chime(key string) {
 		return
 	}
 	if key == "sound.step" && g.set.Str(key) == "tap" {
-		g.touched(surface.Tap, 0, .6)
+		g.touched(surface.Tap, 1)
 		return
 	}
 	if s := g.sound(key); s == nil {

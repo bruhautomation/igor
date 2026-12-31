@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync/atomic"
 	"time"
@@ -22,8 +23,8 @@ import (
 	"github.com/bruhautomation/openigor/internal/ui"
 )
 
-// eraseAsk is the file in the folder for root that asks to have everything erased.
-const eraseAsk = "reset"
+// rootAsk is the file in the folder for root that asks for what only root may do: see setup.Watch.
+const rootAsk = "reset"
 
 // watchOver is what root runs beside the program: it brings the device into a network, and erases everything when
 // somebody holds the buttons for it. That works while the program does not.
@@ -48,8 +49,28 @@ func watchOver(device, state, in string) error {
 	for _, n := range f.Buttons.Keys {
 		names = append(names, n)
 	}
-	s.Watch(ctx, keys, setup.HoldOf(names), filepath.Join(in, eraseAsk), func() { s.Erase("/data", setup.Restart) })
-	return errors.New("it was erased")
+	s.Watch(ctx, keys, setup.HoldOf(names), filepath.Join(in, rootAsk), func(what string) {
+		if what == setup.AskErase {
+			s.Erase("/data", setup.Restart)
+			return
+		}
+		s.Settle(func() bool {
+			if b, err := os.ReadFile("/data/igor-app/try"); err == nil && len(b) > 0 {
+				return true
+			}
+			i := filepath.Join(device, "install")
+			if _, err := os.Stat(i); err != nil {
+				return false
+			}
+			return exec.Command("sh", i, "trial").Run() == nil
+		}, 100*time.Second)
+		setup.Leave(what == setup.AskOff, func() {
+			if err := exec.Command("sh", filepath.Join(filepath.Dir(device), "keep"), "now", state).Run(); err != nil {
+				slog.Warn("The settings could not be saved", "err", err)
+			}
+		})
+	})
+	return errors.New("it was erased, or is on its way out")
 }
 
 // called is the name of the device: what somebody called it, or what it calls itself.
@@ -73,7 +94,11 @@ func (g *igor) setups() {
 		if is != was {
 			was = is
 			g.joins.Store(&is)
-			g.post(func(s *ui.Shell) { s.Setting(is) })
+			g.post(func(s *ui.Shell) {
+				if s.Setting(is); is.Waits {
+					s.Say("restart", "Finishing the update first")
+				}
+			})
 			if g.lights != nil {
 				g.lights.Joins(is.Phase == setup.Open, is.Phase == setup.Joining || is.Phase == setup.Looking, float64(is.Reset), is.Erasing)
 			}
@@ -115,10 +140,22 @@ func (g *igor) door() func(http.ResponseWriter, *http.Request) bool {
 	}
 }
 
-// erase has root take everything away; nil where there is nobody to do it.
-func (g *igor) eraser(in string) func() error {
-	if _, ok := setup.Read(setup.Dir); !ok || in == "" {
+// root has root do something; nil where there is nobody to do it. A system from before 0.9.7 only knows how to erase.
+func (g *igor) root(in, what string) func() error {
+	if in == "" {
 		return nil
 	}
-	return func() error { return os.WriteFile(filepath.Join(in, eraseAsk), []byte("erase\n"), 0o600) }
+	is, ok := setup.Read(setup.Dir)
+	for i := 0; !ok && i < 20 && !g.rootless; i++ { // both start at the same time
+		time.Sleep(100 * time.Millisecond)
+		is, ok = setup.Read(setup.Dir)
+	}
+	g.rootless = !ok
+	if !ok || what != setup.AskErase && !is.Power || what == setup.AskOff && g.dev.Power == nil {
+		return nil
+	}
+	return func() error {
+		_ = g.set.Save()
+		return os.WriteFile(filepath.Join(in, rootAsk), []byte(what+"\n"), 0o600)
+	}
 }

@@ -27,7 +27,7 @@ func TestHomeIsQuiet(t *testing.T) {
 	b.Agenda = sampleAgenda(b.time())
 	b.run(6 * time.Second)
 	var got []string
-	b.Do.Tick = func(what string, _ int, _ float64) { got = append(got, what) }
+	b.Do.Tick = func(what string, _ float64) { got = append(got, what) }
 	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
 	seen := map[string]bool{}
 	for style := range styles {

@@ -79,7 +79,6 @@ func (p *sometime) draw(s *Surface, on *image.RGBA) {
 func (p *sometime) grab(s *Surface, x, y float64) *finger {
 	if p.is(s) {
 		for i := len(p.parts) - 1; i >= 0; i-- {
-			s.which = s.look.place(p.parts[i])
 			if f := p.parts[i].grab(s, x, y); f != nil {
 				return f
 			}
@@ -462,10 +461,9 @@ func (p *tones) grab(s *Surface, x, y float64) *finger {
 
 // count is a key that was pressed and has not done anything yet.
 type count struct {
-	e     Elem
-	till  float64
-	done  bool
-	which int // the key it came from
+	e    Elem
+	till float64
+	done bool
 }
 
 const doneFor = 8 // seconds the sheet stays after
@@ -506,7 +504,7 @@ func (p *sheet) step(s *Surface, _ float64) bool {
 // start does what a key counted down to.
 func (s *Surface) start() {
 	c := s.count
-	c.done, c.till, s.which = true, s.now+doneFor, c.which
+	c.done, c.till = true, s.now+doneFor
 	s.Click(Tap, 1)
 	s.press(c.e)
 }

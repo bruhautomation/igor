@@ -1,5 +1,20 @@
 # Changes
 
+## 0.9.7
+
+### Devices
+
+- **A tablet shows its battery** in the corner of the home screen: as an icon, a percentage or both, or only when it runs low. Choose it under
+  **Power** in the settings.
+- **Restart and Power off are in the settings**, on the new **Power** page, with the battery's level. Both ask once more before they do it. They are
+  on the device's web page too, and a button or a swipe can open the page. Power off is there on devices with a battery.
+- **Every button has the same press sound.** Each sound theme had several recordings of a press, and every button got one of them, some much
+  louder than others. Now there is one for each theme, equally loud on every button. The same goes for the press sounds you choose yourself.
+- Unplug a tablet before you power it off: on the cable it starts again by itself.
+- **Restart** restarts the whole device. It used to restart only Igor. This and Power off need the system under Igor of this version too. Until a
+  device has that, Restart does what it did, and Power off is not there. Right after an update, Restart first waits up to a minute and a half for
+  the update to settle.
+
 ## 0.9.6
 
 ### Devices

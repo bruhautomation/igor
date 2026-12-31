@@ -55,7 +55,7 @@ func (g *igor) entities() error {
 	g.say["settings_code"].Set(g.web.Code())
 	num("wifi_signal", "Wifi signal", "mdi:wifi", "dBm", "signal_strength", 0, diag)
 	num("processor_temperature", "Processor temperature", "mdi:thermometer", "°C", "temperature", 0, diag)
-	button("restart", "Restart", "mdi:restart", g.again, esphome.CategoryConfig)
+	button("restart", "Restart", "mdi:restart", g.restart, esphome.CategoryConfig)
 	ents = append(ents, g.updateEntity(&esphome.Update{Base: base("firmware", "Firmware", "mdi:package-up", esphome.CategoryConfig)}))
 
 	text("last_heard", "Last heard", "mdi:ear-hearing")

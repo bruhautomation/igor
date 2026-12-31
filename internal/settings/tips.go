@@ -147,6 +147,7 @@ var tips = map[string]string{
 	"intercom.words":  "Lets you start a call from this device by asking for it.",
 	"intercom.to":     "Which device is called when you press a button, or swipe, that is set to Intercom.",
 
+	"battery.show":  "Shows how full the battery is, next to the signs for the microphone and Wi-Fi.",
 	"battery.care":  "Up to a limit is easier on a battery that is always plugged in. Always full suits a device you carry around.",
 	"battery.limit": "Charging stops when the battery reaches this.",
 	"battery.again": "Charging starts again when the battery falls to this.",

@@ -94,7 +94,7 @@ func TestKnown(t *testing.T) {
 	s, done, stop := begin(t, a)
 	defer stop()
 	<-done
-	if is, ok := Read(s.Dir); !ok || is != (State{}) || a.opens != 0 {
+	if is, ok := Read(s.Dir); !ok || is != (State{Power: true}) || a.opens != 0 {
 		t.Error(is, ok, a.opens)
 	}
 }

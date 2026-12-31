@@ -116,7 +116,7 @@ func TestSwipeIsNoPress(t *testing.T) {
 	b := newBench(t, 1280, 720)
 	b.run(6 * time.Second)
 	var got []string
-	b.Do.Tick = func(what string, _ int, _ float64) { got = append(got, what) }
+	b.Do.Tick = func(what string, _ float64) { got = append(got, what) }
 	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
 	b.Act("panel")
 	b.run(time.Second)
@@ -180,7 +180,7 @@ func TestSwipeOverKeys(t *testing.T) {
 	b.from, b.castUp, b.castHouse = "igor", true, true
 	b.refreshRoom()
 	var got []string
-	b.Do.Tick = func(what string, _ int, _ float64) { got = append(got, what) }
+	b.Do.Tick = func(what string, _ float64) { got = append(got, what) }
 	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
 	b.surf.Send = func(surface.Command) { got = append(got, "sent") }
 	for i := 0; i < 400 && b.surf.Building(); i++ {

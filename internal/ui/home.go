@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/ha"
+	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
 )
 
@@ -262,7 +263,48 @@ func (s *Shell) wet() *ha.Weather {
 	return s.Weather
 }
 
-// signed are the marks in the corner: what is off, and a battery that is in use.
+// drawBattery is a battery that is as full as it says, wide from end to end, around a middle.
+func (s *Shell) drawBattery(c *paint.Canvas, b *hw.Battery, cx, cy, wide float32, k, full paint.Ink) {
+	tall, line := wide*.5, max(wide*.05, 1.5)
+	body := wide * .92
+	x, y := cx-wide/2, cy-tall/2
+	c.Edge(x, y, body, tall, tall*.28, line, k)
+	c.Round(x+body+line*.6, cy-tall*.17, wide*.05, tall*.34, wide*.025, k)
+	in := line * 2
+	if b.Percent > 0 {
+		c.Round(x+in, y+in, max((body-2*in)*float32(min(b.Percent, 100))/100, tall*.2), tall-2*in, tall*.14, full)
+	}
+	if b.Charging { // a bolt through the middle of it, set off from what is under it
+		m := x + body/2
+		bolt := [][2]float32{{m + tall*.16, cy - tall*.40}, {m - tall*.18, cy + tall*.06}, {m + tall*.18, cy - tall*.06}, {m - tall*.16, cy + tall*.40}}
+		c.Lines(bolt, tall*.30, s.look.low)
+		c.Lines(bolt, tall*.12, s.look.text)
+	}
+}
+
+// empty is a battery that is in use and nearly empty.
+func (s *Shell) empty() bool {
+	b := s.Battery
+	return b != nil && !b.Plugged && b.Percent >= 0 && b.Percent < 20
+}
+
+// charge is how the battery shows in the corner: drawn, in words, or both, and how much room that takes.
+func (s *Shell) charge() (cell bool, say string, wide float32) {
+	b, how := s.Battery, s.Set.Str("battery.show")
+	if b == nil || b.Percent < 0 && how != "icon" || how == "low" && !s.empty() {
+		return
+	}
+	if cell = how != "percent"; cell {
+		wide = 58 * s.u
+	}
+	if how != "icon" {
+		say = fmt.Sprintf("%d%%", b.Percent)
+		wide += paint.Width(plain, 26*s.u, say) + 14*s.u
+	}
+	return
+}
+
+// signed are the marks in the corner of what is off.
 func (s *Shell) signed() (signs []string) {
 	if s.Set.Is("voice.mute") {
 		signs = append(signs, "micoff")
@@ -270,23 +312,37 @@ func (s *Shell) signed() (signs []string) {
 	if s.NoNetwork {
 		signs = append(signs, "wifioff")
 	}
-	if s.Battery != nil && !s.Battery.Plugged {
-		signs = append(signs, "battery")
-	}
 	return signs
+}
+
+// signsWide is the room the corner takes, or 0 when nothing is in it.
+func (s *Shell) signsWide() float32 {
+	_, _, wide := s.charge()
+	return wide + float32(len(s.signed()))*52*s.u
 }
 
 func (s *Shell) signs() part {
 	k, u, w, signs := s.look, s.u, float32(s.w), s.signed()
-	empty := s.Battery != nil && !s.Battery.Plugged && s.Battery.Percent < 20
-	return part{id: "signs", r: s.box(w-300*u, 24*u, 264*u, 54*u), key: fmt.Sprint(signs, empty), draw: func(c *paint.Canvas) {
-		x := w - 62*u
+	cell, say, wide := s.charge()
+	key := fmt.Sprint(signs, cell, say, s.empty())
+	if cell {
+		key += fmt.Sprint(s.Battery.Percent, s.Battery.Charging)
+	}
+	return part{id: "signs", r: s.box(w-300*u, 24*u, 264*u, 54*u), key: key, draw: func(c *paint.Canvas) {
+		x, col := w-44*u, k.dim
+		if s.empty() {
+			col = k.hot
+		}
+		if cell {
+			s.drawBattery(c, s.Battery, x-22*u, 51*u, 44*u, col, col)
+			x -= 58 * u
+		}
+		if say != "" {
+			c.Text(plain, 26*u, say, x, 51*u, 1, col)
+		}
+		x = w - 62*u - wide
 		for _, n := range signs {
-			col := k.dim
-			if n == "micoff" || n == "wifioff" || empty {
-				col = k.hot
-			}
-			c.Icon(n, x, 51*u, 34*u, col)
+			c.Icon(n, x, 51*u, 34*u, k.hot)
 			x -= 52 * u
 		}
 	}}

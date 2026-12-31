@@ -46,7 +46,7 @@ func (s *Shell) back() {
 }
 
 func (s *Shell) hasGroup(id string) bool {
-	if id == "about" || id == "sensors" && s.Do.Measure != nil {
+	if id == "about" || id == "battery" || id == "sensors" && s.Do.Measure != nil {
 		return true
 	}
 	return slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Group == id })
@@ -144,6 +144,9 @@ func (s *Shell) drawSettings() []image.Rectangle {
 				c.Text(bold, 29*u, "See it now", x+rw/2-70*u, y0+44*u, 0, k.on)
 			}}, 0)
 			y += 102 * u
+		}
+		if s.group == "battery" {
+			y += s.powerRows(x, y, rw, row)
 		}
 		if s.group == "sensors" {
 			y += s.senseRows(x, y, rw, row)
@@ -437,6 +440,81 @@ func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
 	return y - from
 }
 
+// twice is a row whose first touch only asks. It answers how high it is.
+func (s *Shell) twice(x, y, w float32, id, icon, say, more, sureSay, sureMore string, until *time.Time, do func(), row func(part, float32)) float32 {
+	k, u, sure := s.look, s.u, s.now.Before(*until)
+	if sure {
+		say, more = sureSay, sureMore
+	}
+	h, at := 104*u, x+28*u
+	if icon != "" {
+		at = x + 84*u
+	}
+	row(part{id: id, r: s.box(x, y, w, h), key: fmt.Sprint(y, say, more, s.lit(id)), tap: func() {
+		if s.now.Before(*until) {
+			*until = time.Time{}
+			do()
+			return
+		}
+		*until = s.now.Add(6 * time.Second)
+	}, draw: func(c *paint.Canvas) {
+		c.Round(x, y, w, h, 24*u, s.press_(k.card, id))
+		if icon != "" {
+			c.Icon(icon, x+46*u, y+h/2, 36*u, k.accent)
+		}
+		c.Text(plain, 27*u, paint.Fit(plain, 27*u, say, x+w-28*u-at), at, y+38*u, 0, k.text)
+		c.Text(plain, 21*u, paint.Fit(plain, 21*u, more, x+w-28*u-at), at, y+74*u, 0, k.dim)
+	}}, 0)
+	return h
+}
+
+// powerRows are the battery's level, and starting the device again or switching it off.
+func (s *Shell) powerRows(x, y, w float32, row func(part, float32)) float32 {
+	k, u, from := s.look, s.u, y
+	if b := s.Battery; b != nil {
+		y0, h := y, 112*u
+		say, more := fmt.Sprintf("%d%%", b.Percent), "On battery"
+		if b.Percent < 0 {
+			say = fmt.Sprintf("%.2f V", b.Volts)
+		}
+		switch {
+		case b.Charging:
+			more = "Charging"
+		case b.Care == "held":
+			more = "Plugged in, held at a gentle level"
+		case b.Plugged:
+			more = "Plugged in"
+		}
+		full := k.accent
+		if s.empty() {
+			full = k.hot
+		}
+		row(part{id: "level", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, say, more, b.Charging, s.empty()), draw: func(c *paint.Canvas) {
+			c.Round(x, y0, w, h, 26*u, k.card)
+			s.drawBattery(c, b, x+76*u, y0+h/2, 92*u, k.text, full)
+			c.Text(bold, 36*u, say, x+146*u, y0+40*u, 0, k.text)
+			c.Text(plain, 22*u, paint.Fit(plain, 22*u, more, w-180*u), x+146*u, y0+80*u, 0, k.dim)
+		}}, 0)
+		y += h + 14*u
+	}
+	y += s.twice(x, y, w, "restart", "restart", "Restart", "Takes about a minute.", "Touch again to restart", "It is back in about a minute.", &s.anew, func() {
+		s.Say("restart", "Restarting")
+		s.Do.Again()
+	}, row) + 14*u
+	if s.Do.Off != nil {
+		more, sure := "To start it again, hold its power button.", "It stays off until somebody holds its power button."
+		if b := s.Battery; b != nil && b.Plugged {
+			more = "Unplug it first, or it starts again by itself."
+			sure = more
+		}
+		y += s.twice(x, y, w, "poweroff", "power", "Power off", more, "Touch again to power off", sure, &s.surest, func() {
+			s.Say("power", "Powering off")
+			s.Do.Off()
+		}, row) + 14*u
+	}
+	return y - from
+}
+
 func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	k, u := s.look, s.u
 	from := y
@@ -467,32 +545,8 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 		line(f[0], f[1])
 	}
 	line("Igor", s.Version)
-	y0, h := y, 88*u
-	row(part{id: "restart", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, s.lit("restart")), tap: func() { s.Say("restart", "Restarting"); s.Do.Again() }, draw: func(c *paint.Canvas) {
-		c.Round(x, y0, w, h, 24*u, s.press_(k.card, "restart"))
-		c.Icon("restart", x+48*u, y0+h/2, 36*u, k.accent)
-		c.Text(plain, 27*u, "Restart", x+84*u, y0+h/2, 0, k.text)
-	}}, 0)
-	y += h + 12*u
-	twice := func(id, say, more, sureSay, sureMore string, until *time.Time, do func()) { // the first touch asks
-		y1, sure := y, s.now.Before(*until)
-		if sure {
-			say, more = sureSay, sureMore
-		}
-		h := 104 * u
-		row(part{id: id, r: s.box(x, y1, w, h), key: fmt.Sprint(y1, sure, s.lit(id)), tap: func() {
-			if s.now.Before(*until) {
-				*until = time.Time{}
-				do()
-				return
-			}
-			*until = s.now.Add(6 * time.Second)
-		}, draw: func(c *paint.Canvas) {
-			c.Round(x, y1, w, h, 24*u, s.press_(k.card, id))
-			c.Text(plain, 27*u, say, x+28*u, y1+38*u, 0, k.text)
-			c.Text(plain, 21*u, paint.Fit(plain, 21*u, more, w-56*u), x+28*u, y1+74*u, 0, k.dim)
-		}}, 0)
-		y += h + 12*u
+	twice := func(id, say, more, sureSay, sureMore string, until *time.Time, do func()) {
+		y += s.twice(x, y, w, id, "", say, more, sureSay, sureMore, until, do, row) + 12*u
 	}
 	if s.Paired && s.Do.Forget != nil {
 		twice("forget", "Forget Home Assistant", "To add this device again. Its settings stay.", "Touch again to forget it", "Home Assistant loses this device until somebody adds it.", &s.sure, s.Do.Forget)

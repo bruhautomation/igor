@@ -49,7 +49,6 @@ type Library struct {
 	done map[string][]int16   // sounds, ready to play
 	size int                  // samples in done
 	keys map[string][][]int16 // takes, down and up by turns
-	n    int
 }
 
 // Shelf opens the library. The owner's own sounds are kept in dir; without one there are none.
@@ -208,24 +207,22 @@ func (l *Library) takes(name string) [][]int16 {
 	return l.keys[name]
 }
 
-// key is one take of a key: always the same one for the same which, so that a button sounds like itself however often it
-// is pressed. What comes up is what went down last.
-func (l *Library) key(name string, up, which int, loud float64) []int16 {
+// hero is the take that every button plays: of each recording, the one nearest to the middle of the others in loudness and
+// brightness. The first is for all that are not named.
+var hero = map[string]int{"mechanical-press": 5, "felt-press": 2, "wood-press": 2, "kalimba-press": 2, "clicky": 5, "tactile": 4, "thock": 4, "cream": 2,
+	"smooth": 5, "spring": 4}
+
+// key is the one take of a key that is played, whatever is pressed: down, or up again.
+func (l *Library) key(name string, up int, loud float64) []int16 {
 	all := l.takes(name)
 	if len(all) == 0 {
 		return nil
 	}
-	l.mu.Lock()
-	if up == 0 {
-		l.n = which
-	}
-	at := l.n*2 + up
+	at := hero[name]*2 + up
 	if ways(name) {
-		at = l.n
+		at = 0
 	}
-	s := all[at%len(all)]
-	l.mu.Unlock()
-	return softer(s, loud)
+	return softer(all[at%len(all)], loud)
 }
 
 func softer(s []int16, loud float64) []int16 {
@@ -240,9 +237,9 @@ func softer(s []int16, loud float64) []int16 {
 	return out
 }
 
-// Press is a key going down, or a swipe: which one of them, 0 to 1 loud, or a sound of the owner's own in its place.
-func (l *Library) Press(name string, which int, loud float64) []int16 {
-	if s := l.key(name, 0, which, loud); s != nil {
+// Press is a key going down, or a swipe, 0 to 1 loud, or a sound of the owner's own in its place.
+func (l *Library) Press(name string, loud float64) []int16 {
+	if s := l.key(name, 0, loud); s != nil {
 		return s
 	}
 	return softer(l.Sound(name), loud)
@@ -256,7 +253,7 @@ func (l *Library) Release(name, down string) []int16 {
 			return nil
 		}
 	}
-	if s := l.key(name, 1, 0, 1); s != nil {
+	if s := l.key(name, 1, 1); s != nil {
 		return s
 	}
 	return l.Sound(name)
@@ -265,9 +262,9 @@ func (l *Library) Release(name, down string) []int16 {
 // Both is a key as somebody hears who tries it: down, and up a moment later.
 func (l *Library) Both(name string) []int16 {
 	if ways(name) {
-		return l.key(name, 0, 0, 1)
+		return l.key(name, 0, 1)
 	}
-	down, up := l.key(name, 0, 0, 1), l.key(name, 1, 0, 1)
+	down, up := l.key(name, 0, 1), l.key(name, 1, 1)
 	if down == nil {
 		return l.Sound(name)
 	}

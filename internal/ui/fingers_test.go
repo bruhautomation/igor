@@ -237,7 +237,7 @@ func TestSlides(t *testing.T) {
 		}
 		b.run(3 * time.Second)
 		clicks, last := 0, 0.
-		b.Do.Tick = func(what string, _ int, k float64) {
+		b.Do.Tick = func(what string, k float64) {
 			clicks++
 			last = k
 			if tap := strings.HasSuffix(c.key, "tap") || c.key == "double" || c.key == "hold" || c.did == "play"; !tap && what == surface.Tap {
@@ -345,7 +345,7 @@ func TestPressAndLift(t *testing.T) {
 	b := newBench(t, 1280, 800)
 	b.run(6 * time.Second)
 	var got []string
-	b.Do.Tick = func(string, int, float64) { got = append(got, "down") }
+	b.Do.Tick = func(string, float64) { got = append(got, "down") }
 	b.Do.Lift = func(time.Duration) { got = append(got, "up") }
 	b.OpenSettings("display")
 	b.run(2 * time.Second)
@@ -393,7 +393,7 @@ func TestSilentSliders(t *testing.T) {
 	b.Act("panel")
 	b.run(time.Second)
 	ticks, ends, ups := 0, 0, 0
-	b.Do.Tick = func(string, int, float64) { ticks++ }
+	b.Do.Tick = func(string, float64) { ticks++ }
 	b.Do.Sound = func(string) { ends++ }
 	p := b.view(onPanel)
 	b.Do.Lift = func(time.Duration) { ups++ }

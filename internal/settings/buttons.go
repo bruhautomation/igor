@@ -33,6 +33,7 @@ var acts = []action{
 	{"volume-down", "Quieter", "speaker"},
 	{"play", "Play or pause", "speaker"},
 	{"stop", "Stop all sound", "speaker"},
+	{"power-menu", "Restart or power off", "screen"},
 	{"restart", "Restart", ""},
 }
 

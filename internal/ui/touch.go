@@ -91,10 +91,9 @@ const twice = 350 * time.Millisecond
 // due is a press that is not heard yet. A swipe begins on a button as often as not, and must not sound like one: so it
 // waits until the finger is lifted, or has stayed where it is for a moment.
 type due struct {
-	f     *finger
-	which int
-	k     float64
-	at    time.Time
+	f  *finger
+	k  float64
+	at time.Time
 }
 
 const stays = 250 * time.Millisecond
@@ -103,7 +102,7 @@ const stays = 250 * time.Millisecond
 func (s *Shell) strike() {
 	if d := s.due; d != nil {
 		s.due = nil
-		s.sound(surface.Tap, d.which, d.k)
+		s.click(surface.Tap, d.k)
 	}
 }
 
@@ -447,9 +446,9 @@ func (s *Shell) press(id int, f *finger, t hw.Touch) {
 			case p.roll: // it may only be there to pull the list by: it clicks once it is a tap
 			case p.tap != nil:
 				f.down = true
-				s.sound(surface.Tap, p.which(), .8)
+				s.click(surface.Tap, .8)
 			default:
-				s.sound(surface.Grip, p.which(), .8)
+				s.click(surface.Grip, .8)
 			}
 			if p.slide != nil && p.tap == nil && !p.roll {
 				f.what = sliding
@@ -558,7 +557,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 	case f.on == onPanel:
 		if f.part != nil && f.part.slide != nil && across {
 			f.what = sliding
-			s.sound(surface.Grip, f.part.which(), .8)
+			s.click(surface.Grip, .8)
 			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
 		} else if dy < 0 {
 			f.what, f.from = leaving, s.panel.v
@@ -569,7 +568,7 @@ func (s *Shell) decide(id int, f *finger, t hw.Touch, across bool, dx, dy int) {
 		switch {
 		case f.part != nil && f.part.slide != nil && across:
 			f.what = sliding
-			s.sound(surface.Grip, f.part.which(), .8)
+			s.click(surface.Grip, .8)
 			f.part.slide(hw.Down, float32(t.X), float32(t.Y))
 		case !across && s.rollMost > 0:
 			f.what, f.from = rolling, s.roll
@@ -622,7 +621,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 					f.down = false
 					s.lift(50 * time.Millisecond)
 				} else if p.roll {
-					s.sound(surface.Tap, p.which(), .8)
+					s.click(surface.Tap, .8)
 					s.lift(70 * time.Millisecond)
 				} else if f.on == onBase && s.at().kind == "home" {
 					s.shine(p.id)
@@ -889,6 +888,8 @@ func (s *Shell) Act(what string) {
 		if s.resting() == "photos" && s.Do.Turn != nil && s.Do.Turn(what == "photo-back") {
 			s.leaf = true
 		}
+	case "power-menu":
+		s.OpenSettings("battery")
 	case "settings":
 		s.OpenSettings("")
 	case "night":

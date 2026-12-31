@@ -439,9 +439,9 @@ func (s *Shell) top() ([]part, float32) {
 		return out, 124 * u
 	}
 	icon, name := sky(wt.Sky)
-	temp, x1 := degrees(wt.Temp), w-x
-	if n := len(s.signed()); n > 0 { // the marks are there
-		x1 -= float32(n)*52*u + 14*u
+	temp, x1, my, small := degrees(wt.Temp), w-x, mid, float32(1)
+	if n := s.signsWide(); n > 0 { // the marks are there
+		x1 -= n + 14*u
 	}
 	if d := s.today(wt); d != nil {
 		name = degrees(d.High) + " / " + degrees(d.Low)
@@ -450,12 +450,20 @@ func (s *Shell) top() ([]part, float32) {
 	ww := 64*u + a + 18*u + b
 	if x1-ww < dx+dw+30*u { // no room for all of it
 		name, ww = "", 64*u+a
+		if x1-ww < dx+dw+30*u { // the marks have taken it all: it goes below them, smaller
+			x1, small, my = w-x, .74, 97*u
+			ww = (64*u + a) * small
+		}
 	}
-	return append(out, s.touchable(part{id: "weather", r: s.box(x1-ww-10*u, mid-40*u, ww+20*u, 80*u), key: icon + temp + name, tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
-		c.Icon(icon, x1-ww+26*u, mid, 52*u, k.accent)
-		c.Text(plain, 46*u, temp, x1-ww+64*u, mid, 0, k.text)
-		c.Text(plain, 23*u, name, x1, mid+3*u, 1, k.dim)
-	}}, x1-ww-14*u, mid-40*u, ww+28*u, 80*u)), 124 * u
+	tall := 80 * u
+	if small < 1 {
+		tall = 54 * u
+	}
+	return append(out, s.touchable(part{id: "weather", r: s.box(x1-ww-10*u, my-tall/2, ww+20*u, tall), key: fmt.Sprint(icon, temp, name, small), tap: func() { s.Show("weather") }, draw: func(c *paint.Canvas) {
+		c.Icon(icon, x1-ww+26*u*small, my, 52*u*small, k.accent)
+		c.Text(plain, 46*u*small, temp, x1-ww+64*u*small, my, 0, k.text)
+		c.Text(plain, 23*u, name, x1, my+3*u, 1, k.dim)
+	}}, x1-ww-14*u, my-tall/2, ww+28*u, tall)), 124 * u
 }
 
 // dayPlan is today, and beside or below it what comes after.

@@ -133,7 +133,8 @@ voice and a character of its own.
 
 ## Sounds
 
-**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with a press
+**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument, with one press
+sound for every button
 and all the short tunes that belong to it. The triangle plays a little of each.
 
 Below it is one line for each moment in which a device makes a sound: when you press and let go, or swipe, when a
@@ -195,6 +196,11 @@ Home Assistant** on the **Bluetooth** page.
 **To play music from a phone**, turn on **Let a phone pair** on the same page, then choose the device in the phone's Bluetooth settings.
 The phone's volume buttons work here. New phones find the device only while the switch is on, for three minutes at most. **Forget all
 phones** removes those that are paired.
+
+## Power
+
+The **Power** page of a device's settings has **Restart**, and on tablets **Power off** and the battery's level. Unplug a tablet before you power it
+off: on the cable it starts again by itself. To start it, hold its power button. **Battery on the home screen** chooses how the level shows in the corner.
 
 ## Updates
 

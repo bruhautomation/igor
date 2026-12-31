@@ -203,7 +203,7 @@ func (g *igor) actOn(what string) {
 			}
 		}()
 	case "restart":
-		g.again()
+		g.restart()
 	}
 }
 

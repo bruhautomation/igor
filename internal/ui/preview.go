@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/ha"
@@ -44,7 +45,7 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		set.Nightfall(false)
 	}
 	no := func(string) {}
-	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(string, int, float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}, Photo: photo}
+	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(string, float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Off: func() {}, Awake: func(bool) {}, Photo: photo}
 	p := &Preview{show: show, at: now, last: now}
 	do.Level = func() float64 { // it waits for a moment, then somebody speaks
 		t := p.at.Sub(now).Seconds()
@@ -64,6 +65,9 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		s.Agenda = agenda
 	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" || plans(set.Str("home.style")) {
 		s.Agenda = sampleAgenda(now)
+	}
+	if slices.ContainsFunc(set.Defs(), func(d settings.Def) bool { return d.Key == "battery.show" }) {
+		s.Battery = &hw.Battery{Volts: 3.9, Percent: 76, Celsius: 26, Plugged: true}
 	}
 	p.s, s.waited = s, true
 	s.beat()

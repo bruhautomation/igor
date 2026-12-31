@@ -270,7 +270,7 @@ func TestKeys(t *testing.T) {
 		}
 		d.Options = slices.DeleteFunc(slices.Clone(d.Options), func(o settings.Option) bool { return o.Value == settings.AsTheme || o.Value == "none" })
 		for _, now := range d.Was {
-			if l.Press(now, 0, 1) == nil {
+			if l.Press(now, 1) == nil {
 				t.Errorf("an old choice has become %q", now)
 			}
 		}
@@ -294,7 +294,7 @@ func TestKeys(t *testing.T) {
 			if body+click < .5 {
 				t.Errorf("%s would be lost on a small speaker", o.Name)
 			}
-			if peak(l.Press(o.Value, 0, .4)) >= peak(takes[0])*8/10 {
+			if peak(l.Press(o.Value, .4)) >= peak(takes[0])*8/10 {
 				t.Errorf("%s is not softer when touched softly", o.Name)
 			}
 			if up := l.Release("same", o.Value); up == nil || l.Release(o.Value, "") == nil {
@@ -302,7 +302,7 @@ func TestKeys(t *testing.T) {
 			}
 		}
 	}
-	if l.Press("nonsense", 0, 1) != nil || l.Release("none", "clicky") != nil || l.Release("same", "own-0123456789") != nil {
+	if l.Press("nonsense", 1) != nil || l.Release("none", "clicky") != nil || l.Release("same", "own-0123456789") != nil {
 		t.Error("nothing sounds")
 	}
 }
@@ -369,7 +369,7 @@ func TestOwn(t *testing.T) {
 	if l.Own()[id] != "Dong" || len(l.Sound(id)) < len(s)-100 || len(l.Loop(id)) <= len(l.Sound(id)) {
 		t.Error("it was not kept:", l.Own())
 	}
-	if l.Press(id, 0, .5) == nil || l.Both(id) == nil || l.Release(id, "") == nil {
+	if l.Press(id, .5) == nil || l.Both(id) == nil || l.Release(id, "") == nil {
 		t.Error("it cannot be a key")
 	}
 	if err := l.Forget(id); err != nil || l.Sound(id) != nil || len(Shelf(dir).Own()) != 0 {
@@ -470,19 +470,11 @@ func TestThemes(t *testing.T) {
 			switch d.Sound {
 			case settings.Press, settings.Swipe:
 				ms = 10
-				s = l.Press(id, 0, 1)
+				s = l.Press(id, 1)
 				if n := len(l.takes(id)); n < 4 {
 					t.Errorf("%s: only %d takes", id, n)
-				} else if slices.Equal(l.Press(id, 0, 1), l.Press(id, 1, 1)) {
-					t.Errorf("%s: every key sounds the same", id)
-				} else {
-					for which := range 9 { // one key keeps its sound, down and up, whatever was pressed before it
-						down, up := l.Press(id, which, 1), l.Release("same", id)
-						l.Press(id, which+1, 1)
-						if !slices.Equal(down, l.Press(id, which, 1)) || !slices.Equal(up, l.Release("same", id)) {
-							t.Errorf("%s: key %d does not keep its sound", id, which)
-						}
-					}
+				} else if both := l.Both(id); !slices.Equal(both[:len(s)], s) || !slices.Equal(l.Press(id, 1), s) {
+					t.Errorf("%s: a press is not what somebody hears who tries it", id)
 				}
 				if len(l.Both(id)) <= len(s)/2 {
 					t.Errorf("%s cannot be tried", id)

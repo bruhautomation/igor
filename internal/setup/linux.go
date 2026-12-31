@@ -341,6 +341,29 @@ func Restart() {
 	run("reboot", "-f")
 }
 
+// Settle waits while something new is on trial, for half a minute longer than a trial takes that goes well. A start in
+// the middle of one counts as one that failed, and the device would go back to the version before.
+func (s *Setup) Settle(trial func() bool, most time.Duration) {
+	for till := time.Now().Add(most); trial() && time.Now().Before(till); time.Sleep(s.Times.Step) {
+		s.Is(func(is *State) { is.Waits = true })
+	}
+}
+
+// Leave starts the device again, or switches it off. save keeps what was set a moment ago. Nothing is written to the
+// flash by then, and the first process of most devices does not listen to the polite way: so it does not wait long.
+func Leave(off bool, save func()) {
+	what := "reboot"
+	if off {
+		what = "poweroff"
+	}
+	slog.Info("Somebody asked for it", "what", what)
+	save()
+	unix.Sync()
+	run(what)
+	time.Sleep(3 * time.Second)
+	run(what, "-f")
+}
+
 // Doors has the page answer at a socket in Dir, for the program to hand on what comes to its own.
 func (s *Setup) Doors(ctx context.Context, user int) error {
 	p := filepath.Join(s.Dir, "page")
@@ -358,8 +381,16 @@ func (s *Setup) Doors(ctx context.Context, user int) error {
 	return nil
 }
 
-// Watch erases everything when the buttons are held long enough, or the program asks for it with a file.
-func (s *Setup) Watch(ctx context.Context, keys <-chan hw.Key, h Hold, ask string, erase func()) {
+// What the program can ask for, with a file.
+const (
+	AskErase   = "erase"
+	AskRestart = "restart"
+	AskOff     = "off"
+)
+
+// Watch erases everything when the buttons are held long enough, and does what the program asks for with a file.
+// Each of it is the last thing that happens.
+func (s *Setup) Watch(ctx context.Context, keys <-chan hw.Key, h Hold, ask string, do func(what string)) {
 	t := time.NewTicker(200 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -374,10 +405,16 @@ func (s *Setup) Watch(ctx context.Context, keys <-chan hw.Key, h Hold, ask strin
 		s.Is(func(is *State) { is.Reset = left })
 		if b, err := os.ReadFile(ask); err == nil {
 			_ = os.Remove(ask)
-			now = now || strings.TrimSpace(string(b)) == "erase"
+			switch w := strings.TrimSpace(string(b)); w {
+			case AskErase:
+				now = true
+			case AskRestart, AskOff:
+				do(w)
+				return
+			}
 		}
 		if now {
-			erase()
+			do(AskErase)
 			return
 		}
 	}

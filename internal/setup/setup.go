@@ -32,6 +32,8 @@ type State struct {
 	Known   bool   `json:"known,omitempty"`   // it has been in a network before
 	Reset   int    `json:"reset,omitempty"`   // seconds until everything is erased, while the buttons are held
 	Erasing bool   `json:"erasing,omitempty"`
+	Waits   bool   `json:"waits,omitempty"` // it was asked to leave, and first sees an update through
+	Power   bool   `json:"power,omitempty"` // it can be asked to start the device again, or to switch it off
 }
 
 // Dir is where the state and the page are.
@@ -113,7 +115,7 @@ func (s *Setup) Now() (State, []Network) {
 
 // Begin makes it ready; Run does it.
 func (s *Setup) Begin() error {
-	s.asked = make(chan Choice, 1)
+	s.asked, s.is.Power = make(chan Choice, 1), true
 	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}

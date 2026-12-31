@@ -36,6 +36,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/profile"
 	"github.com/bruhautomation/openigor/internal/sendspin"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/setup"
 	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/ui"
 	"github.com/bruhautomation/openigor/internal/voice"
@@ -77,7 +78,9 @@ type igor struct {
 	held     atomic.Int32 // the turn the device was last held in, and one more; 0 is not known
 	hushed   atomic.Bool  // the speaker is muted
 	farAgain chan struct{}
-	away     atomic.Bool // Home Assistant is not there
+	rootless bool         // nobody is there who does what only root may do
+	reboot   func() error // has root start the device again; nil on a system that cannot be asked
+	away     atomic.Bool  // Home Assistant is not there
 	rang     time.Time
 	music    struct {
 		stop   context.CancelFunc
@@ -221,7 +224,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		g.web.Press = &web.Press{Show: g.asks}
 	}
 	if sim == "" {
-		g.web.Door, g.web.Erase = g.door(), g.eraser(in)
+		g.web.Door, g.web.Erase, g.web.Off = g.door(), g.root(in, setup.AskErase), g.root(in, setup.AskOff)
+		g.reboot = g.root(in, setup.AskRestart)
+		g.web.Again = func() { time.AfterFunc(700*time.Millisecond, g.restart) }
 	}
 	if err := g.web.Setup(state); err != nil {
 		return err
@@ -241,6 +246,9 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		do.Live = g.watchLive()
 		if g.web.Erase != nil {
 			do.Erase = func() { _ = g.web.Erase() }
+		}
+		if g.web.Off != nil {
+			do.Off = func() { _ = g.web.Off() }
 		}
 		g.shell = ui.New(d, g.set, do)
 		g.shell.Version, g.shell.Paired, g.shell.Code, g.shell.Signed = Version, g.id.Paired(), g.web.Code(), g.line.Base() != ""
@@ -570,13 +578,25 @@ func (g *igor) hands() ui.Do {
 				l.Send(v)
 			}
 		},
-		Again: func() { time.AfterFunc(700*time.Millisecond, g.again) },
+		Again: func() { time.AfterFunc(700*time.Millisecond, g.restart) },
 		Awake: func(on bool) {
 			if g.screen != nil {
 				g.screen.Set(on)
 			}
 		},
 	}
+}
+
+// restart starts the whole device again, or at least the program on a system that cannot be asked for more.
+func (g *igor) restart() {
+	if g.reboot != nil {
+		err := g.reboot()
+		if err == nil {
+			return
+		}
+		slog.Warn("The device could not be started again", "err", err)
+	}
+	g.again()
 }
 
 // again starts the program anew; what started it does the rest.
