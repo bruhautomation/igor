@@ -3,6 +3,7 @@
 format: 1
 id: sonoff-nspanel-pro
 name: NSPanel Pro 86
+short: NSPanel Pro
 maker: Sonoff
 model: unknown                     # what is printed on the back is to be read from the first one
 known_as: unknown

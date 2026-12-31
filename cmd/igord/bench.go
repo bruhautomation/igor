@@ -146,7 +146,7 @@ func (g *igor) bench() http.Handler {
 
 // pretend is a device with nothing behind it, to work on the screens with.
 func pretend(size string) *hw.Device {
-	d := &hw.Device{ID: "pretend", Maker: "OpenIgor", Model: "pretend device", Speaker: &dumb{}, Mic: deaf{}}
+	d := &hw.Device{ID: "pretend", Maker: "OpenIgor", Model: "pretend device", Short: "Pretend", Speaker: &dumb{}, Mic: deaf{}}
 	if n, ok := strings.CutPrefix(size, "ring"); ok { // a speaker with so many lights and no screen
 		k, _ := strconv.Atoi(n)
 		d.Ring, d.Model, d.Buttons = dark(max(k, 1)), "pretend speaker", []string{"volume-up", "volume-down", "action"}

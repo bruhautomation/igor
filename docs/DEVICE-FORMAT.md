@@ -110,6 +110,7 @@ names them.
 format: 1
 id: vizio-xr6m10
 name: XR6M10 tablet remote
+short: Vizio tablet              # what people call it: its first name is this and the end of its address
 maker: Vizio
 not_the_same_as: [XR6P10]        # looks alike, different firmware
 chip: msm8916                    # an APQ8016, the version without a phone modem

@@ -3,6 +3,7 @@
 format: 1
 id: lenovo-tb-x606f
 name: Tab M10 FHD Plus
+short: Lenovo Tab M10
 maker: Lenovo
 model: TB-X606F
 known_as: { model: TB-X606F }      # on its vendor partition, whatever runs on it

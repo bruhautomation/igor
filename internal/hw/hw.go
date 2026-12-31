@@ -20,6 +20,7 @@ type Device struct {
 	ID    string // the profile's folder name
 	Maker string
 	Model string
+	Short string // what people call it, for the name it has until somebody gives it one
 
 	Screen    Screen
 	Stands    string // the way the picture goes when nothing measures it, one of Ways

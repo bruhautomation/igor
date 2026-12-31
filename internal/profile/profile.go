@@ -3,11 +3,13 @@
 package profile
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -62,6 +64,7 @@ type File struct {
 	Format int    `yaml:"format"`
 	ID     string `yaml:"id"`
 	Name   string `yaml:"name"`
+	Short  string `yaml:"short"` // what people call it, such as "Echo Dot"
 	Maker  string `yaml:"maker"`
 	Chip   string `yaml:"chip"`
 	CPU    string `yaml:"cpu"`
@@ -185,6 +188,11 @@ func Read(dir string) (*File, error) {
 	return &f, f.Check(filepath.Base(dir))
 }
 
+// generation is what a maker's name ends with and nobody says.
+var generation = regexp.MustCompile(`(?i),? (\d+(st|nd|rd|th) generation|\(\d{4}\)).*$`)
+
+func (f *File) short() string { return cmp.Or(f.Short, generation.ReplaceAllString(f.Name, "")) }
+
 // parts are what may be just a word, "none" or "unknown", instead of a description.
 var parts = []string{"screen", "backlight", "touch", "speaker", "microphone", "sensors", "lights", "buttons", "mute", "vibration", "battery", "camera", "bluetooth"}
 
@@ -300,7 +308,7 @@ func (f *File) Check(folder string) error {
 // Open starts the drivers. What does not start is left out, and said in the log: a device with a dead
 // sensor is still a device.
 func (f *File) Open() *hw.Device {
-	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name, Boost: linux.Boost()}
+	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name, Short: f.short(), Boost: linux.Boost()}
 	lack := func(what string, err error) { slog.Warn("Hardware did not start", "what", what, "err", err) }
 	if f.Screen.Driver != "" {
 		open := linux.OpenDRM

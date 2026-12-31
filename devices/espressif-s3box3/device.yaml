@@ -3,6 +3,7 @@
 format: 1
 id: espressif-s3box3
 name: ESP32-S3-BOX-3
+short: S3 Box
 maker: Espressif
 model: ESP32-S3-BOX-3
 known_as: { usb: "303a:1001", chip: ESP32-S3 }

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,23 +19,23 @@ import (
 // key keeps it.
 func TestIdentity(t *testing.T) {
 	dir := t.TempDir()
-	a, err := WhoAmI(dir, "Kitchen Panel!")
+	a, err := WhoAmI(dir, "Kitchen Panel!", func() string { return "02:00:5e:12:4f:2a" })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.Paired() || a.MAC == "" || a.Node[:14] != "kitchen-panel-" {
-		t.Error(a.Node, a.Paired())
+	if a.Paired() || a.MAC != "02:00:5E:12:4F:2A" || a.Node != "kitchen-panel-124f2a" || a.First != "Kitchen Panel! 4F2A" {
+		t.Error(a.Node, a.MAC, a.First, a.Paired())
 	}
 	var one, two esphome.PSK
 	one[0], two[0] = 1, 2
 	if err := a.take(one); err != nil {
 		t.Fatal(err)
 	}
-	b, err := WhoAmI(dir, "Another name")
+	b, err := WhoAmI(dir, "Another name", func() string { t.Error("it asked for an address it has"); return "" })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Node != a.Node || b.MAC != a.MAC || !b.Paired() || *b.key() != one {
+	if b.Node != a.Node || b.MAC != a.MAC || b.First != a.First || !b.Paired() || *b.key() != one {
 		t.Error("it became somebody else")
 	}
 	if b.take(two) == nil || *b.key() != one {
@@ -43,14 +44,25 @@ func TestIdentity(t *testing.T) {
 	if err := b.forget(); err != nil || b.Paired() || b.take(two) != nil || *b.key() != two {
 		t.Error("it cannot be added again", err)
 	}
-	if c, err := WhoAmI(dir, "x"); err != nil || c.Node != a.Node || c.MAC != a.MAC || *c.key() != two {
+	if c, err := WhoAmI(dir, "x", nil); err != nil || c.Node != a.Node || c.MAC != a.MAC || *c.key() != two {
 		t.Error("it is not the same device after being added again", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "identity.json"), []byte("{half"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := WhoAmI(dir, "x"); err == nil {
+	if _, err := WhoAmI(dir, "x", nil); err == nil {
 		t.Error("a damaged identity was replaced without a word")
+	}
+	// One from before devices were named after what they are keeps the name it had.
+	if err := os.WriteFile(filepath.Join(dir, "identity.json"), []byte(`{"node":"igor-abcdef","mac":"02:00:5E:AB:CD:EF","key":""}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := WhoAmI(dir, "Echo Dot", nil); err != nil || d.Node != "igor-abcdef" || d.First != "" {
+		t.Error("an old device got another name", d, err)
+	}
+	// Without an address of its own to go by, it still gets one, and two are not the same.
+	if d, err := WhoAmI(t.TempDir(), "Echo Dot", func() string { return "" }); err != nil || d.MAC == "" || !strings.HasPrefix(d.First, "Echo Dot ") || len(d.First) != 13 {
+		t.Error(d, err)
 	}
 }
 

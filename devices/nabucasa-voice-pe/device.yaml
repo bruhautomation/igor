@@ -3,6 +3,7 @@
 format: 1
 id: nabucasa-voice-pe
 name: Home Assistant Voice Preview Edition
+short: Voice PE
 maker: Nabu Casa
 model: unknown
 known_as: { usb: "303a:1001", chip: ESP32-S3, firmware: home-assistant-voice }   # how the name in its firmware begins

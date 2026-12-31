@@ -150,6 +150,15 @@ func (s *Store) Default(key string) any {
 	return nil
 }
 
+// Begin gives a setting another default, for what only the device itself knows.
+func (s *Store) Begin(key string, v any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d := s.def(key); d != nil {
+		d.Default = v
+	}
+}
+
 // near is the stop closest to a number.
 func (d *Def) near(n float64) (at int) {
 	for i, v := range d.Stops {

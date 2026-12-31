@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -180,8 +181,11 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 		return err
 	}
 	defer func() { _ = g.set.Save() }()
-	if g.id, err = ha.WhoAmI(state, g.set.Str("device.name")); err != nil {
+	if g.id, err = ha.WhoAmI(state, d.Short, address); err != nil {
 		return err
+	}
+	if g.id.First != "" {
+		g.set.Begin("device.name", g.id.First)
 	}
 	g.zone(state)
 
@@ -308,6 +312,24 @@ func run(device, state, models, port, near, music, sim, base, in string) error {
 	g.room(state)
 	g.shell.Run(g.ctx)
 	return nil
+}
+
+// address is that of the Wi-Fi. On the first start of a device its radio may take a while, and some drivers give every
+// unit the same one until the start-up system has put that right: it says when it has.
+func address() string {
+	for range 60 {
+		if b, err := os.ReadFile("/run/igor.mac"); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+		if _, err := os.Stat("/run/igor.on"); err != nil {
+			return "" // not on a device
+		}
+		time.Sleep(time.Second)
+	}
+	if i, err := net.InterfaceByName("wlan0"); err == nil {
+		return i.HardwareAddr.String()
+	}
+	return ""
 }
 
 // here shows which device it is.
