@@ -144,7 +144,11 @@ func parts(folder string) (out []part, err error) {
 		if len(b) < 28 {
 			return nil, fmt.Errorf("%s is not whole", f)
 		}
-		copy(p.Where[2:], b[26:28])
+		// The first byte says how many files there are and which of them this is; the other three are the place.
+		if n := uint32(b[24] & 15); int(b[24]>>4) == len(files) && n >= 1 && int(n) <= len(files) {
+			p.Order = n
+		}
+		copy(p.Where[1:], b[25:28])
 		out = append(out, p)
 	}
 	if len(out) == 0 {

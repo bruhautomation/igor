@@ -72,7 +72,7 @@ unlocked device goes back by itself to what it had right before.
 | **Updates over Wi-Fi** | ● | ● | ● | ◐ | ● |
 | **Bluetooth for Home Assistant** | ● | ○ | ◐ | ○ | ● |
 | **Music from a phone over Bluetooth** | ◐ | ○ | ◐ | ○ | ◐ |
-| **Headphone jack** | ◐ | – | ○ | – | – |
+| **Headphone jack** | ◐ | – | ○ | ◐ | – |
 
 ● works &nbsp;·&nbsp; ◐ there, not tested by hand yet &nbsp;·&nbsp; ○ does not work &nbsp;·&nbsp; – the device has none
 
