@@ -13,12 +13,13 @@ fail() { echo "FAILED: $*"; [ -n "$MOUNTED" ] && "$B" umount $T/data; exit 1; }
 export PATH=$T/bin DEV=$T/dev; . "$P/device.env"
 [ "$(id -u)" = 0 ] || fail "this needs root"
 (cd "$P" && sha256sum -c sums > /dev/null 2>&1) || fail "the files did not arrive whole: send them again"
-if [ -s "$P/ids" ]; then
-  for f in /proc/idme/device_type_id /proc/device-tree/idme/device_type_id/value; do I=$(tr -d '\0\n ' < $f) 2>/dev/null; [ -n "$I" ] && break; done
-  grep -qx "$I" "$P/ids" || fail "this is not $NAME: it says it is ${I:-nothing}"
-fi
 for d in /sys/class/block/*; do IFS=: read -r a b < $d/dev && mknod -m 600 $DEV/${d##*/} b $a $b; done 2>/dev/null
 part() { for d in /sys/class/block/*; do grep -qsx "PARTNAME=$1" $d/uevent && { echo ${d##*/}; return; }; done; return 1; }
+who() { :; }; fits() { :; }; aim() { :; }; [ -f "$P/chip" ] && . "$P/chip"      # what is this chip's own affair
+if [ -s "$P/ids" ]; then
+  for f in /proc/idme/device_type_id /proc/device-tree/idme/device_type_id/value; do I=$(tr -d '\0\n ' < $f) 2>/dev/null; [ -n "$I" ] && break; done
+  [ -n "$I" ] || I=$(who); grep -qx "$I" "$P/ids" || fail "this is not $NAME: it says it is ${I:-nothing}"
+fi
 Y=$(part "$SETTINGS") || fail "there is no partition called $SETTINGS"
 # The same storage must not be mounted twice in two ways: use it where it is.
 N=$(cat /sys/class/block/$Y/dev); DATA=$(awk -v n=$N '$3 == n && $4 == "/" { print $5; exit }' /proc/self/mountinfo)
@@ -48,7 +49,6 @@ if [ -f /opt/igor/device/install ] && [ ! -e "$O/arrived" ]; then
   { echo "DONE: $NAME starts Igor $V next, and goes back when it does not run."; rm -rf "${P:?}"; sync; [ -n "$STAY" ] || { (sleep 2; reboot) > /dev/null 2>&1 & }; exit 0; }
 fi
 free=$(df -k "$DATA" | awk 'END { print $(NF-2) }'); [ "$free" -gt 230000 ] || fail "there are only $((free / 1024)) MB free on $Y, and 225 are needed"
-fits() { :; }; aim() { :; }; [ -f "$P/chip" ] && . "$P/chip"      # what is this chip's own affair
 W=$(fits) || fail "$W"
 rm -rf "$DATA/igor-os"; mkdir -p "$O" || fail "$Y cannot be written to"
 # An older Igor writes its settings down first.

@@ -25,7 +25,10 @@ RELEASES = 'https://api.github.com/repos/bruhautomation/igor/releases/latest'
 TOOLS = 'https://dl.google.com/android/repository/platform-tools-latest-%s.zip'
 HOME = Path.home() / '.igor'
 IDS = ['/proc/idme/device_type_id', '/proc/device-tree/idme/device_type_id/value']    # the same, on an older kernel and on a newer one
-SAVE = ['recovery', 'boot', 'boot_a', 'boot_b', 'misc', 'MISC', 'persist', 'nvram', 'expdb']    # what a device cannot get back from anywhere else
+# The maker's own word for a model is on its vendor partition, whatever runs: a recovery system says something else.
+MODEL = '''L=/dev/.igor-look; mkdir -p $L; for v in $(ls -d /dev/block/by-name/vendor /dev/block/*/by-name/vendor /dev/block/platform/*/by-name/vendor 2>/dev/null | head -1); do
+mount -t ext4 -o ro,noload $v $L; done 2>/dev/null; cat /vendor/build.prop $L/build.prop 2>/dev/null | sed -n 's/^ro\\.product.*model=//p' | sort -u; umount $L 2>/dev/null; rmdir $L 2>/dev/null'''
+SAVE = ['recovery', 'boot', 'boot_a', 'boot_b', 'misc', 'MISC', 'para', 'persist', 'nvram', 'nvdata', 'nvcfg', 'expdb']    # what a device cannot get back from anywhere else
 
 
 def fail(why, then=''):
@@ -38,8 +41,9 @@ def known():
     for f in sorted(HERE.glob('devices/*/device.yaml')):
         t = f.read_text(encoding='utf-8')
         m = re.search(r'^known_as: *\{ *file: *(\S+?), *is: *(\S+?) *\}', t, re.M)
+        n = re.search(r'^known_as: *\{ *model: *([\w-]+) *\}', t, re.M)    # an Android that says it by itself
         u = re.search(r'^known_as: *\{ *usb: *"([0-9a-f:]+)", *chip: *([\w-]+), *firmware: *(.+?) *\}', t, re.M)    # a microcontroller: no system to ask
-        out.append({'id': f.parent.name, 'name': re.search(r'^name: *(.+)', t, re.M).group(1).strip(), 'file': m and m.group(1), 'is': m and m.group(2),
+        out.append({'id': f.parent.name, 'name': re.search(r'^name: *(.+)', t, re.M).group(1).strip(), 'file': m and m.group(1), 'is': m and m.group(2) or n and n.group(1),
                     'usb': u and u.group(1), 'chip': u and u.group(2), 'firmware': u and u.group(3),
                     'ready': (f.parent / 'install.md').exists(), 'page': 'devices/%s/README.md' % f.parent.name})
     return out
@@ -194,7 +198,7 @@ def plugged_in(adb):
 
 def which(way, devices):
     """Which of the devices it is, by its own word."""
-    out, _ = way.run("for f in %s; do tr -d '\\0' < $f; echo; done 2>/dev/null" % ' '.join(sorted({d['file'] for d in devices if d['file']} | set(IDS))), 20)
+    out, _ = way.run("for f in %s; do tr -d '\\0' < $f; echo; done 2>/dev/null" % ' '.join(sorted({d['file'] for d in devices if d['file']} | set(IDS))) + '; ' + MODEL, 20)
     for d in devices:
         if d['is'] and d['is'] in out.split():
             return d
@@ -301,7 +305,7 @@ def wifi_settings(args, way):
 
 
 def install(args, way, serial, state, d):
-    if not d['ready']:
+    if not d['ready'] and not args.file:    # with a file of one's own: somebody is the first to try
         fail('there is no installer for the %s yet.' % d['name'], 'See %s, or let Claude Code look at it.' % d['page'])
     file = image(args, d)
     with tarfile.open(file) as t:

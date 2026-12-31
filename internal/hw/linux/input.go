@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -75,15 +76,22 @@ func (a Axes) put(x, y int) (int, int) {
 
 // OpenTouch reads a multi-touch panel by the name the kernel gives it. It keeps looking when the panel
 // is not there yet or goes away.
-func OpenTouch(name string, a Axes) <-chan hw.Touch {
+func OpenTouch(names []string, a Axes) <-chan hw.Touch {
 	out := make(chan hw.Touch, 128)
+	var reading sync.Map // each by itself: a kernel can list one that never says anything
 	go func() {
 		for {
-			for _, path := range Inputs(name) {
-				if f, err := os.Open(path); err == nil {
-					readTouch(f, a, out)
-					f.Close()
+			for _, path := range Inputs(names...) {
+				if _, there := reading.LoadOrStore(path, true); there {
+					continue
 				}
+				go func() {
+					defer reading.Delete(path)
+					if f, err := os.Open(path); err == nil {
+						readTouch(f, a, out)
+						f.Close()
+					}
+				}()
 			}
 			time.Sleep(time.Second)
 		}

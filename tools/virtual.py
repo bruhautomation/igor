@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """A device that is not there: an emulated ARM computer with the partitions and the bootloader's habits of a real
-one, to try installing, starting and going back without risking one. Needs qemu-system-arm, sgdisk and mke2fs.
+one, to try installing, starting and going back without risking one. Needs qemu-system-arm, for 64 bits
+qemu-system-aarch64, sgdisk and mke2fs.
 
     virtual.py <igor-<device>.tar.gz> <kernel folder> [move|broken|again|all]
 
-The kernel folder holds vmlinuz and mods/*.ko (virtio_mmio, virtio_blk, ext4 and what they need).
+The kernel folder holds vmlinuz and mods/*.ko (virtio_mmio, virtio_blk, ext4 and what they need), for the
+processor of the device.
 """
 import gzip, hashlib, io, os, re, shutil, struct, subprocess, sys, tarfile, tempfile, threading, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QEMU = os.environ.get('QEMU', 'qemu-system-arm')
 PARTS = [('expdb', 4), ('misc', 1), ('boot_a', 16), ('boot_b', 16), ('recovery', 16), ('system_a', 4), ('system_b', 4), ('cache', 300), ('userdata', 1000)]
+# An Android tablet of its time: one of each, its message in a partition with another name, and the radio's own on two more.
+TABLET = [('expdb', 4), ('para', 1), ('boot', 32), ('recovery', 32), ('vendor', 20), ('nvdata', 8), ('system', 4), ('cache', 300), ('userdata', 1000)]
 
 # Runs before the device's own first program: the drivers of this computer, no devtmpfs as on old kernels, and
 # somebody who tells what goes on.
@@ -43,8 +46,11 @@ sync; reboot -f
 '''
 
 
-def boot_image(kernel, ramdisk, cmdline):
+def boot_image(kernel, ramdisk, cmdline, tree=b''):
     pad = lambda b: b + bytes(-len(b) % 2048)
+    if tree:
+        h = b'ANDROID!' + struct.pack('<10I', len(kernel), 0x40080000, len(ramdisk), 0x51b00000, 0, 0x40f00000, 0x47880000, 2048, 2, 0)
+        return pad((h.ljust(64, b'\0') + cmdline.encode()).ljust(1644, b'\0') + struct.pack('<2IQ', 1660, len(tree), 0x47880000)) + pad(kernel) + pad(ramdisk) + pad(tree)
     h = b'ANDROID!' + struct.pack('<10I', len(kernel), 0x40008000, len(ramdisk), 0x46000000, 0, 0x40f00000, 0x48000000, 2048, 0, 0)
     return pad(h.ljust(64, b'\0') + cmdline.encode()) + pad(kernel) + pad(ramdisk)
 
@@ -54,24 +60,32 @@ class Device:
         self.d, self.kernel, self.log = Path(folder), Path(kernel), []
         self.disk = self.d / 'disk'
         self.say = 'no=1'
+        with tarfile.open(payload) as t:
+            os.makedirs(self.d / 'data/igor-new')
+            t.extractall(self.d / 'data/igor-new', filter='data')
+        new = self.d / 'data/igor-new'
+        self.wide = (new / 'busybox').read_bytes()[4] == 2     # 64 bits
+        self.tablet = (new / 'chip').is_file() and 'part para' in (new / 'chip').read_text()
+        parts = TABLET if self.tablet else PARTS
+        self.letters = 'para' if self.tablet else 'misc'
         with open(self.disk, 'wb') as f:
-            f.truncate((sum(m for _, m in PARTS) + 8) << 20)
+            f.truncate((sum(m for _, m in parts) + 8) << 20)
         args, at = [], 4
         self.at = {}
-        for i, (name, mb) in enumerate(PARTS, 1):
+        for i, (name, mb) in enumerate(parts, 1):
             args += ['-n', '%d:%dM:+%dM' % (i, at, mb), '-c', '%d:%s' % (i, name)]
             self.at[name] = (at << 20, mb << 20)
             at += mb
         subprocess.run(['sgdisk', '-a', '1', *args, str(self.disk)], check=True, stdout=subprocess.DEVNULL)
-        with tarfile.open(payload) as t:
-            os.makedirs(self.d / 'data/igor-new')
-            t.extractall(self.d / 'data/igor-new', filter='data')
-        (self.d / 'data/igor-new/ids').write_text('')    # this one cannot say what it is
+        if self.tablet:
+            self.maker((new / 'ids').read_text().split()[0])
+        else:
+            (new / 'ids').write_text('')    # this one cannot say what it is
         self.sums()
         self.pack('old', {'init': OLD}, whole=True)
         self.put('recovery', boot_image(b'its own kernel' * 99, (self.d / 'old').read_bytes(), 'old'))
-        for p in 'boot_a', 'boot_b':
-            self.put(p, boot_image(b'the maker\'s kernel' * 99, b'fire', 'fire'))
+        for p in ['boot'] if self.tablet else ['boot_a', 'boot_b']:
+            self.put(p, boot_image(b'the maker\'s kernel' * 99, b'fire', 'fire', b'the maker\'s device tree' * 99 if self.tablet else b''))
         self.message('boot-recovery')
         self.pack('extra', {'vm': BEFORE, 'bin/mount': MOUNT, **{'mods/' + m.name: m for m in (self.kernel / 'mods').glob('*.ko')}})
         data = self.d / 'data'
@@ -86,6 +100,18 @@ class Device:
             i = tarfile.TarInfo('./settings.json')
             i.size = len(b)
             t.addfile(i, io.BytesIO(b))
+
+    def maker(self, model):
+        """What the maker left: the word for the model, the radio's files, and this unit's own from the factory."""
+        v, n = self.d / 'vendor', self.d / 'nvdata'
+        for f, what in {v / 'build.prop': b'ro.product.vendor.model=Somebody %s\n' % model.encode(), v / 'lib/modules/wmt_drv.ko': bytes(64), v / 'lib/modules/wmt_chrdev_wifi.ko': bytes(64),
+                        v / 'firmware/WMT_SOC.cfg': bytes(64), n / 'APCFG/APRDEB/WIFI': bytes(range(1, 200)), n / 'APCFG/APRDEB/BT_Addr': bytes([2, 0, 0, 1, 2, 3, 0, 0])}.items():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(what)
+        for p, mb in ('vendor', 20), ('nvdata', 8):
+            img = self.d / (p + '.img')
+            subprocess.run(['mke2fs', '-q', '-t', 'ext4', '-O', '^metadata_csum,^64bit', '-E', 'root_owner=0:0', '-d', str(self.d / p), str(img), '%dM' % mb], check=True)
+            self.put(p, img)
 
     def sums(self):
         n = self.d / 'data/igor-new'
@@ -137,11 +163,11 @@ class Device:
             return f.read(n)
 
     def message(self, text):
-        self.put('misc', text.encode().ljust(32, b'\0'))
+        self.put(self.letters, text.encode().ljust(32, b'\0'))
 
     def start(self, until, seconds=240):
         """Starts it as its bootloader would, until one of the words is said or it restarts by itself."""
-        if not self.get('misc', 32).startswith(b'boot-'):
+        if not self.get(self.letters, 32).startswith(b'boot-'):
             return 'FIRE OS'
         self.message('')    # the bootloader forgets it as soon as it has read it
         b = self.get('recovery', 16 << 20)
@@ -149,7 +175,8 @@ class Device:
         ramdisk = b[2048 + (ks + 2047) // 2048 * 2048:][:rs]
         old = b[64:576].split(b'\0')[0] == b'old'
         (self.d / 'rd').write_bytes(ramdisk + bytes(-len(ramdisk) % 4) + (self.d / 'extra').read_bytes())
-        cmd = [QEMU, '-M', 'virt', '-cpu', 'cortex-a15', '-smp', '2', '-m', '512', '-nographic', '-no-reboot', '-nic', 'none', '-kernel', str(self.kernel / 'vmlinuz'), '-initrd', str(self.d / 'rd'),
+        qemu = [os.environ.get('QEMU64', 'qemu-system-aarch64'), '-cpu', 'cortex-a57', '-m', '1024'] if self.wide else [os.environ.get('QEMU', 'qemu-system-arm'), '-cpu', 'cortex-a15', '-m', '512']
+        cmd = [*qemu, '-M', 'virt', '-smp', '2', '-nographic', '-no-reboot', '-nic', 'none', '-kernel', str(self.kernel / 'vmlinuz'), '-initrd', str(self.d / 'rd'),
                '-append', b[64:576].split(b'\0')[0].decode() + ' console=ttyAMA0 loglevel=7 rdinit=/vm panic=5' + ' vm=' + self.say,
                '-drive', 'if=none,id=d,format=raw,file=' + str(self.disk), '-device', 'virtio-blk-device,drive=d']
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)

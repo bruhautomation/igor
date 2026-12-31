@@ -86,9 +86,10 @@ type File struct {
 	} `yaml:"backlight"`
 	Touch struct {
 		Part `yaml:",inline"`
-		Swap bool   `yaml:"swap"`
-		Flip string `yaml:"flip"` // x, y or xy
-		Max  [2]int `yaml:"max"`
+		Or   []string `yaml:"or_named"` // one model can come with one panel or another
+		Swap bool     `yaml:"swap"`
+		Flip string   `yaml:"flip"` // x, y or xy
+		Max  [2]int   `yaml:"max"`
 	} `yaml:"touch"`
 	Speaker struct {
 		Part    `yaml:",inline"`
@@ -235,7 +236,7 @@ func (f *File) Check(folder string) error {
 	for what, by := range map[string]string{"screen": f.Screen.KnownBy, "touch": f.Touch.KnownBy, "speaker": f.Speaker.KnownBy, "microphone": f.Mic.KnownBy} {
 		say(slices.Contains([]string{"", "measured", "listed", "vendor", "reported", "unknown"}, by), "%s: known_by %q is not measured, listed, vendor, reported or unknown", what, by)
 	}
-	one("screen", f.Screen.Driver, "", "drm")
+	one("screen", f.Screen.Driver, "", "drm", "fb")
 	say(f.Screen.Driver == "" || f.Screen.Size[0] > 0 && f.Screen.Size[1] > 0, "screen: its size is needed")
 	if _, ok := hw.TurnTo(f.Screen.Stands, 1, 2); f.Screen.Stands != "" {
 		say(ok, "screen: it cannot stand %q", f.Screen.Stands)
@@ -301,8 +302,12 @@ func (f *File) Check(folder string) error {
 func (f *File) Open() *hw.Device {
 	d := &hw.Device{ID: f.ID, Maker: f.Maker, Model: f.Name, Boost: linux.Boost()}
 	lack := func(what string, err error) { slog.Warn("Hardware did not start", "what", what, "err", err) }
-	if f.Screen.Driver == "drm" {
-		if s, err := linux.OpenDRM(f.Screen.Path); err != nil {
+	if f.Screen.Driver != "" {
+		open := linux.OpenDRM
+		if f.Screen.Driver == "fb" {
+			open = linux.OpenFB
+		}
+		if s, err := open(f.Screen.Path); err != nil {
 			lack("screen", err)
 		} else {
 			d.Screen, d.Stands = s, f.Screen.Stands
@@ -320,7 +325,7 @@ func (f *File) Open() *hw.Device {
 		for _, c := range f.Touch.Flip {
 			a.FlipX, a.FlipY = a.FlipX || c == 'x', a.FlipY || c == 'y'
 		}
-		d.Touch = linux.OpenTouch(f.Touch.Name, a)
+		d.Touch = linux.OpenTouch(append([]string{f.Touch.Name}, f.Touch.Or...), a)
 	}
 	if len(f.Buttons.Keys) > 0 {
 		d.Keys, d.Buttons = linux.OpenKeys(f.Buttons.Names, f.Buttons.Keys), f.ButtonNames()
@@ -445,7 +450,7 @@ func (f *File) Needs() (out []string) {
 	if f.Camera.Driver == "raw" {
 		add(f.camera().Files()...)
 	}
-	names := append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name)
+	names := append(append(slices.Clone(f.Buttons.Names), f.Touch.Name, f.Vibration.Name, f.Mute.Name), f.Touch.Or...)
 	add(linux.Inputs(names...)...)
 	slices.Sort(out)
 	return out

@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -31,6 +32,7 @@ const (
 	tellLink   = 1<<30 | 4<<16 | 0xa0<<8 | 5
 	tellCount  = 1<<30 | 4<<16 | 0xa0<<8 | 14
 	tellPart   = 1<<30 | 4<<16 | 0xa0<<8 | 15
+	tellRom    = 1<<30 | 4<<16 | 0xa0<<8 | 31
 
 	inside = 2<<4 | 3 // the link of a radio that is in the chip itself
 )
@@ -64,7 +66,7 @@ func node(path string, major, minor uint32) error {
 // number finds a driver's number in the kernel's list of them.
 func number(devices, name string) (uint32, bool) {
 	for l := range strings.Lines(devices) {
-		if f := strings.Fields(l); len(f) == 2 && f[1] == name {
+		if f := strings.Fields(l); len(f) == 2 && strings.EqualFold(f[1], name) { // their case differs between kernels
 			n, err := strconv.Atoi(f[0])
 			return uint32(n), err == nil
 		}
@@ -124,10 +126,15 @@ type part struct {
 // parts are the files in a folder. The radio takes the last of them first, and each says by itself where it goes.
 func parts(folder string) (out []part, err error) {
 	files, _ := filepath.Glob(filepath.Join(folder, "*_hdr.bin"))
+	all := len(files)
+	files = slices.DeleteFunc(files, func(f string) bool { return strings.Contains(filepath.Base(f), "_ram_") }) // see roms
 	slices.Sort(files)
 	for i, f := range files {
-		p := part{Order: uint32(len(files) - i)}
-		if copy(p.Path[:len(p.Path)-1], f) != len(f) {
+		p, name := part{Order: uint32(len(files) - i)}, f
+		if len(files) < all { // the drivers that have those look for all of them by name alone
+			name = filepath.Base(f)
+		}
+		if copy(p.Path[:len(p.Path)-1], name) != len(name) {
 			return nil, fmt.Errorf("%s: too long a name", f)
 		}
 		b, err := os.ReadFile(f)
@@ -146,15 +153,96 @@ func parts(folder string) (out []part, err error) {
 	return out, nil
 }
 
+// roms are the files newer radios want instead: soc<n>_<m>_ram_<which>_<...>_hdr.bin, one for each of the radio's
+// jobs. The driver numbers the jobs, and each file says by itself where it goes.
+func roms(folder string) (out []part, err error) {
+	files, _ := filepath.Glob(filepath.Join(folder, "soc*_ram_*_hdr.bin"))
+	slices.Sort(files)
+	for _, f := range files {
+		p, name := part{}, filepath.Base(f)
+		switch _, which, _ := strings.Cut(name, "_ram_"); {
+		case strings.HasPrefix(which, "bt_"):
+			p.Order = 0
+		case strings.HasPrefix(which, "wifi_"):
+			p.Order = 3
+		case strings.HasPrefix(which, "mcu_"):
+			p.Order = 4
+		default:
+			continue
+		}
+		if copy(p.Path[:len(p.Path)-1], name) != len(name) {
+			return nil, fmt.Errorf("%s: too long a name", f)
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		if len(b) < 32 {
+			return nil, fmt.Errorf("%s is not whole", f)
+		}
+		copy(p.Where[:], b[24:28])
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// modules are the drivers in the folder "modules" beside the radio's software, the first by itself.
+func modules(folder string) (first, rest []string) {
+	for i, name := range []string{"wmt_drv.ko", "wmt_chrdev_wifi.ko", "wlan_drv_*.ko", "bt_drv.ko"} {
+		f, _ := filepath.Glob(filepath.Join(folder, "modules", name))
+		if i == 0 {
+			first = f
+		} else {
+			rest = append(rest, f...)
+		}
+	}
+	return first, rest
+}
+
+// calibrate hands over the unit's own calibration. The driver takes it only in exactly its length, and the maker's
+// file ends with a sum of its own.
+func calibrate(w io.Writer, own []byte) (err error) {
+	for cut := range min(9, len(own)) {
+		if _, err = w.Write(append([]byte("WR-BUF:NVRAM"), own[:len(own)-cut]...)); err == nil {
+			return nil
+		}
+	}
+	return err
+}
+
+func load(files []string) {
+	for _, name := range files {
+		f, err := os.Open(name)
+		if err == nil {
+			err = unix.FinitModule(int(f.Fd()), "", 0)
+			f.Close()
+		}
+		if err != nil && err != unix.EEXIST {
+			log.Printf("the driver %s: %v", filepath.Base(name), err)
+		}
+	}
+}
+
 // radio wakes the Wi-Fi, and then answers its driver for good: it asks again whenever the radio starts over.
 func radio(folder string) error {
 	files, err := parts(folder)
 	if err != nil {
 		return err
 	}
+	ram, err := roms(folder)
+	if err != nil {
+		return err
+	}
+	// Where the drivers are not in the kernel, the first of them has to be there before the chip is asked, and the
+	// others want it to be awake.
+	first, rest := modules(folder)
+	if _, ok := driver("wmtdetect"); !ok {
+		load(first)
+	}
 	if err := chip(); err != nil {
 		return err
 	}
+	load(rest)
 	n, _ := driver(main_)
 	f, err := open("/dev/stpwmt", n, 0)
 	if err != nil {
@@ -181,6 +269,11 @@ func radio(folder string) error {
 		}
 		w, err := open("/dev/wmtWifi", n, 0)
 		if err == nil {
+			if own, _ := os.ReadFile(filepath.Join(folder, "calibration")); len(own) > 0 { // this unit's, from its factory
+				if err := calibrate(w, own); err != nil {
+					log.Print("the unit's own calibration was not taken: ", err)
+				}
+			}
 			_, err = w.WriteString("1") // comes back when the radio runs, some thirteen seconds later
 			w.Close()
 		}
@@ -205,12 +298,21 @@ func radio(folder string) error {
 			continue
 		}
 		say := "fail"
-		if strings.HasPrefix(q, "srh_patch") {
-			if err := hand(f, files); err != nil {
-				log.Print("the radio's software: ", err)
-			} else {
-				say = "ok"
+		var wrong error
+		switch {
+		case strings.HasPrefix(q, "srh_patch"):
+			wrong = hand(f, files)
+		case strings.HasPrefix(q, "srh_rom_patch") && len(ram) > 0:
+			for i := range ram {
+				wrong = errors.Join(wrong, give(f, tellRom, &ram[i]))
 			}
+		default:
+			wrong = errors.New("nothing here knows that")
+		}
+		if wrong != nil {
+			log.Print("the radio's software: ", wrong)
+		} else {
+			say = "ok"
 		}
 		log.Printf("the radio asks for %q: %s", q, say)
 		if _, err := f.WriteString(say); err != nil {

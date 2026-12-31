@@ -73,6 +73,57 @@ func TestBootImage(t *testing.T) {
 	}
 }
 
+// Version 2 has the device tree in the image as well, and some have changes to it.
+func TestBootImageWithTree(t *testing.T) {
+	kernel, tree := bytes.Repeat([]byte("kernel"), 700), bytes.Repeat([]byte("tree"), 900)
+	for _, over := range [][]byte{nil, bytes.Repeat([]byte("over"), 1300)} {
+		h := maker(2, kernel)[:2048]
+		at := 2048 + 6144 + 2048 // the kernel's pages, and one for the start-up system
+		binary.LittleEndian.PutUint32(h[1644:], 1660)
+		binary.LittleEndian.PutUint32(h[1648:], uint32(len(tree)))
+		binary.LittleEndian.PutUint64(h[1652:], 0x47880000)
+		if over != nil {
+			binary.LittleEndian.PutUint32(h[1632:], uint32(len(over)))
+			binary.LittleEndian.PutUint64(h[1636:], uint64(at))
+		}
+		img := h
+		for _, p := range [][]byte{kernel, []byte("older"), over, tree} {
+			img = append(append(img, p...), make([]byte, -len(p)&2047)...)
+		}
+		img = append(img, make([]byte, 4096)...)
+		start := bytes.Repeat([]byte("start"), 1000)
+		out := filepath.Join(t.TempDir(), "out")
+		if err := build(keep(t, "like", img), "", keep(t, "initrd", start), "igor.installed", nil, 1<<20, out); err != nil {
+			t.Fatal(err)
+		}
+		m, err := read(out)
+		if err != nil || !bytes.Equal(m.kernel, kernel) || !bytes.Equal(m.tree, tree) || !bytes.Equal(m.over, over) {
+			t.Fatalf("something got lost: %v, %d %d %d", err, len(m.kernel), len(m.tree), len(m.over))
+		}
+		b, _ := os.ReadFile(out)
+		if !bytes.Equal(b[1644:1660], h[1644:1660]) {
+			t.Error("the tree's size or its place in memory changed")
+		}
+		if over != nil {
+			if at := binary.LittleEndian.Uint64(b[1636:]); !bytes.HasPrefix(b[at:], over) {
+				t.Error("the changes to the tree are not where the header says")
+			}
+		}
+		sum := sha1.New()
+		for _, p := range [][]byte{kernel, start, nil, over, tree} {
+			sum.Write(p)
+			binary.Write(sum, binary.LittleEndian, uint32(len(p)))
+		}
+		if !bytes.Equal(b[576:596], sum.Sum(nil)) || len(b)%2048 != 0 {
+			t.Error("the sum is wrong")
+		}
+		cut := img[:len(img)-4096-3000]
+		if build(keep(t, "cut", cut), "", keep(t, "initrd", start), "", nil, 1<<20, out) == nil {
+			t.Error("a tree that is not whole was taken")
+		}
+	}
+}
+
 func TestBootImageRefuses(t *testing.T) {
 	kernel := make([]byte, 5000)
 	like, start := keep(t, "like", maker(0, kernel)), keep(t, "initrd", []byte("start"))

@@ -43,6 +43,7 @@ is, never what.
 | `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64`, or the chip itself for a microcontroller |
 | `route` | `linux`, `echo`, `pc`, `android`, or `esphome` for a microcontroller |
 | `status` | `described`: only facts so far, nobody has run Igor on one. Then `experimental`, `supported`, `unmaintained` |
+| `known_as` | How the installer recognizes it: `file` and `is`, or `model`, the word its maker's Android gives itself in `vendor`'s `build.prop` |
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
 | `not_the_same_as` | Models that look alike and are not |
@@ -56,9 +57,9 @@ Any part may be `none` or `unknown` instead of a description.
 
 | Part | `driver` | Its values |
 |---|---|---|
-| `screen` | `drm` | `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
-| `backlight` | `sysfs` | `curve` |
-| `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
+| `screen` | `drm`, `fb` | `fb` is the older way, `/dev/fb0`. `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
+| `backlight` | `sysfs` | `curve`. It is found in `/sys/class/backlight`, or as `lcd-backlight` among the lights |
+| `touch` | `input` | `name`, `or_named` for models that come with one panel or another, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
 | `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing`, `jack` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |

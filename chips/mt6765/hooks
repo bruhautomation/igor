@@ -1,0 +1,21 @@
+# Sourced by the first program, on the maker's 4.9 kernel: early before storage is used, late once it is there.
+early() {
+  # The bootloader starts this partition for as long as it is told so. An empty message starts Android.
+  for i in $(seq 1 40); do M=$(part para || part misc) && break; sleep .25; done; mdev -s
+  [ "$(head -c 32 "$M" | tr -cd 'a-z-')" = boot-recovery ] || { { printf boot-recovery; head -c 32 /dev/zero; } | head -c 32 | dd of=$M bs=32 count=1 conv=notrunc 2>/dev/null; sync; }
+  printf 'null 0:0 666\nzero 0:0 666\nfull 0:0 666\nrandom 0:0 666\nurandom 0:0 666\ntty 0:0 666\nptmx 0:0 666\n' > /etc/mdev.conf
+  echo 2 > /sys/class/udc/musb-hdrc/device/cmode 2>/dev/null      # be a USB device without waiting for the charger to say so
+}
+# The radio's drivers and software are the maker's, on the partition they came on, which nothing here writes to.
+late() {
+  R=/run/radio; mkdir -p /vendor $R/nv
+  mount -t ext4 -o ro,noload $(part vendor) /vendor && [ -s /vendor/lib/modules/wmt_drv.ko ] || { say "the radio's software is not on this unit: no Wi-Fi"; return; }
+  ln -s /vendor/firmware/* $R/; ln -s /vendor/lib/modules $R/modules; printf /vendor/firmware > /sys/module/firmware_class/parameters/path
+  # This unit's own calibration and addresses, from its factory.
+  if mount -t ext4 -o ro,noload $(part nvdata) $R/nv; then
+    cp $R/nv/APCFG/APRDEB/WIFI $R/calibration
+    A=$(head -c 6 $R/nv/APCFG/APRDEB/BT_Addr | hexdump -v -e '5/1 "%02x:" 1/1 "%02x"'); case $A in 00:00:00:00:00:00|ff:ff:ff:ff:ff:ff|'') ;; *) echo "$A" > $R/address; chmod 644 $R/address;; esac
+    umount $R/nv
+  else say "this unit's calibration cannot be read"; fi
+  (igorstart radio $R > /run/radio.log 2>&1; say "the radio's helper ended: $(tail -1 /run/radio.log)") &
+}

@@ -380,7 +380,8 @@ const byDark = d => d.all.has('night.dark') && val(d, 'night.on') && val(d, 'nig
 const SENSES = [
   ['light', 'Light', s => s.id == 'light', 'How bright the room is, measured beside the screen.'], ['motion', 'Position', s => s.id == 'motion' || s.id.startsWith('turning'), 'How the device is held or stands.'],
   ['near', 'Proximity', s => s.id == 'near', 'Whether something is in front of the screen.'], ['battery', 'Battery', s => s.id == 'battery' || s.id == 'heat.battery'], ['heat', 'Temperature inside', s => s.id.startsWith('heat.') && s.id != 'heat.battery', 'How warm the device itself is, not the room.'],
-  ['sound', 'Sound', s => s.id == 'sound', 'How loud it is at the microphone. Only the loudness is shown here.'], ['more', 'More', s => /^(near\.|humidity|pressure)/.test(s.id)], ['wifi', 'Wi-Fi', s => s.id == 'wifi'],
+  ['sound', 'Sound', s => s.id == 'sound', 'How loud it is at the microphone. Only the loudness is shown here.'], ['jack', 'Headphone jack', s => s.id == 'jack'], ['bluetooth', 'Bluetooth', s => s.id == 'bluetooth'], ['wifi', 'Wi-Fi', s => s.id == 'wifi'],
+  ['more', 'More', s => !SENSES.some(([id, , is]) => id != 'more' && is(s))],   // whatever has no place of its own
 ];
 // A bar from pitch dark to full daylight; what the eye calls twice as bright is ten times the light.
 function meter(v, below) {

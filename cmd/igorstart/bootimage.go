@@ -18,6 +18,8 @@ type image struct {
 	page    int
 	version uint32 // of the layout: 0, 1 or 2
 	kernel  []byte
+	tree    []byte // the device tree, in version 2
+	over    []byte // changes to it, which some makers put into the image of their recovery system
 }
 
 const (
@@ -25,8 +27,9 @@ const (
 	atPage, atVersion            = 36, 40
 	atCmdline, cmdlineSize       = 64, 512
 	atSum                        = 576
-	atMore, moreSize             = 608, 1024 // more of the command line
-	atRecovery, atHead           = 1632, 1644
+	atMore, moreSize             = 608, 1024  // more of the command line
+	atRecovery, atHead           = 1632, 1644 // the changes to the device tree: how long, and where in the image
+	atTree                       = 1648
 )
 
 func (m image) pages(n int) int { return (n + m.page - 1) / m.page * m.page }
@@ -56,7 +59,28 @@ func read(path string) (m image, err error) {
 	if _, err := f.ReadAt(m.kernel, int64(m.page)); err != nil {
 		return m, fmt.Errorf("%s is not whole: %w", path, err)
 	}
-	return m, nil
+	if m.version == 0 {
+		return m, nil
+	}
+	next := int64(m.page) + int64(m.pages(size)+m.pages(int(at(atInitrd)))+m.pages(int(at(atSecond))))
+	more := func(what string, n int) ([]byte, error) {
+		if n > 32<<20 {
+			return nil, fmt.Errorf("%s: %s is not laid out as expected", path, what)
+		}
+		b := make([]byte, n)
+		if _, err := f.ReadAt(b, next); err != nil && n > 0 {
+			return nil, fmt.Errorf("%s: %s is not whole: %w", path, what, err)
+		}
+		next += int64(m.pages(n))
+		return b, nil
+	}
+	if m.version == 1 {
+		return m, nil
+	}
+	if m.over, err = more("what changes the device tree", int(at(atRecovery))); err == nil {
+		m.tree, err = more("the device tree", int(at(atTree)))
+	}
+	return m, err
 }
 
 // build writes an image like another one, with its own start-up system.
@@ -106,10 +130,17 @@ func (m image) with(start []byte, cmdline string) ([]byte, error) {
 	clear(h[atMore : atMore+moreSize])
 	parts := [][]byte{m.kernel, start, nil}
 	if m.version > 0 {
-		clear(h[atRecovery:atHead]) // no recovery system inside
-		parts = append(parts, nil)
-	} else {
-		parts = append(parts, nil)
+		clear(h[atRecovery:atHead])
+	}
+	parts = append(parts, m.over)
+	at := m.page + m.pages(len(m.kernel)) + m.pages(len(start))
+	if len(m.over) > 0 {
+		put(atRecovery, len(m.over))
+		put(atRecovery+4, at)
+	}
+	if m.version > 1 {
+		put(atTree, len(m.tree))
+		parts = append(parts, m.tree)
 	}
 	sum := sha1.New()
 	for _, p := range parts {
@@ -118,10 +149,12 @@ func (m image) with(start []byte, cmdline string) ([]byte, error) {
 	}
 	clear(h[atSum : atSum+32])
 	copy(h[atSum:], sum.Sum(nil))
-	img := make([]byte, m.page+m.pages(len(m.kernel))+m.pages(len(start)))
+	img := make([]byte, at+m.pages(len(m.over))+m.pages(len(m.tree)))
 	copy(img, h)
 	copy(img[m.page:], m.kernel)
 	copy(img[m.page+m.pages(len(m.kernel)):], start)
+	copy(img[at:], m.over)
+	copy(img[at+m.pages(len(m.over)):], m.tree)
 	return img, nil
 }
 

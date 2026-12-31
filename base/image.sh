@@ -21,6 +21,6 @@ payload() {
   cp base/takeover chips/$CHIP/bootset "$W/"; [ ! -f chips/$CHIP/chip ] || cp chips/$CHIP/chip "$W/"
   [ ! -f "$OUT/kernel" ] || cp "$OUT/kernel" "$W/"
   cp "$WORK/igorstart" "$WORK/device.env" "$W/"; tar xOf "$WORK/tools.tar" bin/busybox.static > "$W/busybox"; chmod 755 "$W/busybox" "$W/igorstart"
-  sed -n '/^known_as:/,/^[a-z]/s/.*\(A[0-9A-Z]\{11,\}\).*/\1/p' devices/$D/device.yaml | sort -u > "$W/ids"
+  sed -n -e '/^known_as:/,/^[a-z]/s/.*\(A[0-9A-Z]\{11,\}\).*/\1/p' -e 's/^known_as: *{ *model: *\([^ }]*\).*/\1/p' devices/$D/device.yaml | sort -u > "$W/ids"
   (cd "$W" && sha256sum $(ls | grep -v '^sums$') > sums && tar --owner=0 --group=0 --numeric-owner --sort=name --mtime="@$SOURCE_DATE_EPOCH" -cf - . | gzip -1n > "$1")
 }

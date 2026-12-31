@@ -25,6 +25,9 @@ type backlight struct {
 // OpenBacklight finds a backlight. curve bends the numbers so that half looks like half.
 func OpenBacklight(curve float64) (hw.Backlight, error) {
 	all, _ := filepath.Glob("/sys/class/backlight/*")
+	if len(all) == 0 { // where makers of phones and tablets had it before there was a place for it
+		all, _ = filepath.Glob("/sys/class/leds/lcd-backlight")
+	}
 	if len(all) == 0 {
 		return nil, errors.New("no backlight")
 	}

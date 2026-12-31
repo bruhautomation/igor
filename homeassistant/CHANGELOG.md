@@ -1,5 +1,17 @@
 # Changes
 
+## 0.7.1
+
+### App
+
+- **The page Sensors shows Bluetooth and the headphone jack**: how many Bluetooth devices each one hears, and whether something is plugged
+  in. They were left out.
+
+### Devices
+
+- **A new tablet is prepared: the Lenovo Tab M10 FHD Plus (TB-X606F).** Installing and going back were rehearsed on an emulated one. Nobody
+  has started Igor on a real one yet.
+
 ## 0.7.0
 
 ### App

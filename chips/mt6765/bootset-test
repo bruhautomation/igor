@@ -1,0 +1,32 @@
+#!/bin/bash
+# The start-up system goes in, stays when it is the same, and the one before comes back: bootset-test <bootset>
+# Needs igorstart on the PATH, or builds it.
+B=$(realpath "$1"); T=$(mktemp -d); export BOOT_TEST=$T; trap 'rm -rf "$T"' EXIT; mkdir $T/igor-os $T/a $T/b $T/bin; n=0
+command -v igorstart > /dev/null || { (cd "$(dirname "$B")/../.." && go build -o $T/bin/igorstart ./cmd/igorstart) || exit 1; export PATH=$T/bin:$PATH; }
+ok() { n=$((n+1)); if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; exit 1; fi; }
+# <file> <kernel> <start-up system>
+image() { python3 - "$@" <<'P'
+import struct, sys
+out, kernel, ramdisk, tree = sys.argv[1], sys.argv[2].encode() * 900, sys.argv[3].encode() * 50, (sys.argv[2] + '-tree').encode() * 300
+h = b'ANDROID!' + struct.pack('<10I', len(kernel), 0x40080000, len(ramdisk), 0x51b00000, 0, 0x40f00000, 0x47880000, 2048, 2, 7)
+h = h.ljust(1644, b'\0') + struct.pack('<2IQ', 1660, len(tree), 0x47880000)
+pad = lambda b: b + bytes(-len(b) % 2048)
+open(out, 'wb').write((pad(h) + pad(kernel) + pad(ramdisk) + pad(tree)).ljust(65536, b'\0'))
+P
+}
+image $T/recovery theirs old; image $T/boot maker droid; cp $T/recovery $T/first; cp $T/boot $T/droid
+echo one-in > $T/a/initrd; echo two-in > $T/b/initrd
+sh $B new $T/a 1; ok "it goes in" "[ $? = 0 ] && grep -aq one-in $T/recovery && grep -aq igor.installed $T/recovery"
+ok "with the maker's kernel and device tree" "grep -aq makermaker $T/recovery && grep -aq maker-tree $T/recovery && ! grep -aq theirs $T/recovery"
+ok "what starts Android is as it was" "cmp -s $T/boot $T/droid"
+ok "the partition keeps its size" "[ $(stat -c %s $T/recovery) = 65536 ]"
+sh $B new $T/a 1; ok "the same is left alone" "[ $? = 3 ]"
+sh $B back; ok "the one before comes back, whole" "cmp -s $T/recovery $T/first && [ ! -e $T/igor-os/boot.sum ] && [ ! -e $T/igor-os/boot.old ]"
+sh $B new $T/a 1; sh $B good; ok "a good one stays" "[ ! -e $T/igor-os/boot.old ] && sh $B new $T/a 1; [ \$? = 3 ]"
+sh $B new $T/b 2; ok "another one goes in" "grep -aq two-in $T/recovery"
+sh $B back; ok "and back to ours" "grep -aq one-in $T/recovery"; sh $B new $T/a 1; ok "which is known again" "[ $? = 3 ]"
+rm -f $T/b/initrd; sh $B new $T/b 3 > /dev/null; ok "nothing to put in: nothing happens" "[ $? = 1 ] && grep -aq one-in $T/recovery"
+head -c 70000 /dev/urandom > $T/b/initrd; sh $B new $T/b 3 > /dev/null 2>&1; ok "too large: nothing happens" "[ $? = 1 ] && grep -aq one-in $T/recovery"
+head -c 9000 /dev/zero > $T/boot; echo three-in > $T/b/initrd
+sh $B new $T/b 3; ok "without the maker's kernel, the one in use stays" "[ $? = 0 ] && grep -aq maker $T/recovery && grep -aq three-in $T/recovery"
+echo "bootset: $n checks"

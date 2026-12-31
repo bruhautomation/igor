@@ -2,11 +2,11 @@
 """Packs a start-up system: the small Linux from alpine.py with files of ours, as the archive a kernel unpacks
 into memory. The same input gives the same bytes, on any computer, without root.
 
-    initrd.py <out.xz> <linux.tar> [without=<beginning of a path>]... [only=<folder>/<name>,<name>...]... [<path>=<file>[:755]]...
+    initrd.py <out> <linux.tar> [packed=gzip] [without=<beginning of a path>]... [only=<folder>/<name>,<name>...]... [<path>=<file>[:755]]...
 
-Of a folder with `only`, just the named files are kept, and all of them have to be there.
+Packed as xz, or as gzip for kernels that know no better. Of a folder with `only`, just the named files are kept, and all of them have to be there.
 """
-import io, lzma, os, stat, sys, tarfile
+import gzip, io, lzma, os, stat, sys, tarfile
 from pathlib import Path
 
 NODES = {'dev/console': (5, 1, 0o600), 'dev/null': (1, 3, 0o666), 'dev/kmsg': (1, 11, 0o600)}
@@ -17,6 +17,7 @@ def main():
         sys.exit(__doc__)
     out, base, rest = sys.argv[1], sys.argv[2], [a.split('=', 1) for a in sys.argv[3:]]
     without = tuple(v for k, v in rest if k == 'without')
+    old = ['packed', 'gzip'] in rest
     only = [v.rpartition('/') for k, v in rest if k == 'only']
     only = [(folder + '/', names.split(',')) for folder, _, names in only]
     things = {}    # path: (mode, data, device)
@@ -34,7 +35,7 @@ def main():
     if missing:
         sys.exit('not in the packages: ' + ' '.join(missing))
     for path, file in rest:
-        if path in ('without', 'only'):
+        if path in ('packed', 'without', 'only'):
             continue
         file, _, mode = file.partition(':') if not Path(file).exists() else (file, '', '')
         data = Path(file).read_bytes()
@@ -58,7 +59,7 @@ def main():
     for n, path in enumerate(sorted(things), 1):
         entry(n, path, *things[path])
     entry(0, 'TRAILER!!!', 0, b'', (0, 0))
-    packed = lzma.compress(b.getvalue(), format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32, preset=9 | lzma.PRESET_EXTREME)
+    packed = gzip.compress(b.getvalue(), 9, mtime=0) if old else lzma.compress(b.getvalue(), format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32, preset=9 | lzma.PRESET_EXTREME)
     Path(out).write_bytes(packed)
     print('%s: %d files, %.1f MB in memory, %.1f MB packed' % (out, len(things), b.tell() / 1e6, len(packed) / 1e6))
 

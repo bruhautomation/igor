@@ -1,0 +1,6 @@
+chip: mt6765
+maker: MediaTek                           # also sold as Helio P22, P22T and MT8768
+cpu: arm64
+kernel: { from: unknown, tested: none, license: GPL-2.0 }
+bootloader: { name: unknown, from: unknown }
+tested_on: []

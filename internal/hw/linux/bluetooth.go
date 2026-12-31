@@ -30,6 +30,9 @@ func RadioFile(path string) func() (io.ReadWriteCloser, error) {
 func RadioFrom(door string) func() (io.ReadWriteCloser, error) {
 	return func() (io.ReadWriteCloser, error) {
 		c, err := net.DialTimeout("unix", door, 3*time.Second)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, errors.New("the system under this version of Igor is older and cannot lend it the radio")
+		}
 		if err != nil {
 			return nil, err
 		}

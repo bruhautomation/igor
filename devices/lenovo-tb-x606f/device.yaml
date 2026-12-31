@@ -1,0 +1,84 @@
+# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Nobody has run Igor on one yet. What is here comes from Lenovo's
+# kernel source and Android 10, and from others who ran a Linux of their own on it.
+format: 1
+id: lenovo-tb-x606f
+name: Tab M10 FHD Plus
+maker: Lenovo
+model: TB-X606F
+known_as: { model: TB-X606F }      # on its vendor partition, whatever runs on it
+not_the_same_as: [TB-X606X, TB-X606FA, TB-X606V]   # with a phone radio, with the smart dock, and another firmware
+chip: mt6765
+cpu: arm64
+memory_mb: 4096                    # some have 2048
+storage_gb: 64                     # some have 32
+
+route: android
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: Android stays in its own partitions; Lenovo's rescue tool writes all of it again
+  tested: unknown
+  never: write the preloader, lk or tee1, or format all in a flashing tool
+
+screen:
+  known_by: reported
+  size: [1200, 1920]               # the panel is upright; the tablet is held on its long side
+  stands: landscape                # which of the two ways is up is to be checked
+  driver: fb
+  diagonal_in: 10.3
+backlight: { driver: sysfs, curve: 1.6 }
+touch:
+  known_by: listed
+  driver: input
+  name: mtk-tpd                    # with one of the five panels Lenovo built in; others say
+  or_named: [fts_ts, NVTCapacitiveTouchScreen]
+
+speaker:
+  known_by: listed
+  driver: alsa
+  path: /dev/snd/pcmC0D0p
+  buffer_frames: [4096, 8192]
+  period_frames: 1024
+  volume: { card: /dev/snd/controlC0, range_db: 40 }   # the program does the volume
+  before_opening:
+    - { name: Ext_Speaker_Amp_Switch, value: "Off" }
+  once_playing:                    # both amplifiers
+    - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
+microphone:
+  known_by: listed
+  driver: alsa
+  path: /dev/snd/pcmC0D1c
+  count: 1                         # there are two; the second comes when the first is heard
+  gain: 4                          # a first value
+  card: /dev/snd/controlC0
+  before_opening:
+    - { name: Audio_MicSource1_Setting, value: ADC1 }
+    - { name: Audio_ADC_1_Switch, value: "On" }
+    - { name: Audio_Preamp1_Switch, value: IN_ADC1 }
+    - { name: Audio_Preamp2_Switch, value: IN_ADC1 }
+
+lights: none
+buttons:
+  known_by: listed
+  names: [mtk-kpd]
+  keys: { 116: power, 115: volume-up, 114: volume-down }
+mute: none
+sensors: none                      # behind a processor of their own, which the bootloader leaves asleep when it starts this way
+vibration: none
+camera: none                       # it has two, with no driver here
+
+bluetooth: { driver: file, path: /dev/stpbt, address: /run/radio/address }
+
+wifi:
+  known_by: listed
+  calibration: per-unit            # read from the tablet itself, at every start
+  power_saving: unknown
+  prefer: unknown
+battery:
+  present: true
+  driver: sysfs
+  volts: [3.4, 4.35]
+storage_care: normal
+badges: []

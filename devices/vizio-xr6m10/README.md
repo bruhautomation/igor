@@ -14,7 +14,7 @@ The 6-inch Android tablet that came with Vizio's SmartCast televisions. Igor rep
 | Battery and charging | Yes | Held at about 80% while plugged in, and charged at 10 to 45 °C only. Switching off when empty is not tested |
 | Updates over Wi-Fi | Yes | A version that does not start goes back to the one before |
 | Live cameras | Up to 1920x1080 | A 4K camera shows single pictures |
-| Bluetooth | Yes | Hears sensors for Home Assistant and connects to them. A phone can play music here: not tested with a real one yet |
+| Bluetooth | Yes | Hears sensors for Home Assistant and connects to them. A phone can play music here: not tested with a real one yet. It needs the whole system from 0.7.0 on, not the program alone |
 | Camera | | It has none |
 
 ## What to know before starting
