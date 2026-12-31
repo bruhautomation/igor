@@ -12,8 +12,8 @@
 
 ### Devices
 
-- **Igor runs on the Home Assistant Voice Preview Edition.** It has the same settings, page and wake words as the others, and is updated from
-  this app. What was tested on it so far is on its own page.
+- **A first version for the Home Assistant Voice Preview Edition.** It can be set up and changed like the others, but it is not ready for
+  daily use: it does not hear yet, and its ring stays white.
 - **Forget Home Assistant** is new on each device: on its screen under **Settings**, **About**, and on its own web page.
 
 ## 0.4.3

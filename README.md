@@ -49,7 +49,7 @@ unlocked device goes back by itself to what it had right before.
 | <img src="docs/pictures/devices/amazon-biscuit.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-biscuit)**<br>2nd generation, 2016 | RS03QR | [Unlock over USB](devices/amazon-biscuit/install.md) | In use |
 | <img src="docs/pictures/devices/amazon-athena.svg" alt="" width="64"> | **[Echo Show 8](devices/amazon-athena)**<br>2nd generation, 2021 | A8H3N2 | [Unlock over USB](devices/amazon-athena/install.md) | In use |
 | <img src="docs/pictures/devices/amazon-radar.svg" alt="" width="64"> | **[Echo](devices/amazon-radar)**<br>2nd generation, 2017 | XC56PY | [Open it for three contacts](devices/amazon-radar/install.md) | In use |
-| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [No lock, over USB](devices/nabucasa-voice-pe/install.md) | New: it runs, its sound is not tested |
+| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [No lock, over USB](devices/nabucasa-voice-pe/install.md) | New: not ready for daily use, it does not hear yet |
 | <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [By hand](devices/vizio-xr6m10), no installer yet | In use |
 | <img src="docs/pictures/devices/amazon-crumpet.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-crumpet)**<br>3rd generation, 2019 | C78MP8 | No installer yet | Described: nobody has started Igor on one |
 
@@ -57,12 +57,12 @@ unlocked device goes back by itself to what it had right before.
 
 | | Echo Dot 2 | Echo Show 8 | Echo 2 | Voice PE | Vizio |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **Wake words and voice** | ● | ● | ◐ | ◐ | ● |
+| **Wake words and voice** | ● | ● | ◐ | ○ | ● |
 | **Speaker, music, chimes** | ● | ● | ● | ◐ | ● |
 | **Screen with panels** | – | ● | – | – | ● |
 | **Touch** | – | ◐ | – | – | ● |
 | **Live video from cameras** | – | ● | – | – | ● |
-| **Ring of lights** | ● | – | ● | ◐ | – |
+| **Ring of lights** | ● | – | ● | ○ | – |
 | **Buttons you can assign** | ◐ | ◐ | ◐ | ◐ | ● |
 | **Microphones off by a switch** | ● | ◐ | ● | ◐ | – |
 | **Light sensor** | ○ | ● | ● | – | ● |

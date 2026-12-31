@@ -3,6 +3,8 @@
 The small white square by Nabu Casa, with a dial in a ring of twelve lights. Igor is its firmware here: it is no computer, but a
 microcontroller. It does what the other devices do, with the same settings, and is managed in the same app.
 
+**Not ready for daily use.** In Igor 0.5.0 it does not hear, and its ring stays white. Both are being worked on.
+
 **Put Igor on it:** plug it in, open this repository in [Claude Code](https://claude.com/claude-code) and say *"Install Igor on the device I
 plugged in"*, or run `python install.py`. [The guide](install.md) also says how to go back.
 
@@ -11,10 +13,10 @@ plugged in"*, or run `python install.py`. [The guide](install.md) also says how 
 | Starts, Wi-Fi | Yes | 2.4 GHz only |
 | Home Assistant | Yes | Encrypted, with the entities the other devices have |
 | Its page and all settings | Yes | The same page as on every Igor |
-| Two microphones, wake words | Not tested | Built in, with nobody in the room to say so yet |
+| Two microphones, wake words | **No** | It does not hear in 0.5.0 |
 | Speaker, music, chimes | Not tested | |
-| Ring of lights | Not tested | It has the same colors and movements as the others |
-| Button and dial | Not tested | A press, a double press and a hold can each be given a job |
+| Ring of lights | **No** | It stays white in 0.5.0 |
+| Button and dial | Yes | A press, a double press and a hold can each be given a job; only the press is tested |
 | Mute slide | Not tested | It cuts the microphones by itself, whatever the firmware does |
 | Intercom | Not tested | |
 | Updates over Wi-Fi | Not tested | |
