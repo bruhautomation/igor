@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.19
+
+- **Update** and **Update all** work again. They did nothing in 0.3.16 to 0.3.18.
+
 ## 0.3.18
 
 - **The listening displays move with your voice**, all four of them, also on devices with quiet microphones. Each flares up when it
