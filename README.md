@@ -75,17 +75,18 @@ The [Quick Start](https://www.bruhautomation.com/igor/quickstart/) has every ste
 **Yours is not here?** Paste this into Claude Code with the device beside you. [Many more](docs/DEVICES.md) have notes to begin with.
 
 ```text
-Clone https://github.com/bruhautomation/igor. I have an old tablet, can it run Igor? If it can, let's add it.
+Clone https://github.com/bruhautomation/igor.
+I have an old tablet, can it run Igor? If it can, let's add it.
 ```
 
 ## What it looks like
 
 | | |
 |:---:|:---:|
-| <img src="docs/pictures/screen-home.webp" alt="The home screen: a large clock, the weather, a pasta timer and what is playing"><br>**Home screen**, in [eight styles](https://www.bruhautomation.com/igor/settings/#home-screen) | <img src="docs/pictures/screen-room.webp" alt="A living room panel with four scenes, a light slider, a blind and the TV"><br>**[Panels](https://www.bruhautomation.com/igor/panels/)** you arrange yourself |
-| <img src="docs/pictures/screen-lights.webp" alt="A kitchen's lights as five sliders. One is at 12% and has opened up to show 0 to 20%"><br>**[Sliders](https://www.bruhautomation.com/igor/settings/#sliders)** that zoom in below 20% | <img src="docs/pictures/screen-day.webp" alt="The coming days from a calendar beside the weather for six days"><br>**Weather and [calendars](https://www.bruhautomation.com/igor/settings/#calendars)** from Home Assistant |
-| <img src="docs/pictures/screen-voice.webp" alt="A spoken question about the weather and its answer, inside a glowing green edge"><br>**[Voice](https://www.bruhautomation.com/igor/voice/)**, also with a wake word of your own | <img src="docs/pictures/screen-intercom.webp" alt="A list of rooms to talk to, and one button for everyone"><br>**[Intercom](https://www.bruhautomation.com/igor/voice/#call-another-room)** to one room or all of them |
-| <img src="docs/pictures/screen-stars.webp" alt="A night sky with the time and the weather in a corner"><br>**[Screensavers](https://www.bruhautomation.com/igor/settings/#screensavers)**, from your photos to a night sky | <img src="docs/pictures/screen-calendar-month.webp" alt="A month with colored events, and today's and tomorrow's beside it"><br>**The month**, the week, or what is coming up |
+| <img src="docs/pictures/screen-home.webp" width="420" alt="The home screen: a large clock, the weather, a pasta timer and what is playing"><br>**Home screen**, in [eight styles](https://www.bruhautomation.com/igor/settings/#home-screen) | <img src="docs/pictures/screen-room.webp" width="420" alt="A living room panel with four scenes, a light slider, a blind and the TV"><br>**[Panels](https://www.bruhautomation.com/igor/panels/)** you arrange yourself |
+| <img src="docs/pictures/screen-lights.webp" width="420" alt="A kitchen's lights as five sliders. One is at 12% and has opened up to show 0 to 20%"><br>**[Sliders](https://www.bruhautomation.com/igor/settings/#sliders)** that zoom in below 20% | <img src="docs/pictures/screen-day.webp" width="420" alt="The coming days from a calendar beside the weather for six days"><br>**Weather and [calendars](https://www.bruhautomation.com/igor/settings/#calendars)** from Home Assistant |
+| <img src="docs/pictures/screen-voice.webp" width="420" alt="A spoken question about the weather and its answer, inside a glowing green edge"><br>**[Voice](https://www.bruhautomation.com/igor/voice/)**, also with a wake word of your own | <img src="docs/pictures/screen-intercom.webp" width="420" alt="A list of rooms to talk to, and one button for everyone"><br>**[Intercom](https://www.bruhautomation.com/igor/voice/#call-another-room)** to one room or all of them |
+| <img src="docs/pictures/screen-stars.webp" width="420" alt="A night sky with the time and the weather in a corner"><br>**[Screensavers](https://www.bruhautomation.com/igor/settings/#screensavers)**, from your photos to a night sky | <img src="docs/pictures/screen-calendar-month.webp" width="420" alt="A month with colored events, and today's and tomorrow's beside it"><br>**The month**, the week, or what is coming up |
 
 Igor drew these screens itself, with a made-up home.
 

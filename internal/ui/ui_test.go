@@ -288,7 +288,7 @@ func TestScreens(t *testing.T) {
 			b.run(time.Second)
 
 			// the intercom
-			b.Others = []kin.Peer{{ID: "k", Name: "Kitchen", Room: "Kitchen"}, {ID: "d", Name: "Dot by the bed", Room: "Bedroom"}, {ID: "l", Name: "Lab", Room: "Basement"}}
+			b.Others = []kin.Peer{{ID: "k", Name: "Kitchen", Room: "Kitchen"}, {ID: "d", Name: "Bedside Dot", Room: "Bedroom"}, {ID: "l", Name: "Den", Room: "Den"}}
 			var called []string
 			b.Do.Call = func(what, who string) { called = append(called, what+who) }
 			b.Act("intercom")
