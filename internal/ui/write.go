@@ -34,7 +34,7 @@ const longest = 60 // letters of a name
 
 // write opens the keyboard for a setting.
 func (s *Shell) write(d settings.Def) {
-	s.typing = &writing{def: d, text: []rune(s.Set.Str(d.Key)), fresh: true, big: true}
+	s.typing = &writing{def: d, text: []rune(s.Set.Str(d.Key)), fresh: true, big: named(d.Key), signs: d.Key == "device.home"}
 	s.roll, s.fling, s.rollMost = 0, 0, 0
 	if d.Key == "device.room" && s.Do.Rooms != nil {
 		s.Do.Rooms()
@@ -66,7 +66,7 @@ func (s *Shell) type_(k string) {
 func (s *Shell) titled() bool { return named(s.typing.def.Key) }
 
 // named is whether a setting is what the device is called or where it is.
-func named(key string) bool { return strings.HasPrefix(key, "device.") }
+func named(key string) bool { return strings.HasPrefix(key, "device.") && key != "device.home" }
 
 // wrote is whether it can be kept as it stands.
 func (s *Shell) wrote() bool {
@@ -223,6 +223,8 @@ func (s *Shell) drawWriting() []image.Rectangle {
 	switch {
 	case is.net != nil:
 		say = is.net.help()
+	case is.def.Key == "device.home":
+		say = is.def.Tip()
 	case !s.titled():
 		say = is.def.Help
 	case s.Signed:

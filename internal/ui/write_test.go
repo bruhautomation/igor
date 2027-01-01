@@ -53,6 +53,22 @@ func TestWrites(t *testing.T) {
 		if is := b.Set.Str("device.name"); is != "Lab Panel" || b.typing != nil || told != 1 {
 			t.Errorf("%v: the name is %q, told %d times", size, is, told)
 		}
+		open("device.home")
+		if b.typing == nil || !b.typing.signs {
+			t.Fatalf("%v: an address does not begin with digits", size)
+		}
+		for _, l := range "192.0.2.5" {
+			for i, r := range signKeys {
+				if j := strings.IndexRune(r, l); j >= 0 {
+					press("k" + string(rune('0'+i)) + " " + string(rune('0'+j)))
+				}
+			}
+		}
+		b.shoot("write-home")
+		press("ksave")
+		if is := b.Set.Str("device.home"); is != "192.0.2.5" || told != 1 {
+			t.Errorf("%v: the address is %q, told %d times", size, is, told)
+		}
 		open("device.room")
 		b.shoot("write-room")
 		press("roomLab")
