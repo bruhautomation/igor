@@ -175,6 +175,7 @@ type Shell struct {
 	nap                                   nap     // what they woke the screen from
 	slid                                  float64 // where a finger has a slider of the quick panel, 0 to 1
 	sleeping                              bool    // the screen is off
+	needs                                 bool    // there is something that is to be seen whatever the screen did
 	touched                               time.Time
 	forced                                bool // the screensaver was asked for
 	saver                                 saver
@@ -535,6 +536,7 @@ func (s *Shell) Run(ctx context.Context) {
 			s.beat()
 			s.ahead()
 		case <-go_:
+			s.rouse()
 			if s.sleeping {
 				wait, asked = time.Second, s.clock()
 				continue
@@ -711,6 +713,16 @@ func (s *Shell) Wake() {
 	s.touched = s.clock()
 	s.saved.to = 0
 	s.power(true)
+}
+
+// rouse brings the screen back when a call, a timer or an answer begins. While it is off nothing is drawn, so this cannot
+// wait for the next picture. Somebody who puts it out meanwhile has it stay out.
+func (s *Shell) rouse() {
+	is := s.Voice.Phase != voice.Idle || s.Ringing != "" || s.Call.Phase != kin.Off
+	if is && !s.needs && s.sleeping {
+		s.Wake()
+	}
+	s.needs = is
 }
 
 func (s *Shell) power(on bool) {
