@@ -470,7 +470,7 @@ func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float3
 
 // dots say which page this is.
 func (s *Shell) dots() part {
-	n, at, k, u := len(s.pages), s.seat(s.strip.v), s.look, s.u
+	n, at, k, u := len(s.pages), int(math.Round(s.strip.v)), s.look, s.u
 	if n < 2 {
 		n = 0
 	}

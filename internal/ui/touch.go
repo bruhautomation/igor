@@ -526,7 +526,7 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 	case turning:
 		v := f.from - float64(dx)/float64(s.w)
-		if most := float64(s.most()); v < 0 { // past the end it only gives a little
+		if most := float64(len(s.pages) - 1); v < 0 { // past the end it only gives a little
 			v = -.22 * (1 - math.Exp(v*2.4))
 		} else if v > most {
 			v = most + .22*(1-math.Exp((most-v)*2.4))
@@ -681,7 +681,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	case surfing:
 		s.surf.Up(id, false)
 	case turning:
-		s.strip.to = min(max(f.page+s.turned(f, vx, when(t, now).Sub(f.since) < 450*time.Millisecond), 0), float64(s.most()))
+		s.strip.to = min(max(f.page+s.turned(f, vx, when(t, now).Sub(f.since) < 450*time.Millisecond), 0), float64(len(s.pages)-1))
 		if s.strip.to != f.page {
 			s.click(surface.Swipe, 1)
 		}

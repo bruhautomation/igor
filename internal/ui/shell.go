@@ -791,7 +791,7 @@ func (s *Shell) step(by int) {
 			return
 		}
 	}
-	s.strip.to = float64(min(max(s.seat(s.strip.to)+by, 0), len(s.pages)-1))
+	s.strip.to = min(max(math.Round(s.strip.to)+float64(by), 0), float64(len(s.pages)-1))
 }
 
 // planned says whether the calendar is one of the pages to swipe to.
@@ -801,29 +801,11 @@ func (s *Shell) planned() bool { return s.Agenda != nil && s.Set.Is("calendar.pa
 func (s *Shell) Saver() { s.sleep(true) }
 
 func (s *Shell) at() page {
-	if i := s.seat(s.strip.to); i < len(s.pages) {
-		return s.pages[i]
+	i := int(math.Round(s.strip.to))
+	if i < 0 || i >= len(s.pages) {
+		return page{"home"}
 	}
-	return page{"home"}
-}
-
-// seat is which page is at a place in the row. The room's panel is the last, and past it comes the clock again: a
-// swipe leads there from the panel whichever way it goes.
-func (s *Shell) seat(v float64) int {
-	i := max(int(math.Round(v)), 0)
-	if i < len(s.pages) {
-		return i
-	}
-	return max(slices.Index(s.pages, page{"home"}), 0)
-}
-
-// most is the last place a swipe gets to.
-func (s *Shell) most() int {
-	n := len(s.pages)
-	if n > 0 && s.pages[n-1].kind == "room" {
-		return n
-	}
-	return n - 1
+	return s.pages[i]
 }
 
 // list makes the row of pages, and stays on the one that is up. A room's panel is one of them, however many it has
@@ -915,13 +897,8 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 		}
 	}
 	moving := s.strip.step(s.dt, 11)
-	if s.strip.v == s.strip.to && !s.turning() {
-		if s.strip.v >= float64(len(s.pages)) {
-			s.strip.set(float64(s.seat(s.strip.v)))
-		}
-		if s.at().kind != "room" { // it opens with its first page again
-			s.surf.Page(s.entry())
-		}
+	if s.strip.v == s.strip.to && s.at().kind != "room" && !s.turning() { // it opens with its first page again
+		s.surf.Page(s.entry())
 	}
 	moving = s.called.step(s.dt, 12) || moving
 	for _, g := range []*glide{&s.panel, &s.setting} {
@@ -1052,7 +1029,7 @@ func (s *Shell) compose(l layer, below, top *image.RGBA, t float32) {
 
 // base is the row of pages.
 func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
-	v := min(max(s.strip.v, -.25), float64(s.most())+.25)
+	v := min(max(s.strip.v, -.25), float64(len(s.pages))-.75)
 	i := int(math.Floor(v))
 	part := v - float64(i)
 	if part == 0 {
@@ -1061,7 +1038,7 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 	c := s.mixed
 	x := int(math.Round(part * float64(s.w)))
 	put := func(i, at int) {
-		if i < 0 || i > s.most() {
+		if i < 0 || i >= len(s.pages) {
 			c.Fill(image.Rect(at, 0, at+s.w, s.h), s.look.low)
 			return
 		}
@@ -1075,7 +1052,7 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 
 // page is one page's picture. up is whether it is the one that is there, or one going by.
 func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
-	switch s.pages[s.seat(float64(i))].kind {
+	switch s.pages[i].kind {
 	case "calendar":
 		return s.calendar.outOf(s.drawCalendar())
 	case "weather":

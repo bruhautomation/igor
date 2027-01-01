@@ -103,7 +103,7 @@ every few minutes, and does not change events.
 ## Gestures
 
 Swipe left and right between the clock, the room page and the pages beside them. The buttons at the bottom of the room page
-change its own pages, and a swipe on any of them leads back to the clock.
+change its own pages, and a swipe back from any of them leads to the clock.
 
 Under **Buttons and gestures** you choose what taps with one to four fingers, a finger that stays, and swipes do. It is the same on the
 clock, on the screensaver and at night. On a screen that rests, a touch wakes it too and presses nothing that is below; when
