@@ -43,9 +43,9 @@ jobs:
           fi
           printf 'version=%s\npublish=%s\n' "$V" "$publish" >> "$GITHUB_OUTPUT"
 
-  check:
+  tests: # not named check: main asks for the check of that name, and one that is skipped here would do
     needs: plan
-    if: needs.plan.outputs.publish == 'true' # a pull request has a check of its own
+    if: needs.plan.outputs.publish == 'true' # a pull request has check.yml itself
     uses: ./.github/workflows/check.yml
 
   # What install.py puts on a device. Nothing of a maker's or of one unit is in the files: see tools/build.
@@ -174,7 +174,7 @@ jobs:
 
   # The Home Assistant app. It brings its own version of everything to the devices.
   app:
-    needs: [plan, check, device, firmware, android]
+    needs: [plan, tests, device, firmware, android]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
