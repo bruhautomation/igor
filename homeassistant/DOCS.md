@@ -6,7 +6,7 @@ A page in the side bar for all your Igor devices.
 
 1. Put Igor on the device: plug it into your computer, open [Claude Code](https://claude.com/claude-code) and say *"Clone
    https://github.com/bruhautomation/igor and install Igor on the device I plugged in."* Or run its
-   [installer](https://github.com/bruhautomation/igor#get-started) yourself.
+   [installer](https://github.com/bruhautomation/igor#install) yourself.
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
 3. Choose its room and select **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
    weather come to its screen through this app. Nobody types a key or signs a device in.

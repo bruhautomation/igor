@@ -2,7 +2,8 @@
 
 *Bring your old hardware back to life.*
 
-Igor turns an old Echo or tablet into a voice assistant and wall panel for Home Assistant.
+Igor turns an old Echo or tablet into a voice assistant and wall panel for Home Assistant. It replaces the maker's software. On an iPad or an
+Android tablet, it is [an app](https://www.bruhautomation.com/igor/tablet-apps/) that erases nothing.
 
 **[Documentation](https://www.bruhautomation.com/igor/)** · [Quick Start](https://www.bruhautomation.com/igor/quickstart/) · [Devices](https://www.bruhautomation.com/igor/devices/) · [What's new](https://www.bruhautomation.com/igor/changelog/)
 
@@ -12,13 +13,16 @@ Igor turns an old Echo or tablet into a voice assistant and wall panel for Home 
 - **Every room gets its page.** Drag lights, scenes, cameras and music into place, and the screen changes within seconds.
 - **One page for all devices.** Add them, set them up together and update them from Home Assistant's sidebar.
 - **The rooms talk to each other.** Say *"Hey Igor, call the kitchen"*, or play the same music everywhere.
-- **Nothing of the maker stays.** Igor is a whole system of its own, and goes back by itself when an update does not work.
+- **It looks after itself.** Igor is a whole system of its own, updates over Wi-Fi, and goes back by itself when an update does not work.
 
 ## Install
 
+You need [a device Igor runs on](#devices), and Home Assistant OS or Supervised with a voice assistant that already works. Igor is young: read your
+device's page first.
+
 > [!WARNING]
 > This erases the device, and an Echo no longer works with Alexa. An Echo also has to be unlocked once, which can break it for good if the
-> power goes at the wrong moment.
+> power goes at the wrong moment. Keep it off the Wi-Fi until you begin: Amazon may update it to a version that cannot be unlocked.
 
 **1. Put Igor on the device.** Plug it into your computer with a cable that carries data, open [Claude Code](https://claude.com/claude-code), and
 paste this. Claude Code is an assistant that works on your computer; it needs a Claude subscription.
@@ -46,7 +50,7 @@ It says which device it found and asks before it goes on.
 
 </details>
 
-**2. Add the app to Home Assistant.** It puts **Igor** in the sidebar.
+**2. Add the app to Home Assistant.** Add this repository, install **Igor** from the app store, and select **Start**. It puts **Igor** in the sidebar.
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbruhautomation%2Figor)
 
@@ -67,8 +71,6 @@ The [Quick Start](https://www.bruhautomation.com/igor/quickstart/) has every ste
 | <img src="docs/pictures/devices/amazon-crumpet.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-crumpet)**<br>3rd generation, 2019 | C78MP8 | No installer yet | Not started yet |
 
 **[What works on which device](https://www.bruhautomation.com/igor/devices/#check-your-model)**: voice, live video, Bluetooth, sensors and the rest, side by side.
-
-**An iPad, iPhone or Android tablet** keeps its own system: [Igor is an app there](https://www.bruhautomation.com/igor/tablet-apps/).
 
 **Yours is not here?** Paste this into Claude Code with the device beside you. [Many more](docs/DEVICES.md) have notes to begin with.
 
@@ -100,7 +102,7 @@ Panels are made there too. [Making a panel →](https://www.bruhautomation.com/i
 
 ## Status
 
-Igor is young. Each device's page says what was tested on it and what was not. Not there yet:
+Each device's page says what was tested on it and what was not. Not there yet:
 
 - Bluetooth on the Echo Show 8
 - Installers for the Vizio, the Lenovo and the Echo Dot of the 3rd generation
