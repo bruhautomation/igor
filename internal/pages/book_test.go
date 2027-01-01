@@ -127,9 +127,7 @@ func TestCheck(t *testing.T) {
 		{page(`{kind: calendar, at: [1, 1, 500, 300], of: calendar.nobody}`), 1, 1, "calendar.nobody", true},
 		{page(`{kind: media, at: [1, 1, 500, 300], of: light.den_lamp_1}`), 1, 1, "player", false},
 		{page(`{kind: fader, at: [1, 1, 200, 300], of: light.den_lamp_1, step: 7}`), 1, 1, "1, 5, 10, 20, 25 and 50", false},
-		{page(key + `do: volume_up, of: media_player.thing_1, step: dynamic}`), 1, 1, "slid or turned", false},
 		{page(`{kind: fader, at: [1, 1, 200, 300], of: light.den_lamp_1, step: many}`), 1, 1, "step", false},
-		{page(`{kind: dial, at: [1, 1, 200, 300], of: light.den_lamp_1, step: zoom}`), 1, 1, "only a fader", false},
 		{page(`{kind: slide, at: [1, 1, 500, 300], of: lock.bolt_1, step: 10}`), 1, 1, "step", false},
 		{page(key + `do: toggle, of: light.den_lamp_1, step: 10}`), 1, 1, "volume_up", false},
 		{page(`{kind: media, at: [1, 1, 500, 300], of: [media_player.thing_1, media_player.thing_2]}`), 1, 1, "one player", false},
@@ -169,6 +167,19 @@ func TestCheckAlone(t *testing.T) {
 	}
 	if err := b.Check(doc(t, b, page(`{kind: fader, at: [1, 1, 90, 90], of: sensor.x}`))); err == nil {
 		t.Error("a fader for a sensor is fine")
+	}
+}
+
+// What an older layout says of how a slider moves is taken, and means nothing.
+func TestOldStep(t *testing.T) {
+	t.Parallel()
+	b := openBook(t, newHome(t))
+	for _, was := range []string{"zoom", "dynamic"} {
+		for _, kind := range []string{"fader", "dial"} {
+			if err := b.Check(doc(t, b, page(`{kind: `+kind+`, at: [1, 1, 200, 300], of: light.den_lamp_1, step: `+was+`}`))); err != nil {
+				t.Errorf("%s, %s: %v", kind, was, err)
+			}
+		}
 	}
 }
 

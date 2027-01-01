@@ -464,7 +464,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 					s.press(m.e)
 				} else if c != nil {
 					s.lit = ""
-					s.set(c, c.other(s.stride(m.e)))
+					s.set(c, c.other())
 				}
 			},
 			up: func() { s.Lift(); s.down = nil },
@@ -474,20 +474,24 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 		return m.warmth(s, c, x, y)
 	}
 	var f *finger
-	switch run := m.e.Span * m.kx; m.e.By {
+	run, tall, wide := m.e.Span*m.kx, float64(s.Canvas.Rect.Dy()), float64(s.Canvas.Rect.Dx())
+	slide := func(run, at, glass float64) *finger {
+		return s.slider(c, run, math.Inf(1), s.feel(s.stride(m.e), c.v, run, at, glass))
+	}
+	switch m.e.By {
 	case "turn":
-		f = s.turner(c, m.cx, m.cy, x, y, s.stride(m.e))
+		f = s.turner(c, m.cx, m.cy, min(m.at.w, m.at.h)/2, x, y, s.stride(m.e))
 	case "up":
-		f = s.slider(c, run, math.Inf(1), s.stride(m.e), nil)
+		f = slide(run, y, tall)
 	case "down":
-		f = s.slider(c, -run, math.Inf(1), s.stride(m.e), nil)
+		f = slide(-run, y, tall)
 	default: // sideways is up and down for a finger that has turned its head
-		if m.e.By == "left" {
+		if m.e.By != "left" {
 			run = -run
 		}
-		if f = s.slider(c, run, math.Inf(1), s.stride(m.e), nil); f != nil {
+		if f = slide(run, x, wide); f != nil {
 			move := f.move
-			f.move = func(dx, _, x, y float64) { move(0, -dx, x, y) }
+			f.move = func(dx, dy, x, y float64) { move(dy, dx, x, y) }
 		}
 	}
 	if f != nil && press {

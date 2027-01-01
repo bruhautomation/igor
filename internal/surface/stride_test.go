@@ -124,85 +124,139 @@ func TestStridesElsewhere(t *testing.T) {
 	}
 }
 
-// A finger on a dynamic slider: quick for far, slow for one percent, in one go.
-func TestDynamic(t *testing.T) {
+// A finger goes in big steps, in ones while it is a little to the side, and nothing jumps in between.
+func TestAside(t *testing.T) {
 	t.Parallel()
 	light, volume := Item{ID: "light.a", Kind: "light", Dim: true}, Item{ID: "media_player.a", Kind: "volume", Steps: 20}
-	type leg struct{ way, secs float64 } // so many percent of the slot, in so many seconds
+	blind, fan := Item{ID: "cover.a", Kind: "blind", Dim: true, Late: true}, Item{ID: "fan.a", Kind: "fan", Steps: 4}
+	warm := Item{ID: "light.a", Kind: "light", Dim: true, Warm: true}
+	half := .5
+	type leg struct{ way, off float64 } // so many percent of the way, and to so many units beside it
 	for _, c := range []struct {
-		name     string
-		it       Item
-		own, all float64
-		from     float64
-		legs     []leg
-		low, top float64
+		name      string
+		it        Item
+		own, all  float64
+		from      float64
+		legs      []leg
+		low, top  float64
+		most      float64 // the largest step on the last leg
+		fine      bool    // at the end
+		only, not string  // kinds
 	}{
-		{"a quick slide up", light, 0, 0, 20, []leg{{50, .3}}, 70, 70},
-		{"and down", light, 0, 0, 80, []leg{{-50, .3}}, 30, 30},
-		{"all the way", light, 0, 0, 0, []leg{{100, .4}}, 100, 100},
-		{"and off", light, 0, 0, 100, []leg{{-100, .4}}, 0, 0},
-		{"unhurried", light, 0, 0, 40, []leg{{40, .8}}, 70, 80},
-		{"slowly", light, 0, 0, 50, []leg{{10, 1}}, 53, 55},
-		{"slowly down", light, 0, 0, 50, []leg{{-10, 1}}, 45, 47},
-		{"quick, then slowly on", light, 0, 0, 20, []leg{{50, .3}, {0, .3}, {5, .6}}, 71, 73},
-		{"quick, then slowly back", light, 0, 0, 20, []leg{{50, .3}, {0, .3}, {-5, .6}}, 67, 69},
-		{"slowly, then all the way", light, 0, 0, 50, []leg{{-20, 1.5}, {75, .4}}, 100, 100},
-		{"quick at the bottom", light, 0, 0, 2, []leg{{5, .04}}, 3, 8},
-		{"back from beyond the end", light, 0, 0, 80, []leg{{40, .2}, {0, .3}, {-10, .1}}, 85, 95},
-		{"one percent was chosen", light, 0, 1, 20, []leg{{47, .3}}, 67, 67},
-		{"or for this one", light, 1, 0, 20, []leg{{47, .3}}, 67, 67},
-		{"a volume is not", volume, 0, 0, 20, []leg{{50, .3}}, 70, 70},
-		{"unless it is chosen", volume, Dynamic, 10, 50, []leg{{10, 1}}, 53, 55},
+		{"big steps", light, 0, 0, 50, []leg{{22, 0}}, 70, 70, 10, false, "", ""},
+		{"from between two", light, 0, 0, 37, []leg{{10, 0}}, 50, 50, 10, false, "", ""},
+		{"a finger that wanders", light, 0, 0, 50, []leg{{22, 30}}, 70, 70, 10, false, "", ""},
+		{"to the top", light, 0, 0, 50, []leg{{60, 0}}, 100, 100, 10, false, "", ""},
+		{"off", light, 0, 0, 50, []leg{{-60, 0}}, 0, 0, 10, false, "", ""},
+		{"going aside moves nothing", light, 0, 0, 50, []leg{{20, 0}, {0, 70}}, 70, 70, 0, true, "", ""},
+		{"to the other side too", light, 0, 0, 50, []leg{{20, 0}, {0, -70}}, 70, 70, 0, true, "", "dial"},
+		{"then ones", light, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}}, 72, 74, 1, true, "", ""},
+		{"and down", light, 0, 0, 50, []leg{{20, 0}, {0, 70}, {-10, 70}}, 62, 68, 1, true, "", ""},
+		{"back keeps it", light, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}, {0, 0}}, 72, 74, 0, false, "", ""},
+		{"a little further keeps it", light, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}, {0, 0}, {3, 0}}, 72, 74, 0, false, "", ""},
+		{"then big steps again", light, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}, {0, 0}, {17, 0}}, 90, 90, 10, false, "", ""},
+		{"fine all the way to off", light, 0, 0, 30, []leg{{-10, 0}, {0, 70}, {-80, 70}}, 0, 0, 1, true, "fader", ""},
+		{"back from beyond the end", light, 0, 0, 90, []leg{{10, 0}, {0, 70}, {20, 70}, {-10, 70}}, 90, 98, 1, true, "", ""},
+		{"a step that was chosen", light, 25, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}}, 77, 79, 1, true, "", ""},
+		{"or for the screen", light, 0, 5, 50, []leg{{7, 0}}, 55, 55, 5, false, "", ""},
+		{"ones all along", light, 1, 0, 20, []leg{{47, 0}}, 67, 67, 2, false, "", ""},
+		{"what older layouts say", light, -2, 0, 50, []leg{{22, 0}}, 70, 70, 10, false, "", ""},
+		{"a volume", volume, 0, 0, 50, []leg{{22, 0}}, 70, 70, 10, false, "", ""},
+		{"a fine volume", volume, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}}, 72, 74, 1, true, "", ""},
+		{"a blind", blind, 0, 0, 50, []leg{{22, 0}}, 70, 70, 10, false, "fader", ""},
+		{"a fine blind", blind, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}}, 72, 75, 1, true, "fader", ""},
+		{"a light with warmth", warm, 0, 0, 50, []leg{{20, 0}, {0, 70}, {10, 70}}, 72, 74, 1, true, "fader", ""},
+		{"a fan keeps its speeds", fan, 0, 0, 50, []leg{{10, 0}, {0, 70}, {20, 70}}, 75, 75, 25, false, "", "several"},
 	} {
 		for _, kind := range []string{"fader", "several", "dial"} {
+			if c.only != "" && c.only != kind || c.not == kind {
+				continue
+			}
 			things, of := []Item{c.it}, []string{c.it.ID}
 			if kind == "several" {
 				second := c.it
 				second.ID += "2"
 				things, of = append(things, second), append(of, second.ID)
 			}
-			e := Elem{Kind: map[bool]string{true: "dial", false: "fader"}[kind == "dial"], Name: "X", Of: of, Step: c.own, At: [4]Num{num(100), num(100), num(300), num(500)}}
+			e := Elem{Kind: map[bool]string{true: "dial", false: "fader"}[kind == "dial"], Name: "X", Of: of, Step: c.own, At: [4]Num{num(300), num(100), num(300), num(500)}}
 			s, now := built(t, 1280, 800, Room{Things: things, Pages: []Page{{Name: "One", Parts: []Elem{e}}}})
-			if s.Stride = c.all; c.all == 0 {
-				s.Stride = Dynamic
-			}
+			s.Stride = c.all
 			for _, id := range of {
-				s.SetState(id, State{V: c.from})
+				s.SetState(id, State{V: c.from, W: &half})
 			}
 			*now++
 			s.Step()
 			thing := s.byID[of[0]]
-			var move func(way float64)
-			way, was := 0., thing.v
+			w, way, off, was := thing.w, 0., 0., thing.v
+			var at func() (int, int)
 			if kind == "dial" {
 				k := s.look.parts[0].(*dial)
-				at := func() (int, int) {
+				rim := k.at.w / 2
+				at = func() (int, int) {
 					a := way * 2.7 * math.Pi / 180
-					return int(math.Round(k.cx + 90*math.Sin(a))), int(math.Round(k.cy - 90*math.Cos(a)))
+					return int(math.Round(k.cx + (rim+off)*math.Sin(a))), int(math.Round(k.cy - (rim+off)*math.Cos(a)))
 				}
-				x, y := at()
-				s.Down(1, x, y)
-				move = func(d float64) { way += d; x, y := at(); s.Move(1, x, y) }
 			} else {
 				f := s.look.parts[0].(*fader)
-				s.Down(1, 250, 400)
-				move = func(d float64) { way += d; s.Move(1, 250, 400-int(math.Round((f.slot.h-f.capH)*way/100))) }
+				y := f.slot.y + f.slot.h - f.capH/2 - c.from/100*(f.slot.h-f.capH)
+				at = func() (int, int) {
+					return 450 + int(math.Round(off)), int(math.Round(y - (f.slot.h-f.capH)*way/100))
+				}
 			}
-			for _, l := range c.legs {
-				n := int(math.Round(l.secs / .01))
-				for range n {
-					*now += .01
-					move(l.way / float64(n))
-					if l.way*(thing.v-was) < 0 {
-						t.Errorf("%s, %s: it goes from %v to %v against the finger", c.name, kind, was, thing.v)
+			x, y := at()
+			s.Down(1, x, y)
+			for i, l := range c.legs {
+				from := off
+				for n := 1; n <= 100; n++ {
+					*now += .005
+					way += l.way / 100
+					off = from + (l.off-from)*float64(n)/100
+					x, y := at()
+					s.Move(1, x, y)
+					s.Step()
+					d := thing.v - was
+					if l.way*d < 0 || l.way == 0 && math.Abs(d) > .01 {
+						t.Errorf("%s, %s: on leg %d it goes from %v to %v", c.name, kind, i+1, was, thing.v)
+					}
+					if i == len(c.legs)-1 && math.Abs(d) > c.most+.01 && math.Mod(was, max(c.most, 1)) == 0 {
+						t.Errorf("%s, %s: it jumps from %v to %v", c.name, kind, was, thing.v)
 					}
 					was = thing.v
 				}
+			}
+			if kind != "dial" && s.fine(s.look.parts[0].(*fader).id) != c.fine {
+				t.Errorf("%s, %s: fine is not %v", c.name, kind, c.fine)
 			}
 			s.Up(1, false)
 			if v := math.Round(thing.v); v < c.low || v > c.top {
 				t.Errorf("%s, %s: %v, not %v to %v", c.name, kind, thing.v, c.low, c.top)
 			}
+			if len(s.feels) > 0 || math.Abs(thing.w-w) > .001 {
+				t.Errorf("%s, %s: a finger is left, or the warmth went from %v to %v", c.name, kind, w, thing.w)
+			}
+			for range 200 {
+				*now += .016
+				s.Step()
+			}
+			if _, more := s.Step(); more {
+				t.Errorf("%s, %s: it never comes to rest", c.name, kind)
+			}
+		}
+	}
+}
+
+// What was set finely comes back after a tap off and on.
+func TestTapKeeps(t *testing.T) {
+	t.Parallel()
+	s, now := built(t, 1280, 800, Room{Things: []Item{{ID: "light.a", Kind: "light", Dim: true}}, Pages: []Page{{Name: "One", Parts: []Elem{{Kind: "fader", Name: "X", Of: []string{"light.a"}, At: [4]Num{num(100), num(100), num(165), num(446)}}}}}})
+	s.SetState("light.a", State{V: 37})
+	*now++
+	s.Step()
+	for _, want := range []float64{0, 37} {
+		s.Down(1, 180, 400)
+		s.Up(1, false)
+		if v := s.byID["light.a"].v; v != want {
+			t.Errorf("%v, not %v", v, want)
 		}
 	}
 }

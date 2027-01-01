@@ -1,5 +1,12 @@
 # Changes
 
+## 0.9.12
+
+### Devices
+
+- **Sliders go in big steps, and in steps of 1% while your finger is a little to the side.** This holds for lights, blinds, volumes and knobs. It replaces the zoom and the speed sliders.
+- **A light that you tap off and on comes back exactly as it was.**
+
 ## 0.9.11
 
 ### App

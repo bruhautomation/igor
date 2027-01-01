@@ -290,3 +290,15 @@ func TestSlidesHideSwipes(t *testing.T) {
 		t.Error("the swipe did not come back as it was")
 	}
 }
+
+// The two ways a slider once moved are no more: what somebody chose of them is as usual now.
+func TestOldSteps(t *testing.T) {
+	for was, want := range map[string]float64{"zoom": 0, "dynamic": 0, "usual": 0, "1": 1, "20": 20} {
+		dir := t.TempDir()
+		_ = os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"touch.step":"`+was+`"}`), 0o600)
+		s, err := Open(dir, func(string) bool { return true })
+		if err != nil || s.Stride() != want || (want == 0 && s.Str("touch.step") != "usual") {
+			t.Errorf("%s became %q, %v: %v", was, s.Str("touch.step"), s.Stride(), err)
+		}
+	}
+}

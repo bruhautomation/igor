@@ -427,7 +427,7 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 	from := c.v
 	to := from
 	stride := s.stride(p.e)
-	feel := s.feel(stride, from)
+	feel := s.feel(stride, from, -p.bar.w, x, float64(s.Canvas.Rect.Dx()))
 	set := func(v, stride float64) {
 		v = Snap(to, v, stride)
 		s.ticks(to, v, stride)
@@ -435,7 +435,7 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 		s.drag(c, v)
 	}
 	return &finger{
-		move: func(dx, _, _, _ float64) { set(feel.at(from+dx/p.bar.w*100, to, s.now)) },
+		move: func(dx, dy, _, _ float64) { set(feel.at(from+dx/p.bar.w*100, math.Abs(dy)/s.look.u, to)) },
 		tap: func() { // a little towards the finger
 			right := x-p.bar.x > p.bar.w*from/100
 			if stride > 0 {

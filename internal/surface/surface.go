@@ -80,7 +80,7 @@ type Surface struct {
 	Heard func(what string, k float64)
 	Lift  func()
 	Send  func(Command)
-	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
+	// Stride is what sliders and knobs go in, in percent: 0 is as usual, and 1 as fine as each of them is.
 	Stride float64
 	// Scale is how large everything is drawn in its place, 1 as it was made. Set it before the room.
 	Scale float64
@@ -98,7 +98,7 @@ type Surface struct {
 	byID    map[string]*control
 	places  map[string]*spring // where each part is
 	groups  map[string]int     // fingers on a fader of several things
-	zooms   map[string]*zoom   // the finger on a fader that opens up
+	feels   map[string]*feel   // the finger on a fader
 	lit     string             // the key last pressed
 	down    part               // the key under a finger
 	gripped bool               // the finger that is looked at has a slider or a knob
@@ -132,7 +132,7 @@ func New(w, h int) *Surface {
 		Scale: 1, seconds: func() float64 { return time.Since(born).Seconds() },
 		Canvas: image.NewRGBA(image.Rect(0, 0, w, h)), Heard: func(string, float64) {}, Lift: func() {}, Send: func(Command) {},
 		ready: make(chan *look, 16), of: new(atomic.Pointer[string]), byID: map[string]*control{},
-		places: map[string]*spring{}, groups: map[string]int{}, zooms: map[string]*zoom{}, fingers: map[int]*finger{},
+		places: map[string]*spring{}, groups: map[string]int{}, feels: map[string]*feel{}, fingers: map[int]*finger{},
 		charts: map[string]*Chart{}, thermo: map[string]*thermo{}, flipped: map[string]bool{},
 		frames: map[string]*image.RGBA{}, frameNo: map[string]int{},
 	}

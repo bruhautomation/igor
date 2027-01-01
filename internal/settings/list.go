@@ -129,6 +129,9 @@ func Renew(kept map[string]any) {
 		kept["night.by"] = "hand"
 	}
 	delete(kept, "night.on")
+	if was := kept["touch.step"]; was == "zoom" || was == "dynamic" {
+		delete(kept, "touch.step")
+	}
 }
 
 // Retired says whether a setting is gone for good. What somebody chose for it means nothing any more.
@@ -276,8 +279,8 @@ var List = []Def{
 	{Key: "gesture.four.across", Group: "gestures", Name: "Four fingers left or right", Kind: Choice, Default: "nothing", Needs: "screen", Options: slides},
 	{Key: "gesture.four.left", Group: "gestures", Name: "Swipe four fingers left", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
 	{Key: "gesture.four.right", Group: "gestures", Name: "Swipe four fingers right", Kind: Choice, Default: "nothing", Acts: true, When: "gesture.four.across=swipe", Needs: "screen"},
-	{Key: "touch.step", Group: "gestures", Name: "How sliders move", Help: "On panels. Steps also hold for the volume and the brightness of the device", Kind: Choice, Default: "zoom", Needs: "screen",
-		Options: opts("zoom", "Lights zoom in below 20%", "dynamic", "Lights go by your speed", "1", "Steps of 1%", "5", "Steps of 5%", "10", "Steps of 10%", "20", "Steps of 20%", "25", "Steps of 25%", "50", "Steps of 50%")},
+	{Key: "touch.step", Group: "gestures", Name: "Slider steps", Help: "Move your finger a little to the side for steps of 1%. A step you choose also holds for the volume and the brightness of the device", Kind: Choice, Default: "usual", Needs: "screen",
+		Options: opts("usual", "Standard (10%)", "1", "Steps of 1%", "5", "Steps of 5%", "10", "Steps of 10%", "20", "Steps of 20%", "25", "Steps of 25%", "50", "Steps of 50%")},
 	{Key: "gesture.pages", Group: "gestures", Name: "Swipe between pages", Kind: Switch, Default: true, Needs: "screen"},
 
 	{Key: "motion.lift", Group: "buttons", Name: "When picked up", Kind: Choice, Default: "nothing", Acts: true, Needs: "motion", Uses: "motion"},

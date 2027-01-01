@@ -1,108 +1,112 @@
 package surface
 
-import (
-	"math"
-	"slices"
-)
+import "math"
 
 // Strides are the steps a slider or a knob can go in, in percent.
 var Strides = []float64{1, 5, 10, 20, 25, 50}
 
-// Dynamic, in place of one of them, has the finger choose: see feel.
-const Dynamic = -1.
+// Usual is the step where nobody chose one.
+const Usual = 10.
 
-// stride is what a part's controls go in: its own steps, or those of the whole screen. 0 is as each
-// thing is by itself. Where nobody chose anything a slider of lights opens up at its low end, and a knob of one is dynamic.
-func (s *Surface) stride(e Elem) float64 {
-	own := func(stride float64) float64 {
-		if stride == Zooming && e.Kind != "fader" {
-			return Dynamic
-		}
-		return stride
-	}
+// chosen is the step somebody chose: for this part, or for the whole screen. 0 is none, or as fine as each thing is by itself.
+func (s *Surface) chosen(e Elem) float64 {
 	switch {
-	case e.Step != 0:
-		return own(e.Step)
+	case e.Step > 0:
+		return e.Step
 	case s.Stride > 1:
 		return s.Stride
-	case s.Stride <= 0 && len(e.Of) > 0 && !slices.ContainsFunc(e.Of, func(id string) bool { c := s.byID[id]; return c == nil || c.Kind != "light" }):
-		if s.Stride == Dynamic {
-			return Dynamic
-		}
-		return own(Zooming)
 	}
 	return 0
 }
 
-// feel is a finger on a control. On a dynamic one a quick finger goes in steps of ten and arrives where it points, one that
-// takes its time goes in fives, and a slow one in ones, for which it has to go two and a half times as far. The lowest tenth
-// always goes in ones: that is where one percent of light is a lot.
-type feel struct {
-	stride  float64
-	in      float64 // where the finger was, in percent of the way
-	raw     float64 // what that made
-	behind  float64 // how far that is from where the finger points
-	went, t float64 // how far it went a moment ago, and when that was
-	step    float64
+// stride is what a part's controls go in under a finger.
+func (s *Surface) stride(e Elem) float64 {
+	if s.Stride <= 0 && e.Step <= 0 {
+		return Usual
+	}
+	return s.chosen(e)
 }
 
 const (
-	moment = .08 // seconds over which a finger's speed is taken
-	calmly = 25. // percent of the way in a second, up to which it is slow
-	swift  = 90. // and from which it is quick
-	finely = .4  // how far a slow finger brings a control, of its own way
+	aside  = 48. // units a finger goes sideways until it is fine
+	back   = 28. // and how near it comes again until it is not
+	finely = .3  // how far a fine finger brings a control, of its own way
+	edge   = 12. // pixels a finger cannot use at the edge of the glass
 )
 
-func (s *Surface) feel(stride, v float64) *feel {
-	return &feel{stride: stride, in: v, raw: v, t: s.now, step: 1}
+// feel is a finger on a control. It goes in the control's steps and arrives where it points. One that moves a little to the
+// side goes in ones, for which it has to go three times as far, until it is back. What it makes is counted from where that
+// last changed, so nothing jumps.
+type feel struct {
+	stride    float64
+	in, raw   float64 // where the finger pointed then, and what there was
+	low, high float64 // where it points at the two edges of the glass
+	down, up  float64 // how far it brings a control each way
+	fine      bool
+	rests     bool // it was fine: what it made stays until it has gone half a step
+	never     bool // what it moves has a few steps of its own
 }
 
-// at is where a finger that points at in, 0 to 100, has something that shows was, and the steps it goes in there.
-func (f *feel) at(in, was, now float64) (raw, step float64) {
-	if f.stride != Dynamic {
+// feel is a finger at a place along a glass of so many pixels. The way there is run pixels long, and less than none where more
+// is further along. A way of none goes round, and has no end.
+func (s *Surface) feel(stride, v, run, at, glass float64) *feel {
+	f := &feel{stride: stride, in: v, raw: v, low: math.Inf(-1), high: math.Inf(1)}
+	if run != 0 {
+		a, b := v-(glass-edge-at)/run*100, v+(at-edge)/run*100
+		f.low, f.high = min(a, b), max(a, b)
+	}
+	return f
+}
+
+// at is where a finger that points at in, 0 to 100, and is off by so many units has something that shows was, and the steps
+// it goes in there.
+func (f *feel) at(in, off, was float64) (raw, step float64) {
+	switch {
+	case f.never:
 		return in, f.stride
+	case !f.fine && off > aside:
+		f.fine = true
+		f.from(in, was)
+	case f.fine && off < back:
+		f.fine, f.rests = false, true
+		f.from(in, was)
 	}
 	d := in - f.in
-	f.in = in
-	f.went = f.went*math.Exp(-max(now-f.t, 0)/moment) + d
-	f.t = now
-	speed := math.Abs(f.went) / moment
-	step = f.step
-	switch { // it has to be well past where the steps change, so that they do not go back and forth
-	case speed > swift, speed > swift*.6 && f.step == 10:
-		step = 10
-	case speed > calmly*1.5, speed > calmly && f.step >= 5:
-		step = 5
-	default:
-		step = 1
+	if !f.fine {
+		if f.rests && math.Abs(d) < f.stride/2 {
+			return was, f.stride
+		}
+		f.rests = false
+		return f.raw + d, f.stride
 	}
-	if step < f.step { // it goes on from what is seen
-		f.behind += f.raw - was
-		f.raw = was
+	if raw = f.raw + d*f.up; d < 0 {
+		raw = f.raw + d*f.down
 	}
-	f.step = step
-	go_ := d * min(max(finely+(1-finely)*(speed-calmly)/calmly, finely), 1)
-	f.behind += d - go_
-	if step == 10 && f.behind*d > 0 { // it catches up
-		more := math.Copysign(min(math.Abs(f.behind), math.Abs(d)), d)
-		go_ += more
-		f.behind -= more
+	if raw < 0 || raw > 100 { // back from beyond the end it moves at once
+		raw = min(max(raw, 0), 100)
+		f.from(in, raw)
 	}
-	f.raw += go_
-	if f.raw <= 0 || f.raw >= 100 {
-		f.raw, f.behind = min(max(f.raw, 0), 100), 0
-	}
-	if f.raw < 10 || f.raw == 10 && was < 10 {
-		step = 1
-	}
-	return f.raw, step
+	return raw, 1
 }
+
+// from counts from here. What is left of the glass has to do for what is left of the way.
+func (f *feel) from(in, v float64) {
+	f.in, f.raw = in, v
+	f.down = min(max(v/max(in-f.low, 1), finely), 1)
+	f.up = min(max((100-v)/max(f.high-in, 1), finely), 1)
+}
+
+// fine says whether a finger on a part goes in ones.
+func (s *Surface) fine(id string) bool { return s.feels[id] != nil && s.feels[id].fine }
 
 // strides says whether a thing goes by percent: a lamp that only turns on, a fan with speeds and a
 // thermostat with degrees have steps of their own.
 func (c *control) strides() bool {
 	return c.Kind == "volume" || c.Dim && (c.Kind == "light" || c.Kind == "blind")
 }
+
+// few says whether a thing has so few steps that a finger needs no help with them.
+func (c *control) few() bool { return c.plain() || !c.strides() && c.Steps > 0 && c.Steps <= 10 }
 
 // plain says whether a thing is only on or off.
 func (c *control) plain() bool {

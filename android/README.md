@@ -9,8 +9,8 @@ phone yet**. What was tested, and what was not, is in the table below.
 
 ## Put it on a device
 
-1. On the device, download `igor-0.9.11.apk` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.11) and open it. Android asks
-   whether the browser may install apps. From a computer, `adb install igor-0.9.11.apk` does the same.
+1. On the device, download `igor-0.9.12.apk` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.12) and open it. Android asks
+   whether the browser may install apps. From a computer, `adb install igor-0.9.12.apk` does the same.
 2. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
    run without a break, and to start after a restart. Each one can be left out.
 3. Press **Open the panel**.

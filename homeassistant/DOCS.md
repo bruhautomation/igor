@@ -112,12 +112,11 @@ settings say what each direction does.
 
 ## Sliders
 
-A light's slider has two scales. Above 20%, its height is 0 to 100%, in steps of 5%. Below 20% it opens up: the same height is 0 to 20%, one
-percent at a time. Slide back up past the top and it closes again. To turn the light off, swipe down quickly.
+Sliders go in steps of 10%. For an exact value, keep sliding and move your finger a little to the side: small marks appear in the slider, and it
+goes in steps of 1%, more slowly than your finger. Move back over the slider for big steps again. On a knob, move your finger off the rim.
 
-**How sliders move**, under **Buttons and gestures**, changes this for a screen. **Lights go by your speed** takes big steps for a quick finger and small ones
-for a slow one. Fixed steps of 1 to 50% hold for lights, blinds and volumes, and for the screen's own volume and brightness. In the panel editor,
-**How it moves** does the same for one slider, dial, blind, player or volume button.
+**Slider steps**, under **Buttons and gestures**, sets the size of the big steps for a screen. A size you choose also holds for the screen's own
+volume and brightness. In the panel editor, **Steps** does the same for one slider, dial, blind, player or volume button.
 
 ## Wi-Fi
 

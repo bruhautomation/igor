@@ -112,8 +112,12 @@ func (f *fader) step(s *Surface, dt float64) bool {
 	for _, c := range f.of(s) { // a fader of several moves the others' caps with it
 		held = held || c.held > 0
 	}
-	opens := f.open(s, v, dt)
-	return s.place(f.id).go_(v, dt, held, 150) || opens
+	to := 0.
+	if s.fine(f.id) {
+		to = 1
+	}
+	more := s.place(f.id+"/fine").go_(to, dt, false, 260)
+	return s.place(f.id).go_(v, dt, held, 150) || more
 }
 
 // lamp is what a light of that warmth looks like in its slot.
@@ -125,7 +129,7 @@ func lamp(w float64) rgb {
 	return mix(middle, warm, w*2-1)
 }
 
-func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool, open float64) {
+func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool, fine float64) {
 	v, h, one := f.now(s)
 	x := min(max(s.place(f.id).x, -2), 102)
 	color = rgb{255, 205, 140}
@@ -147,8 +151,8 @@ func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64
 	} else if text = "Off"; v > 0 {
 		text = strconv.Itoa(max(int(v), 1)) + "%"
 	}
-	open = math.Round(f.zoomed(s)*200) / 200
-	foot = int(math.Round(f.slot.y + f.slot.h - f.capH/2 - min(along(x, open), 1.02)*(f.slot.h-f.capH)))
+	fine = math.Round(min(max(s.place(f.id+"/fine").x, 0), 1)*50) / 50
+	foot = int(math.Round(f.slot.y + f.slot.h - f.capH/2 - min(x/100, 1.02)*(f.slot.h-f.capH)))
 	if x >= .6 && !gone {
 		lit = math.Round(s.look.t.glow*(.35+.65*min(x, 100)/100)*200) / 200
 	}
@@ -159,7 +163,7 @@ func (f *fader) looks(s *Surface) string { return looks(f.state(s)) }
 
 func (f *fader) draw(s *Surface, on *image.RGBA) {
 	l, u, t := s.look, s.look.u, s.look.t
-	text, foot, color, lit, held, gone, open := f.state(s)
+	text, foot, color, lit, held, gone, fine := f.state(s)
 	size, ink := 34*u, t.txt
 	if held > 0 {
 		size, ink = 45*u, t.hot
@@ -168,7 +172,7 @@ func (f *fader) draw(s *Surface, on *image.RGBA) {
 	l.words.say(on, word{words, size, true, ink}, f.value.x+f.value.w/2, f.value.y+f.value.h*.5, .5, f.value.rect())
 	r := f.slot.rect()
 	tint(on, image.Rect(r.Min.X, foot, r.Max.X, r.Max.Y), color, lit)
-	f.rule(s, on, open, foot)
+	f.rule(s, on, fine)
 	if !gone {
 		blit(on, f.cap[held], int(f.slot.x+f.slot.w/2), foot, r)
 	}
@@ -179,41 +183,61 @@ func (f *fader) grab(s *Surface, x, y float64) *finger {
 	if !f.hit.has(x, y) {
 		return nil
 	}
-	of := f.of(s)
-	var z *zoom
-	if f.zooms(s, of) && s.zooms[f.id] == nil {
-		v, _, _ := f.now(s)
-		z = s.zoom(f, v, y)
-	}
+	of, run := f.of(s), f.slot.h-f.capH
+	v, _, _ := f.now(s)
+	feel := s.feel(s.stride(f.e), v, run, y, float64(s.Canvas.Rect.Dy()))
 	var g *finger
 	if len(of) == 1 {
-		g = s.slider(of[0], f.slot.h-f.capH, f.hit.w, s.stride(f.e), z)
+		g = s.slider(of[0], run, f.hit.w, feel)
 	} else {
-		g = f.grabAll(s, of, z)
+		g = f.grabAll(s, of, feel)
 	}
-	if z != nil && g != nil {
-		s.zooms[f.id] = z
+	if g != nil && s.feels[f.id] == nil {
+		s.feels[f.id] = feel
 		up := g.up
-		g.up = func() { delete(s.zooms, f.id); up() }
+		g.up = func() { delete(s.feels, f.id); up() }
 	}
 	return g
 }
 
+// rule draws the scale: every step, and every two percent at the sides while a finger is fine.
+func (f *fader) rule(s *Surface, on *image.RGBA, fine float64) {
+	u, r := s.look.u, f.slot.rect()
+	line := func(v, from, to, much float64) {
+		y := int(math.Round(f.slot.y + f.slot.h - f.capH/2 - v/100*(f.slot.h-f.capH)))
+		w := float64(r.Dx())
+		tint(on, image.Rect(r.Min.X+int(w*from), y-int(math.Ceil(u)), r.Min.X+int(math.Round(w*to)), y+int(u)), rgb{}, much)
+	}
+	each := max(s.stride(f.e), 10)
+	for v := 0.; v <= 100; v += each {
+		line(v, 0, 1, .2)
+	}
+	if fine > 0 {
+		for v := 2.; v < 100; v += 2 {
+			if math.Mod(v, each) != 0 {
+				line(v, 0, .14, .3*fine)
+				line(v, .86, 1, .3*fine)
+			}
+		}
+	}
+}
+
 // slider is a finger that takes a thing up and down over run pixels, and a light's warmth sideways
 // over wide ones.
-func (s *Surface) slider(c *control, run, wide, stride float64, z *zoom) *finger {
+func (s *Surface) slider(c *control, run, wide float64, feel *feel) *finger {
 	if c.gone {
 		return nil
 	}
 	s.Click(Grip, .8)
 	c.held++
 	v0, w0, decided, side := c.v, c.w, false, false
-	to, feel := v0, s.feel(stride, v0)
+	to := v0
+	feel.never = c.few()
 	return &finger{
 		upright: !(c.Warm && c.v > 0),
-		move: func(dx, dy, _, y float64) {
+		move: func(dx, dy, _, _ float64) {
 			if !decided {
-				decided, side = true, math.Abs(dx) > math.Abs(dy) && c.Warm && c.v > 0
+				decided, side = true, math.Abs(dx) > math.Abs(dy) && c.Warm && c.v > 0 && !math.IsInf(wide, 1)
 			}
 			if side {
 				w := min(max(w0+dx/(wide*2.2), 0), 1)
@@ -222,20 +246,14 @@ func (s *Surface) slider(c *control, run, wide, stride float64, z *zoom) *finger
 				return
 			}
 			s.lit = ""
-			if z != nil {
-				raw, step := z.at(y, s.now)
-				to = s.stepped_(c, to, raw, step)
-				z.has = to
-			} else {
-				raw, step := feel.at(v0-dy/run*100, to, s.now)
-				to = s.stepped_(c, to, raw, step)
-			}
+			raw, step := feel.at(v0-dy/run*100, math.Abs(dx)/s.look.u, to)
+			to = s.stepped_(c, to, raw, step)
 			s.drag(c, to)
 		},
 		tap: func() {
 			s.Click(Tap, .9)
 			s.lit = ""
-			to = c.other(stride)
+			to = c.other()
 			s.drag(c, to)
 		},
 		up: func() { s.drop(c, v0, to) },
@@ -284,8 +302,8 @@ func (s *Surface) stepped_(c *control, was, raw, stride float64) float64 {
 	return v
 }
 
-// other is what a tap makes of a thing that goes in such steps.
-func (c *control) other(stride float64) float64 {
+// other is what a tap makes of a thing. What was on comes back as it was.
+func (c *control) other() float64 {
 	switch c.Kind {
 	case "switch":
 		return 1 - min(c.v, 1)
@@ -300,10 +318,7 @@ func (c *control) other(stride float64) float64 {
 	if c.v > 0 {
 		return 0
 	}
-	if stride > 0 && c.strides() {
-		return min(max(stride, math.Round(c.last/stride)*stride), 100)
-	}
-	if c.Steps > 0 {
+	if c.Steps > 0 && !c.strides() {
 		one := 100 / float64(c.Steps)
 		return max(one, math.Round(c.last/one)*one)
 	}
@@ -333,7 +348,7 @@ func (s *Surface) drop(c *control, from, to float64) {
 	}
 }
 
-func (f *fader) grabAll(s *Surface, of []*control, z *zoom) *finger {
+func (f *fader) grabAll(s *Surface, of []*control, feel *feel) *finger {
 	s.Click(Grip, .8)
 	s.groups[f.id]++
 	from, sum, most := make([]float64, len(of)), 0.0, 0.0
@@ -345,17 +360,12 @@ func (f *fader) grabAll(s *Surface, of []*control, z *zoom) *finger {
 		}
 	}
 	level := average(of)
-	prev, feel := level, s.feel(s.stride(f.e), level)
+	prev := level
 	return &finger{
 		upright: true,
-		move: func(_, dy, _, y float64) {
+		move: func(dx, dy, _, _ float64) {
 			s.lit = ""
-			v, stride := 0., 0.
-			if z != nil {
-				v, stride = z.at(y, s.now)
-			} else {
-				v, stride = feel.at(level-dy/(f.slot.h-f.capH)*100, prev, s.now)
-			}
+			v, stride := feel.at(level-dy/(f.slot.h-f.capH)*100, math.Abs(dx)/s.look.u, prev)
 			if v = min(max(v, 0), 100); stride > 0 {
 				v = Snap(prev, v, stride)
 			} else {
@@ -363,9 +373,6 @@ func (f *fader) grabAll(s *Surface, of []*control, z *zoom) *finger {
 			}
 			s.ticks(prev, v, stride)
 			prev = v
-			if z != nil {
-				z.has = v
-			}
 			for i, c := range of {
 				to := v
 				if most > 0 {
@@ -517,12 +524,12 @@ func (k *dial) grab(s *Surface, x, y float64) *finger {
 	if !k.at.grow(10*s.look.u, 10*s.look.u, 10*s.look.u, 10*s.look.u).has(x, y) {
 		return nil
 	}
-	return s.turner(s.thing(k.e.Of[0]), k.cx, k.cy, x, y, s.stride(k.e))
+	return s.turner(s.thing(k.e.Of[0]), k.cx, k.cy, k.at.w/2, x, y, s.stride(k.e))
 }
 
 // turner is a finger that turns a thing round cx, cy: 270 degrees for all of it, step by step where it
-// has steps, with a pull towards the next.
-func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
+// has steps, with a pull towards the next. Well outside its rim a finger is fine.
+func (s *Surface) turner(c *control, cx, cy, rim, x, y, stride float64) *finger {
 	if c.gone {
 		return nil
 	}
@@ -530,7 +537,9 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 	c.held++
 	angle := func(x, y float64) float64 { return math.Atan2(y-cy, x-cx) * 180 / math.Pi }
 	v0 := c.v
-	a0, turn, to, feel := angle(x, y), 0.0, v0, s.feel(stride, v0)
+	a0, turn, to, feel := angle(x, y), 0.0, v0, s.feel(stride, v0, 0, 0, 0)
+	feel.never = c.few()
+	rim = max(rim, math.Hypot(x-cx, y-cy))
 	return &finger{
 		move: func(_, _, x, y float64) {
 			a := angle(x, y)
@@ -538,7 +547,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 			d -= 360 * math.Round(d/360)
 			a0 = a
 			turn = min(max(turn+d, -v0*2.7-20), (100-v0)*2.7+20)
-			raw, step := feel.at(v0+turn/2.7, to, s.now)
+			raw, step := feel.at(v0+turn/2.7, (math.Hypot(x-cx, y-cy)-rim)/s.look.u, to)
 			s.lit = ""
 			to = s.stepped_(c, to, raw, step)
 			s.drag(c, to)
@@ -549,7 +558,7 @@ func (s *Surface) turner(c *control, cx, cy, x, y, stride float64) *finger {
 		tap: func() {
 			s.Click(Tap, 1)
 			s.lit = ""
-			to = c.other(stride)
+			to = c.other()
 			s.drag(c, to)
 		},
 		up: func() { c.pull = 0; s.drop(c, v0, to) },
@@ -643,7 +652,7 @@ func (b *blind) grab(s *Surface, x, y float64) *finger {
 	if !b.at.has(x, y) || c.gone {
 		return nil
 	}
-	return s.slider(c, -b.at.h, b.at.w, s.stride(b.e), nil)
+	return s.slider(c, -b.at.h, b.at.w, s.feel(s.stride(b.e), c.v, -b.at.h, y, float64(s.Canvas.Rect.Dy())))
 }
 
 // -------------------------------------------------------------------- bolt
@@ -803,7 +812,7 @@ func (y *switches) grab(s *Surface, px, py float64) *finger {
 	for i, b := range y.each {
 		if c := s.thing(y.e.Of[i]); b.has(px, py) && !c.gone {
 			s.Click(Tap, .8)
-			return &finger{tap: func() { s.set(c, c.other(0)); s.lit = "" }}
+			return &finger{tap: func() { s.set(c, c.other()); s.lit = "" }}
 		}
 	}
 	return nil

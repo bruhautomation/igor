@@ -68,7 +68,7 @@ func TestMedia(t *testing.T) {
 		if s.Step(); s.Canvas.RGBAAt(int(x), int(y)) == green {
 			t.Error("another song has the picture of the last")
 		}
-		// The volume goes as far as the finger does.
+		// The volume goes as far as the finger does, in its steps.
 		x, y = p.bar.x+p.bar.w*.4, p.bar.y+p.bar.h/2
 		s.Down(1, int(x), int(y))
 		s.Move(1, int(x+p.bar.w*.25), int(y))
@@ -78,7 +78,7 @@ func TestMedia(t *testing.T) {
 		*now++
 		s.Step()
 		s.Up(1, false)
-		if c := sent[len(sent)-1]; c.V == nil || *c.V < 64 || *c.V > 66 {
+		if c := sent[len(sent)-1]; c.V == nil || *c.V != 70 && *c.V != 60 {
 			t.Errorf("the volume is %+v", c)
 		}
 		n := len(sent)

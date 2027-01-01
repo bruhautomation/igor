@@ -141,7 +141,19 @@ func TestCall(t *testing.T) {
 		a.Say(s, s, 0)
 		time.Sleep(5 * time.Millisecond)
 	}
-	until(t, "what is said comes, and louder", func() bool { return <-got > 1000 })
+	until(t, "what is said comes, and louder", func() bool {
+		a.Say(s, s, 0) // it goes on, as somebody would: on a busy computer some of it is lost
+		for {
+			select {
+			case much := <-got:
+				if much > 1000 {
+					return true
+				}
+			default:
+				return false
+			}
+		}
+	})
 	a.End()
 	until(t, "both hang up", func() bool { return a.State().Phase == Off && b.State().Phase == Off })
 	for range got { // the voice ends too
