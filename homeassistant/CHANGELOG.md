@@ -1,5 +1,20 @@
 # Changes
 
+## 0.9.10
+
+### App
+
+- **Night mode has a fifth choice, Only by hand.** It never starts by itself, and the page keeps every setting for what night looks like.
+- A device's start sound is no longer listed as one that does not follow the theme.
+
+### Devices
+
+- **Light sliders zoom in below 20%.** The slider opens up: its whole height is now 0 to 20%, one percent at a time. Above 20% it is 0 to
+  100% again, in steps of 5%. Choose another way for a screen under **Gestures**, **How sliders move**, or for one slider in the panel editor.
+- **Bluetooth for Home Assistant on the Voice Preview Edition.**
+- **One Night mode switch in Home Assistant**, which is always there. It was called **Night now**: change automations that use it.
+- After an update of its system, a device keeps the new one only once it is back on the network.
+
 ## 0.9.9
 
 ### Devices

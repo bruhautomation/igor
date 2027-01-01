@@ -30,7 +30,7 @@ function soundControl(s, v, id, to, l) {
 }
 // What was chosen by itself and so does not follow the theme, with a way to have it follow.
 function offTheme(l) {
-  const by = new Map; for (const d of l) for (const [k, s] of d.all) { const v = val(d, k); if (s.sound && s.options.some(o => o.Value == 'theme') && v !== undefined && v != 'theme' && v != 'none' && v != s.default) by.set(k, [...(by.get(k) || []), d]) }
+  const by = new Map; for (const d of l) for (const [k, s] of d.all) { const v = val(d, k); if (s.sound && s.options.some(o => o.Value == 'theme') && v !== undefined && v != 'theme' && v != 'none' && v != usual[k]) by.set(k, [...(by.get(k) || []), d]) }
   if (!by.size) return null;
   const names = [...by].map(([k, on]) => on[0].all.get(k).name), n = names.length;
   return el('small', {}, (n > 3 ? plural(n, 'sound') + ' below ' + 'do' : list(names) + (n == 1 ? ' does' : ' do')) + ' not follow it, as ' + (n == 1 ? 'it was' : 'they were') + ' chosen by hand. ',
