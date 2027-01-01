@@ -1,14 +1,20 @@
-# Builds the app for iPad and iPhone, and shows its panel in the simulators of both. Kept with the run: the app as a
-# file that is not signed, for a program that signs it with your own Apple account, and the pictures.
+# Builds the app for iPad and iPhone. Kept with the run: the app as a file that is not signed, for a program that signs it
+# with your own Apple account. Started by hand with "simulator" on, it also opens the app in the simulators of both and
+# keeps the pictures. That takes 8 to 13 minutes more, so no push waits for it.
 name: ios
 on:
   workflow_dispatch:
+    inputs:
+      simulator:
+        description: "Also open the app in the simulators (8 to 13 minutes more)"
+        type: boolean
+        default: false
   push:
     paths: [ios/**, tools/ios-library, .github/workflows/ios.yml, "cmd/igord/**", "internal/hw/**", "internal/live/**"]
 permissions:
   contents: read
 jobs:
-  simulator:
+  build:
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -17,6 +23,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: For the simulator
+        if: inputs.simulator
         run: xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
       - name: For a device, unsigned
         run: xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/out/ios build
@@ -32,6 +39,7 @@ jobs:
           name: app
           path: out/file/*.ipa
       - name: Show it
+        if: inputs.simulator
         run: |
           mkdir -p out/shots
           for kind in iPad iPhone; do
@@ -66,7 +74,7 @@ jobs:
             xcrun simctl shutdown "$id"
           done
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && inputs.simulator
         with:
           name: pictures
           path: out/shots
