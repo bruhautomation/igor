@@ -136,11 +136,11 @@ do { // its camera and live video, without the program
     check("the camera is off after that", p.eyes.count == 1 && p.eyes[0].which == "back" && p.eyes[0].closed)
     check("the video ends with who looks at it", p.films.count == 1 && p.films[0].closed && p.films[0].url.path == "/a.m3u8")
 }
-for round in 0..<2 {
+for round in 0..<3 { // the last one is the demo
     check("the door opens", p.door.open("igor"))
     p.names = [:]
     let had = (p.frames, p.heard)
-    IgorStart("igor", out + "/state", models, "Europe/Paris")
+    IgorStart("igor", out + "/state", models, "Europe/Paris", round == 2 ? 1 : 0)
     sleep(4)
     check("round \(round): pictures", p.frames > had.0 + 2, p.frames - had.0)
     check("round \(round): the microphone keeps its pace", abs(p.heard - had.1 - 150) < 60, p.heard - had.1)
@@ -153,6 +153,26 @@ for round in 0..<2 {
         sleep(1)
         check("a swipe draws", p.frames > before + 5, p.frames - before)
         _ = p.pix.withUnsafeBytes { FileManager.default.createFile(atPath: out + "/swiped.rgba", contents: Data($0)) }
+    }
+    if round == 2 { // the made-up house: both ways from the clock
+        func swipe(_ from: Int, _ to: Int) {
+            p.door.say("touch", [0, 0, from, 800, Int(igor_now())])
+            for i in 1...20 { usleep(12000); p.door.say("touch", [0, 1, from + (to - from) * i / 20, 800, Int(igor_now())]) }
+            p.door.say("touch", [0, 2, to, 800, Int(igor_now())])
+            sleep(2)
+        }
+        func keep(_ name: String) -> Data {
+            _ = FileManager.default.createFile(atPath: out + "/" + name + ".rgba", contents: p.pix)
+            return p.pix
+        }
+        sleep(3)
+        let clock = keep("demo")
+        swipe(1000, 200)
+        let next = keep("demo-left")
+        swipe(200, 1000); swipe(200, 1000)
+        let before = keep("demo-right")
+        func differ(_ a: Data, _ b: Data) -> Int { zip(a, b).lazy.filter { $0 != $1 }.count * 100 / a.count }
+        check("the demo's pages turn", differ(clock, next) > 10 || differ(clock, before) > 10, "\(differ(clock, next)) and \(differ(clock, before)) of 100")
     }
     let began = igor_now()
     IgorStop()

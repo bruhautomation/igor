@@ -55,7 +55,7 @@ var (
 		"key": {"at", "name", "sub", "main", "color", "run", "page", "do", "of", "with", "lamp", "icon", "size", "set", "match",
 			"wait", "does", "over", "step"},
 		"whites": {"at", "of", "names", "across"}, "thermostats": {"at", "of", "names"}, "chart": {"at", "rooms", "heating", "weather"},
-		"cameras": {"at", "of", "names"}, "control": {"at", "of", "name", "run", "page", "do", "with", "step"},
+		"cameras": {"at", "of", "names"}, "control": {"at", "of", "name", "run", "page", "do", "set", "with", "step"},
 		"weather": {"at", "of", "name", "days"}, "calendar": {"at", "of", "name", "names", "colors", "days"}, "media": {"at", "of", "name", "step"},
 		"box": append([]string{"round", "look"}, shape...), "circle": append([]string{"look"}, shape...),
 		"arc": append([]string{"from", "to", "wide"}, shape...), "line": append([]string{"wide"}, shape...),
@@ -735,12 +735,17 @@ func (m *maker) piece(kind string, made elem, d *dict) elem {
 		} else if touched {
 			m.no("it is moved by a finger, so it needs `of:`")
 		}
-		if has("run") || has("page") || has("do") {
+		if has("run") || has("page") || has("do") || has("set") {
 			if by == "none" {
 				m.no("its control has `by: none`, so nothing touches it")
 			}
+			if has("set") && has("of") {
+				m.no("it has `of:` or `set:`, not both")
+			}
 			maps.Copy(out, m.press(d))
-			delete(out, "light")
+			if has("of") { // it is on as that is
+				delete(out, "light")
+			}
 			if has("do") && has("of") {
 				of := []any{}
 				for _, e := range some(d.is["of"]) {

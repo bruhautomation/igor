@@ -45,4 +45,4 @@ Pages to control a room.
 
 | | |
 |:---:|:---:|
-| [<img src="panels/movie-night/screenshot.png" width="400" alt="Movie night">](panels/movie-night/)<br>**[Movie night](panels/movie-night/)** by BRUH Automation<br>A living room in one page: four scenes, three lights, a blind, and the TV. A second page has the heating. |  |
+| [<img src="panels/calm/screenshot.png" width="400" alt="Calm">](panels/calm/)<br>**[Calm](panels/calm/)** by BRUH Automation<br>A living room and a kitchen, flat and dark. Every light is one big slider, and a scene is lit while it is on. Also for an upright screen. | [<img src="panels/movie-night/screenshot.png" width="400" alt="Movie night">](panels/movie-night/)<br>**[Movie night](panels/movie-night/)** by BRUH Automation<br>A living room in one page: four scenes, three lights, a blind, and the TV. A second page has the heating. |

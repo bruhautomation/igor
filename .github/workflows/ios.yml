@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27 # Apple takes only builds of the iOS 27 SDK from April 2027 on
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +68,10 @@ jobs:
               for i in $(seq 45); do grep -q "Igor is up" "out/shots/$kind-$n.txt" && break; sleep 1; done
               grep "Igor is up" "out/shots/$kind-$n.txt" || { cat "out/shots/$kind-$n.txt"; exit 1; }
             done
+            xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/$kind-demo.txt" "$id" io.github.bruhautomation.igor -demo YES
+            for i in $(seq 45); do grep -q "Igor is up" "out/shots/$kind-demo.txt" && break; sleep 1; done
+            grep "Igor is up" "out/shots/$kind-demo.txt"
+            sleep 8; xcrun simctl io "$id" screenshot "out/shots/$kind-demo.png"
             if [ $kind = iPad ]; then # live video, in the same format as Home Assistant's
               (cd ios/test/stream && python3 -m http.server 8197 >/dev/null 2>&1) & web=$!
               for i in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:8197/master.m3u8 && break; sleep 1; done
