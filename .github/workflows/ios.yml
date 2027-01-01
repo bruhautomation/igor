@@ -4,7 +4,7 @@ name: ios
 on:
   workflow_dispatch:
   push:
-    paths: [ios/**, tools/ios-library, .github/workflows/ios.yml]
+    paths: [ios/**, tools/ios-library, .github/workflows/ios.yml, "cmd/igord/**", "internal/hw/**", "internal/live/**"]
 permissions:
   contents: read
 jobs:
