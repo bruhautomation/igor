@@ -1,10 +1,13 @@
 # Builds the iPad and iPhone app as a signed Release .ipa and uploads it to App Store Connect (TestFlight).
 # From there, Apple's system lets the owner submit it for App Store review. Runs only on workflow_dispatch:
-# nothing goes to the store by itself. Needs four secrets:
+# nothing goes to the store by itself. Needs seven secrets:
 #   IOS_TEAM_ID              the ten-character developer team identifier
 #   IOS_ASC_KEY_ID           an App Store Connect API key's Key ID
 #   IOS_ASC_ISSUER_ID        the same key's Issuer ID
 #   IOS_ASC_KEY_P8           the same key's private .p8 file, whole content
+#   IOS_DIST_P12             the Apple Distribution certificate as a .p12, base64
+#   IOS_DIST_P12_PASSWORD    the password for the .p12
+#   IOS_DIST_PROFILE         the "Igor App Store" provisioning profile, base64
 name: ios-appstore
 on:
   workflow_dispatch:
@@ -36,6 +39,34 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
           chmod 600 ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+      - name: Import the Apple Distribution certificate
+        env:
+          P12: ${{ secrets.IOS_DIST_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          [ -n "$P12" ] || { echo "error: secret IOS_DIST_P12 is empty"; exit 1; }
+          [ -n "$P12_PASSWORD" ] || { echo "error: secret IOS_DIST_P12_PASSWORD is empty"; exit 1; }
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 20)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security set-keychain-settings -t 7200 -u build.keychain
+          echo "$P12" | base64 --decode > cert.p12
+          security import cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" build.keychain > /dev/null
+          rm cert.p12
+          security find-identity -v -p codesigning build.keychain
+      - name: Install the provisioning profile
+        env:
+          PROFILE: ${{ secrets.IOS_DIST_PROFILE }}
+        run: |
+          [ -n "$PROFILE" ] || { echo "error: secret IOS_DIST_PROFILE is empty"; exit 1; }
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision
+          # The one Xcode looks up is by UUID, not by name.
+          UUID=$(security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
+          mv ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          ls ~/Library/MobileDevice/Provisioning\ Profiles/
       - name: Build number and export options
         env:
           TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
@@ -47,26 +78,17 @@ jobs:
       - name: Archive for App Store
         env:
           TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
-          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
         run: |
           xcodebuild -project ios/Igor.xcodeproj -scheme Igor -configuration Release \
             -destination "generic/platform=iOS" -archivePath $PWD/out/ios/Igor.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="Igor App Store" \
             archive
       - name: Export signed .ipa
-        env:
-          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
         run: |
-          xcodebuild -exportArchive -archivePath out/ios/Igor.xcarchive \
-            -exportPath out/ios/export -exportOptionsPlist ios/ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          xcodebuild -exportArchive -archivePath $PWD/out/ios/Igor.xcarchive \
+            -exportPath $PWD/out/ios/export -exportOptionsPlist ios/ExportOptions.plist
           ls -l out/ios/export
       - name: Upload to App Store Connect
         env:
