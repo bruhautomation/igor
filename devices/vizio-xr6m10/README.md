@@ -27,7 +27,7 @@ The 6-inch Android tablet that came with Vizio's SmartCast televisions. Igor rep
 
 ## Installing
 
-There are no ready files to download yet. Somebody comfortable with a terminal can do it with Claude and
+There are no ready files to download yet. Somebody comfortable with a terminal can do it with an AI coding agent and
 [the skill](../../skills/add-a-device/SKILL.md). In short:
 
 1. Save the partitions in the chip's emergency mode, the calibration above all.

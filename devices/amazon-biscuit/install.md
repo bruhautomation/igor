@@ -11,9 +11,9 @@ Is it the right one? The small round Dot from 2016 with a flat top and four butt
 **Has it been in use, on your Wi-Fi?** Try it. The unlock knows most of Amazon's versions, up to build 8888 of Fire OS 6, and says
 so when it does not know yours. But keep it off the Wi-Fi until you begin. Amazon may update it to a version that cannot be unlocked.
 
-## With Claude
+## With an AI agent
 
-Plug the Echo in, open [Claude Code](https://claude.com/claude-code) and paste:
+Plug the Echo in, open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
 

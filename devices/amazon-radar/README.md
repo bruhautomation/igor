@@ -3,7 +3,7 @@
 The cylinder with a ring of twelve lights and a cover that comes off. Igor replaces Amazon's software, all of it.
 
 **Put Igor on it:** this one has to be opened first, [as its guide says](install.md). Then open this repository in
-[Claude Code](https://claude.com/claude-code) and say *"Install Igor on the Echo I plugged in"*, or run `python install.py`.
+an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and say *"Install Igor on the Echo I plugged in"*, or run `python install.py`.
 
 | Part | Works | Notes |
 |---|---|---|

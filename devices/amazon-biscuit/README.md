@@ -2,7 +2,7 @@
 
 The small round Echo with a flat top and a ring of twelve lights. Igor replaces Amazon's software, all of it.
 
-**Put Igor on it:** plug it into your computer, open this repository in [Claude Code](https://claude.com/claude-code) and say
+**Put Igor on it:** plug it into your computer, open this repository in an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and say
 *"Install Igor on the Echo Dot I plugged in."* Or do it yourself: [take the lock off, once](install.md), then `python install.py`.
 
 | Part | Works | Notes |

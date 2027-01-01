@@ -5,9 +5,9 @@ the device, checked and put in order, so that the first person with one does not
 
 **What it can cost:** everything on it is erased and it no longer works with Alexa. The base has to come off, and three pads inside are connected by soldering or with spring pins. **Never connect five volts.** A write to the wrong place can break it for good. Others have put Amazon's software back on it.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have an Echo Dot here. Tell me what is known about it, and let's see how far we get.
 
@@ -21,5 +21,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Start Igor from memory with the unit's own kernel, as on the Echo Dot 2. Mind the traps with the speaker: they crash the kernel.
 5. Go through the hardware in the skill's order.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.

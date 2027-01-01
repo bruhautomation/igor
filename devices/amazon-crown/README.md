@@ -5,9 +5,9 @@ the device, checked and put in order, so that the first person with one does not
 
 **What it can cost:** everything on it is erased, it no longer works with Alexa, and nobody describes a way back to Amazon's software. A write to the wrong place breaks it for good. It is unlocked over USB, without opening it.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have an Echo Show 8 here. Tell me what is known about it, and let's see how far we get.
 
@@ -21,5 +21,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Decide on the kernel. The [notes](notes.md#nobody-knows-yet) say what there is to choose from.
 5. Start Igor from memory, and go through the hardware in the skill's order.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.

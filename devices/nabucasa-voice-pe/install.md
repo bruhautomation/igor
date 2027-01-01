@@ -12,9 +12,9 @@ first, and can be written back.
 - **Is it in Home Assistant already?** Remove it there first, under **Settings, Devices & services, ESPHome**. Automations that name it need
   its new entities afterwards. If it is in ESPHome Builder too, do not install from there again: that writes the old firmware back.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
 

@@ -5,7 +5,7 @@ microcontroller. It does what the other devices do, with the same settings, and 
 
 **New.** Music and the intercom have not been tested by hand yet.
 
-**Put Igor on it:** plug it in, open this repository in [Claude Code](https://claude.com/claude-code) and say *"Install Igor on the device I
+**Put Igor on it:** plug it in, open this repository in an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and say *"Install Igor on the device I
 plugged in"*, or run `python install.py`. [The guide](install.md) also says how to go back.
 
 | Part | Works | Notes |

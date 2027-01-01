@@ -1,6 +1,6 @@
 # Igor: the porting skill
 
-A Claude skill that takes someone from "I have this old tablet" to a working, tested and shared device. This
+A skill that takes someone from "I have this old tablet" to a working, tested and shared device. This
 is its specification. The skill is in [skills/add-a-device](../skills/add-a-device/SKILL.md), written from the
 port of the Vizio XR6M10. On 2026-12-30 a fresh session that had
 never seen the project was given the skill and a tablet's survey. It wrote a device file that passed the check, and
@@ -27,7 +27,7 @@ skills/add-a-device/
   scripts/               read-only survey, checker, test runner, privacy check
 ```
 
-`SKILL.md` stays short. Claude opens a reference only when that stage needs it. Knowledge about one chip or
+`SKILL.md` stays short. The agent opens a reference only when that stage needs it. Knowledge about one chip or
 device lives in its own folder, not in the skill, so the skill doesn't grow with every device.
 
 ## 3. The stages
@@ -122,7 +122,7 @@ weekend.
 
 ## 8. How we test the skill itself
 
-1. A fresh Claude session gets a device and the skill, and nothing else.
+1. A fresh agent session gets a device and the skill, and nothing else.
 2. We write down every place it got stuck, guessed or asked something it could have found out.
 3. We fix the skill or the folder, not that session.
 4. We repeat on a different device.
