@@ -89,6 +89,21 @@ I have an old tablet, can it run Igor? If it can, let's add it.
 
 Igor drew these screens itself, with a made-up home.
 
+### Make it yours
+
+Igor's home screen, screensaver, colors and sounds can be your own. Tell your AI agent what you would like:
+
+```text
+Clone https://github.com/bruhautomation/igor.
+Make me an Igor home screen with a large clock and our calendar, and put it on my Echo Show.
+```
+
+| | |
+|:---:|:---:|
+| [<img src="gallery/faces/poster/screenshot.png" width="420" alt="The time in large display type on warm paper, with an orange sun">](gallery/faces/poster/)<br>**[Poster](gallery/faces/poster/)** | [<img src="gallery/faces/rings/screenshot.png" width="420" alt="Seconds, minutes and hours as three rings, beside the weather and the next event">](gallery/faces/rings/)<br>**[Rings](gallery/faces/rings/)** |
+
+**[See all faces, themes, sounds and panels →](gallery/README.md)** You can share yours there, with a screenshot.
+
 ### One page in Home Assistant
 
 Choose one device, several or all of them, change what you like, see it in the preview, and select **Apply**.
@@ -109,6 +124,43 @@ Each device's page says what was tested on it and what was not. Not there yet:
 - The iPad and iPhone app in the App Store. [You sign it yourself](https://www.bruhautomation.com/igor/tablet-apps/#install-on-an-ipad-or-iphone) for now
 
 Something does not work? See [Troubleshooting](https://www.bruhautomation.com/igor/reference/#troubleshooting), or [open an issue](https://github.com/bruhautomation/igor/issues).
+
+## How it compares
+
+Several free projects bring old Echos and tablets to Home Assistant. All of these recognize the wake word on the device, use Home Assistant's voice
+assistants and play along with Music Assistant. Checked on January 1, 2027, in each project's own documentation and code; they change weekly.
+
+✅ yes · 🟡 partly · ➖ no, or not in its documentation
+
+| | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Echo and Echo Dot, 2nd generation | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | ➖ |
+| Newer Echo Dots | ➖ | ✅ | ✅ | 🟡 | 🟡 | 🟡 | ➖ | ➖ |
+| Echo Show 8, 2nd generation | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
+| Other Echo Shows | ➖ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | 🟡 |
+| Voice Preview Edition | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 |
+| iPad and iPhone, as an app | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Android tablets, as an app | ✅ | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
+| Replaces Amazon's whole system | ✅ | ✅ | ➖ | ➖ | ✅ | 🟡 | ✅ | ➖ |
+| Two wake words, two assistants | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ➖ |
+| Its own pages, made in a visual editor | ✅ | 🟡 | ➖ | 🟡 | ➖ | ✅ | ➖ | ➖ |
+| Your Home Assistant dashboards | ➖ | ✅ | 🟡 | ✅ | ➖ | ✅ | ➖ | ✅ |
+| Live video from your cameras | ✅ | ✅ | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ |
+| Call another room | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
+| Wake-up alarms | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ | ✅ | 🟡 |
+| AirPlay | ➖ | ✅ | ➖ | 🟡 | ➖ | ✅ | ✅ | ➖ |
+| All devices on one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ➖ | 🟡 |
+| Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
+| Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
+
+Igor's iPad app is not in the App Store yet, and its Android app has been tested in emulators, not on a real tablet.
+
+**Choose Igor** to draw each room's page yourself and manage every device from one page in Home Assistant, on a 2nd generation Echo, a Voice
+Preview Edition, an iPad or an Android tablet.
+**Choose another** for most other Echos, your existing dashboards, alarms, AirPlay or add-ons. Igor is also the youngest of them.
+
+[The full comparison](https://www.bruhautomation.com/igor/compare/) has more features, notes on what "partly" means, and which one to choose when.
+Something wrong here? [Open an issue](https://github.com/bruhautomation/igor/issues).
 
 ## Build it
 

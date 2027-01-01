@@ -1,0 +1,43 @@
+{
+  "igor": 1,
+  "name": "Chronometer",
+  "use": ["home", "screensaver"],
+  "background": {"fade": ["#23303a", "#0d1216"]},
+  "signs": "#c9a86a",
+  "parts": [
+    {"kind": "circle", "at": [290, 50, 700, 700], "color": "#101418", "accent": "#c9a86a", "wide": 6},
+    {"kind": "marks", "at": [312, 72, 656, 656], "count": 60, "long": 0.045, "wide": 3, "color": "#8b8472"},
+    {"kind": "marks", "at": [312, 72, 656, 656], "count": 12, "long": 0.13, "wide": 9, "color": "#f3ead8"},
+    {"kind": "text", "at": [520, 240, 240, 34], "text": "Igor", "size": 30, "color": "#c9a86a", "align": "middle", "font": "bold", "caps": true},
+    {"kind": "box", "at": [790, 375, 84, 50], "round": 8, "color": "#f3ead8"},
+    {"kind": "text", "at": [790, 375, 84, 50], "text": "{day}", "size": 36, "color": "#101418", "font": "bold", "align": "middle"},
+    {"kind": "ring", "at": [565, 490, 150, 150], "value": "week", "wide": 5, "color": "#c9a86a", "accent": "#c9a86a33"},
+    {"kind": "text", "at": [565, 540, 150, 50], "text": "{day_short}", "size": 34, "color": "#f3ead8", "align": "middle"},
+    {"kind": "hand", "at": [340, 100, 600, 600], "value": "hour", "long": 0.58, "back": 0.08, "wide": 20, "color": "#f3ead8"},
+    {"kind": "hand", "at": [340, 100, 600, 600], "value": "minute", "long": 0.92, "back": 0.1, "wide": 13, "color": "#f3ead8"},
+    {"kind": "hand", "at": [340, 100, 600, 600], "value": "sweep", "long": 0.98, "back": 0.18, "wide": 4, "color": "#e2603f"},
+    {"kind": "circle", "at": [626, 386, 28, 28], "color": "#e2603f"},
+    {"kind": "text", "at": [40, 100, 230, 60], "text": "{temp}", "size": 54, "color": "#f3ead8", "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [40, 158, 240, 40], "text": "{sky}", "size": 26, "color": "#c9a86a", "align": "left"},
+    {"kind": "text", "at": [1010, 100, 230, 60], "text": "{time}", "size": 54, "color": "#f3ead8", "align": "right", "digits": true},
+    {"kind": "text", "at": [1010, 158, 230, 40], "text": "{month} {year}", "size": 26, "color": "#c9a86a", "align": "right"}
+  ],
+  "tall": [
+    {"kind": "circle", "at": [40, 200, 720, 720], "color": "#101418", "accent": "#c9a86a", "wide": 6},
+    {"kind": "marks", "at": [63, 223, 675, 675], "count": 60, "long": 0.045, "wide": 3, "color": "#8b8472"},
+    {"kind": "marks", "at": [63, 223, 675, 675], "count": 12, "long": 0.13, "wide": 9, "color": "#f3ead8"},
+    {"kind": "text", "at": [277, 395, 247, 35], "text": "Igor", "size": 31, "color": "#c9a86a", "align": "middle", "font": "bold", "caps": true},
+    {"kind": "box", "at": [554, 534, 86, 51], "round": 8, "color": "#f3ead8"},
+    {"kind": "text", "at": [554, 534, 86, 51], "text": "{day}", "size": 37, "color": "#101418", "font": "bold", "align": "middle"},
+    {"kind": "ring", "at": [323, 653, 154, 154], "value": "week", "wide": 5, "color": "#c9a86a", "accent": "#c9a86a33"},
+    {"kind": "text", "at": [323, 704, 154, 51], "text": "{day_short}", "size": 35, "color": "#f3ead8", "align": "middle"},
+    {"kind": "hand", "at": [91, 251, 617, 617], "value": "hour", "long": 0.58, "back": 0.08, "wide": 21, "color": "#f3ead8"},
+    {"kind": "hand", "at": [91, 251, 617, 617], "value": "minute", "long": 0.92, "back": 0.1, "wide": 13, "color": "#f3ead8"},
+    {"kind": "hand", "at": [91, 251, 617, 617], "value": "sweep", "long": 0.98, "back": 0.18, "wide": 4, "color": "#e2603f"},
+    {"kind": "circle", "at": [386, 546, 29, 29], "color": "#e2603f"},
+    {"kind": "text", "at": [60, 100, 330, 80], "text": "{temp}", "size": 70, "color": "#f3ead8", "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [410, 100, 330, 80], "text": "{time}", "size": 70, "color": "#f3ead8", "align": "right", "digits": true},
+    {"kind": "text", "at": [60, 980, 680, 60], "text": "{weekday}, {month} {day}", "size": 44, "color": "#f3ead8", "align": "middle"},
+    {"kind": "text", "at": [60, 1044, 680, 48], "text": "{event}", "size": 32, "color": "#c9a86a", "align": "middle", "opens": "calendar"}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "igor": 1,
+  "name": "Neon",
+  "light": false,
+  "colors": {"top": "#1b0b33", "low": "#0a0414", "card": "#281347", "line": "#4a2a78", "text": "#f6efff", "quiet": "#b59ad6", "accent": "#ff5fc4", "on_accent": "#2b0019", "bad": "#ff6a5e", "warm": "#ffc857"}
+}

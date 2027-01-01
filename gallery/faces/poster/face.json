@@ -1,0 +1,25 @@
+{
+  "igor": 1,
+  "name": "Poster",
+  "use": ["home", "screensaver"],
+  "background": {"color": "#f2e8d8"},
+  "fonts": {"display": "AbrilFatface-Regular.ttf"},
+  "signs": "#c9431b",
+  "parts": [
+    {"kind": "circle", "at": [700, 100, 500, 500], "color": "#e8562a"},
+    {"kind": "box", "at": [0, 640, 1280, 160], "color": "#1d2b3a"},
+    {"kind": "text", "at": [60, 40, 640, 60], "text": "{weekday}", "size": 46, "color": "#1d2b3a", "font": "display", "align": "left"},
+    {"kind": "text", "at": [50, 120, 1180, 500], "text": "{time}", "size": 470, "color": "#1d2b3a", "font": "display", "align": "left"},
+    {"kind": "text", "at": [60, 672, 560, 96], "text": "{month} {day}", "size": 72, "color": "#f2e8d8", "font": "display", "align": "left", "opens": "calendar"},
+    {"kind": "text", "at": [660, 672, 560, 96], "text": "{temp} {sky}", "size": 56, "color": "#f2b84b", "font": "display", "align": "right", "opens": "weather"}
+  ],
+  "tall": [
+    {"kind": "circle", "at": [200, 100, 560, 560], "color": "#e8562a"},
+    {"kind": "box", "at": [0, 960, 800, 320], "color": "#1d2b3a"},
+    {"kind": "text", "at": [60, 60, 500, 70], "text": "{weekday}", "size": 56, "color": "#1d2b3a", "font": "display", "align": "left"},
+    {"kind": "text", "at": [40, 180, 720, 400], "text": "{hour}", "size": 420, "color": "#1d2b3a", "font": "display", "align": "left"},
+    {"kind": "text", "at": [40, 550, 720, 400], "text": "{minute}", "size": 420, "color": "#1d2b3a", "font": "display", "align": "left"},
+    {"kind": "text", "at": [60, 1000, 680, 110], "text": "{month} {day}", "size": 84, "color": "#f2e8d8", "font": "display", "align": "left", "opens": "calendar"},
+    {"kind": "text", "at": [60, 1120, 680, 90], "text": "{temp} {sky}", "size": 56, "color": "#f2b84b", "font": "display", "align": "left", "opens": "weather"}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "igor": 1,
+  "name": "Dusk hills",
+  "use": ["screensaver"],
+  "background": {"fade": ["#2a1b4a", "#f0765a"]},
+  "parts": [
+    {"kind": "circle", "at": [820, 300, 230, 230], "color": "#ffe3a8"},
+    {"kind": "box", "at": [1080, 620, 200, 180], "color": "#7a3d6c"},
+    {"kind": "box", "at": [540, 470, 740, 330], "round": 165, "color": "#7a3d6c"},
+    {"kind": "box", "at": [0, 640, 200, 160], "color": "#6b3566"},
+    {"kind": "box", "at": [0, 500, 620, 300], "round": 150, "color": "#6b3566"},
+    {"kind": "box", "at": [330, 560, 620, 240], "round": 120, "color": "#532858"},
+    {"kind": "box", "at": [820, 590, 460, 210], "round": 105, "color": "#472150"},
+    {"kind": "box", "at": [70, 640, 560, 160], "round": 80, "color": "#3a1b45"},
+    {"kind": "box", "at": [560, 670, 720, 130], "round": 65, "color": "#301538"},
+    {"kind": "box", "at": [0, 720, 1280, 80], "color": "#24102e"},
+    {"kind": "text", "at": [70, 70, 620, 190], "text": "{time}", "size": 190, "color": "#fff4e4", "digits": true, "align": "left"},
+    {"kind": "text", "at": [80, 262, 620, 50], "text": "{weekday}, {month} {day}", "size": 36, "color": "#ffd9c2", "align": "left"},
+    {"kind": "text", "at": [80, 728, 600, 50], "text": "{temp}  {sky}", "size": 32, "color": "#ffd9c2", "align": "left"}
+  ],
+  "tall": [
+    {"kind": "circle", "at": [420, 620, 240, 240], "color": "#ffe3a8"},
+    {"kind": "box", "at": [0, 860, 420, 420], "round": 180, "color": "#6b3566"},
+    {"kind": "box", "at": [300, 920, 500, 360], "round": 170, "color": "#5a2c5c"},
+    {"kind": "box", "at": [60, 1020, 620, 260], "round": 130, "color": "#40204c"},
+    {"kind": "box", "at": [0, 1140, 800, 140], "color": "#24102e"},
+    {"kind": "text", "at": [60, 110, 680, 230], "text": "{time}", "size": 230, "color": "#fff4e4", "digits": true, "align": "left"},
+    {"kind": "text", "at": [70, 345, 660, 56], "text": "{weekday}, {month} {day}", "size": 40, "color": "#ffd9c2", "align": "left"},
+    {"kind": "text", "at": [70, 1170, 660, 60], "text": "{temp}  {sky}", "size": 36, "color": "#ffd9c2", "align": "left"}
+  ]
+}

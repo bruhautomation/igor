@@ -1,0 +1,27 @@
+# Movie night. Change these to your own:
+#   scene.movie, scene.dinner, scene.reading, scene.good_night
+#   light.ceiling, light.sofa_lamp, light.shelf
+#   cover.living_room_blind, media_player.tv, climate.living_room, weather.home
+look: evening
+bar:
+  - {name: Living room, icon: mdi:sofa}
+  - {name: Climate, icon: mdi:thermostat}
+
+pages:
+  - name: Living room
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Living room, date: true}
+      - {kind: key, at: [58, 100, 174, 252], name: Movie, size: 30, run: scene.movie, main: true}
+      - {kind: key, at: [246, 100, 174, 252], name: Dinner, size: 30, run: scene.dinner}
+      - {kind: key, at: [58, 368, 174, 252], name: Reading, size: 30, run: scene.reading}
+      - {kind: key, at: [246, 368, 174, 252], name: Good night, size: 30, run: scene.good_night}
+      - {kind: fader, at: [442, 100, 116, 520], of: light.ceiling, name: Ceiling}
+      - {kind: fader, at: [570, 100, 116, 520], of: light.sofa_lamp, name: Sofa}
+      - {kind: fader, at: [698, 100, 116, 520], of: light.shelf, name: Shelf}
+      - {kind: media, at: [836, 100, 386, 330], of: media_player.tv, name: TV}
+      - {kind: blind, at: [836, 446, 386, 174], of: cover.living_room_blind, name: Blind}
+  - name: Climate
+    parts:
+      - {kind: header, at: [58, 14, 1164, 76], name: Climate, date: true}
+      - {kind: thermostats, at: [58, 100, 520, 520], of: climate.living_room, names: [Living room]}
+      - {kind: weather, at: [600, 100, 622, 520], of: weather.home, days: 0}

@@ -1,0 +1,6 @@
+{
+  "igor": 1,
+  "name": "Paper",
+  "light": true,
+  "colors": {"top": "#fbf6ec", "low": "#efe5d3", "card": "#fffdf8", "line": "#d8cbb4", "text": "#2b2620", "quiet": "#6f6454", "accent": "#a8481f", "on_accent": "#ffffff", "bad": "#b3261e", "warm": "#a8481f"}
+}

@@ -1,0 +1,73 @@
+name: A face, theme, sound set or panel for the gallery
+description: You made something for Igor, and others may have it. A screenshot is required.
+title: "Gallery: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This form is for everybody without git. With git, a pull request is quicker: see [what belongs here](https://github.com/bruhautomation/igor/blob/main/skills/customize-igor/references/sharing.md).
+
+        **Your AI agent can fill this in for you.** In the folder of Igor, say: *"Share my Igor face."*
+
+        **This page is public.** No names of people or rooms, no addresses, and no pictures of a real home.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What it is
+      options: [Faces, Themes, Sounds, Panels]
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Its name
+    validations:
+      required: true
+  - type: input
+    id: by
+    attributes:
+      label: By
+      description: The name you want to be known by in the gallery.
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What it looks or sounds like
+      description: A sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag the picture in here. For sounds, one of their waves. Nothing is taken in without one.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: The files
+      description: Drag the .zip in here that your agent made, or paste face.json, theme.json or panel.yaml.
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License
+      description: CC0-1.0 lets everybody do with it what they like. CC-BY-4.0 has them name you.
+      value: CC0-1.0
+    validations:
+      required: true
+  - type: textarea
+    id: credits
+    attributes:
+      label: Fonts, pictures or sounds from others
+      description: Whose they are, and their licenses. Leave it empty when all of it is yours.
+  - type: checkboxes
+    id: sure
+    attributes:
+      label: Before you send it
+      options:
+        - label: I made this or may share it, and nothing in it or on the screenshot is private.
+          required: true

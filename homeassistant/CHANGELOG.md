@@ -1,5 +1,18 @@
 # Changes
 
+## 0.9.16
+
+### App
+
+- **The preview shows faces and themes of your own**, as soon as they are on a device.
+
+### Devices
+
+- **Home screens, screensavers and color themes of your own.** An AI agent makes them from what you describe, shows you a picture, and puts them on a device. They need no
+  program, and a face that cannot be drawn is left out.
+- **A gallery to choose from**: faces, themes, sounds and panels, each with a picture, at
+  [github.com/bruhautomation/igor/tree/main/gallery](https://github.com/bruhautomation/igor/tree/main/gallery). You can share yours there.
+
 ## 0.9.15
 
 ### Devices

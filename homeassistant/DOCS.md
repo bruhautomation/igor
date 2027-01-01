@@ -92,6 +92,12 @@ corner, Clock and events, Clock and weather, Clock, weather and events, Today's 
 gets from Home Assistant, the events are from the calendars below, and timers and music show up in every style. Touch the date to open
 the calendar, and the weather for the forecast.
 
+### Your own home screen, screensaver and colors
+
+Faces and themes from the [gallery](https://github.com/bruhautomation/igor/tree/main/gallery), or ones an AI agent makes for you, are brought to a device over
+your network. Then they are at the end of the list under **Style**, under **Show** in **Screensaver**, and as **Theme** under **Display**. A face that
+cannot be drawn is left out, and Igor shows its own. Home Assistant's own list of choices learns of a new one when the device starts the next time.
+
 ## Calendars
 
 Choose Home Assistant's calendars under **Home screen**, **Calendar**, for the screens that should show them. Each keeps its color from Home
