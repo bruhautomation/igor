@@ -111,6 +111,41 @@ Each device's page says what was tested on it and what was not. Not there yet:
 
 Something does not work? See [Troubleshooting](https://www.bruhautomation.com/igor/reference/#troubleshooting), or [open an issue](https://github.com/bruhautomation/igor/issues).
 
+## How it compares
+
+Several free projects bring old Echos and tablets to Home Assistant. All of these recognize the wake word on the device, use Home Assistant's voice
+assistants and play along with Music Assistant. Checked on January 1, 2027, in each project's own documentation and code; they change weekly.
+
+✅ yes · 🟡 partly · ➖ no, or not in its documentation
+
+| | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Echo and Echo Dot, 2nd generation | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | ➖ |
+| Newer Echo Dots | ➖ | ✅ | ✅ | 🟡 | 🟡 | 🟡 | ➖ | ➖ |
+| Echo Show 8, 2nd generation | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
+| Other Echo Shows | ➖ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | 🟡 |
+| Voice Preview Edition | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 |
+| iPad and iPhone | 🟡 | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Android tablets, as an app | 🟡 | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
+| Replaces Amazon's whole system | ✅ | ✅ | ➖ | ➖ | ✅ | 🟡 | ✅ | ➖ |
+| Two wake words, two assistants | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ➖ |
+| Its own pages, made in a visual editor | ✅ | 🟡 | ➖ | 🟡 | ➖ | ✅ | ➖ | ➖ |
+| Your Home Assistant dashboards | ➖ | ✅ | 🟡 | ✅ | ➖ | ✅ | ➖ | ✅ |
+| Live video from your cameras | ✅ | ✅ | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ |
+| Call another room | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
+| Wake-up alarms | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ | ✅ | 🟡 |
+| AirPlay | ➖ | ✅ | ➖ | 🟡 | ➖ | ✅ | ✅ | ➖ |
+| All devices on one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ➖ | 🟡 |
+| Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
+| Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
+
+**Choose Igor** to draw each room's page yourself and manage every device from one page in Home Assistant, on a 2nd generation Echo, a Voice
+Preview Edition or an iPad.
+**Choose another** for most other Echos, your existing dashboards, alarms, AirPlay or add-ons. Igor is also the youngest of them.
+
+[The full comparison](https://www.bruhautomation.com/igor/compare/) has more features, notes on what "partly" means, and which one to choose when.
+Something wrong here? [Open an issue](https://github.com/bruhautomation/igor/issues).
+
 ## Build it
 
 Igor is written in Go. Each device is a folder with what is special about it, and the program is the same everywhere.
