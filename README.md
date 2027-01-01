@@ -125,8 +125,8 @@ assistants and play along with Music Assistant. Checked on January 1, 2027, in e
 | Echo Show 8, 2nd generation | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
 | Other Echo Shows | ➖ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | 🟡 |
 | Voice Preview Edition | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 |
-| iPad and iPhone | 🟡 | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Android tablets, as an app | 🟡 | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
+| iPad and iPhone, as an app | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Android tablets, as an app | ✅ | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
 | Replaces Amazon's whole system | ✅ | ✅ | ➖ | ➖ | ✅ | 🟡 | ✅ | ➖ |
 | Two wake words, two assistants | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ➖ |
 | Its own pages, made in a visual editor | ✅ | 🟡 | ➖ | 🟡 | ➖ | ✅ | ➖ | ➖ |
@@ -139,8 +139,10 @@ assistants and play along with Music Assistant. Checked on January 1, 2027, in e
 | Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
 | Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
 
+Igor's iPad app is not in the App Store yet, and its Android app has been tested in emulators, not on a real tablet.
+
 **Choose Igor** to draw each room's page yourself and manage every device from one page in Home Assistant, on a 2nd generation Echo, a Voice
-Preview Edition or an iPad.
+Preview Edition, an iPad or an Android tablet.
 **Choose another** for most other Echos, your existing dashboards, alarms, AirPlay or add-ons. Igor is also the youngest of them.
 
 [The full comparison](https://www.bruhautomation.com/igor/compare/) has more features, notes on what "partly" means, and which one to choose when.
