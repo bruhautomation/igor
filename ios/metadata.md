@@ -83,7 +83,7 @@ Igor is a companion for Home Assistant, the open source home automation server t
 HOW TO TRY IT WITHOUT A HOME ASSISTANT
 1. On the first page, tap “Try a demo without Home Assistant”. iOS may ask for access to the local network; either answer is fine.
 2. A clock opens, with weather and two events of a made-up house.
-3. Swipe left for the Kitchen page: move the light sliders, tap the scenes, play and pause the music.
+3. Swipe left for the Living room, and again for the Kitchen: move the light sliders, tap the scenes, play and pause the music.
 4. From the clock, swipe right for the weather and the calendar.
 5. Go to the Home Screen to end the demo. The app then shows its first page again.
 
@@ -116,12 +116,16 @@ Source code: https://github.com/bruhautomation/igor
 
 ## Pictures
 
-Seven for a 13-inch iPad (2752 × 2064) and seven for a 6.9-inch iPhone (1320 × 2868). Igor drew what is on the screens, with a made-up home.
+Seven for a 13-inch iPad (2752 × 2064), six for an iPhone (1206 × 2622), a header (3840 × 1646) and one for the search (3000 × 2000). Igor drew what is on the screens, with a made-up home. The rooms are the gallery's panel [calm](../gallery/panels/calm/README.md), and the demo in the app shows the same.
 
-1. Your home, on the wall
-2. “Hey Igor, turn on the kitchen lights”
-3. Every room gets its own page
-4. “Call the kitchen”
-5. The whole family's day, at a glance
-6. Too beautiful to switch off
-7. No account. No ads. No tracking.
+On the iPad:
+
+1. Your home, beautifully in hand. (A wall panel for Home Assistant.)
+2. Just say “Hey Igor.” (The wake word is recognized on your device.)
+3. Beautiful when it’s resting.
+4. A page for every room. (Arrange it your way.)
+5. Your day at a glance.
+6. The whole week, together. (From your Home Assistant calendars.)
+7. Your photos, on show.
+
+On the iPhone: 1 (“Your home, in hand.”), 2, 4, 5, 3 and 7.

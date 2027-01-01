@@ -101,3 +101,8 @@ press, lock, arm, send. `step` is 1, 5, 10, 20, 25 or 50: the percent a control 
 `volume_down`. Without it, the screen's own setting `touch.step` holds. Any part can have `when: {any: [entities]}` or `when: {none: [entities]}`: it shows
 while one of them is on, or while none is. Colors are names (text, quiet, accent, main, key, plate, hole,
 good, bad, heat, cool) or `"#rrggbb"`.
+
+`controls:` beside `pages:` makes kinds of your own: `name: {box: [w, h], by: up, parts: [...]}`. `by` is up, down, left,
+right, turn, tap or none. The parts are shapes and texts placed in the box; two values, like `[0, 120]`, are at 0 and at 100
+percent, and `show` is on, off, held or gone. A part of that kind takes `at`, `name` and `of`; with `by: tap` also `run`,
+`page`, `do` or `set`, and without `of` it is on while that is so. It keeps its shape. The gallery's panel `calm` is made that way.

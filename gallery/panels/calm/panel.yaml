@@ -1,0 +1,122 @@
+# Calm. Flat, dark and quiet: a light is one big slider, and a scene is lit while its lights are as it says.
+# Two pages, each with a version for a screen that stands upright. Change these to your own:
+#   light.living_ceiling, light.living_lamp, light.living_shelf
+#   light.kitchen_island, light.kitchen_counter, light.kitchen_table
+#   climate.living_room, media_player.living_room, media_player.kitchen, weather.home
+look: dark
+colors:
+  all: {plate: "#0a0d0c", hole: "#060808", key: "#1a1f1d", key_low: "#171b1a", light_edge: "#232a27", dark_edge: "#000000", text: "#f4f7f5", quiet: "#8f9b96", accent: "#4fd6a0", main: "#4fd6a0", main_text: "#06170f", hole_text: "#ffcf8f", cap: "#4fd6a0", heat: "#ffb067"}
+controls:
+  # A light: the whole tile is the slider. The box has the shape it has on a 4:3 screen.
+  light:
+    box: [120, 713]
+    by: up
+    span: 593
+    parts:
+      - {kind: box, at: [0, 0, 120, 713], round: 30, color: key_low}
+      - {kind: box, at: [0, [593, 0], 120, [120, 713]], round: 30, color: ["#a87a48", "#ffcf8f"], show: on}
+      - {kind: text, at: [0, 612, 120, 46], text: "{value}", size: 34, bold: true, align: middle, color: "#1c1208", show: on}
+      - {kind: text, at: [0, 656, 120, 34], text: "{name}", size: 22, bold: true, align: middle, color: "#1c1208", show: on}
+      - {kind: text, at: [0, 612, 120, 46], text: "{value}", size: 34, bold: true, align: middle, color: quiet, show: off}
+      - {kind: text, at: [0, 656, 120, 34], text: "{name}", size: 22, bold: true, align: middle, color: quiet, show: off}
+  # The same, lying down, for an upright phone.
+  light_wide:
+    box: [1140, 299]
+    by: right
+    span: 960
+    parts:
+      - {kind: box, at: [0, 0, 1140, 299], round: 64, color: key_low}
+      - {kind: box, at: [0, 0, [180, 1140], 299], round: 64, color: ["#a87a48", "#ffcf8f"], show: on}
+      - {kind: text, at: [56, 76, 500, 80], text: "{value}", size: 72, bold: true, color: "#1c1208", show: on}
+      - {kind: text, at: [56, 162, 500, 56], text: "{name}", size: 44, bold: true, color: "#1c1208", show: on}
+      - {kind: text, at: [56, 76, 500, 80], text: "{value}", size: 72, bold: true, color: quiet, show: off}
+      - {kind: text, at: [56, 162, 500, 56], text: "{name}", size: 44, bold: true, color: quiet, show: off}
+  # A thermostat: turn the ring.
+  ring:
+    box: [300, 300]
+    by: turn
+    parts:
+      - {kind: arc, at: [14, 14, 272, 272], from: -135, to: 135, wide: 18, color: "#2b322f"}
+      - {kind: arc, at: [14, 14, 272, 272], from: -135, to: [-135, 135], wide: 18, color: accent}
+      - {kind: text, at: [0, 88, 300, 100], text: "{value}", size: 84, bold: true, align: middle}
+  tile:
+    box: [180, 120]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 180, 120], round: 28, color: key_low}
+      - {kind: box, at: [0, 0, 180, 120], round: 28, color: accent, show: on}
+      - {kind: box, at: [0, 0, 180, 120], round: 28, color: quiet, alpha: 0.35, show: held}
+      - {kind: text, at: [0, 0, 180, 120], text: "{name}", size: 27, bold: true, align: middle, color: main_text, show: on}
+      - {kind: text, at: [0, 0, 180, 120], text: "{name}", size: 27, bold: true, align: middle, show: off}
+  tile_wide:
+    box: [558, 215]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 558, 215], round: 56, color: key_low}
+      - {kind: box, at: [0, 0, 558, 215], round: 56, color: accent, show: on}
+      - {kind: box, at: [0, 0, 558, 215], round: 56, color: quiet, alpha: 0.35, show: held}
+      - {kind: text, at: [0, 0, 558, 215], text: "{name}", size: 52, bold: true, align: middle, color: main_text, show: on}
+      - {kind: text, at: [0, 0, 558, 215], text: "{name}", size: 52, bold: true, align: middle, show: off}
+pages:
+  - name: Living room
+    parts:
+      - {kind: text, at: [56, 40, 700, 66], text: Living room, size: 52, bold: true}
+      - {kind: text, at: [56, 106, 700, 36], text: "{date}", size: 26, color: quiet}
+      - {kind: text, at: [824, 40, 400, 66], text: "{clock} {ampm}", size: 52, bold: true, align: end}
+      - {kind: text, at: [824, 106, 400, 36], text: "{weather.home:temperature}° outside", size: 26, color: quiet, align: end}
+      - {kind: box, at: [56, 172, 376, 346], round: 34, color: key_low}
+      - {kind: ring, at: [88, 196, 312, 260], of: climate.living_room}
+      - {kind: text, at: [56, 456, 376, 36], text: "Now {climate.living_room:current_temperature}°", size: 25, color: quiet, align: middle}
+      - {kind: tile, at: [56, 536, 180, 102], name: Evening, set: {light.living_ceiling: 65, light.living_lamp: 85, light.living_shelf: 50}}
+      - {kind: tile, at: [252, 536, 180, 102], name: Movie, set: {light.living_ceiling: 0, light.living_lamp: 20, light.living_shelf: 35}}
+      - {kind: tile, at: [56, 654, 180, 102], name: Reading, set: {light.living_ceiling: 30, light.living_lamp: 100, light.living_shelf: 20}}
+      - {kind: tile, at: [252, 654, 180, 102], name: Good night, set: {light.living_ceiling: 0, light.living_lamp: 0, light.living_shelf: 0}}
+      - {kind: light, at: [452, 172, 118, 584], of: light.living_ceiling, name: Ceiling}
+      - {kind: light, at: [586, 172, 118, 584], of: light.living_lamp, name: Lamp}
+      - {kind: light, at: [720, 172, 118, 584], of: light.living_shelf, name: Shelf}
+      - {kind: media, at: [858, 172, 366, 584], of: media_player.living_room, name: Living room}
+  - name: Living room tall
+    under: Living room
+    parts:
+      - {kind: text, at: [70, 44, 700, 36], text: Living room, size: 54, bold: true}
+      - {kind: text, at: [70, 80, 700, 22], text: "{date}", size: 27, color: quiet}
+      - {kind: text, at: [710, 44, 500, 36], text: "{clock} {ampm}", size: 54, bold: true, align: end}
+      - {kind: text, at: [710, 80, 500, 22], text: "{weather.home:temperature}° outside", size: 27, color: quiet, align: end}
+      - {kind: light_wide, at: [70, 126, 1140, 86], of: light.living_ceiling, name: Ceiling}
+      - {kind: light_wide, at: [70, 222, 1140, 86], of: light.living_lamp, name: Lamp}
+      - {kind: light_wide, at: [70, 318, 1140, 86], of: light.living_shelf, name: Shelf}
+      - {kind: tile_wide, at: [70, 422, 558, 62], name: Evening, set: {light.living_ceiling: 65, light.living_lamp: 85, light.living_shelf: 50}}
+      - {kind: tile_wide, at: [652, 422, 558, 62], name: Movie, set: {light.living_ceiling: 0, light.living_lamp: 20, light.living_shelf: 35}}
+      - {kind: tile_wide, at: [70, 494, 558, 62], name: Reading, set: {light.living_ceiling: 30, light.living_lamp: 100, light.living_shelf: 20}}
+      - {kind: tile_wide, at: [652, 494, 558, 62], name: Good night, set: {light.living_ceiling: 0, light.living_lamp: 0, light.living_shelf: 0}}
+      - {kind: media, at: [70, 574, 1140, 180], of: media_player.living_room, name: Living room}
+  - name: Kitchen
+    parts:
+      - {kind: text, at: [56, 40, 700, 66], text: Kitchen, size: 52, bold: true}
+      - {kind: text, at: [56, 106, 700, 36], text: "{date}", size: 26, color: quiet}
+      - {kind: text, at: [824, 40, 400, 66], text: "{clock} {ampm}", size: 52, bold: true, align: end}
+      - {kind: text, at: [824, 106, 400, 36], text: "{weather.home:temperature}° outside", size: 26, color: quiet, align: end}
+      - {kind: media, at: [56, 172, 376, 346], of: media_player.kitchen, name: Kitchen}
+      - {kind: tile, at: [56, 536, 180, 102], name: Dinner, set: {light.kitchen_island: 65, light.kitchen_counter: 36, light.kitchen_table: 85}}
+      - {kind: tile, at: [252, 536, 180, 102], name: Cooking, set: {light.kitchen_island: 100, light.kitchen_counter: 90, light.kitchen_table: 40}}
+      - {kind: tile, at: [56, 654, 180, 102], name: Breakfast, set: {light.kitchen_island: 45, light.kitchen_counter: 35, light.kitchen_table: 60}}
+      - {kind: tile, at: [252, 654, 180, 102], name: All off, set: {light.kitchen_island: 0, light.kitchen_counter: 0, light.kitchen_table: 0}}
+      - {kind: light, at: [452, 172, 118, 584], of: light.kitchen_island, name: Island}
+      - {kind: light, at: [586, 172, 118, 584], of: light.kitchen_counter, name: Counter}
+      - {kind: light, at: [720, 172, 118, 584], of: light.kitchen_table, name: Table}
+      - {kind: weather, at: [858, 172, 366, 584], of: weather.home, days: 5}
+  - name: Kitchen tall
+    under: Kitchen
+    parts:
+      - {kind: text, at: [70, 44, 700, 36], text: Kitchen, size: 54, bold: true}
+      - {kind: text, at: [70, 80, 700, 22], text: "{date}", size: 27, color: quiet}
+      - {kind: text, at: [710, 44, 500, 36], text: "{clock} {ampm}", size: 54, bold: true, align: end}
+      - {kind: text, at: [710, 80, 500, 22], text: "{weather.home:temperature}° outside", size: 27, color: quiet, align: end}
+      - {kind: light_wide, at: [70, 126, 1140, 86], of: light.kitchen_island, name: Island}
+      - {kind: light_wide, at: [70, 222, 1140, 86], of: light.kitchen_counter, name: Counter}
+      - {kind: light_wide, at: [70, 318, 1140, 86], of: light.kitchen_table, name: Table}
+      - {kind: tile_wide, at: [70, 422, 558, 62], name: Dinner, set: {light.kitchen_island: 65, light.kitchen_counter: 36, light.kitchen_table: 85}}
+      - {kind: tile_wide, at: [652, 422, 558, 62], name: Cooking, set: {light.kitchen_island: 100, light.kitchen_counter: 90, light.kitchen_table: 40}}
+      - {kind: tile_wide, at: [70, 494, 558, 62], name: Breakfast, set: {light.kitchen_island: 45, light.kitchen_counter: 35, light.kitchen_table: 60}}
+      - {kind: tile_wide, at: [652, 494, 558, 62], name: All off, set: {light.kitchen_island: 0, light.kitchen_counter: 0, light.kitchen_table: 0}}
+      - {kind: media, at: [70, 574, 1140, 180], of: media_player.kitchen, name: Kitchen}

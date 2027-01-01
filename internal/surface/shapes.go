@@ -425,7 +425,7 @@ func (m *made) state(s *Surface) (float64, bool, bool, bool, []string) {
 		}
 	}
 	held := s.down == part(m)
-	return at(c, s.place(m.id).x), c != nil && c.v > 0, held || c != nil && c.held > 0, c != nil && c.gone, say
+	return at(c, s.place(m.id).x), c != nil && c.v > 0 || c == nil && s.does(m.e), held || c != nil && c.held > 0, c != nil && c.gone, say
 }
 
 func (m *made) looks(s *Surface) string {
@@ -435,14 +435,17 @@ func (m *made) looks(s *Surface) string {
 
 func (m *made) draw(s *Surface, on *image.RGBA) {
 	c := m.control(s)
-	v, _, held, _, _ := m.state(s)
+	v, lit, held, _, _ := m.state(s)
 	r := m.r.Intersect(on.Rect)
 	if r.Empty() {
 		return
 	}
 	on = on.SubImage(r).(*image.RGBA)
 	for _, sh := range m.parts {
-		if sh.e.Show == "held" && !held || sh.e.Show != "held" && !sh.shown(c) {
+		switch show := sh.e.Show; {
+		case show == "held" && !held, show != "held" && c != nil && !sh.shown(c):
+			continue
+		case c == nil && (show == "on" && !lit || show == "off" && lit || show == "gone"): // it is on while what it does is so
 			continue
 		}
 		sh.paint(s.look, on, v, s.filled(sh.e.Text, c, m.e.Name))
@@ -457,7 +460,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 	if !m.at.has(x, y) || m.e.By == "" || m.e.By == "none" {
 		return nil
 	}
-	press := m.e.Press != "" || m.e.Page > 0
+	press := m.e.Press != "" || m.e.Page > 0 || len(m.e.Set) > 0
 	if m.e.By == "tap" || c == nil {
 		if c != nil && c.gone && !press {
 			return nil
