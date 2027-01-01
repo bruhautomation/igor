@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/igor/internal/cast"
+	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/ha"
 	"github.com/bruhautomation/igor/internal/hw"
 	"github.com/bruhautomation/igor/internal/kin"
@@ -123,6 +124,7 @@ const (
 type Shell struct {
 	Model
 	Set *settings.Store
+	Own *face.Shelf // faces and themes of the owner's own; nil for none
 	Do  Do
 	dev *hw.Device
 
@@ -157,6 +159,7 @@ type Shell struct {
 	strip     glide               // in pages
 	snaps     map[int]*image.RGBA // the room's pages as they were last seen, for while a new one is made
 
+	faced                                             *drawn // the home screen, when it is one of the owner's own
 	home, weather, calendar, sheet, sets, talk, calls view
 	under                                             [7]*paint.Canvas
 	underNo                                           int
@@ -638,6 +641,10 @@ func (s *Shell) beat() {
 		s.night, s.saver = night, nil
 	}
 	name := s.Set.Str("look.ground") + " " + s.Set.Str("look.color")
+	theme, version := s.Own.Theme(s.Set.Str("look.theme"))
+	if theme != nil {
+		name = "theme " + s.Set.Str("look.theme") + version
+	}
 	if night && s.Set.Is("night.red") {
 		name = "night"
 	}
@@ -645,6 +652,8 @@ func (s *Shell) beat() {
 		s.lookName = name
 		if name == "night" {
 			s.look = looks[name]
+		} else if theme != nil {
+			s.look = themed(theme)
 		} else {
 			c, _ := s.Set.Color("look.color")
 			s.look = lookOf(s.Set.Str("look.ground"), c)

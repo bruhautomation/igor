@@ -1,0 +1,6 @@
+{
+  "igor": 1,
+  "name": "Deep sea",
+  "light": false,
+  "colors": {"top": "#08263a", "low": "#03121d", "card": "#0f3349", "line": "#1f4c66", "text": "#eaf6fb", "quiet": "#8fb4c6", "accent": "#ff8a6b", "on_accent": "#2a0d05", "bad": "#ff6b6b", "warm": "#ffb35c"}
+}

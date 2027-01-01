@@ -57,6 +57,8 @@ type Def struct {
 	Was map[string]string
 	// Sound says that the options are sounds, and which kind: see sounds.go.
 	Sound string
+	// Mine is which of the owner's own faces and themes are offered too: home, screensaver or theme.
+	Mine string
 }
 
 // spans are the stops of a slider over time, in minutes: every one to 10, every fifth to an hour, every
@@ -165,7 +167,7 @@ var slides = []Option{{Value: "nothing", Name: "Nothing"}, {Value: "volume", Nam
 // List is every setting.
 var List = []Def{
 	{Key: "saver.on", Group: "screensaver", Name: "Screensaver", Kind: Switch, Default: true, HA: true, Needs: "screen"},
-	{Key: "saver.kind", Group: "screensaver", Name: "Show", Kind: Choice, Default: "photos", HA: true, When: "saver.on=true",
+	{Key: "saver.kind", Group: "screensaver", Name: "Show", Kind: Choice, Mine: "screensaver", Default: "photos", HA: true, When: "saver.on=true",
 		Options: append(append([]Option{}, savers...), opts("mix", "A mix", "dark", "Nothing (screen off)")...)},
 	{Key: "saver.mix", Group: "screensaver", Name: "In the mix", Kind: Many, Default: "photos,aurora,stars", Options: savers, When: "saver.kind=mix"},
 	{Key: "saver.mix_every", Group: "screensaver", Name: "Change every", Kind: Range, Default: 10., Min: 1, Max: 180, Step: 1, Stops: spans(1, 180), Unit: "min", When: "saver.kind=mix"},
@@ -209,6 +211,8 @@ var List = []Def{
 	{Key: "look.color", Group: "display", Name: "Color", Kind: Color, Default: "green", HA: true, Needs: "screen", Options: tones},
 	{Key: "look.ground", Group: "display", Name: "Background", Kind: Choice, Default: "dark", HA: true, Needs: "screen",
 		Options: opts("dark", "Dark", "black", "Black", "light", "Light")},
+	{Key: "look.theme", Group: "display", Name: "Theme", Help: "Colors you added, in place of the two above. Night keeps its warm colors.", Kind: Choice, Mine: "theme", Default: "none", Needs: "screen",
+		Options: opts("none", "None")},
 	{Key: "look.size", Group: "display", Name: "Display size", Help: "Everything on the screen, smaller or larger", Kind: Range, Default: 100., Min: 70, Max: 110, Step: 5, Unit: "%", Needs: "screen"},
 	{Key: "look.turn", Group: "display", Name: "Screen rotation", Help: "Automatic turns the picture with the device. Landscape and Portrait keep it fixed.", Kind: Choice, Default: "auto", Needs: "screen", Uses: "motion",
 		Options: opts("auto", "Automatic", "landscape", "Landscape", "portrait", "Portrait", "landscape-flipped", "Landscape, upside down", "portrait-flipped", "Portrait, upside down")},
@@ -221,7 +225,7 @@ var List = []Def{
 	{Key: "night.to", Group: "night", Name: "Ends", Kind: Time, Default: 7. * 60, When: "night.by=clock"},
 	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", Needs: "screen"},
 	{Key: "night.red", Group: "night", Name: "Warm colors", Kind: Switch, Default: true, Needs: "screen"},
-	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Default: "clock", Needs: "screen",
+	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Mine: "screensaver", Default: "clock", Needs: "screen",
 		Options: append(append(opts("same", "The same as by day"), savers...), opts("dark", "Nothing (screen off)")...)},
 	{Key: "night.aurora.speed", Group: "night", Name: "Aurora speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=aurora"},
 	{Key: "night.aurora.strength", Group: "night", Name: "Aurora intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=aurora"},
@@ -232,7 +236,7 @@ var List = []Def{
 	{Key: "night.calls", Group: "night", Name: "No calls or announcements from other devices", Kind: Switch, Default: false, Needs: "mic&speaker"},
 	{Key: "night.quiet", Group: "night", Name: "No clicks or chimes", Kind: Switch, Default: false, Needs: "speaker"},
 
-	{Key: "home.style", Group: "home", Name: "Style", Help: "What the home screen shows, and where", Kind: Choice, Default: "clock", HA: true, Needs: "screen",
+	{Key: "home.style", Group: "home", Name: "Style", Help: "What the home screen shows, and where", Kind: Choice, Mine: "home", Default: "clock", HA: true, Needs: "screen",
 		Options: opts("clock", "Clock", "big", "Big clock", "corner", "Clock in the corner", "events", "Clock and events", "weather", "Clock and weather",
 			"all", "Clock, weather and events", "today", "Today's plan", "week", "The week")},
 	{Key: "calendar.home", Group: "home", Name: "Next events", Help: "Today's and tomorrow's, from the calendars", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},

@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/hw"
 	"github.com/bruhautomation/igor/internal/settings"
 )
@@ -65,6 +66,7 @@ type Server struct {
 	Glass   func() (w, h int)                             // how large the screen is, the way it is held
 	Words   Words                                         // wake words of the owner's own; nil without a microphone
 	Sounds  Sounds                                        // sounds of the owner's own; nil without a speaker
+	Own     Own                                           // faces and themes of the owner's own; nil without a screen
 	More    http.Handler                                  // what only the owner of the key file may use
 
 	dir   string
@@ -187,32 +189,33 @@ type Group struct {
 
 // State is all of a device.
 type State struct {
-	Name    string            `json:"name"`
-	Node    string            `json:"node"`
-	Model   string            `json:"model"`
-	Version string            `json:"version"`
-	Up      bool              `json:"up"`
-	Signed  bool              `json:"signed"`
-	House   string            `json:"house"`
-	Screen  bool              `json:"screen"`
-	Mic     bool              `json:"mic"`
-	Speaker bool              `json:"speaker"`
-	Kin     int               `json:"kin,omitempty"` // the port other devices reach it at
-	Update  Update            `json:"update"`
-	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
-	Groups  []Group           `json:"groups"`
-	Late    *int              `json:"late,omitempty"`  // how often sound came too late, where that is known
-	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
-	Through bool              `json:"through"`         // the Igor app passes on what it asks Home Assistant
-	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
-	Sounds  map[string]string `json:"sounds"`          // the same for sounds, and their names
-	Erase   bool              `json:"erase,omitempty"` // it can be taken back to how it came
-	Again   bool              `json:"again,omitempty"` // it can be started again
-	Off     bool              `json:"off,omitempty"`   // it can be switched off
-	Wifi    bool              `json:"wifi,omitempty"`  // the network it is in can be changed from here
-	Pages   []Leaf            `json:"pages"`           // where the settings are found
-	Homed   string            `json:"homed,omitempty"` // what came of looking for Home Assistant, while nobody connects
-	Since   int64             `json:"since,omitempty"` // when it started
+	Name    string               `json:"name"`
+	Node    string               `json:"node"`
+	Model   string               `json:"model"`
+	Version string               `json:"version"`
+	Up      bool                 `json:"up"`
+	Signed  bool                 `json:"signed"`
+	House   string               `json:"house"`
+	Screen  bool                 `json:"screen"`
+	Mic     bool                 `json:"mic"`
+	Speaker bool                 `json:"speaker"`
+	Kin     int                  `json:"kin,omitempty"` // the port other devices reach it at
+	Update  Update               `json:"update"`
+	Glass   [2]int               `json:"glass,omitzero"` // the screen's width and height, the way it is held
+	Groups  []Group              `json:"groups"`
+	Late    *int                 `json:"late,omitempty"`  // how often sound came too late, where that is known
+	Alone   bool                 `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
+	Through bool                 `json:"through"`         // the Igor app passes on what it asks Home Assistant
+	Words   map[string]string    `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
+	Sounds  map[string]string    `json:"sounds"`          // the same for sounds, and their names
+	Faces   map[string]face.Item `json:"faces,omitempty"` // faces and themes of the owner's own, by their ids
+	Erase   bool                 `json:"erase,omitempty"` // it can be taken back to how it came
+	Again   bool                 `json:"again,omitempty"` // it can be started again
+	Off     bool                 `json:"off,omitempty"`   // it can be switched off
+	Wifi    bool                 `json:"wifi,omitempty"`  // the network it is in can be changed from here
+	Pages   []Leaf               `json:"pages"`           // where the settings are found
+	Homed   string               `json:"homed,omitempty"` // what came of looking for Home Assistant, while nobody connects
+	Since   int64                `json:"since,omitempty"` // when it started
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -304,6 +307,10 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if s.Sounds != nil {
 		sounds = s.Sounds.Own()
 	}
+	var faces map[string]face.Item
+	if s.Own != nil {
+		faces = s.Own.All()
+	}
 	var late *int
 	if s.Late != nil {
 		n := s.Late()
@@ -318,7 +325,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if through {
 		house = "" // it is the app's, and nothing to sign in to
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil, s.Wifi != nil, pages, homed, s.since})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, faces, s.Erase != nil, s.Again != nil, s.Off != nil, s.Wifi != nil, pages, homed, s.since})
 }
 
 // set changes a setting, or many.
@@ -507,6 +514,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Sounds != nil {
 		s.sounding(mux, only)
+	}
+	if s.Own != nil {
+		s.owning(mux, only)
 	}
 	if s.Family != nil {
 		mux.HandleFunc("POST /api/house", only(s.Family))

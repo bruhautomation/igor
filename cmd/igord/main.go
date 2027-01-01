@@ -27,6 +27,7 @@ import (
 
 	"github.com/bruhautomation/igor/internal/audio"
 	"github.com/bruhautomation/igor/internal/cast"
+	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/ha"
 	"github.com/bruhautomation/igor/internal/hw"
 	"github.com/bruhautomation/igor/internal/hw/helper"
@@ -60,6 +61,7 @@ type igor struct {
 	mix   *audio.Mixer
 	woke  sync.Once
 	shelf *audio.Library
+	faces *face.Shelf
 	radio radio
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
@@ -286,7 +288,9 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		if g.web.Off != nil {
 			do.Off = func() { _ = g.web.Off() }
 		}
+		g.gallery(state)
 		g.shell = ui.New(d, g.set, do)
+		g.shell.Own, g.web.Own = g.faces, owned{g.faces, g}
 		g.shell.Version, g.shell.Paired, g.shell.Code, g.shell.Signed = Version, g.id.Paired(), g.web.Code(), g.line.Base() != ""
 		if g.ears != nil {
 			g.shell.Phrase = g.ears.Phrase()

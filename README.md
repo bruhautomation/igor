@@ -90,6 +90,21 @@ I have an old tablet, can it run Igor? If it can, let's add it.
 
 Igor drew these screens itself, with a made-up home.
 
+### Make it yours
+
+Igor's home screen, screensaver, colors and sounds can be your own. Tell your AI agent what you would like:
+
+```text
+Clone https://github.com/bruhautomation/igor.
+Make me an Igor home screen with a large clock and our calendar, and put it on my Echo Show.
+```
+
+| | |
+|:---:|:---:|
+| [<img src="gallery/faces/poster/screenshot.png" width="420" alt="The time in large display type on warm paper, with an orange sun">](gallery/faces/poster/)<br>**[Poster](gallery/faces/poster/)** | [<img src="gallery/faces/rings/screenshot.png" width="420" alt="Seconds, minutes and hours as three rings, beside the weather and the next event">](gallery/faces/rings/)<br>**[Rings](gallery/faces/rings/)** |
+
+**[See all faces, themes, sounds and panels →](gallery/README.md)** You can share yours there, with a screenshot.
+
 ### One page in Home Assistant
 
 Choose one device, several or all of them, change what you like, see it in the preview, and select **Apply**.

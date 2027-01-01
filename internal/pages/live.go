@@ -30,6 +30,7 @@ type Live struct {
 	URL   string // ws://supervisor/core/websocket
 	REST  string // http://supervisor/core/api
 	Token string
+	Icons func(ctx context.Context, names []string) (map[string]string, error) // where icons come from, when not from there
 
 	mu    sync.Mutex
 	is    view
@@ -550,6 +551,9 @@ func (l *Live) site(ctx context.Context) string {
 // icons finds the paths of Material Design icons, which Home Assistant has in some fifty files. One it
 // does not have is there with no path.
 func (l *Live) icons(ctx context.Context, names []string) (map[string]string, error) {
+	if l.Icons != nil {
+		return l.Icons(ctx, names)
+	}
 	base := l.site(ctx) + "/static/mdi/"
 	get := func(name string, to any) error {
 		q, err := http.NewRequestWithContext(ctx, http.MethodGet, base+name, nil)

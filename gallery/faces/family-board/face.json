@@ -1,0 +1,30 @@
+{
+  "igor": 1,
+  "name": "Family board",
+  "use": ["home"],
+  "parts": [
+    {"kind": "text", "at": [50, 40, 520, 150], "text": "{time}", "size": 170, "digits": true, "align": "left"},
+    {"kind": "text", "at": [56, 205, 520, 50], "text": "{weekday}, {month} {day}", "size": 36, "color": "quiet", "align": "left"},
+    {"kind": "box", "at": [50, 290, 520, 300], "round": 28, "color": "card"},
+    {"kind": "icon", "at": [80, 320, 120, 120], "icon": "{sky}", "opens": "weather"},
+    {"kind": "text", "at": [220, 315, 330, 130], "text": "{temp}", "size": 110, "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [84, 452, 450, 46], "text": "{sky}", "size": 32, "align": "left"},
+    {"kind": "text", "at": [84, 504, 450, 44], "text": "{high} / {low}, rain {rain}", "size": 28, "color": "quiet", "align": "left"},
+    {"kind": "box", "at": [50, 620, 520, 130], "round": 28, "color": "card"},
+    {"kind": "text", "at": [84, 636, 450, 40], "text": "The year so far", "size": 26, "color": "quiet", "align": "left"},
+    {"kind": "bar", "at": [84, 696, 452, 20], "value": "year"},
+    {"kind": "box", "at": [610, 90, 630, 660], "round": 28, "color": "card"},
+    {"kind": "events", "at": [640, 110, 570, 620], "size": 30}
+  ],
+  "tall": [
+    {"kind": "text", "at": [40, 70, 720, 190], "text": "{time}", "size": 190, "digits": true, "align": "left"},
+    {"kind": "text", "at": [50, 262, 700, 56], "text": "{weekday}, {month} {day}", "size": 42, "color": "quiet", "align": "left"},
+    {"kind": "box", "at": [40, 350, 720, 190], "round": 28, "color": "card"},
+    {"kind": "icon", "at": [70, 385, 120, 120], "icon": "{sky}", "opens": "weather"},
+    {"kind": "text", "at": [210, 380, 240, 130], "text": "{temp}", "size": 100, "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [460, 390, 280, 50], "text": "{sky}", "size": 32, "align": "left"},
+    {"kind": "text", "at": [460, 444, 280, 50], "text": "{high} / {low}", "size": 28, "color": "quiet", "align": "left"},
+    {"kind": "box", "at": [40, 570, 720, 620], "round": 28, "color": "card"},
+    {"kind": "events", "at": [70, 590, 660, 580], "size": 32}
+  ]
+}

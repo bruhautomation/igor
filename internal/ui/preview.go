@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/ha"
 	"github.com/bruhautomation/igor/internal/hw"
 	"github.com/bruhautomation/igor/internal/paint"
@@ -39,6 +40,11 @@ func (noLamp) Set(float64) error { return nil }
 
 // NewPreview makes one of a screen this large. photo is where the screensaver's pictures come from.
 func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, agenda *ha.Agenda, photo func(w, h int) *Photo) *Preview {
+	return NewPreviewOf(nil, set, show, w, h, now, weather, agenda, photo)
+}
+
+// NewPreviewOf is the same with faces and themes of the owner's own.
+func NewPreviewOf(own *face.Shelf, set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, agenda *ha.Agenda, photo func(w, h int) *Photo) *Preview {
 	if show == "night" || show == "nightsaver" {
 		set.Nightfall(true)
 	} else {
@@ -55,6 +61,7 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		return spoken(t)
 	}
 	s := New(&hw.Device{Screen: sheetGlass{w, h}, Backlight: noLamp{}}, set, do)
+	s.Own = own
 	s.clock = func() time.Time { return p.at }
 	s.now, s.touched, s.Zone = now, now, now.Location()
 	s.House, s.Paired, s.Signed, s.Phrase, s.Weather = true, true, true, "Hey Igor", weather
@@ -63,7 +70,7 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 	}
 	if agenda != nil {
 		s.Agenda = agenda
-	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" || plans(set.Str("home.style")) {
+	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" || plans(set.Str("home.style")) || s.plansOwn() {
 		s.Agenda = sampleAgenda(now)
 	}
 	if slices.ContainsFunc(set.Defs(), func(d settings.Def) bool { return d.Key == "battery.show" }) {

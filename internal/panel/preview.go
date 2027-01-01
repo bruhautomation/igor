@@ -63,11 +63,12 @@ func (p *Panel) preview(w http.ResponseWriter, r *http.Request) {
 	k := float64(min(max(q.Wide, 160), 1280)) / float64(max(q.W, q.H))
 	q.W, q.H = max(int(float64(q.W)*k), 64)&^1, max(int(float64(q.H)*k), 64)&^1
 	of, _ := json.Marshal([]any{q.Set, q.Show, q.W, q.H})
+	own := p.faced(r.Context(), q.Set)
 	s := p.see(q.ID, string(of), func() (*ui.Preview, context.CancelFunc) {
 		set := settings.Memory(q.Set)
 		ctx, stop := context.WithCancel(context.Background())
 		photo := p.album(ctx, set, q.W, q.H, q.Show)
-		return ui.NewPreview(set, q.Show, q.W, q.H, time.Now(), nil, p.plan(set), photo), stop
+		return ui.NewPreviewOf(own, set, q.Show, q.W, q.H, time.Now(), nil, p.plan(set), photo), stop
 	})
 	s.mu.Lock()
 	m := s.is.Frame(time.Now())

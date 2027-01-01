@@ -37,6 +37,7 @@ var tips = map[string]string{
 	"bright.level": "How bright the screen is. When it follows the room's light, this is the brightest it gets.",
 	"bright.least": "The darkest the screen gets when the room is dark. Raise it if you cannot read the screen in the evening.",
 	"look.color":   "The color of buttons, marks and everything that is on. The last circle lets you choose any color.",
+	"look.theme":   "Colors somebody made, for everything Igor draws itself: yours, or one from Igor's gallery. Panels keep their own.",
 	"look.ground":  "What is behind everything. Black is darker than Dark, and Light is best in bright rooms.",
 	"look.size":    "How large text, buttons and pictures are. Smaller leaves more room around them, and lists show more at once.",
 	"look.turn":    "Automatic turns the picture when the device is turned. Landscape keeps it wide and Portrait keeps it upright, however the device is held. The upside down ones are for a device mounted with its top at the bottom.",

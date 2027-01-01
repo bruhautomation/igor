@@ -1,7 +1,9 @@
 package paint
 
 import (
+	"crypto/sha256"
 	"embed"
+	"errors"
 	"image"
 	"math"
 	"strings"
@@ -23,9 +25,13 @@ const (
 	Bold
 )
 
+// mostLearned is how many typefaces can be brought along.
+const mostLearned = 30
+
 var (
 	mu    sync.Mutex
-	fonts [2]*opentype.Font
+	fonts [2 + mostLearned]*opentype.Font
+	known = map[[32]byte]Face{} // the ones that were learned
 	faces = map[faceKey]font.Face{}
 	words = map[wordKey]*word{}
 	held  int
@@ -56,6 +62,29 @@ func init() {
 			panic(err)
 		}
 	}
+}
+
+// Learn takes in a typeface, a TrueType or OpenType file, for as long as the program runs.
+func Learn(b []byte) (Face, error) {
+	sum := sha256.Sum256(b)
+	mu.Lock()
+	defer mu.Unlock()
+	if f, is := known[sum]; is {
+		return f, nil
+	}
+	if len(known) >= mostLearned {
+		return 0, errors.New("there are too many typefaces. Start the device again")
+	}
+	is, err := opentype.Parse(b)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := opentype.NewFace(is, &opentype.FaceOptions{Size: 20, DPI: 72}); err != nil {
+		return 0, err
+	}
+	f := Face(2 + len(known))
+	fonts[f], known[sum] = is, f
+	return f, nil
 }
 
 func face(k faceKey) font.Face {
