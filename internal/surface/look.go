@@ -124,7 +124,7 @@ func (l *look) box(e Elem) box {
 
 func (l *look) add(p part) { l.parts = append(l.parts, p) }
 
-func buildLook(w, h int, room Room, page int) *look {
+func buildLook(w, h int, scale float64, room Room, page int) *look {
 	l := &look{w: w, h: h, page: page, words: newWords(), base: image.NewRGBA(image.Rect(0, 0, w, h))}
 	var ok bool
 	if l.t, ok = themes[room.Theme]; !ok {
@@ -139,6 +139,7 @@ func buildLook(w, h int, room Room, page int) *look {
 	if h > w && (page >= len(room.Pages) || room.Pages[page].Tall) {
 		l.u = min(float64(w)/800, float64(h)/1280)
 	}
+	l.u *= scale
 	for i := 0; i < len(l.base.Pix); i += 4 {
 		l.base.Pix[i], l.base.Pix[i+1], l.base.Pix[i+2], l.base.Pix[i+3] = l.t.body.r, l.t.body.g, l.t.body.b, 255
 	}

@@ -82,6 +82,8 @@ type Surface struct {
 	Send  func(Command)
 	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
 	Stride float64
+	// Scale is how large everything is drawn in its place, 1 as it was made. Set it before the room.
+	Scale float64
 
 	room   Room
 	page   int
@@ -126,8 +128,8 @@ type Surface struct {
 func New(w, h int) *Surface {
 	born := time.Now()
 	return &Surface{
-		seconds: func() float64 { return time.Since(born).Seconds() },
-		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Heard: func(string, float64) {}, Lift: func() {}, Send: func(Command) {},
+		Scale: 1, seconds: func() float64 { return time.Since(born).Seconds() },
+		Canvas: image.NewRGBA(image.Rect(0, 0, w, h)), Heard: func(string, float64) {}, Lift: func() {}, Send: func(Command) {},
 		ready: make(chan *look, 16), of: new(atomic.Pointer[string]), byID: map[string]*control{},
 		places: map[string]*spring{}, groups: map[string]int{}, fingers: map[int]*finger{},
 		charts: map[string]*Chart{}, thermo: map[string]*thermo{}, flipped: map[string]bool{},
@@ -184,13 +186,13 @@ func (s *Surface) build() {
 		return
 	}
 	room, key, of, ready := s.room, s.wanted, s.of, s.ready
-	w, h := s.Canvas.Rect.Dx(), s.Canvas.Rect.Dy()
+	w, h, scale := s.Canvas.Rect.Dx(), s.Canvas.Rect.Dy(), s.Scale
 	go func() {
 		for _, n := range todo {
 			if *of.Load() != key {
 				return
 			}
-			l := buildLook(w, h, room, n)
+			l := buildLook(w, h, scale, room, n)
 			l.key = key
 			ready <- l
 		}

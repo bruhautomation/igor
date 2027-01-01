@@ -7,6 +7,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         signal(SIGPIPE, SIG_IGN)
         // The path of a line may have a hundred letters at most, and that of the folder alone can have more.
         _ = FileManager.default.changeCurrentDirectoryPath(NSTemporaryDirectory())
+        #if targetEnvironment(simulator)
+        LiveFilm.tried()
+        #endif
         return true
     }
 }

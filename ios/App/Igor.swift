@@ -80,12 +80,14 @@ final class Igor: Hardware {
 
     func hello() -> [String: Any] {
         ["hello": Door.version, "id": "ios", "maker": "Apple", "model": senses.model, "short": senses.model.hasPrefix("iPhone") ? "iPhone" : "iPad", "screen": size,
-         "has": senses.has + ["speaker", "mic", "announce"], "buttons": [String]()]
+         "has": senses.has + ["speaker", "mic", "announce", "video"] + DeviceEye.all, "edge": senses.edge, "buttons": [String]()]
     }
 
     func standing() -> [String: Any] { senses.standing.merging(["muted": sound.muted]) { $1 } }
     func play(_ piece: [Int16]) -> Int64 { sound.play(piece) }
     func hear(_ piece: inout [Int16]) -> Int64 { sound.hear(&piece) }
+    func eye(_ which: String) -> Eye { DeviceEye(which) }
+    func film(_ url: URL, _ w: Int, _ h: Int) -> Film { LiveFilm(url, w, h) }
 
     func told(_ what: [String: Any]) {
         if let on = what["mute"] as? Bool {

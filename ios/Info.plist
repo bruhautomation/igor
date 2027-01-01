@@ -26,6 +26,15 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To hear its wake word, what you say after it, and calls between your devices.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>For pictures in Home Assistant, once you turn the camera on in Igor's settings.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsInMedia</key>
+		<true/>
+	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>So that Home Assistant and your other devices find this one and talk to it.</string>
 	<key>NSBonjourServices</key>

@@ -1,11 +1,11 @@
 #!/bin/bash
 # Builds the decoder for live camera video, with nothing in it but what internal/live asks for:
-#   tools/ffmpeg <arm64|amd64> <work folder> <parts folder>
+#   tools/ffmpeg <arm64|arm|amd64> <work folder> <parts folder>
 # The sources come from their makers' own sites and are checked. Needs make, gcc for that processor and perl.
 set -euo pipefail
-A=${1:?arm64 or amd64}; W=$(mkdir -p "${2:?work folder}" && cd "$2" && pwd); P=$(mkdir -p "${3:?parts folder}" && cd "$3" && pwd)
+A=${1:?arm64, arm or amd64}; W=$(mkdir -p "${2:?work folder}" && cd "$2" && pwd); P=$(mkdir -p "${3:?parts folder}" && cd "$3" && pwd)
 FF=8.1.4 SSL=3.5.10
-case $A in arm64) C=aarch64-linux-gnu- T=linux-aarch64 M=aarch64;; amd64) C=x86_64-linux-gnu- T=linux-x86_64 M=x86_64;; *) echo "arm64 or amd64"; exit 1;; esac
+case $A in arm64) C=aarch64-linux-gnu- T=linux-aarch64 M=aarch64;; arm) C=arm-linux-gnueabihf- T=linux-armv4 M=armv7-a;; amd64) C=x86_64-linux-gnu- T=linux-x86_64 M=x86_64;; *) echo "arm64, arm or amd64"; exit 1;; esac
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}
 get() { [ -s "$2" ] && echo "$3  $2" | sha256sum -c --quiet 2>/dev/null || { curl -sfL --retry 3 -o "$2.new" "$1" && echo "$3  $2.new" | sha256sum -c --quiet && mv "$2.new" "$2"; }; }
 cd "$W"

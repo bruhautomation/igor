@@ -1,5 +1,13 @@
 # Changes
 
+## 0.9.9
+
+### Devices
+
+- **Apps for iPad, iPhone and Android** put Igor on a device and leave its own system as it is.
+- **Display size**, under Display: everything on the screen from 70% to 110%. A large iPad begins smaller.
+- On screens that are nearly square, every word in the quick panel can be read.
+
 ## 0.9.8
 
 ### Devices

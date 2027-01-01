@@ -37,12 +37,15 @@ final class Pretend: Hardware {
     }
 
     func hello() -> [String: Any] {
-        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": "iPad0,0", "short": "iPad", "screen": [w, h], "has": ["motion", "battery", "mic", "speaker", "announce"], "buttons": [String]()]
+        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": "iPad0,0", "short": "iPad", "screen": [w, h], "has": ["motion", "battery", "mic", "speaker", "announce", "camera", "video"], "edge": 6.3, "buttons": [String]()]
     }
     func standing() -> [String: Any] {
         ["pull": [0.0, 1.0, 0.0], "battery": ["percent": 80, "plugged": true, "charging": false] as [String: Any], "muted": false,
          "net": ["links": [["name": "en0", "index": 2, "ips": ["192.0.2.9"]] as [String: Any]], "names": [String]()] as [String: Any], "facts": [["iPadOS", "0"]]]
     }
+    var eyes: [PretendEye] = [], films: [PretendFilm] = []
+    func eye(_ which: String) -> Eye { let e = PretendEye(which); eyes.append(e); return e }
+    func film(_ url: URL, _ w: Int, _ h: Int) -> Film { let f = PretendFilm(url, w, h); films.append(f); return f }
     func told(_ what: [String: Any]) {
         lock.lock()
         for (k, v) in what {
@@ -68,6 +71,22 @@ final class Pretend: Hardware {
     }
 }
 
+final class PretendEye: Eye {
+    let which: String
+    var looks = 0, closed = false
+    init(_ w: String) { which = w }
+    func look() -> Look { looks += 1; return looks == 3 ? .no("dark") : .picture(3, 2, Data(repeating: UInt8(looks), count: 24)) }
+    func close() { closed = true }
+}
+
+final class PretendFilm: Film {
+    let url: URL, size: Int
+    var n = 0, closed = false
+    init(_ u: URL, _ w: Int, _ h: Int) { (url, size) = (u, 4 * w * h) }
+    func next() -> Data? { n += 1; usleep(20000); return n == 1 || n > 4 ? Data() : Data(repeating: UInt8(n), count: size) }
+    func close() { closed = true }
+}
+
 setvbuf(stdout, nil, _IOLBF, 0)
 var failed = false
 func check(_ what: String, _ is: Bool, _ more: Any = "") { print(`is` ? "ok   " : "FAIL ", what, more); if !`is` { failed = true } }
@@ -88,10 +107,35 @@ do {
     }
 }
 
+/// A line of the program's, from the other side.
+func dial(_ path: String, _ words: String) -> Int32 {
+    let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
+    var a = sockaddr_un()
+    a.sun_family = sa_family_t(AF_UNIX)
+    withUnsafeMutableBytes(of: &a.sun_path) { b in for (i, c) in path.utf8.enumerated() { b[i] = c } }
+    let ok = withUnsafePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
+    return ok == 0 && line_put(fd, words, words.utf8.count) ? fd : -1
+}
+
 let models = CommandLine.arguments[1], out = CommandLine.arguments[2]
 signal(SIGPIPE, SIG_IGN)
 _ = FileManager.default.changeCurrentDirectoryPath(out)
 let p = Pretend()
+do { // its camera and live video, without the program
+    check("the door opens for a look", p.door.open("looks"))
+    let c = dial("looks", "camera\n{\"which\":\"back\"}\n")
+    var n = [UInt32](repeating: 9, count: 2), pix = [UInt8](repeating: 0, count: 24), one: UInt8 = 1
+    for i in 1...2 { check("the camera's picture \(i)", line_put(c, &one, 1) && line_fill(c, &n, 8) && n == [3, 2] && line_fill(c, &pix, 24) && pix[23] == UInt8(i)) }
+    check("why there is none", line_put(c, &one, 1) && line_fill(c, &n, 8) && n == [0, 4] && line_fill(c, &pix, 4) && String(decoding: pix[..<4], as: UTF8.self) == "dark")
+    line_close(c)
+    let v = dial("looks", "video\n{\"url\":\"http://192.0.2.1/a.m3u8\",\"w\":8,\"h\":4}\n")
+    var frame = [UInt8](repeating: 0, count: 128)
+    for i in 2...4 { check("a picture of the video", line_fill(v, &frame, 128) && frame[127] == UInt8(i)) }
+    line_close(v)
+    usleep(200_000)
+    check("the camera is off after that", p.eyes.count == 1 && p.eyes[0].which == "back" && p.eyes[0].closed)
+    check("the video ends with who looks at it", p.films.count == 1 && p.films[0].closed && p.films[0].url.path == "/a.m3u8")
+}
 for round in 0..<2 {
     check("the door opens", p.door.open("igor"))
     p.names = [:]

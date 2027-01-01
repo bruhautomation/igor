@@ -47,6 +47,14 @@ jobs:
             sleep 6; xcrun simctl io "$id" screenshot "out/shots/$kind-panel.png"
             curl -sf -m 5 -o /dev/null http://localhost:8080/ && echo "$kind: the panel is up"
             grep "OpenIgor is up" "out/shots/$kind.txt"
+            if [ $kind = iPad ]; then # live video, in the same format as Home Assistant's
+              (cd ios/test/stream && python3 -m http.server 8197 >/dev/null 2>&1) & web=$!
+              SIMCTL_CHILD_IGOR_FILM=http://127.0.0.1:8197/master.m3u8 SIMCTL_CHILD_IGOR_SHOT="$PWD/out/shots/film.rgba" \
+                xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/film.txt" "$id" io.github.bruhautomation.openigor -met YES
+              for i in $(seq 45); do grep -q "live video gave" out/shots/film.txt && break; sleep 1; done
+              kill $web; grep "live video" out/shots/film.txt
+              python3 -c 'import sys; b = open("out/shots/film.rgba", "rb").read(); assert len(b) == 320 * 200 * 4 and len(set(b)) > 50; open("out/shots/film.ppm", "wb").write(b"P6 320 200 255\n" + bytes(v for i, v in enumerate(b) if i % 4 < 3))'
+            fi
             xcrun simctl shutdown "$id"
           done
       - uses: actions/upload-artifact@v4

@@ -151,7 +151,9 @@ func (s *Shell) drawPanel() []image.Rectangle {
 			c.Round(x, ty, tw, th, 28*u, s.press_(fill, t.id))
 			if s.wide() {
 				c.Icon(t.icon, x+46*u, ty+th/2, 44*u, fg)
-				c.Text(plain, 26*u, paint.Fit(plain, 26*u, t.name, tw-96*u), x+82*u, ty+th/2, 0, k.text)
+				size, room := 26*u, tw-96*u
+				size *= min(max(room/paint.Width(plain, size, t.name), .8), 1)
+				c.Text(plain, size, paint.Fit(plain, size, t.name, room), x+82*u, ty+th/2, 0, k.text)
 				return
 			}
 			c.Icon(t.icon, x+tw/2, ty+50*u, 46*u, fg)

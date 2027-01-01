@@ -6,6 +6,7 @@ struct FirstPage: View {
     let open: () -> Void
 
     @State private var microphone = AVAudioSession.sharedInstance().recordPermission
+    @State private var camera = DeviceEye.allowed
     @State private var guided = UIAccessibility.isGuidedAccessEnabled
     @State private var log: String?
 
@@ -24,6 +25,11 @@ struct FirstPage: View {
                     AVAudioSession.sharedInstance().requestRecordPermission { _ in
                         DispatchQueue.main.async { look() }
                     }
+                }
+                row("Camera", "Only if you want its pictures in Home Assistant. It stays off until you turn it on in the panel's settings.", done: camera ? "Allowed" : nil,
+                    act: AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined ? "Allow" : "Settings") {
+                    if AVCaptureDevice.authorizationStatus(for: .video) != .notDetermined { return settings() }
+                    AVCaptureDevice.requestAccess(for: .video) { _ in DispatchQueue.main.async { look() } }
                 }
                 row("Local network", "So that Home Assistant finds this device. The system asks when the panel opens for the first time.", act: "Settings", settings)
                 row("Stay in front", "Igor listens only while it is in front. Turn on Guided Access in Settings, under Accessibility. Then open the panel and press the top or side button three times.",
@@ -53,6 +59,7 @@ struct FirstPage: View {
 
     private func look() {
         microphone = AVAudioSession.sharedInstance().recordPermission
+        camera = DeviceEye.allowed
         guided = UIAccessibility.isGuidedAccessEnabled
     }
 

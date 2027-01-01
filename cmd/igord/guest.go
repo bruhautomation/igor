@@ -2,6 +2,7 @@ package main
 
 import (
 	"log/slog"
+	"math"
 	"strings"
 	"time"
 )
@@ -33,4 +34,10 @@ func (g *igor) hostSet(k string) {
 	if err := g.dev.Host.Ask(k, g.set.Get(k)); err != nil {
 		slog.Warn("The app did not take a setting", "setting", k, "err", err)
 	}
+}
+
+// fitting is how large things are drawn at first on a screen whose shorter side has so many inches. They are
+// made for about five. On a larger one they would grow with it, and need to only a little: it hangs further away.
+func fitting(edge float64) float64 {
+	return min(max(5*math.Round(20*math.Sqrt(4.7/edge)), 70), 100)
 }

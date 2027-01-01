@@ -38,6 +38,7 @@ var tips = map[string]string{
 	"bright.least": "The darkest the screen gets when the room is dark. Raise it if you cannot read the screen in the evening.",
 	"look.color":   "The color of buttons, marks and everything that is on. The last circle lets you choose any color.",
 	"look.ground":  "What is behind everything. Black is darker than Dark, and Light is best in bright rooms.",
+	"look.size":    "How large text, buttons and pictures are. Smaller leaves more room around them, and lists show more at once.",
 	"look.turn":    "Automatic turns the picture when the device is turned. Landscape keeps it wide and Portrait keeps it upright, however the device is held. The upside down ones are for a device mounted with its top at the bottom.",
 
 	"night.on":              "Makes the device darker and quieter at night. The other settings here say when, and how.",

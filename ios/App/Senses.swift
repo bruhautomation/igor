@@ -13,6 +13,10 @@ final class Senses {
     let model: String
     private(set) var has: [String] = []
 
+    /// The screen's shorter side, in inches. Apple says how many pixels it has, and packs them in three ways.
+    private(set) var edge = 0.0
+    private static let minis: Set = ["iPad4,4", "iPad4,5", "iPad4,6", "iPad4,7", "iPad4,8", "iPad4,9", "iPad5,1", "iPad5,2", "iPad11,1", "iPad11,2", "iPad14,1", "iPad14,2", "iPad16,1", "iPad16,2"]
+
     private let lock = NSLock()
     private var last: [String: Any] = [:] // the newest of each, for a program that starts
     private let motion = CMMotionManager()
@@ -46,6 +50,8 @@ final class Senses {
         let d = UIDevice.current
         d.isBatteryMonitoringEnabled = true
         has = []
+        let s = UIScreen.main, dense = d.userInterfaceIdiom == .pad ? (Senses.minis.contains(model) ? 326.0 : 264) : s.nativeScale > 2.5 ? 458 : 326
+        edge = min(s.nativeBounds.width, s.nativeBounds.height) / dense
         if motion.isAccelerometerAvailable { has.append("motion") }
         if d.batteryLevel >= 0 { has.append("battery") }
         if d.userInterfaceIdiom == .phone { has.append("buzzer") }

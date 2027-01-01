@@ -61,6 +61,7 @@ final class Core {
     private volatile java.lang.Process program;
     private volatile boolean over;
     private PanelActivity panel;
+    private double edge; // the screen's shorter side in inches, as Android counts them
 
     Core(IgorService c) {
         this.c = c;
@@ -215,12 +216,20 @@ final class Core {
                 case "picture": case "lines": picture.serve(in, out, memory, wide * high); break;
                 case "speaker": sound.play(s, in, out); break;
                 case "mic": sound.hear(out); break;
+                case "camera": new Eye(c, asked(in).contains("\"back\"")).serve(in, out); break;
             }
         } catch (IOException e) {
             Log.i(TAG, what + " ended: " + e.getMessage());
         } finally {
             try { s.close(); } catch (IOException ignored) { }
         }
+    }
+
+    /** The line that says what is wanted. */
+    private static String asked(InputStream in) throws IOException {
+        StringBuilder b = new StringBuilder();
+        for (int k; (k = in.read()) != '\n'; b.append((char) k)) if (k < 0 || b.length() > 200) throw new IOException("nothing was asked for");
+        return b.toString();
     }
 
     private void talk(InputStream in, OutputStream out) throws IOException {
@@ -263,11 +272,13 @@ final class Core {
             has.put("speaker");
             if (m.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) has.put("mic");
             if (Build.VERSION.SDK_INT >= 30) has.put("memory");
+            if (Eye.has(false)) has.put("camera");
+            if (Eye.has(true)) has.put("behind");
             buttons.put("volume-up").put("volume-down");
             String maker = Build.MANUFACTURER;
             return new JSONObject().put("hello", VERSION).put("id", "android")
                 .put("maker", maker.isEmpty() ? maker : Character.toUpperCase(maker.charAt(0)) + maker.substring(1)).put("model", Build.MODEL)
-                .put("screen", new JSONArray().put(wide).put(high)).put("has", has).put("buttons", buttons).toString();
+                .put("screen", new JSONArray().put(wide).put(high)).put("edge", edge).put("has", has).put("buttons", buttons).toString();
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
@@ -330,6 +341,7 @@ final class Core {
         d.getRealMetrics(m);
         boolean lies = d.getRotation() == Surface.ROTATION_90 || d.getRotation() == Surface.ROTATION_270;
         int w = lies ? m.heightPixels : m.widthPixels, h = lies ? m.widthPixels : m.heightPixels;
+        edge = Math.round(100.0 * Math.min(w, h) / Math.max(m.densityDpi, 1)) / 100.0;
         double s = Math.min(1, (double) LONGEST / Math.max(w, h));
         w = (int) Math.round(w * s) & ~1;
         h = (int) Math.round(h * s) & ~1;

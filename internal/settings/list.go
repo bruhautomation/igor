@@ -198,6 +198,7 @@ var List = []Def{
 	{Key: "look.color", Group: "display", Name: "Color", Kind: Color, Default: "green", HA: true, Needs: "screen", Options: tones},
 	{Key: "look.ground", Group: "display", Name: "Background", Kind: Choice, Default: "dark", HA: true, Needs: "screen",
 		Options: opts("dark", "Dark", "black", "Black", "light", "Light")},
+	{Key: "look.size", Group: "display", Name: "Display size", Help: "Everything on the screen, smaller or larger", Kind: Range, Default: 100., Min: 70, Max: 110, Step: 5, Unit: "%", Needs: "screen"},
 	{Key: "look.turn", Group: "display", Name: "Screen rotation", Help: "Automatic turns the picture with the device. Landscape and Portrait keep it fixed.", Kind: Choice, Default: "auto", Needs: "screen", Uses: "motion",
 		Options: opts("auto", "Automatic", "landscape", "Landscape", "portrait", "Portrait", "landscape-flipped", "Landscape, upside down", "portrait-flipped", "Portrait, upside down")},
 	{Key: "night.on", Group: "night", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},

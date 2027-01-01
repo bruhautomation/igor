@@ -10,6 +10,7 @@ import (
 	"image"
 	"io"
 	"math"
+	"net"
 	"time"
 )
 
@@ -24,7 +25,8 @@ type Device struct {
 	Short string // what people call it, for the name it has until somebody gives it one
 
 	Screen    Screen
-	Stands    string // the way the picture goes when nothing measures it, one of Ways
+	Edge      float64 // the screen's shorter side in inches, where that is known
+	Stands    string  // the way the picture goes when nothing measures it, one of Ways
 	Backlight Backlight
 	Touch     <-chan Touch
 	Keys      <-chan Key
@@ -41,11 +43,14 @@ type Device struct {
 	Camera    Camera
 	Behind    Camera // a second one, on the back
 	Bluetooth *Radio
-	Jack      func() bool                   // whether something is plugged into the headphone jack
-	Signal    func() (dbm float64, ok bool) // how well the Wi-Fi is heard, where the kernel does not say
-	Others    func() []Sense                // what else it measures
-	Near      func() (float64, bool)        // higher the closer something is to the screen
-	Boost     func(why string, on bool)     // the processor at full speed for as long as there is a reason
+	// Video has the system decode a stream: its pictures come one after the other, each of w by h pixels of
+	// four bytes, until the line is closed.
+	Video  func(ctx context.Context, url string, w, h int) (net.Conn, error)
+	Jack   func() bool                   // whether something is plugged into the headphone jack
+	Signal func() (dbm float64, ok bool) // how well the Wi-Fi is heard, where the kernel does not say
+	Others func() []Sense                // what else it measures
+	Near   func() (float64, bool)        // higher the closer something is to the screen
+	Boost  func(why string, on bool)     // the processor at full speed for as long as there is a reason
 }
 
 // Turn is how far the picture is turned clockwise on the panel: 0, 90, 180 or 270.

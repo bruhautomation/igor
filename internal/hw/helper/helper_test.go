@@ -2,6 +2,7 @@ package helper
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"image"
@@ -26,6 +27,7 @@ type app struct {
 	talk   chan net.Conn
 	frames chan frame
 	sound  chan []byte
+	asks   chan string // of its cameras and for video
 }
 
 type frame struct {
@@ -42,6 +44,7 @@ func (a *app) serve(t *testing.T) string {
 	}
 	t.Cleanup(func() { l.Close() })
 	a.said, a.talk, a.frames, a.sound = make(chan map[string]any, 20), make(chan net.Conn, 1), make(chan frame, 20), make(chan []byte, 20)
+	a.asks = make(chan string, 20)
 	go func() {
 		for {
 			c, err := l.Accept()
@@ -112,6 +115,27 @@ func (a *app) answer(c *net.UnixConn) {
 			}
 			a.sound <- b
 			_, _ = c.Write(binary.LittleEndian.AppendUint64(nil, uint64(clock()+int64(100*time.Millisecond))))
+		}
+	case "camera\n", "video\n":
+		r := bufio.NewReader(c)
+		ask, _ := r.ReadString('\n')
+		a.asks <- ask
+		if what == "video\n" {
+			for i := range 3 {
+				_, _ = c.Write(bytes.Repeat([]byte{byte(i + 1)}, 4*4*2))
+			}
+			return
+		}
+		for i := byte(1); ; i++ {
+			if _, err := r.ReadByte(); err != nil {
+				a.asks <- "off"
+				return
+			}
+			if i == 3 {
+				_, _ = c.Write(append([]byte{0, 0, 0, 0, 3, 0, 0, 0}, "no!"...))
+				continue
+			}
+			_, _ = c.Write(append([]byte{2, 0, 0, 0, 3, 0, 0, 0}, bytes.Repeat([]byte{i}, 4*2*3)...))
 		}
 	case "mic\n":
 		for i := range 3 {

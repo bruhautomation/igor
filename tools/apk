@@ -7,6 +7,8 @@
 #   $IGOR_APK_KEY   the keystore to sign with, and $IGOR_APK_PASS its password. Without one, a key for testing
 #                   is made in ~/.android, as Android's own tools do. A device takes an update only when it
 #                   is signed with the same key as what is on it.
+#   $IGOR_APK_PARTS the folder with arm64, arm and amd64, each with what tools/ffmpeg made for live camera video;
+#                   ~/igor-apk-parts when empty
 #   $ABIS           which processors, all three when empty: "arm64-v8a armeabi-v7a x86_64"
 set -euo pipefail
 cd "$(dirname "$0")/.."; REPO=$PWD; OUT=$(mkdir -p "${1:?out folder}" && cd "$1" && pwd)
@@ -29,6 +31,12 @@ for abi in ${ABIS:-arm64-v8a armeabi-v7a x86_64}; do
 done
 for p in "${pids[@]}"; do wait "$p"; done
 
+# What decodes live camera video, for the processors it was made for with tools/ffmpeg. Without it cameras show still pictures.
+for abi in ${ABIS:-arm64-v8a armeabi-v7a x86_64}; do
+  case $abi in arm64-v8a) p=arm64;; armeabi-v7a) p=arm;; *) p=amd64;; esac
+  f=${IGOR_APK_PARTS:-$HOME/igor-apk-parts}/$p/ffmpeg
+  if [ -f "$f" ]; then install -m 755 "$f" "$W/more/lib/$abi/libffmpeg.so"; cp "$f.license" "$W/assets/licenses/ffmpeg"; else echo "no live video for $abi: there is no $f"; fi
+done
 cp -r base/models "$W/assets/models"
 L=$W/assets/licenses; cp LICENSE "$L/openigor"; cp NOTICE "$L/notice"; cp internal/paint/fonts/inter/OFL.txt "$L/inter"; cp internal/surface/fonts/OFL.txt "$L/barlow"
 cp internal/third_party/microwakeword/LICENSE "$L/microwakeword"; cp internal/third_party/aec/LICENSE* "$L/"; cp internal/third_party/sendspin/LICENSE "$L/sendspin-secure"

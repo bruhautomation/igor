@@ -12,9 +12,30 @@ protocol Hardware: AnyObject {
     func play(_ piece: [Int16]) -> Int64
     /// Hears 20 ms, without which it waits as long, and gives when the last of them was in the air.
     func hear(_ piece: inout [Int16]) -> Int64
+    /// One of its cameras: front or back.
+    func eye(_ which: String) -> Eye
+    /// The video at an address, in pictures of a size.
+    func film(_ url: URL, _ w: Int, _ h: Int) -> Film
 }
 
-/// Where the program comes in with its four lines. What is said on them is written down in
+/// What a camera sees, in pixels of red, green, blue and one that means nothing; or why it sees nothing.
+enum Look {
+    case picture(Int, Int, Data)
+    case no(String)
+}
+
+protocol Eye: AnyObject {
+    func look() -> Look
+    func close()
+}
+
+protocol Film: AnyObject {
+    /// Waits a second at most for the next picture. An empty one says there is none yet, and nil that it is over.
+    func next() -> Data?
+    func close()
+}
+
+/// Where the program comes in with its lines. What is said on them is written down in
 /// internal/hw/helper/helper.go.
 final class Door {
     static let version = 1
@@ -92,7 +113,48 @@ final class Door {
                 var at = hardware.hear(&piece).littleEndian
                 guard line_put(c, &at, 8), line_put(c, piece, 2 * Door.hearing) else { return }
             }
+        case "camera": look(c, hardware)
+        case "video": show(c, hardware)
         default: break
+        }
+    }
+
+    /// The line of JSON that says what is wanted.
+    private func asked(_ c: Int32) -> [String: Any]? {
+        var b = Data(), one: UInt8 = 0
+        while line_fill(c, &one, 1), b.count < 8192 {
+            if one == 10 { return (try? JSONSerialization.jsonObject(with: b)) as? [String: Any] }
+            b.append(one)
+        }
+        return nil
+    }
+
+    private func look(_ c: Int32, _ hardware: Hardware) {
+        guard let which = asked(c)?["which"] as? String else { return }
+        let eye = hardware.eye(which)
+        defer { eye.close() }
+        var one: UInt8 = 0
+        while line_fill(c, &one, 1) {
+            var w = 0, h = 0, b = Data()
+            switch eye.look() {
+            case let .picture(x, y, pix): (w, h, b) = (x, y, pix)
+            case let .no(why): (h, b) = (why.utf8.count, Data(why.utf8))
+            }
+            let n = [UInt32(w).littleEndian, UInt32(h).littleEndian]
+            guard line_put(c, n, 8), b.withUnsafeBytes({ line_put(c, $0.baseAddress, b.count) }) else { return }
+        }
+    }
+
+    private func show(_ c: Int32, _ hardware: Hardware) {
+        guard let a = asked(c), let s = a["url"] as? String, let url = URL(string: s), let w = a["w"] as? Int, let h = a["h"] as? Int, w > 0, h > 0, w * h <= 1 << 23 else { return }
+        let film = hardware.film(url, w, h)
+        defer { film.close() }
+        while let b = film.next() {
+            if b.isEmpty {
+                if line_over(c) { return }
+            } else if b.count != 4 * w * h || !b.withUnsafeBytes({ line_put(c, $0.baseAddress, b.count) }) {
+                return
+            }
         }
     }
 

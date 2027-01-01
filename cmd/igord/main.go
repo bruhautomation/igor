@@ -220,6 +220,9 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	if g.id.First != "" {
 		g.set.Begin("device.name", g.id.First)
 	}
+	if d.Edge > 0 {
+		g.set.Begin("look.size", fitting(d.Edge))
+	}
 	g.zone(state)
 
 	if d.Speaker != nil {

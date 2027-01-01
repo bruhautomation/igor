@@ -103,6 +103,12 @@ static inline ssize_t line_some(int fd, void *to, size_t n) {
     return k;
 }
 
+// Whether the other side is gone.
+static inline bool line_over(int fd) {
+    char c;
+    return recv(fd, &c, 1, MSG_PEEK | MSG_DONTWAIT) == 0;
+}
+
 /* rings */
 
 // One thread fills it and one empties it. A mark says which frame was at the speaker or the microphone when.

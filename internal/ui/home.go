@@ -190,6 +190,8 @@ func (s *Shell) onlyClock() []part {
 	case face == "words":
 		dateY, infoY = h*.51, h*.575
 	}
+	// It fills the glass already: what is drawn larger than usual leaves the time as it is.
+	size, infoY = size*min(1, min(w, h)/(720*u)), max(infoY, dateY+66*u)
 	parts := []part{s.dated(cx, dateY, 600*u), s.timed(face, cx, cy, size)}
 	if p, ok := s.sky(cx, infoY, 600*u); ok {
 		parts = append(parts, p)

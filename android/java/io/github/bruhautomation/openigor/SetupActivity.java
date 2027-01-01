@@ -75,6 +75,9 @@ public final class SetupActivity extends Activity {
 
         boolean mic = IgorService.mic(this);
         row("Microphone", "To hear its wake word. While it is off, the panel works without a voice.", mic, () -> requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1));
+        if (Eye.has(false) || Eye.has(true)) {
+            row("Camera", "Only if you want its pictures in Home Assistant. It stays off until you turn it on in the panel's settings.", Eye.allowed(this), () -> requestPermissions(new String[] {Manifest.permission.CAMERA}, 3));
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             row("Notifications", "One that stays, to turn the microphone off from anywhere.", ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled(),
                 () -> requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 2));

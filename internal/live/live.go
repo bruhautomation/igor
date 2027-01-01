@@ -1,6 +1,6 @@
 // Package live shows a camera's video as it happens. Home Assistant gives the stream, and a separate
 // ffmpeg decodes it, held to a share of the memory. Where there is no ffmpeg, or a camera has no
-// stream, there are still the pictures that come one by one.
+// stream, there are still the pictures that come one by one. A system that decodes video itself can do it instead.
 package live
 
 import (
@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -28,9 +29,21 @@ type Picture struct {
 // Player shows one camera at a time.
 type Player struct {
 	Decoder string // ffmpeg's path
+	Open    Opener // in place of ffmpeg
+	Through bool   // ffmpeg finds no names and knows no certificates here, so this program fetches for it
 	Stream  func(ctx context.Context, camera string) (url string, err error)
 	Show    func(Picture)
 	want    chan ask
+}
+
+// Opener gives a stream's pictures, one after the other, each of w by h pixels of four bytes, for as long as
+// ctx goes on.
+type Opener func(ctx context.Context, url string, w, h int) (Source, error)
+
+// Source is where they come from.
+type Source interface {
+	io.ReadCloser
+	SetReadDeadline(time.Time) error
 }
 
 type ask struct {
@@ -125,27 +138,16 @@ func (p *Player) play(ctx context.Context, a ask) (n int, err error) {
 	if err != nil {
 		return 0, err
 	}
-	in, out, err := os.Pipe()
+	open, said := p.Open, &tail{}
+	if open == nil {
+		open = func(ctx context.Context, url string, w, h int) (Source, error) { return p.decode(ctx, url, w, h, said) }
+	}
+	in, err := open(ctx, url, a.w, a.h)
 	if err != nil {
 		return 0, err
 	}
 	defer in.Close()
-	how := fmt.Sprintf("fps=%d,scale=%d:%d:force_original_aspect_ratio=increase:flags=fast_bilinear,format=rgba,crop=%d:%d:exact=1", perSecond, a.w, a.h, a.w, a.h)
-	cmd := exec.CommandContext(ctx, "/bin/sh", "-c",
-		`echo 1000 > /proc/self/oom_score_adj; ulimit -v 655360 && ulimit -f 0 && ulimit -c 0 && exec nice -n 5 "$0" "$@"`,
-		p.Decoder, "-hide_banner", "-nostdin", "-loglevel", "error", "-max_pixels", "2088960", "-protocol_whitelist", "http,https,tcp,tls,crypto",
-		"-rw_timeout", "15000000", "-threads", "4", "-re", "-live_start_index", "-1", "-fflags", "nobuffer", "-i", url,
-		"-map", "0:v:0", "-an", "-sn", "-dn", "-vf", how, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:3")
-	said := &tail{}
-	cmd.Dir, cmd.Env, cmd.Stderr, cmd.ExtraFiles, cmd.WaitDelay = "/", []string{"PATH=/usr/bin:/bin", "HOME=/"}, said, []*os.File{out}, time.Second
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	err = cmd.Start()
-	out.Close()
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = cmd.Cancel(); _ = cmd.Wait() }()
+	defer context.AfterFunc(ctx, func() { in.Close() })()
 	// Three pictures take turns: one on the screen, one on its way there, one being filled.
 	var turn [3]*image.RGBA
 	for i := range turn {
@@ -155,8 +157,9 @@ func (p *Player) play(ctx context.Context, a ask) (n int, err error) {
 		m := turn[n%3]
 		_ = in.SetReadDeadline(time.Now().Add(20 * time.Second))
 		if _, err := io.ReadFull(in, m.Pix); err != nil {
-			if why := said.String(); why != "" { // its address lets anybody watch
-				return n, errors.New(strings.ReplaceAll(why, url, "its stream"))
+			_ = in.Close() // it has said all it had to
+			if why := said.String(); why != "" {
+				return n, errors.New(why)
 			}
 			return n, err
 		}
@@ -167,11 +170,74 @@ func (p *Player) play(ctx context.Context, a ask) (n int, err error) {
 	}
 }
 
-type tail struct{ b []byte }
+// decoding is ffmpeg at work.
+type decoding struct {
+	*os.File
+	end func()
+}
+
+func (d decoding) Close() error { err := d.File.Close(); d.end(); return err }
+
+func (p *Player) decode(ctx context.Context, url string, w, h int, said *tail) (Source, error) {
+	said.hide = []string{url} // its address lets anybody watch
+	shut := func() {}
+	if p.Through {
+		to, end, err := through(url)
+		if err != nil {
+			return nil, err
+		}
+		url, shut = to, end
+		said.hide = append(said.hide, url)
+	}
+	in, out, err := os.Pipe()
+	if err != nil {
+		shut()
+		return nil, err
+	}
+	how := fmt.Sprintf("fps=%d,scale=%d:%d:force_original_aspect_ratio=increase:flags=fast_bilinear,format=rgba,crop=%d:%d:exact=1", perSecond, w, h, w, h)
+	cmd := exec.CommandContext(ctx, shell(), "-c",
+		`echo 1000 > /proc/self/oom_score_adj; ulimit -v 655360 && ulimit -f 0 && ulimit -c 0 && exec nice -n 5 "$0" "$@"`,
+		p.Decoder, "-hide_banner", "-nostdin", "-loglevel", "error", "-max_pixels", "2088960", "-protocol_whitelist", "http,https,tcp,tls,crypto",
+		"-rw_timeout", "15000000", "-threads", "4", "-re", "-live_start_index", "-1", "-fflags", "nobuffer", "-i", url,
+		"-map", "0:v:0", "-an", "-sn", "-dn", "-vf", how, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:3")
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.ExtraFiles, cmd.WaitDelay = "/", []string{"PATH=/usr/bin:/bin:/system/bin", "HOME=/"}, said, []*os.File{out}, time.Second
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	err = cmd.Start()
+	out.Close()
+	if err != nil {
+		in.Close()
+		shut()
+		return nil, err
+	}
+	return decoding{in, sync.OnceFunc(func() { _ = cmd.Cancel(); _ = cmd.Wait(); shut() })}, nil
+}
+
+// shell is the system's own. Android keeps it elsewhere.
+func shell() string {
+	for _, s := range []string{"/bin/sh", "/system/bin/sh"} {
+		if _, err := os.Stat(s); err == nil {
+			return s
+		}
+	}
+	return "sh"
+}
+
+// tail is the end of what ffmpeg said, without what nobody is to read.
+type tail struct {
+	b    []byte
+	hide []string
+}
 
 func (t *tail) Write(b []byte) (int, error) {
 	t.b = append(t.b, b...)
 	t.b = t.b[max(len(t.b)-300, 0):]
 	return len(b), nil
 }
-func (t *tail) String() string { return strings.TrimSpace(string(t.b)) }
+func (t *tail) String() string {
+	s := string(t.b)
+	for _, h := range t.hide {
+		s = strings.ReplaceAll(s, h, "its stream")
+	}
+	return strings.TrimSpace(s)
+}

@@ -1,13 +1,17 @@
 // Package helper is the hardware contract over a local connection, for a device whose own system stays and
 // does the hardware: Android, with the app in the folder android. It knows no device and no Android.
 //
-// The app listens, and lets in only programs of its own user. This side opens four connections, and the
+// The app listens, and lets in only programs of its own user. This side opens these connections, and the
 // first line of each says what it is:
 //
 //	talk      one JSON object a line, both ways; the app begins with a hello
 //	picture   five numbers for each frame, and a byte back when the next may come
 //	speaker   20 ms of sound, and back when its first sample is heard
 //	mic       when the last sample was heard, and 20 ms of sound, over and over
+//	camera    which one in a line of JSON, then a byte for each picture wanted: its width, its height and its
+//	          pixels come back, or no width, and the length of the reason and the reason. It is on while
+//	          the line is open
+//	video     a stream's address and a size in a line of JSON; its pictures come back, without a break
 //
 // Numbers outside of JSON are little-endian. A time is what the clock CLOCK_MONOTONIC shows, in nanoseconds:
 // both sides read the same one.
@@ -46,7 +50,8 @@ type hello struct {
 	Model   string   `json:"model"`
 	Short   string   `json:"short"`  // what people call it, if that is something else
 	Screen  [2]int   `json:"screen"` // as large as it is drawn, the way the panel is made
-	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory, announce
+	Edge    float64  `json:"edge"`   // its shorter side, in inches
+	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory, announce, camera, behind, video
 	Buttons []string `json:"buttons"`
 }
 
@@ -204,7 +209,7 @@ func Open(at string) (*hw.Device, error) {
 			_ = l.Close()
 			return nil, err
 		}
-		d.Screen, d.Backlight, d.Touch = s, backlight{l}, l.touch
+		d.Screen, d.Backlight, d.Touch, d.Edge = s, backlight{l}, l.touch, h.Edge
 	}
 	if len(h.Buttons) > 0 {
 		d.Keys = l.keys
@@ -226,6 +231,18 @@ func Open(at string) (*hw.Device, error) {
 	}
 	if has("buzzer") {
 		d.Buzzer = buzzer{l}
+	}
+	if has("camera") {
+		d.Camera = &camera{l: l, which: "front"}
+	}
+	if has("behind") {
+		c := &camera{l: l, which: "back"}
+		if d.Behind = c; d.Camera == nil {
+			d.Camera, d.Behind = c, nil
+		}
+	}
+	if has("video") {
+		d.Video = l.video
 	}
 	d.Signal = func() (float64, bool) {
 		v := math.Float64frombits(l.signal.Load())

@@ -303,12 +303,12 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 		s.lose()
 		return
 	}
-	s.w, s.h, s.u = pw, ph, float32(min(pw, ph))/720
+	s.w, s.h, s.u = pw, ph, float32(min(pw, ph))/720*s.scale()
 	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
 	s.surf.Heard, s.surf.Lift = s.click, func() { s.lift(0) }
-	s.surf.Stride = s.Set.Stride()
+	s.surf.Stride, s.surf.Scale = s.Set.Stride(), float64(s.scale())
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
 	s.home, s.weather, s.calendar, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}, view{}
@@ -335,6 +335,14 @@ func (s *Shell) Live(camera string, m *image.RGBA) {
 
 // lose forgets what is on the glass.
 func (s *Shell) lose() { s.shown = nil }
+
+// scale is how large everything is drawn, 1 where nobody chose.
+func (s *Shell) scale() float32 {
+	if n := s.Set.Num("look.size"); n > 0 {
+		return float32(n) / 100
+	}
+	return 1
+}
 
 func (s *Shell) px(v float32) float32 { return v * s.u }
 func (s *Shell) wide() bool           { return s.w > s.h }
@@ -394,6 +402,10 @@ func (s *Shell) changed(k string) {
 	case k == "look.turn":
 		pw, ph := s.dev.Screen.Size()
 		s.size(pw, ph, s.wantTurn())
+	case k == "look.size":
+		pw, ph := s.dev.Screen.Size()
+		s.w = 0 // all of it anew
+		s.size(pw, ph, s.turn)
 	case strings.HasPrefix(k, "saver.") || strings.HasPrefix(k, "photos.") || strings.HasPrefix(k, "clock."):
 		if s.saved.v < 1 || k == "saver.kind" {
 			s.saver = nil
