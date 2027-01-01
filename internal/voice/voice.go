@@ -63,6 +63,8 @@ type Engine struct {
 	// and how loud the speaker was then with anything but music.
 	Tap   func(s, raw []int16, played float64)
 	Taken func() bool                     // somebody talks through the device: no wake word now
+	Ends  func() (is, talks bool)         // whether "stop" ends a call now, and whether people talk in it
+	Hang  func()                          // ends it
 	Rival func(score float64) <-chan bool // asks the other devices who answers; nil when there is nobody to ask
 	Mine  func(said string) bool          // takes what was said for itself: Home Assistant is told to stop
 
@@ -195,6 +197,9 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 	var asked <-chan bool // the others are asked whether this one answers
 	var word string
 	var held []byte // what was said meanwhile
+	said := 0       // pieces until it is clear whether a "stop" in a call stood alone
+	inCall := false
+	var lately []int16 // what was heard just now, in a call
 	begin := func(phrase string) {
 		asked = nil
 		e.start(phrase, false)
@@ -305,13 +310,46 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 				e.fail("Home Assistant took too long")
 			}
 		}
-		if ringing := e.Alarm(); (ringing || phase == Replying) && halt != nil {
+		ends, talks := false, false
+		if e.Ends != nil {
+			ends, talks = e.Ends()
+		}
+		if ends && !inCall && halt != nil {
+			halt.d.Reset() // it last listened some time ago
+		}
+		if inCall = ends; ends {
+			lately = append(lately[min(n, max(0, len(lately)-since*n)):], in...)
+		} else {
+			said, lately = 0, nil
+		}
+		if ringing := e.Alarm(); (ringing || phase == Replying || ends) && halt != nil {
 			if halt.hear(in) {
-				slog.Info("Heard stop")
-				if ringing {
-					e.Quiet()
+				switch {
+				case ringing || phase == Replying:
+					slog.Info("Heard stop")
+					if ringing {
+						e.Quiet()
+					}
+					e.Cancel()
+				case talks:
+					said = after
+				default:
+					slog.Info("Heard stop, for a call that had not begun")
+					e.Hang()
 				}
-				e.Cancel()
+			} else if said > 0 {
+				if said--; said == 0 && loudness.alone() {
+					slog.Info("Heard stop, in a call")
+					e.Hang()
+				}
+			}
+			if ends { // "stop" is only known with silence before it, and after the wake word there is none
+				for _, r := range ears {
+					if r.hear(in) {
+						halt.d.Reset()
+						halt.hear(lately)
+					}
+				}
 			}
 		}
 		if phase != Listening && phase != Thinking && (e.Taken == nil || !e.Taken()) {
@@ -355,6 +393,30 @@ type past struct {
 }
 
 func (p *past) add(v float64) { p.is[p.n%len(p.is)] = v; p.n++ }
+
+// after is how long it is quiet after a "stop" that is meant for the device, in pieces of 20 ms.
+const after = 20
+
+// since is how much of what was just said is heard again when the wake word was: a "stop" right after it has begun by then.
+const since = 5
+
+// alone says whether the voice ended with the word that was heard that long ago. In "stop running" it goes on,
+// and people who talk to each other say that often.
+func (p *past) alone() bool {
+	if p.n < len(p.is) {
+		return false
+	}
+	word, then := 0., 0.
+	for i := 1; i <= 55; i++ {
+		v := p.is[(p.n-i)%len(p.is)]
+		if i <= after {
+			then += v / after
+		} else {
+			word = max(word, v)
+		}
+	}
+	return then < .3*word
+}
 
 // score is how far the last second's voice stands out of the room, in decibels. It does not depend on
 // how sensitive a microphone is, so that different devices can be compared.

@@ -486,8 +486,16 @@ void Igor::heard(const std::string &phrase) {
       this->cancel_();
   }
   if (stop) {
-    if (this->is_ == Phase::REPLYING)
+    if (this->is_ == Phase::REPLYING) {
       this->cancel_();
+    } else if (this->kin.state() != Call::OFF && this->set.is("intercom.stop")) {
+      if (this->kin.state() < Call::TALKING) {
+        this->kin.end();
+      } else {
+        this->hangs_ = true;
+        this->hangs_at_ = millis();
+      }
+    }
     return;
   }
   if (this->is_ == Phase::LISTENING || this->is_ == Phase::THINKING || this->kin.state() != Call::OFF ||
@@ -688,6 +696,8 @@ void Igor::called_() {
     this->chime_("sound.close");
   }
   this->duck_(c != Call::OFF);
+  this->hangs_ = false;
+  this->words_follow_();
   c == Call::OFF ? this->fast_.stop() : this->fast_.start();
   static const char *const NAMES[] = {"off", "calling", "ringing", "talking", "telling", "hearing"};
   std::string s = NAMES[int(c)];
@@ -946,6 +956,16 @@ void Igor::loop() {
       this->duck_(false);
       this->phase_(Phase::IDLE);
     }
+  }
+  if (this->hangs_ && passed(now, this->hangs_at_, Past::AFTER * 20)) {
+    this->hangs_ = false;
+    bool alone;
+    {
+      std::lock_guard<std::mutex> l(this->past_lock_);
+      alone = this->past_.alone();
+    }
+    if (alone)
+      this->kin.end();
   }
   if (this->is_ == Phase::LISTENING && passed(now, this->since_, 20000))
     this->cancel_();

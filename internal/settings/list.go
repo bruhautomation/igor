@@ -332,6 +332,7 @@ var List = []Def{
 		Options: opts("ask", "Ring until somebody answers", "auto", "Answer by itself", "off", "Do not take calls")},
 	{Key: "intercom.all", Group: "intercom", Name: "Play what is said to everyone", Kind: Switch, Default: true, HA: true, Needs: "mic&speaker"},
 	{Key: "intercom.words", Group: "intercom", Name: "Start a call by voice", Help: "After the wake word: “call the kitchen” or “talk to everyone”", Kind: Switch, Default: true, Needs: "mic&speaker"},
+	{Key: "intercom.stop", Group: "intercom", Name: "End a call by voice", Help: "Say “stop”, and nothing after it. No wake word is needed.", Kind: Switch, Default: true, Needs: "mic&speaker"},
 	{Key: "intercom.to", Group: "intercom", Name: "A button for the intercom calls", Kind: Choice, Default: "everyone", Own: true, Needs: "mic&speaker"},
 
 	{Key: "battery.show", Group: "battery", Name: "Battery on the home screen", Help: "How its level shows in the corner", Kind: Choice, Default: "both", HA: true, Needs: "battery&screen", Uses: "battery",
