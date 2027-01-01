@@ -60,16 +60,60 @@ The [Quick Start](https://www.bruhautomation.com/igor/quickstart/) has every ste
 
 ## Devices
 
-These six have been started on real hardware. The **[full table](docs/DEVICES.md)** adds the Echos, Fire tablets, smart displays and voice boxes that are prepared for whoever has one.
+Every device Igor runs on, and the ones prepared for whoever has one, grouped by kind then generation. **Start here** is the first step for that device, and **Status** is whether Igor has run on real hardware yet. The [full notes](docs/DEVICES.md) add the chips and what each one needs.
 
-| | Device | Model | Start here | Firmware / build |
-|:---:|---|---|---|---|
-| <img src="docs/pictures/devices/amazon-biscuit.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-biscuit)**<br>2nd generation, 2016 | RS03QR | [Install](devices/amazon-biscuit/install.md) | Ready image |
-| <img src="docs/pictures/devices/amazon-athena.svg" alt="" width="64"> | **[Echo Show 8](devices/amazon-athena)**<br>2nd generation, 2021 | A8H3N2 | [Install](devices/amazon-athena/install.md) | Ready image |
-| <img src="docs/pictures/devices/amazon-radar.svg" alt="" width="64"> | **[Echo](devices/amazon-radar)**<br>2nd generation, 2017 | XC56PY | [Install](devices/amazon-radar/install.md) | Ready image |
-| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [Install](devices/nabucasa-voice-pe/install.md) | Ready image |
-| <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [Build guide](devices/vizio-xr6m10) | Build yourself |
-| <img src="docs/pictures/devices/lenovo-tb-x606f.svg" alt="" width="64"> | **[Lenovo Tab M10 FHD Plus](devices/lenovo-tb-x606f)**<br>2nd generation, 2020 | TB-X606F | [Build guide](devices/lenovo-tb-x606f) | Build yourself |
+### Echo speakers
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Echo Dot, 2nd gen (2016) | RS03QR | [Install](devices/amazon-biscuit/install.md) | Runs now |
+| Echo, 2nd gen (2017) | XC56PY | [Install](devices/amazon-radar/install.md) | Runs now |
+| Echo Dot, 3rd gen (2018) | D9N29T | [Head start](devices/amazon-donut) | Prepared |
+| Echo Dot, 3rd gen (2019) | C78MP8 | [Head start](devices/amazon-crumpet) | Prepared |
+| Echo Dot, 4th gen (2020) | B7W64E | [Head start](devices/amazon-brownie) | Prepared |
+| Echo Dot, 5th gen (2022) | C2N6L4 | [Head start](devices/amazon-cannoli) | Prepared |
+
+### Echo Show & Spot
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Echo Show 8, 2nd gen (2021) | A8H3N2 | [Install](devices/amazon-athena/install.md) | Runs now |
+| Echo Show 8, 1st gen (2019) | C7H6N3 | [Head start](devices/amazon-crown) | Prepared |
+| Echo Show 5, 1st gen (2019) | H23K37 | [Head start](devices/amazon-checkers) | Prepared |
+| Echo Show 5, 2nd gen (2021) | C76N8S | [Head start](devices/amazon-cronos) | Prepared |
+| Echo Spot, 1st gen (2017) | VN94DQ | [Head start](devices/amazon-rook) | Prepared |
+
+### Fire tablets
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Fire HD 8 (2017) | KFDOWI | [Head start](devices/amazon-douglas) | Prepared |
+| Fire HD 8 (2018) | KFKAWI | [Head start](devices/amazon-karnak) | Prepared |
+| Fire 7 (2019) | KFMUWI | [Head start](devices/amazon-mustang) | Prepared |
+| Fire HD 10 (2021) | KFTRWI | [Head start](devices/amazon-trona) | Prepared |
+
+### Lenovo displays & tablets
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| ThinkSmart View | CD-18781Y | [Head start](devices/lenovo-cd-18781y) | Prepared |
+| Smart Display 8 | SD-8501F | [Head start](devices/lenovo-sd-8501f) | Prepared |
+| Smart Clock, 1st gen | CD-24501F | [Head start](devices/lenovo-cd-24501f) | Prepared |
+| Tab M10 FHD Plus, 2nd gen (2020) | TB-X606F | [Build guide](devices/lenovo-tb-x606f) | Runs now |
+
+### Panels & remotes
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Sonoff NSPanel Pro 86 | — | [Head start](devices/sonoff-nspanel-pro) | Prepared |
+| Vizio XR6M10 remote (6") | XR6M10 | [Build guide](devices/vizio-xr6m10) | Runs now |
+
+### Voice hardware
+
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Home Assistant Voice Preview Edition | — | [Install](devices/nabucasa-voice-pe/install.md) | Runs now |
+| ESP32-S3-BOX-3 | — | [Head start](devices/espressif-s3box3) | Prepared |
 
 **Yours is not here?** Paste this into an AI coding agent with the device beside you. [Many more](docs/DEVICES.md) have notes to begin with.
 

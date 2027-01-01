@@ -15,45 +15,45 @@ people who found them. Everything in the device folders is marked *reported* or 
 ## Supported devices
 
 Grouped by kind, then by generation. **Start here** is the first step for that device. **Status** is *Runs now* (started on real
-hardware) or *Prepared* (facts gathered, not run yet). **Firmware / build** says what you put on it — a *ready image* from the
-[releases](https://github.com/bruhautomation/igor/releases/latest), one you *build yourself* on Linux or WSL, or *none yet* — and, for
-the Echos whose unlock needs it, the Fire OS the device must be on before you start.
+hardware) or *Prepared* (facts gathered, not run yet). What you put on each one — a ready image from the
+[releases](https://github.com/bruhautomation/igor/releases/latest), a build you make yourself on Linux or WSL, or the Fire OS version an
+Echo's unlock needs — is in that device's own guide, linked from **Start here**.
 
 ### Echo speakers
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| Echo Dot, 2nd gen (2016) | RS03QR | [Install](../devices/amazon-biscuit/install.md) | Runs now | Ready image<br><sub>needs Fire OS 6, to build 8888</sub> |
-| Echo, 2nd gen (2017) | XC56PY | [Install](../devices/amazon-radar/install.md) | Runs now | Ready image<br><sub>needs Fire OS 6, to build 8888</sub> |
-| Echo Dot, 3rd gen (2018) | D9N29T | [Head start](../devices/amazon-donut) | Prepared | Not yet |
-| Echo Dot, 3rd gen (2019) | C78MP8 | [Head start](../devices/amazon-crumpet) | Prepared | Not yet |
-| Echo Dot, 4th gen (2020) | B7W64E | [Head start](../devices/amazon-brownie) | Prepared | Not yet |
-| Echo Dot, 5th gen (2022) | C2N6L4 | [Head start](../devices/amazon-cannoli) | Prepared | Not yet |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Echo Dot, 2nd gen (2016) | RS03QR | [Install](../devices/amazon-biscuit/install.md) | Runs now |
+| Echo, 2nd gen (2017) | XC56PY | [Install](../devices/amazon-radar/install.md) | Runs now |
+| Echo Dot, 3rd gen (2018) | D9N29T | [Head start](../devices/amazon-donut) | Prepared |
+| Echo Dot, 3rd gen (2019) | C78MP8 | [Head start](../devices/amazon-crumpet) | Prepared |
+| Echo Dot, 4th gen (2020) | B7W64E | [Head start](../devices/amazon-brownie) | Prepared |
+| Echo Dot, 5th gen (2022) | C2N6L4 | [Head start](../devices/amazon-cannoli) | Prepared |
 
 The Echo Dots have no screen. The Dot 4 and Dot 5 are the most-owned of all, but their chips (mt8512, mt8519) are new to Igor, so they
 cost a chip port the mt8516 Dots do not.
 
 ### Echo Show & Spot
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| Echo Show 8, 2nd gen (2021) | A8H3N2 | [Install](../devices/amazon-athena/install.md) | Runs now | Ready image |
-| Echo Show 8, 1st gen (2019) | C7H6N3 | [Head start](../devices/amazon-crown) | Prepared | Not yet<br><sub>needs Fire OS 6, builds 6074–8151</sub> |
-| Echo Show 5, 1st gen (2019) | H23K37 | [Head start](../devices/amazon-checkers) | Prepared | Not yet<br><sub>needs Fire OS 6, 2024 bootloader</sub> |
-| Echo Show 5, 2nd gen (2021) | C76N8S | [Head start](../devices/amazon-cronos) | Prepared | Not yet<br><sub>needs Fire OS 6, builds 6208–8892</sub> |
-| Echo Spot, 1st gen (2017) | VN94DQ | [Head start](../devices/amazon-rook) | Prepared | Not yet<br><sub>needs Fire OS 5.5.6.9</sub> |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Echo Show 8, 2nd gen (2021) | A8H3N2 | [Install](../devices/amazon-athena/install.md) | Runs now |
+| Echo Show 8, 1st gen (2019) | C7H6N3 | [Head start](../devices/amazon-crown) | Prepared |
+| Echo Show 5, 1st gen (2019) | H23K37 | [Head start](../devices/amazon-checkers) | Prepared |
+| Echo Show 5, 2nd gen (2021) | C76N8S | [Head start](../devices/amazon-cronos) | Prepared |
+| Echo Spot, 1st gen (2017) | VN94DQ | [Head start](../devices/amazon-rook) | Prepared |
 
 The Show 5s and the Show 8 1st gen share the Echo Dot 2's chip (mt8163), so Igor's radios and sound carry over; the screen and touch are
 the new work. **Most promising of the prepared Echos:** these three Shows, because they add a screen to a chip Igor already drives.
 
 ### Fire tablets
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| Fire HD 8 (2017) | KFDOWI | [Head start](../devices/amazon-douglas) | Prepared | Not yet<br><sub>needs Fire OS, any version</sub> |
-| Fire HD 8 (2018) | KFKAWI | [Head start](../devices/amazon-karnak) | Prepared | Not yet<br><sub>needs Fire OS 6.3.1.2 or later</sub> |
-| Fire 7 (2019) | KFMUWI | [Head start](../devices/amazon-mustang) | Prepared | Not yet<br><sub>needs Fire OS, any version</sub> |
-| Fire HD 10 (2021) | KFTRWI | [Head start](../devices/amazon-trona) | Prepared | Not yet<br><sub>needs Fire OS up to 7.3.2.1</sub> |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Fire HD 8 (2017) | KFDOWI | [Head start](../devices/amazon-douglas) | Prepared |
+| Fire HD 8 (2018) | KFKAWI | [Head start](../devices/amazon-karnak) | Prepared |
+| Fire 7 (2019) | KFMUWI | [Head start](../devices/amazon-mustang) | Prepared |
+| Fire HD 10 (2021) | KFTRWI | [Head start](../devices/amazon-trona) | Prepared |
 
 The MT8163 Fires share the Echo Dot 2's chip but run a newer kernel, where **sound is the open question**: panel first, voice once sound
 is solved. The Fire HD 8 2016 (`KFGIWI`) is a near-identical sibling of the 2017 and 2018, prepared only by extension. **Most promising:**
@@ -62,12 +62,12 @@ bricks some units for good, though, so it is the riskiest to try.
 
 ### Lenovo displays & tablets
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| ThinkSmart View | CD-18781Y | [Head start](../devices/lenovo-cd-18781y) | Prepared | Not yet |
-| Smart Display 8 | SD-8501F | [Head start](../devices/lenovo-sd-8501f) | Prepared | Not yet |
-| Smart Clock, 1st gen | CD-24501F | [Head start](../devices/lenovo-cd-24501f) | Prepared | Not yet |
-| Tab M10 FHD Plus, 2nd gen (2020) | TB-X606F | [Build guide](../devices/lenovo-tb-x606f) | Runs now | Build yourself |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| ThinkSmart View | CD-18781Y | [Head start](../devices/lenovo-cd-18781y) | Prepared |
+| Smart Display 8 | SD-8501F | [Head start](../devices/lenovo-sd-8501f) | Prepared |
+| Smart Clock, 1st gen | CD-24501F | [Head start](../devices/lenovo-cd-24501f) | Prepared |
+| Tab M10 FHD Plus, 2nd gen (2020) | TB-X606F | [Build guide](../devices/lenovo-tb-x606f) | Runs now |
 
 **Most promising of all the prepared devices: the Lenovo ThinkSmart View.** It has by far the strongest Home Assistant following, a
 current Linux already carries a board file for it, and there is no risky bootloader unlock. The Smart Display 8 is its close relative and
@@ -75,20 +75,20 @@ shares the work.
 
 ### Panels & remotes
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| Sonoff NSPanel Pro 86 | — | [Head start](../devices/sonoff-nspanel-pro) | Prepared | Not yet |
-| Vizio XR6M10 remote (6") | XR6M10 | [Build guide](../devices/vizio-xr6m10) | Runs now | Build yourself |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Sonoff NSPanel Pro 86 | — | [Head start](../devices/sonoff-nspanel-pro) | Prepared |
+| Vizio XR6M10 remote (6") | XR6M10 | [Build guide](../devices/vizio-xr6m10) | Runs now |
 
 The Vizio builds from each tablet's own calibration, so there is no ready image: you build it yourself, and save the Wi-Fi calibration
 first.
 
 ### Voice hardware
 
-| Device | Model | Start here | Status | Firmware / build |
-|---|---|---|---|---|
-| Home Assistant Voice Preview Edition | — | [Install](../devices/nabucasa-voice-pe/install.md) | Runs now | Ready image |
-| ESP32-S3-BOX-3 | — | [Head start](../devices/espressif-s3box3) | Prepared | Not yet |
+| Device | Model | Start here | Status |
+|---|---|---|---|
+| Home Assistant Voice Preview Edition | — | [Install](../devices/nabucasa-voice-pe/install.md) | Runs now |
+| ESP32-S3-BOX-3 | — | [Head start](../devices/espressif-s3box3) | Prepared |
 
 The BOX-3 has the Voice PE's own chip, so Igor's firmware is the shortest path of all; the one question is cancelling its own echo
 without the Voice PE's extra chip. The Voice PE is the reference.
