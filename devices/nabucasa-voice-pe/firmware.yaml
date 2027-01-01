@@ -37,7 +37,7 @@ esp32:
       flash_chip: generic
       execute_from_psram: true       # the wake words are heard while the flash is being written, and faster
     sdkconfig_options:
-      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_32KB: "y"   # not 64: the other half becomes memory, which Bluetooth and a reply both need
       CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
       CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
       CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"

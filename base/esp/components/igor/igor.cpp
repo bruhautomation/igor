@@ -163,6 +163,11 @@ void Igor::spare_() {
     return;
   }
   size_t piece = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!this->weighed_ && millis() > 60000) {
+    this->weighed_ = true;
+    ESP_LOGI(TAG, "With Bluetooth on, %u bytes are free, %u of them in one piece",
+             unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)), unsigned(piece));
+  }
   if (piece >= PIECE) {
     this->tight_ = 0;
     return;
