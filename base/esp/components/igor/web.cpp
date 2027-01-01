@@ -155,6 +155,11 @@ void Igor::serve_() {
   c.stack_size = 10240;
   c.max_open_sockets = 5;
   c.lru_purge_enable = true;
+  // A visitor who went away without a word would keep a place for ever. When they are all taken, nobody gets in.
+  c.keep_alive_enable = true;
+  c.keep_alive_idle = 20;
+  c.keep_alive_interval = 5;
+  c.keep_alive_count = 3;
   c.uri_match_fn = httpd_uri_match_wildcard;
   c.recv_wait_timeout = 10;
   c.send_wait_timeout = 10;
@@ -193,14 +198,15 @@ esp_err_t Igor::answer_(httpd_req_t *r) {
   httpd_resp_set_hdr(r, "X-Frame-Options", "DENY");
   httpd_resp_set_hdr(r, "X-Content-Type-Options", "nosniff");
   httpd_resp_set_hdr(r, "Referrer-Policy", "no-referrer");
+  httpd_resp_set_hdr(r, "Connection", "close");
   if (!own_host(header(r, "Host")))
     return fail(r, "421 Misdirected Request", "Open this page by the device's address.");
   std::string path(r->uri, strcspn(r->uri, "?"));
-  if (r->method == HTTP_GET)
-    return self->get_(r, path);
-  if (header(r, "X-Igor").empty())
-    return fail(r, "403 Forbidden", "no");
-  return self->post_(r, path);
+  esp_err_t is = r->method == HTTP_GET            ? self->get_(r, path)
+                 : header(r, "X-Igor").empty() ? fail(r, "403 Forbidden", "no")
+                                               : self->post_(r, path);
+  httpd_sess_trigger_close(r->handle, httpd_req_to_sockfd(r));  // the place is for the next one
+  return is;
 }
 
 esp_err_t Igor::get_(httpd_req_t *r, const std::string &path) {

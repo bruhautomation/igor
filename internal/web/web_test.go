@@ -142,3 +142,39 @@ func TestWayBack(t *testing.T) {
 		t.Error("it answers to any name there")
 	}
 }
+
+// Somebody without the code may say where Home Assistant is, but only to a device that belongs to none.
+func TestLost(t *testing.T) {
+	set, err := settings.Open(t.TempDir(), func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	lost := true
+	s := &Server{Set: set, Name: func() string { return "" }, Up: func() bool { return false }, House: func() string { return "" }, Lost: func() bool { return lost }, Homed: func() string { return "x" }}
+	if err := s.Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	ask := func(method, body string, head bool) int {
+		r := httptest.NewRequest(method, "http://192.0.2.1/api/home", strings.NewReader(body))
+		if head {
+			r.Header.Set("X-Igor", "1")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if c := ask("POST", `{"home":"192.0.2.5"}`, false); c == 200 || set.Str("device.home") != "" {
+		t.Errorf("another site's page got in: %d", c)
+	}
+	if c := ask("POST", `{"home":"192.0.2.5"}`, true); c != 200 || set.Str("device.home") != "192.0.2.5" {
+		t.Errorf("%d %q", c, set.Str("device.home"))
+	}
+	lost = false
+	if c := ask("POST", `{"home":"192.0.2.6"}`, true); c != 403 || set.Str("device.home") != "192.0.2.5" {
+		t.Errorf("%d %q", c, set.Str("device.home"))
+	}
+	if c := ask("GET", "", true); c != 200 {
+		t.Error(c)
+	}
+}

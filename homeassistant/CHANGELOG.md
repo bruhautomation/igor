@@ -1,5 +1,20 @@
 # Changes
 
+## 0.9.13
+
+### App
+
+- **The Igor page shows a device as soon as it is back** from a restart or an update, without **Refresh**.
+
+### Devices
+
+- **You see when a slider goes in steps of 1%**: it lights up and says so, as soon as your finger is beside it.
+- **Devices come back to Home Assistant by themselves**, also with another address or when the network does not pass their name on: a device that nobody connects to says where it is.
+- **You can enter Home Assistant's address on the device**, for when it is not found by itself: under **About** on its screen or its page, or while you choose its Wi-Fi.
+- **The page of a Voice Preview Edition keeps answering** after days of use.
+- **A light's slider only sets how bright it is.** Sliding sideways no longer changes the color temperature: use the color buttons of a panel for that.
+- **A slider that is drawn sideways follows a finger that goes sideways**, also for a volume.
+
 ## 0.9.12
 
 ### Devices

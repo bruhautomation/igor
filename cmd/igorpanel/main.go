@@ -28,7 +28,7 @@ func main() {
 	house := flag.String("house", "", "for work on the panels, without Home Assistant: a file with a made-up house")
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
-	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
+	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN"), Near: &panel.Knocks{}}
 	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Key: h.Key, Held: h.Held, Hold: h.Hold, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
@@ -102,6 +102,12 @@ func main() {
 			door.Handle("/train/", p.Trainer())
 			if *pretend == "" {
 				door.Handle("/line/", p.Line(h))
+				door.Handle("/here", p.Here(h.Near, h.Return))
+			} else {
+				door.Handle("/here", p.Here(h.Near, func(_ context.Context, n panel.New, proved bool) (bool, error) {
+					slog.Info("A device said where it is", "name", n.Name, "at", n.Address, "proved", proved)
+					return false, nil
+				}))
 			}
 			s := &http.Server{Addr: fmt.Sprint(":", panel.PagesPort), Handler: door, ReadHeaderTimeout: 10 * time.Second}
 			slog.Error("The panels ended", "err", s.ListenAndServe())

@@ -41,7 +41,7 @@ type Def struct {
 	// When hides it unless another setting has one of these values: "key=a|b"; "key=*" is any but none.
 	When string
 	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
-	// ring, camera, near, and guest: a system of its own that this program is a guest of, also by its name: android, ios. "a|b" is one of them, "a&b" both.
+	// ring, camera, near, and app: a device that can look for the Igor app, guest: a system of its own that this program is a guest of, also by its name: android, ios. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
 	Acts bool
@@ -391,4 +391,5 @@ var List = []Def{
 
 	{Key: "device.name", Group: "about", Name: "Name", Kind: Text, Default: "Igor", Own: true},
 	{Key: "device.room", Group: "about", Name: "Room", Kind: Text, Default: "", Own: true},
+	{Key: "device.home", Group: "about", Name: "Home Assistant's address", Help: "Only if it does not find this device by itself", Kind: Text, Default: "", Own: true, Needs: "app"},
 }

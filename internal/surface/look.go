@@ -193,7 +193,7 @@ func buildLook(w, h int, scale float64, room Room, page int) *look {
 		case "calendar":
 			l.addCalendar(e, at)
 		case "media":
-			l.addMedia(e, at)
+			l.addMedia(e, id, at)
 		default:
 			l.addShape(e, id)
 		}

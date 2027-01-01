@@ -224,8 +224,24 @@ func (g *igor) door() func(http.ResponseWriter, *http.Request) bool {
 		if a, err := netip.ParseAddrPort(r.RemoteAddr); err == nil && a.Addr().Unmap().IsLoopback() {
 			return false // base/update looks whether the program does its work
 		}
+		if r.Method == http.MethodPost && r.URL.Path == "/setup/join" {
+			g.homeward(r)
+		}
 		p.ServeHTTP(w, r)
 		return true
+	}
+}
+
+// homeward keeps the address of Home Assistant, when somebody gave one along with the network.
+func (g *igor) homeward(r *http.Request) {
+	b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
+	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(b)), int64(len(b))
+	var q struct{ Home string }
+	if err != nil || json.Unmarshal(b, &q) != nil || q.Home == "" || len(q.Home) > 200 {
+		return
+	}
+	if h, err := hostOf(q.Home); err == nil {
+		_ = g.set.Set(homeKey, h)
 	}
 }
 

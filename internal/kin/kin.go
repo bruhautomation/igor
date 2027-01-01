@@ -171,6 +171,9 @@ func (k *Kin) Told(h House) error {
 	return settings.Write(k.path(), b)
 }
 
+// Key is what the devices of the house share, or "".
+func (k *Kin) Key() string { return k.now().Key }
+
 func (k *Kin) now() House { k.mu.Lock(); defer k.mu.Unlock(); return k.house }
 
 // Peers are the others, by name.

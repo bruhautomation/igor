@@ -35,17 +35,19 @@ type House struct {
 	REST  string // http://supervisor/core/api
 	Core  string // http://homeassistant:8123, for photos
 	Token string
+	Near  *Knocks // the devices that said themselves where they are
 }
 
 type registered struct {
-	ID           string  `json:"id"`
-	Manufacturer string  `json:"manufacturer"`
-	Name         string  `json:"name"`
-	NameByUser   string  `json:"name_by_user"`
-	Area         string  `json:"area_id"`
-	Disabled     *string `json:"disabled_by"`
-	Kind         *string `json:"entry_type"` // "service" is this app itself, as Home Assistant lists it
-	Entry        string  `json:"primary_config_entry"`
+	ID           string   `json:"id"`
+	Manufacturer string   `json:"manufacturer"`
+	Name         string   `json:"name"`
+	NameByUser   string   `json:"name_by_user"`
+	Area         string   `json:"area_id"`
+	Disabled     *string  `json:"disabled_by"`
+	Kind         *string  `json:"entry_type"` // "service" is this app itself, as Home Assistant lists it
+	Entry        string   `json:"primary_config_entry"`
+	Entries      []string `json:"config_entries"`
 
 	Connections [][]string `json:"connections"`
 }
@@ -244,9 +246,7 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		ID   string `json:"area_id"`
 		Name string `json:"name"`
 	}
-	var devices []struct {
-		Connections [][]string `json:"connections"`
-	}
+	var devices []registered
 	var flows []struct {
 		ID      string `json:"flow_id"`
 		Handler string `json:"handler"`
@@ -280,7 +280,12 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		rooms = append(rooms, Room{a.ID, a.Name})
 	}
 	slices.SortFunc(rooms, func(a, b Room) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	// What looks after the network lists every device on it, a new one too.
+	known, err := t.esphome()
 	for _, d := range devices {
+		if err == nil && len(d.Entries) > 0 && !slices.ContainsFunc(d.Entries, func(e string) bool { return known[e] }) {
+			continue
+		}
 		for _, c := range d.Connections {
 			if len(c) == 2 && c[0] == "mac" {
 				here[bare(c[1])] = true
@@ -314,6 +319,11 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		}
 		if n.Address != "" {
 			here[n.ID] = true
+			out = append(out, n)
+		}
+	}
+	for _, n := range h.Near.near() {
+		if !here[n.ID] {
 			out = append(out, n)
 		}
 	}

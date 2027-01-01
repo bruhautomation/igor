@@ -47,6 +47,8 @@ type Server struct {
 	Again   func()                                        // starts the device again
 	Off     func() error                                  // switches it off; nil where that cannot be done
 	Erase   func() error                                  // takes the device back to how it came; nil where that cannot be done
+	Lost    func() bool                                   // no Home Assistant has it yet: whoever finds it may have it
+	Homed   func() string                                 // what came of looking for Home Assistant, or ""
 	Wifi    http.Handler                                  // the network it is in, and other ones; nil where that is not Igor's
 	Door    func(http.ResponseWriter, *http.Request) bool // answers instead, while the device has no network yet
 	Press   *Press                                        // for a device without a screen to show its code on; nil for others
@@ -69,6 +71,7 @@ type Server struct {
 	key   string // lets in what comes with it, from another program of the owner's
 	code  string
 	mu    sync.Mutex
+	since int64           // when it started
 	in    map[string]bool // who gave the code
 	wrong int
 	until time.Time
@@ -88,7 +91,7 @@ func random(n int) string {
 
 // Setup makes the code, new at each start, and reads who is let in already.
 func (s *Server) Setup(dir string) error {
-	s.dir, s.in, s.asked = dir, map[string]bool{}, map[string]asking{}
+	s.dir, s.in, s.asked, s.since = dir, map[string]bool{}, map[string]asking{}, time.Now().Unix()
 	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
 	if err != nil {
 		return err
@@ -208,6 +211,8 @@ type State struct {
 	Off     bool              `json:"off,omitempty"`   // it can be switched off
 	Wifi    bool              `json:"wifi,omitempty"`  // the network it is in can be changed from here
 	Pages   []Leaf            `json:"pages"`           // where the settings are found
+	Homed   string            `json:"homed,omitempty"` // what came of looking for Home Assistant, while nobody connects
+	Since   int64             `json:"since,omitempty"` // when it started
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -304,12 +309,16 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		n := s.Late()
 		late = &n
 	}
+	homed := ""
+	if s.Homed != nil && !s.Up() {
+		homed = s.Homed()
+	}
 	house, through := s.House(), s.Through != nil && s.Through()
 	signed := house != ""
 	if through {
 		house = "" // it is the app's, and nothing to sign in to
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil, s.Wifi != nil, pages})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil, s.Wifi != nil, pages, homed, s.since})
 }
 
 // set changes a setting, or many.
@@ -444,6 +453,9 @@ func (s *Server) Handler() http.Handler {
 		}
 	}
 	mux.HandleFunc("POST /api/enter", s.enter)
+	if s.Lost != nil {
+		mux.HandleFunc("/api/home", s.home)
+	}
 	mux.HandleFunc("GET /api/state", only(s.state))
 	mux.HandleFunc("POST /api/set", only(s.set))
 	mux.HandleFunc("POST /api/signin", only(s.signin))

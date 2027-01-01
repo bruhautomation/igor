@@ -235,6 +235,7 @@ const (
 type media struct {
 	still
 	e        Elem
+	id       string
 	b        box
 	art, say box
 	mask     *image.Alpha
@@ -244,9 +245,9 @@ type media struct {
 	bar      box // the volume
 }
 
-func (l *look) addMedia(e Elem, b box) {
+func (l *look) addMedia(e Elem, id string, b box) {
 	u := l.u
-	p := &media{still: still{b.rect()}, e: e, b: b, signs: map[string][]stroke{}}
+	p := &media{still: still{b.rect()}, e: e, id: id, b: b, signs: map[string][]stroke{}}
 	for _, d := range []string{signPlay, signPause, signNext, signBack, signNote} {
 		p.signs[d] = readPath(d)
 	}
@@ -300,7 +301,7 @@ func (p *media) looks(s *Surface) string {
 	if s.down == part(p) {
 		down = s.downAt
 	}
-	return looks(m, c.gone, math.Round(c.v), c.held > 0, c.Kind, " ", down, " ", s.frameNo[c.ID], p.pictured(s, c, m))
+	return looks(m, c.gone, math.Round(c.v), c.held > 0, s.fine(p.id), c.Kind, " ", down, " ", s.frameNo[c.ID], p.pictured(s, c, m))
 }
 
 func (p *media) pictured(s *Surface, c *control, m Media) bool {
@@ -378,6 +379,9 @@ func (p *media) draw(s *Surface, on *image.RGBA) {
 	}
 	knob := box{min(b.x+is.w-b.h/2, b.x+b.w) - r, b.y + b.h/2 - r, 2 * r, 2 * r}
 	fill(on, knob, round(knob, r), flat(t.txt, 1))
+	if s.fine(p.id) {
+		l.ones(on, min(max(knob.x+r, b.x+60*u), b.x+b.w-60*u), b.y-34*u, b.w)
+	}
 	l.words.say(on, word{strconv.Itoa(int(math.Round(c.v))), 24 * u, true, t.txt}, p.say.x+p.say.w-4*u, b.y+b.h/2, 1, on.Rect)
 }
 
@@ -434,7 +438,8 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 		to = v
 		s.drag(c, v)
 	}
-	return &finger{
+	return s.felt(p.id, &finger{
+		feel: feel,
 		move: func(dx, dy, _, _ float64) { set(feel.at(from+dx/p.bar.w*100, math.Abs(dy)/s.look.u, to)) },
 		tap: func() { // a little towards the finger
 			right := x-p.bar.x > p.bar.w*from/100
@@ -445,5 +450,5 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 			set(from+map[bool]float64{true: 5, false: -5}[right], 0)
 		},
 		up: func() { s.drop(c, from, to) },
-	}
+	})
 }

@@ -78,9 +78,9 @@ CONFIG_SCHEMA = cv.All(
             },
         }
     ).extend(cv.COMPONENT_SCHEMA),
-    socket.consume_sockets(5, "igor"),
+    socket.consume_sockets(8, "igor"),  # the page's five, and some for when others take more than they said
     socket.consume_sockets(1, "igor", socket.SocketType.TCP_LISTEN),
-    socket.consume_sockets(2, "igor", socket.SocketType.UDP),
+    socket.consume_sockets(3, "igor", socket.SocketType.UDP),  # the page's two, and the intercom
 )
 
 

@@ -1,6 +1,9 @@
 package surface
 
-import "math"
+import (
+	"image"
+	"math"
+)
 
 // Strides are the steps a slider or a knob can go in, in percent.
 var Strides = []float64{1, 5, 10, 20, 25, 50}
@@ -96,8 +99,61 @@ func (f *feel) from(in, v float64) {
 	f.up = min(max((100-v)/max(f.high-in, 1), finely), 1)
 }
 
+// felt keeps how a finger moves a part, for as long as it is there, so that the part can show it.
+func (s *Surface) felt(id string, g *finger) *finger {
+	if g == nil || g.feel == nil || s.feels[id] != nil {
+		return g
+	}
+	s.feels[id] = g.feel
+	up := g.up
+	g.up = func() { delete(s.feels, id); up() }
+	return g
+}
+
 // fine says whether a finger on a part goes in ones.
 func (s *Surface) fine(id string) bool { return s.feels[id] != nil && s.feels[id].fine }
+
+// over is what can be read on a color.
+func over(c rgb) rgb {
+	if 2*int(c.r)+5*int(c.g)+int(c.b) > 8*140 {
+		return rgb{20, 22, 24}
+	}
+	return rgb{255, 255, 255}
+}
+
+// ones says that a finger goes in ones: a label in the color of what is held, in the middle of x, and no wider than room.
+func (l *look) ones(on *image.RGBA, x, y, room float64) {
+	u := l.u
+	text, size := "1% steps", 23*u
+	if l.words.width(text, size, true) > room-24*u {
+		text = "1%"
+	}
+	w := l.words.width(text, size, true) + 26*u
+	b := box{math.Round(x - w/2), math.Round(y - 19*u), math.Round(w), math.Round(38 * u)}
+	fill(on, b, round(b, b.h/2), flat(l.t.hot, 1))
+	l.words.say(on, word{text, size, true, over(l.t.hot)}, x, y, .5, on.Rect)
+}
+
+// flipped is a path from right to left, which cuts a hole in the one it lies in.
+type flipped struct {
+	pen
+	x float32
+}
+
+func (p flipped) MoveTo(x, y float32) { p.pen.MoveTo(p.x-x, y) }
+func (p flipped) LineTo(x, y float32) { p.pen.LineTo(p.x-x, y) }
+func (p flipped) CubeTo(a, b, c, d, e, f float32) {
+	p.pen.CubeTo(p.x-a, b, p.x-c, d, p.x-e, f)
+}
+
+// brink is the edge of a box, so many pixels wide.
+func brink(b box, r, wide float64) path {
+	in := b.in(wide)
+	return func(z pen, ox, oy float64) {
+		round(b, r)(z, ox, oy)
+		round(in, r-wide)(flipped{z, float32(2*(in.x-ox) + in.w)}, ox, oy)
+	}
+}
 
 // strides says whether a thing goes by percent: a lamp that only turns on, a fan with speeds and a
 // thermostat with degrees have steps of their own.

@@ -125,7 +125,7 @@ func (p *Panel) round(ctx context.Context) {
 		if p.Pages != nil && !s.Alone {
 			to.Line.Port, to.Line.Key = PagesPort, p.Pages.Key(s.Node)
 		}
-		wg.Go(func() { p.tell(ctx, f, to) })
+		wg.Go(func() { p.tell(ctx, f, to, s.Since) })
 		wg.Go(func() { p.agree(ctx, f, s) })
 		wg.Go(func() { p.share(ctx, f, s) })
 		wg.Go(func() { p.tune(ctx, f, s.Sounds) })
@@ -141,8 +141,10 @@ func (p *Panel) round(ctx context.Context) {
 }
 
 // tell sends it when something changed, and once in a while anyway.
-func (p *Panel) tell(ctx context.Context, f Found, h house) {
+// tell says it once, and again to a device that has started anew since.
+func (p *Panel) tell(ctx context.Context, f Found, h house, since int64) {
 	b, _ := json.Marshal(h)
+	b = strconv.AppendInt(b, since, 10)
 	p.mu.Lock()
 	same := p.told[f.ID] == string(b) && time.Since(p.when[f.ID]) < 10*time.Minute
 	p.mu.Unlock()

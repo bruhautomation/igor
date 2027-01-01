@@ -32,7 +32,8 @@ type fader struct {
 	value   box
 	slot    box
 	mask    *image.Alpha
-	cap     [2]*image.RGBA // at rest and held, with the slot's foot at 0
+	cap     [3]*image.RGBA // at rest, held, and held finely, with the slot's foot at 0
+	edge    *image.Alpha   // what is lit around the slot while a finger is fine
 	capH    float64
 	corners int
 }
@@ -50,7 +51,8 @@ func (l *look) addFader(e Elem, id string, at box) {
 	f.r = f.value.rect().Union(slot.rect())
 	l.hole(slot, r)
 	f.mask = mask(slot.rect(), round(slot, r))
-	f.cap = [2]*image.RGBA{l.cap(slot.w-10*u, f.capH, 1, 1), l.cap(slot.w-10*u, f.capH, 1.08, 1.16)}
+	f.cap = [3]*image.RGBA{l.cap(slot.w-10*u, f.capH, 1, 1, false), l.cap(slot.w-10*u, f.capH, 1.08, 1.16, false), l.cap(slot.w-10*u, f.capH, 1.08, 1.16, true)}
+	f.edge = mask(slot.rect(), brink(slot, r, 5*u))
 	if e.Page > 0 {
 		f.hit.h = 48*u + slot.h + 4*u
 		l.add(f)
@@ -63,18 +65,22 @@ func (l *look) addFader(e Elem, id string, at box) {
 }
 
 // cap is a fader's cap round 0, 0.
-func (l *look) cap(w, h, sx, sy float64) *image.RGBA {
+func (l *look) cap(w, h, sx, sy float64, fine bool) *image.RGBA {
 	u, t := l.u, l.t
+	top, middle, foot, line := t.lip, t.key, t.key2, t.cap
+	if fine {
+		top, middle, foot, line = mix(t.hot, rgb{255, 255, 255}, .2), t.hot, mix(t.hot, rgb{}, .12), over(t.hot)
+	}
 	b := box{-w / 2 * sx, -h / 2 * sy, w * sx, h * sy}
 	s := sprite(b.grow(12*u, 8*u, 12*u, 20*u))
 	shadow(s, b, 14*u, 7*u, 12*u, .45)
-	fill(s, b, round(b, 14*u), grade(b.y, b.y+b.h, []float64{0, .3, 1}, []rgb{t.lip, t.key, t.key2}))
+	fill(s, b, round(b, 14*u), grade(b.y, b.y+b.h, []float64{0, .3, 1}, []rgb{top, middle, foot}))
 	for i := -2.0; i <= 2; i++ {
 		g := box{-w * .31 * sx, math.Round(i*7*u) - u, w * .62 * sx, 2 * u}
 		fill(s, g, round(g, 0), flat(rgb{}, .13))
 	}
 	g := box{-w * .38 * sx, -2 * u, w * .76 * sx, 4 * u}
-	fill(s, g, round(g, 2*u), flat(t.cap, 1))
+	fill(s, g, round(g, 2*u), flat(line, 1))
 	return s
 }
 
@@ -174,7 +180,20 @@ func (f *fader) draw(s *Surface, on *image.RGBA) {
 	tint(on, image.Rect(r.Min.X, foot, r.Max.X, r.Max.Y), color, lit)
 	f.rule(s, on, fine)
 	if !gone {
+		if fine > .5 {
+			held = 2
+		}
 		blit(on, f.cap[held], int(f.slot.x+f.slot.w/2), foot, r)
+	}
+	if fine > 0 {
+		paint(on, f.edge, flat(t.hot, fine))
+	}
+	if fine > .5 { // at the end that the cap is away from
+		y := f.slot.y + 34*u
+		if float64(foot) < f.slot.y+f.slot.h/2 {
+			y = f.slot.y + f.slot.h - 34*u
+		}
+		l.ones(on, f.slot.x+f.slot.w/2, y, f.slot.w-10*u)
 	}
 	corners(on, l.base, f.mask, f.corners, r)
 }
@@ -188,63 +207,49 @@ func (f *fader) grab(s *Surface, x, y float64) *finger {
 	feel := s.feel(s.stride(f.e), v, run, y, float64(s.Canvas.Rect.Dy()))
 	var g *finger
 	if len(of) == 1 {
-		g = s.slider(of[0], run, f.hit.w, feel)
+		g = s.slider(of[0], run, feel)
 	} else {
 		g = f.grabAll(s, of, feel)
 	}
-	if g != nil && s.feels[f.id] == nil {
-		s.feels[f.id] = feel
-		up := g.up
-		g.up = func() { delete(s.feels, f.id); up() }
-	}
-	return g
+	return s.felt(f.id, g)
 }
 
 // rule draws the scale: every step, and every two percent at the sides while a finger is fine.
 func (f *fader) rule(s *Surface, on *image.RGBA, fine float64) {
 	u, r := s.look.u, f.slot.rect()
-	line := func(v, from, to, much float64) {
+	line := func(v, from, to float64, c rgb, much float64) {
 		y := int(math.Round(f.slot.y + f.slot.h - f.capH/2 - v/100*(f.slot.h-f.capH)))
 		w := float64(r.Dx())
-		tint(on, image.Rect(r.Min.X+int(w*from), y-int(math.Ceil(u)), r.Min.X+int(math.Round(w*to)), y+int(u)), rgb{}, much)
+		tint(on, image.Rect(r.Min.X+int(w*from), y-int(math.Ceil(u)), r.Min.X+int(math.Round(w*to)), y+int(u)), c, much)
 	}
 	each := max(s.stride(f.e), 10)
 	for v := 0.; v <= 100; v += each {
-		line(v, 0, 1, .2)
+		line(v, 0, 1, rgb{}, .2)
 	}
 	if fine > 0 {
 		for v := 2.; v < 100; v += 2 {
 			if math.Mod(v, each) != 0 {
-				line(v, 0, .14, .3*fine)
-				line(v, .86, 1, .3*fine)
+				line(v, 0, .17, s.look.t.hot, fine)
+				line(v, .83, 1, s.look.t.hot, fine)
 			}
 		}
 	}
 }
 
-// slider is a finger that takes a thing up and down over run pixels, and a light's warmth sideways
-// over wide ones.
-func (s *Surface) slider(c *control, run, wide float64, feel *feel) *finger {
+// slider is a finger that takes a thing up and down over run pixels.
+func (s *Surface) slider(c *control, run float64, feel *feel) *finger {
 	if c.gone {
 		return nil
 	}
 	s.Click(Grip, .8)
 	c.held++
-	v0, w0, decided, side := c.v, c.w, false, false
+	v0 := c.v
 	to := v0
 	feel.never = c.few()
 	return &finger{
-		upright: !(c.Warm && c.v > 0),
+		feel:    feel,
+		upright: true,
 		move: func(dx, dy, _, _ float64) {
-			if !decided {
-				decided, side = true, math.Abs(dx) > math.Abs(dy) && c.Warm && c.v > 0 && !math.IsInf(wide, 1)
-			}
-			if side {
-				w := min(max(w0+dx/(wide*2.2), 0), 1)
-				s.ticks(c.w*100, w*100, 0)
-				s.setWarmth(c, w)
-				return
-			}
 			s.lit = ""
 			raw, step := feel.at(v0-dy/run*100, math.Abs(dx)/s.look.u, to)
 			to = s.stepped_(c, to, raw, step)
@@ -362,6 +367,7 @@ func (f *fader) grabAll(s *Surface, of []*control, feel *feel) *finger {
 	level := average(of)
 	prev := level
 	return &finger{
+		feel:    feel,
 		upright: true,
 		move: func(dx, dy, _, _ float64) {
 			s.lit = ""
@@ -496,7 +502,10 @@ func (k *dial) state(s *Surface) (at, turned float64, held int, text string) {
 	return c.v, math.Round((-135+2.7*s.place(k.id).x)*4) / 4, min(c.held, 1), c.says()
 }
 
-func (k *dial) looks(s *Surface) string { return looks(k.state(s)) }
+func (k *dial) looks(s *Surface) string {
+	at, g, held, text := k.state(s)
+	return looks(at, g, held, text, s.fine(k.id))
+}
 
 func (k *dial) draw(s *Surface, on *image.RGBA) {
 	l, u, t := s.look, s.look.u, s.look.t
@@ -514,6 +523,11 @@ func (k *dial) draw(s *Surface, on *image.RGBA) {
 	a, v := (g-90)*math.Pi/180, k.at.w/218
 	x, y := math.Cos(a), math.Sin(a)
 	fill(on, k.at.in(39*v), bar(k.cx+31.5*v*x, k.cy+31.5*v*y, k.cx+55*v*x, k.cy+55*v*y, 9*v), flat(t.hot, 1))
+	if s.fine(k.id) {
+		rim := k.at.in(27 * v)
+		fill(on, rim, brink(rim, rim.w/2, 6*v), flat(t.hot, 1))
+		l.ones(on, k.cx, k.at.y+k.at.h-24*v, k.at.w)
+	}
 	if k.lab.w > 0 {
 		words, size := l.words.fit(text, 50*u, k.lab.w, true)
 		l.words.say(on, word{words, size, true, t.txt}, k.lab.x, k.lab.y+k.lab.h/2, 0, k.lab.rect())
@@ -524,7 +538,7 @@ func (k *dial) grab(s *Surface, x, y float64) *finger {
 	if !k.at.grow(10*s.look.u, 10*s.look.u, 10*s.look.u, 10*s.look.u).has(x, y) {
 		return nil
 	}
-	return s.turner(s.thing(k.e.Of[0]), k.cx, k.cy, k.at.w/2, x, y, s.stride(k.e))
+	return s.felt(k.id, s.turner(s.thing(k.e.Of[0]), k.cx, k.cy, k.at.w/2, x, y, s.stride(k.e)))
 }
 
 // turner is a finger that turns a thing round cx, cy: 270 degrees for all of it, step by step where it
@@ -541,6 +555,7 @@ func (s *Surface) turner(c *control, cx, cy, rim, x, y, stride float64) *finger 
 	feel.never = c.few()
 	rim = max(rim, math.Hypot(x-cx, y-cy))
 	return &finger{
+		feel: feel,
 		move: func(_, _, x, y float64) {
 			a := angle(x, y)
 			d := a - a0
@@ -631,7 +646,10 @@ func (b *blind) state(s *Surface) (up int, text string) {
 	return int(math.Round(min(0, -.88*(1-s.place(b.id).x/100)) * b.at.h)), b.e.Name + " " + strings.ToLower(c.says())
 }
 
-func (b *blind) looks(s *Surface) string { return looks(b.state(s)) }
+func (b *blind) looks(s *Surface) string {
+	up, text := b.state(s)
+	return looks(up, text, s.fine(b.id))
+}
 
 func (b *blind) draw(s *Surface, on *image.RGBA) {
 	l, u, r := s.look, s.look.u, b.r
@@ -644,6 +662,10 @@ func (b *blind) draw(s *Surface, on *image.RGBA) {
 	chip := box{b.at.x + 12*u, b.at.y + 10*u, l.words.width(words, size, false) + 22*u, 33 * u}
 	fill(on, chip, round(chip, 8*u), flat(l.t.body, 1))
 	l.words.say(on, word{words, size, false, l.t.txt}, chip.x+11*u, chip.y+chip.h/2, 0, r)
+	if s.fine(b.id) {
+		fill(on, b.at, brink(b.at, 12*u, 5*u), flat(l.t.hot, 1))
+		l.ones(on, b.at.x+b.at.w/2, b.at.y+b.at.h-34*u, b.at.w)
+	}
 	corners(on, l.base, b.mask, int(13*u), r)
 }
 
@@ -652,7 +674,7 @@ func (b *blind) grab(s *Surface, x, y float64) *finger {
 	if !b.at.has(x, y) || c.gone {
 		return nil
 	}
-	return s.slider(c, -b.at.h, b.at.w, s.feel(s.stride(b.e), c.v, -b.at.h, y, float64(s.Canvas.Rect.Dy())))
+	return s.felt(b.id, s.slider(c, -b.at.h, s.feel(s.stride(b.e), c.v, -b.at.h, y, float64(s.Canvas.Rect.Dy()))))
 }
 
 // -------------------------------------------------------------------- bolt

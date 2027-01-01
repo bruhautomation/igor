@@ -428,7 +428,10 @@ func (m *made) state(s *Surface) (float64, bool, bool, bool, []string) {
 	return at(c, s.place(m.id).x), c != nil && c.v > 0, held || c != nil && c.held > 0, c != nil && c.gone, say
 }
 
-func (m *made) looks(s *Surface) string { return looks(m.state(s)) }
+func (m *made) looks(s *Surface) string {
+	v, on, held, gone, say := m.state(s)
+	return looks(v, on, held, gone, say, s.fine(m.id))
+}
 
 func (m *made) draw(s *Surface, on *image.RGBA) {
 	c := m.control(s)
@@ -443,6 +446,9 @@ func (m *made) draw(s *Surface, on *image.RGBA) {
 			continue
 		}
 		sh.paint(s.look, on, v, s.filled(sh.e.Text, c, m.e.Name))
+	}
+	if s.fine(m.id) {
+		s.look.ones(on, m.cx, m.at.y+22*s.look.u, m.at.w)
 	}
 }
 
@@ -476,7 +482,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 	var f *finger
 	run, tall, wide := m.e.Span*m.kx, float64(s.Canvas.Rect.Dy()), float64(s.Canvas.Rect.Dx())
 	slide := func(run, at, glass float64) *finger {
-		return s.slider(c, run, math.Inf(1), s.feel(s.stride(m.e), c.v, run, at, glass))
+		return s.slider(c, run, s.feel(s.stride(m.e), c.v, run, at, glass))
 	}
 	switch m.e.By {
 	case "turn":
@@ -491,13 +497,14 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 		}
 		if f = slide(run, x, wide); f != nil {
 			move := f.move
+			f.upright = false
 			f.move = func(dx, dy, x, y float64) { move(dy, dx, x, y) }
 		}
 	}
 	if f != nil && press {
 		f.tap = func() { s.Click(Tap, .9); s.press(m.e) }
 	}
-	return f
+	return s.felt(m.id, f)
 }
 
 // warmth is a finger that takes a light from cool to warm.

@@ -146,7 +146,8 @@ A maker's old kernel is acceptable only when nothing newer works, and the device
 Devices speak the protocol ESPHome devices use (the "native API"). Home Assistant's built-in ESPHome
 integration then does the work. It gives us:
 
-- automatic discovery, encryption, and a suggested room
+- automatic discovery, encryption, and a suggested room. Home Assistant connects to the device, never the other way round. A device nobody
+  connects to tells the Igor app where it is, and the app sends Home Assistant there (`cmd/igord/home.go`, `internal/panel/knock.go`)
 - voice: talking to Assist, timers, announcements, starting a conversation, and choosing wake words
 - media player, camera, sensors, switches, selects, numbers and buttons
 - update buttons with progress

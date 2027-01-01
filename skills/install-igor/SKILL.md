@@ -89,6 +89,9 @@ come through the app too.
 
 Without the app it is under **Settings → Devices & services → Discovered**.
 
+If it is in neither place after two minutes, the network does not pass its name on. Have them type Home Assistant's address on the device,
+under **About**, **Home Assistant's address**. That needs the Igor app.
+
 Ask them to say the wake word. Done is when it has answered.
 
 ## 5. Offer to share it

@@ -224,7 +224,14 @@ func TestAside(t *testing.T) {
 					was = thing.v
 				}
 			}
-			if kind != "dial" && s.fine(s.look.parts[0].(*fader).id) != c.fine {
+			id := ""
+			switch p := s.look.parts[0].(type) {
+			case *fader:
+				id = p.id
+			case *dial:
+				id = p.id
+			}
+			if s.fine(id) != c.fine {
 				t.Errorf("%s, %s: fine is not %v", c.name, kind, c.fine)
 			}
 			s.Up(1, false)
@@ -258,5 +265,125 @@ func TestTapKeeps(t *testing.T) {
 		if v := s.byID["light.a"].v; v != want {
 			t.Errorf("%v, not %v", v, want)
 		}
+	}
+}
+
+// A finger that sets out sideways on a light means the page: neither how bright nor how warm the light is changes.
+func TestSidewaysIsNoWarmth(t *testing.T) {
+	t.Parallel()
+	half := .5
+	s, now := built(t, 1280, 800, Room{Things: []Item{{ID: "light.a", Kind: "light", Dim: true, Warm: true}}, Pages: []Page{{Name: "One", Parts: []Elem{{Kind: "fader", Name: "X", Of: []string{"light.a"}, At: [4]Num{num(300), num(100), num(165), num(446)}}}}}})
+	s.SetState("light.a", State{V: 50, W: &half})
+	*now++
+	s.Step()
+	c := s.byID["light.a"]
+	w := c.w
+	s.Down(1, 380, 320)
+	for i := 1; i <= 40; i++ {
+		*now += .01
+		s.Move(1, 380+5*i, 320)
+		s.Step()
+	}
+	if _, moves := s.Held(1); moves {
+		t.Error("the page cannot turn under the finger")
+	}
+	s.Up(1, true)
+	if c.v != 50 || c.w != w {
+		t.Errorf("it went to %v, and from %v to %v warm", c.v, w, c.w)
+	}
+}
+
+// A slider that lies on its side goes with a finger that goes sideways, and is fine for one above or below it.
+func TestLyingDown(t *testing.T) {
+	t.Parallel()
+	for _, by := range []string{"right", "left"} {
+		for _, it := range []Item{{ID: "media_player.a", Kind: "volume", Steps: 20}, {ID: "light.a", Kind: "light", Dim: true, Warm: true}} {
+			s, now := built(t, 1280, 800, Room{Things: []Item{it}, Pages: []Page{{Name: "One", Parts: []Elem{{Kind: "control", Of: []string{it.ID}, By: by, Span: 400, Size: [2]float64{400, 100}, At: [4]Num{num(300), num(300), num(400), num(100)}}}}}})
+			s.SetState(it.ID, State{V: 50})
+			*now++
+			s.Step()
+			c, way := s.byID[it.ID], map[string]int{"right": 1, "left": -1}[by]
+			s.Down(1, 500, 350)
+			for i := 1; i <= 17; i++ {
+				s.Move(1, 500+5*i*way, 350)
+			}
+			if c.v != 70 {
+				t.Errorf("%s, %s: %v, not 70", by, it.ID, c.v)
+			}
+			for i := 1; i <= 70; i++ {
+				s.Move(1, 500+85*way, 350+i)
+			}
+			for i := 1; i <= 40; i++ {
+				s.Move(1, 500+(85+i)*way, 420)
+			}
+			fine := false
+			for _, f := range s.feels {
+				fine = fine || f.fine
+			}
+			if !fine {
+				t.Errorf("%s, %s: it does not show that it is fine", by, it.ID)
+			}
+			s.Up(1, false)
+			if c.v < 72 || c.v > 74 {
+				t.Errorf("%s, %s: a fine finger made it %v", by, it.ID, c.v)
+			}
+		}
+	}
+}
+
+// Each kind of control looks another way while a finger is fine, and as before when it is not.
+func TestFineShows(t *testing.T) {
+	t.Parallel()
+	s, now := built(t, 1280, 800, Room{Things: []Item{{ID: "light.a", Kind: "light", Dim: true}, {ID: "light.b", Kind: "light", Dim: true}, {ID: "cover.a", Kind: "blind", Dim: true, Late: true}, {ID: "media_player.a", Kind: "volume", Steps: 20}},
+		Pages: []Page{{Name: "One", Parts: []Elem{
+			{Kind: "fader", Name: "A", Of: []string{"light.a"}, At: [4]Num{num(60), num(60), num(165), num(560)}},
+			{Kind: "dial", Name: "B", Of: []string{"light.b"}, At: [4]Num{num(640), num(60), num(220), num(220)}},
+			{Kind: "blind", Name: "C", Of: []string{"cover.a"}, At: [4]Num{num(900), num(60), num(320), num(240)}},
+			{Kind: "media", Name: "D", Of: []string{"media_player.a"}, At: [4]Num{num(640), num(340), num(580), num(300)}},
+		}}}})
+	for _, id := range []string{"light.a", "light.b", "cover.a"} {
+		s.SetState(id, State{V: 50})
+	}
+	s.SetState("media_player.a", State{V: 50, M: &Media{Is: "playing"}})
+	rest := func() {
+		for range 200 {
+			*now += .016
+			s.Step()
+		}
+	}
+	rest()
+	for _, p := range s.look.parts {
+		id, x, y, ax, ay := "", 0, 0, 0, 0
+		switch p := p.(type) {
+		case *fader:
+			id, x, y, ax = p.id, 140, 340, 70
+		case *dial:
+			id, x, y, ay = p.id, int(p.cx), int(p.at.y)+2, -58
+		case *blind:
+			id, x, y, ax = p.id, 1000, 180, 70
+		case *media:
+			id, x, y, ay = p.id, int(p.bar.x+p.bar.w/2), int(p.bar.y), 70
+		default:
+			continue
+		}
+		s.Down(1, x, y)
+		if ay == 70 {
+			s.Move(1, x+8, y)
+			s.Move(1, x, y)
+		} else {
+			s.Move(1, x, y+8)
+			s.Move(1, x, y)
+		}
+		rest()
+		big := p.looks(s)
+		s.Move(1, x+ax, y+ay)
+		if rest(); !s.fine(id) || p.looks(s) == big {
+			t.Errorf("%T: nothing is seen of it", p)
+		}
+		s.Move(1, x, y)
+		if rest(); s.fine(id) || p.looks(s) != big {
+			t.Errorf("%T: it still looks fine", p)
+		}
+		s.Up(1, false)
 	}
 }

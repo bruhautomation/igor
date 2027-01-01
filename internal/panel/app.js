@@ -41,18 +41,30 @@ function set(l, k, v) {
 }
 let looked = false;
 const leafOf = part => book_.find(p => (p.parts || []).some(x => x.id == part)); // the page a part is on
+let quietly = false, gone = new Set; // gone are the chosen devices that were not reached
 async function load() {
   $('again').disabled = true; let r;
   try { r = await fetch('api/devices') } catch { r = null }
   $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
-  const j = await r.json(); book_ = j.book || []; where = j.where || {}; pages = book_.map(p => p.id); lines = Object.fromEntries(book_.map(p => [p.id, p.line])); order = j.order || []; devs = j.devices; version = j.version; house = j.house || {}; usual = j.usual || {};
+  take(await r.json());
+}
+function take(j) {
+  book_ = j.book || []; where = j.where || {}; pages = book_.map(p => p.id); lines = Object.fromEntries(book_.map(p => [p.id, p.line])); order = j.order || []; devs = j.devices; version = j.version; house = j.house || {}; usual = j.usual || {};
   for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.part = where[s.key] || g.id; const p = leafOf(s.part); s.leaf = p?.id || g.id; s.page = p?.name || g.name; d.all.set(s.key, s) } }
   arrange(); furnish();
-  if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
-  for (const i of [...on]) if (!ups[i] && !devs.some(d => d.id == i && d.is)) { on.delete(i); delete fresh[i] } // one that restarts for an update stays chosen
+  if (first) { for (const d of devs) d.is ? on.add(d.id) : gone.add(d.id); first = false }
+  for (const d of devs) if (d.is && gone.delete(d.id)) on.add(d.id);
+  for (const i of [...on]) if (!ups[i] && !devs.some(d => d.id == i && d.is)) { on.delete(i); gone.add(i); delete fresh[i] } // one that restarts for an update stays chosen
   $('sub').textContent = devs.length ? plural(devs.length, 'device') : ''; draw(); reshelve(); if ($('seek').value) others();
 }
+// One that was not reached, as while it starts again, is asked once more for as long as somebody looks.
+setInterval(async () => {
+  if (quietly || document.hidden || !looked || $('again').disabled || !devs.some(d => !d.is && !ups[d.id])) return;
+  quietly = true;
+  try { const r = await fetch('api/devices'), j = r.ok && await r.json(); if (j && !$('again').disabled && j.devices.some(n => n.is && !devs.find(d => d.id == n.id)?.is)) take(j) } catch { }
+  quietly = false;
+}, 5e3);
 // every setting of the chosen devices, once
 function merged() {
   const by = new Map, sel = chosen();
@@ -330,7 +342,7 @@ function side() {
     el('button', { id: 'pick', 'aria-expanded': String($('side').classList.contains('open')), onclick: () => { $('side').classList.toggle('open'); draw() } }, el('span', {}, el('b', {}, editing(sel)), el('small', { style: 'display:block' }, sel.length ? sel.length < 4 ? list(sel.map(nameOf)) : sel.slice(0, 2).map(nameOf).join(', ') + ' and ' + (sel.length - 2) + ' more' : '')), el('span', { className: 'dim' }, $('side').classList.contains('open') ? 'Done' : 'Change')),
     waiting(),
     newer.length ? el('section', { className: 'card tools note', 'aria-label': 'Updates' }, el('div', { className: 'line' }, el('span', {}, 'An update is ready for ' + (newer.length == 1 ? nameOf(newer[0]) : plural(newer.length, 'device'))), el('button', { className: 'go soft', onclick: () => newer.forEach(renew) }, newer.length == 1 ? 'Update' : 'Update all'))) : null,
-    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), devs.length > 2 ? el('select', { id: 'sort', 'aria-label': 'Sort devices', title: 'By status: not reached first, then those with an update', onchange: e => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([v, [n]]) => el('option', { value: v, selected: v == by }, n))) : null, up.length > 1 ? el('button', { className: 'link', onclick: () => { atHouse = false; for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
+    el('section', { className: 'card', 'aria-label': 'Devices' }, el('div', { className: 'top' }, el('h2', {}, 'Devices'), devs.length > 2 ? el('select', { id: 'sort', 'aria-label': 'Sort devices', title: 'By status: not reached first, then those with an update', onchange: e => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([v, [n]]) => el('option', { value: v, selected: v == by }, n))) : null, up.length > 1 ? el('button', { className: 'link', onclick: () => { atHouse = false; gone.clear(); for (const d of up) every ? off(d) : on.add(d.id); draw() } }, every ? 'Choose none' : see.length < devs.length ? 'Choose these' : 'Choose all') : null),
       lots ? el('div', { className: 'find' }, search, chips.length > 1 ? el('div', { className: 'chips' }, ...chips.map(([v, n]) => el('button', { 'aria-pressed': String(only == v), onclick: () => { only = only == v ? '' : v; draw() } }, n))) : null) : null,
       devs.some(d => d.is) ? houseRow() : null,
       el('div', { className: 'list' }, ...see.map(d => {

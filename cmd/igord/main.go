@@ -101,8 +101,11 @@ type igor struct {
 	lights *lights.Lights
 	renew  renewal
 	began  time.Time
-	port   string // of the web page, ":8080", or "" for the usual one
-	low    bool   // the battery is, and that was said
+	home   chan struct{} // say where the device is, now
+	homed  atomic.Value  // what came of it, in words
+	homeAt string        // the file with where Home Assistant came from
+	port   string        // of the web page, ":8080", or "" for the usual one
+	low    bool          // the battery is, and that was said
 	gone   struct {
 		wait *time.Timer
 		said bool
@@ -175,7 +178,7 @@ func main() {
 var leave = func(after time.Duration) { time.AfterFunc(after, func() { os.Exit(0) }) }
 
 func run(ctx context.Context, device, app, state, models, port, near, music, sim, base, in string) error {
-	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}}
+	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}, home: make(chan struct{}, 1)}
 	g.ctx, g.stop = context.WithCancel(ctx)
 	defer g.stop()
 	if err := os.MkdirAll(state, 0o700); err != nil {
@@ -202,7 +205,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		}
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil, "phones": d.Bluetooth != nil}
+	has := map[string]bool{"app": true, "screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil, "phones": d.Bluetooth != nil}
 	if d.Host != nil {
 		has["guest"], has[d.ID] = true, true
 	}
@@ -238,7 +241,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
 		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, Through: g.line.Through, SignIn: g.line.SignIn, Forget: g.forget, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
-		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
+		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses, Lost: func() bool { return !g.id.Paired() }, Homed: func() string { s, _ := g.homed.Load().(string); return s }}
 	if g.shelf != nil {
 		g.web.Sounds = tunes{g}
 	}
@@ -324,6 +327,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	go g.house.Run(g.ctx)
 	go g.album.Run(g.ctx)
 	go g.kin.Run(g.ctx)
+	go g.homing(state)
 	go g.watch()
 	go g.dusk()
 	if g.dev.Near != nil {
@@ -674,6 +678,13 @@ func (g *igor) changed(k string) {
 	g.hostSet(k)
 	g.sounded(k)
 	switch k {
+	case homeKey:
+		if g.set.Str(k) != "" {
+			select {
+			case g.home <- struct{}{}:
+			default:
+			}
+		}
 	case "bluetooth.lend", "bluetooth.play", "bluetooth.pair", "bluetooth.forget", "device.name":
 		g.radio.changed()
 	case "camera.on", "voice.mute":

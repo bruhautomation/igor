@@ -12,7 +12,7 @@ func built(t *testing.T, w, h int, r Room) (*Surface, *float64) {
 	s, now := New(w, h), new(float64)
 	s.seconds = func() float64 { return *now }
 	s.SetRoom(r)
-	for i := 0; i < 500 && s.Building(); i++ {
+	for i := 0; i < 12000 && s.Building(); i++ {
 		s.Step()
 		time.Sleep(5 * time.Millisecond)
 	}

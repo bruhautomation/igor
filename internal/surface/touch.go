@@ -17,6 +17,7 @@ type finger struct {
 	move    func(dx, dy, x, y float64)
 	tap     func()
 	up      func()
+	feel    *feel // how it moves what it has
 }
 
 const start = 5 // units a finger goes before it is a drag and not a tap

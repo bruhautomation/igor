@@ -112,8 +112,8 @@ settings say what each direction does.
 
 ## Sliders
 
-Sliders go in steps of 10%. For an exact value, keep sliding and move your finger a little to the side: small marks appear in the slider, and it
-goes in steps of 1%, more slowly than your finger. Move back over the slider for big steps again. On a knob, move your finger off the rim.
+Sliders go in steps of 10%. For an exact value, keep sliding and move your finger a little to the side: the slider lights up and says
+**1% steps**, and goes more slowly than your finger. Move back over the slider for big steps again. On a knob, move your finger off the rim.
 
 **Slider steps**, under **Buttons and gestures**, sets the size of the big steps for a screen. A size you choose also holds for the screen's own
 volume and brightness. In the panel editor, **Steps** does the same for one slider, dial, blind, player or volume button.
@@ -264,11 +264,27 @@ trust. Only administrators see the app.
 
 The screens get their panels from this app at port 8098, each with a key of its own.
 
+## When a device is not found
+
+Devices say their name on the network, and Home Assistant finds them by it. Some networks do not pass that on. Then tell the device where
+Home Assistant is:
+
+1. On the device's screen, or on its own page in a browser, choose **About**, **Home Assistant's address**.
+2. Type the address of Home Assistant, such as `192.168.1.20`.
+3. Open this app. A new device is under **New on your network**. One that was added before connects by itself.
+
+While you choose a device's Wi-Fi on your phone, the same field is under **Home Assistant is not found by itself**.
+
+A device remembers where Home Assistant was. When nobody connects to it for half a minute, such as after a restart or with another address,
+it tells this app where it is. Both need this app, and port 8098 open between the device and Home Assistant.
+
 ## When a device is not reached
+
+This page looks again every few seconds, so a device that restarts is back by itself.
 
 - **It does not answer:** it is off, or on a network Home Assistant cannot reach.
 - **It is on, but Home Assistant asks for its encryption key**, or shows everything on it as unavailable: the two no longer have the same key.
   On the device's screen, or on its own page in a browser, choose **About**, **Forget Home Assistant**. Then reload the device in Home
   Assistant under Settings, Devices & services, ESPHome. It gets a new key by itself, and keeps its settings and its place in Home Assistant.
 - **Its Igor is too old for this panel:** put a newer one on the device.
-- **Its address is not known:** Home Assistant has no connection to it at the moment.
+- **Its address is not known:** Home Assistant has no connection to it at the moment. If that stays, see above.
