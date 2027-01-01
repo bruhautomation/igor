@@ -99,7 +99,7 @@ var tips = map[string]string{
 	"gesture.tap":          "What happens when you tap the clock, or the screensaver, which wakes the screen too. A screen that is off only turns on. On a page with controls, a tap beside them does nothing, and a tap on the screensaver above it only wakes the screen.",
 	"gesture.double":       "What happens when you tap twice on an empty place, or on the screensaver.",
 	"gesture.hold":         "What happens when you press and keep your finger down. Not on a button or slider.",
-	"touch.step":           "Dynamic: lights go in steps of 10% under a quick finger, 5% if you take your time, and 1% if you go slowly or are below 10%. With a percentage, lights, blinds and volumes snap to it, and so do louder and quieter. Parts of a panel can have their own.",
+	"touch.step":           "Zoom: lights go in steps of 5%. Below 20%, the slider opens up and goes in steps of 1%. By your speed: 10% for a quick finger, 1% for a slow one. Or choose steps for lights, blinds and volumes.",
 	"gesture.pages":        "Swipe left and right to go from page to page. Turn it off to keep the screen on one.",
 
 	"motion.lift": "What happens when somebody picks the device up.",

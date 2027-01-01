@@ -34,7 +34,6 @@ type fader struct {
 	mask    *image.Alpha
 	cap     [2]*image.RGBA // at rest and held, with the slot's foot at 0
 	capH    float64
-	marks   []image.Rectangle
 	corners int
 }
 
@@ -51,11 +50,6 @@ func (l *look) addFader(e Elem, id string, at box) {
 	f.r = f.value.rect().Union(slot.rect())
 	l.hole(slot, r)
 	f.mask = mask(slot.rect(), round(slot, r))
-	run := slot.h - f.capH
-	for m := 0; m <= 10; m++ {
-		y := int(math.Round(slot.y + f.capH/2 + run*float64(m)/10))
-		f.marks = append(f.marks, image.Rect(int(slot.x), y-int(math.Ceil(u)), int(slot.x+slot.w), y+int(u)))
-	}
 	f.cap = [2]*image.RGBA{l.cap(slot.w-10*u, f.capH, 1, 1), l.cap(slot.w-10*u, f.capH, 1.08, 1.16)}
 	if e.Page > 0 {
 		f.hit.h = 48*u + slot.h + 4*u
@@ -118,7 +112,8 @@ func (f *fader) step(s *Surface, dt float64) bool {
 	for _, c := range f.of(s) { // a fader of several moves the others' caps with it
 		held = held || c.held > 0
 	}
-	return s.place(f.id).go_(v, dt, held, 150)
+	opens := f.open(s, v, dt)
+	return s.place(f.id).go_(v, dt, held, 150) || opens
 }
 
 // lamp is what a light of that warmth looks like in its slot.
@@ -130,7 +125,7 @@ func lamp(w float64) rgb {
 	return mix(middle, warm, w*2-1)
 }
 
-func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool) {
+func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool, open float64) {
 	v, h, one := f.now(s)
 	x := min(max(s.place(f.id).x, -2), 102)
 	color = rgb{255, 205, 140}
@@ -152,7 +147,8 @@ func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64
 	} else if text = "Off"; v > 0 {
 		text = strconv.Itoa(max(int(v), 1)) + "%"
 	}
-	foot = int(math.Round(f.slot.y + f.slot.h - f.capH/2 - x/100*(f.slot.h-f.capH)))
+	open = math.Round(f.zoomed(s)*200) / 200
+	foot = int(math.Round(f.slot.y + f.slot.h - f.capH/2 - min(along(x, open), 1.02)*(f.slot.h-f.capH)))
 	if x >= .6 && !gone {
 		lit = math.Round(s.look.t.glow*(.35+.65*min(x, 100)/100)*200) / 200
 	}
@@ -163,7 +159,7 @@ func (f *fader) looks(s *Surface) string { return looks(f.state(s)) }
 
 func (f *fader) draw(s *Surface, on *image.RGBA) {
 	l, u, t := s.look, s.look.u, s.look.t
-	text, foot, color, lit, held, gone := f.state(s)
+	text, foot, color, lit, held, gone, open := f.state(s)
 	size, ink := 34*u, t.txt
 	if held > 0 {
 		size, ink = 45*u, t.hot
@@ -172,9 +168,7 @@ func (f *fader) draw(s *Surface, on *image.RGBA) {
 	l.words.say(on, word{words, size, true, ink}, f.value.x+f.value.w/2, f.value.y+f.value.h*.5, .5, f.value.rect())
 	r := f.slot.rect()
 	tint(on, image.Rect(r.Min.X, foot, r.Max.X, r.Max.Y), color, lit)
-	for _, m := range f.marks {
-		tint(on, m, rgb{}, .2)
-	}
+	f.rule(s, on, open, foot)
 	if !gone {
 		blit(on, f.cap[held], int(f.slot.x+f.slot.w/2), foot, r)
 	}
@@ -186,15 +180,28 @@ func (f *fader) grab(s *Surface, x, y float64) *finger {
 		return nil
 	}
 	of := f.of(s)
-	if len(of) == 1 {
-		return s.slider(of[0], f.slot.h-f.capH, f.hit.w, s.stride(f.e))
+	var z *zoom
+	if f.zooms(s, of) && s.zooms[f.id] == nil {
+		v, _, _ := f.now(s)
+		z = s.zoom(f, v, y)
 	}
-	return f.grabAll(s, of)
+	var g *finger
+	if len(of) == 1 {
+		g = s.slider(of[0], f.slot.h-f.capH, f.hit.w, s.stride(f.e), z)
+	} else {
+		g = f.grabAll(s, of, z)
+	}
+	if z != nil && g != nil {
+		s.zooms[f.id] = z
+		up := g.up
+		g.up = func() { delete(s.zooms, f.id); up() }
+	}
+	return g
 }
 
 // slider is a finger that takes a thing up and down over run pixels, and a light's warmth sideways
 // over wide ones.
-func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
+func (s *Surface) slider(c *control, run, wide, stride float64, z *zoom) *finger {
 	if c.gone {
 		return nil
 	}
@@ -204,7 +211,7 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 	to, feel := v0, s.feel(stride, v0)
 	return &finger{
 		upright: !(c.Warm && c.v > 0),
-		move: func(dx, dy, _, _ float64) {
+		move: func(dx, dy, _, y float64) {
 			if !decided {
 				decided, side = true, math.Abs(dx) > math.Abs(dy) && c.Warm && c.v > 0
 			}
@@ -215,8 +222,14 @@ func (s *Surface) slider(c *control, run, wide, stride float64) *finger {
 				return
 			}
 			s.lit = ""
-			raw, step := feel.at(v0-dy/run*100, to, s.now)
-			to = s.stepped_(c, to, raw, step)
+			if z != nil {
+				raw, step := z.at(y, s.now)
+				to = s.stepped_(c, to, raw, step)
+				z.has = to
+			} else {
+				raw, step := feel.at(v0-dy/run*100, to, s.now)
+				to = s.stepped_(c, to, raw, step)
+			}
 			s.drag(c, to)
 		},
 		tap: func() {
@@ -320,7 +333,7 @@ func (s *Surface) drop(c *control, from, to float64) {
 	}
 }
 
-func (f *fader) grabAll(s *Surface, of []*control) *finger {
+func (f *fader) grabAll(s *Surface, of []*control, z *zoom) *finger {
 	s.Click(Grip, .8)
 	s.groups[f.id]++
 	from, sum, most := make([]float64, len(of)), 0.0, 0.0
@@ -335,9 +348,14 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 	prev, feel := level, s.feel(s.stride(f.e), level)
 	return &finger{
 		upright: true,
-		move: func(_, dy, _, _ float64) {
+		move: func(_, dy, _, y float64) {
 			s.lit = ""
-			v, stride := feel.at(level-dy/(f.slot.h-f.capH)*100, prev, s.now)
+			v, stride := 0., 0.
+			if z != nil {
+				v, stride = z.at(y, s.now)
+			} else {
+				v, stride = feel.at(level-dy/(f.slot.h-f.capH)*100, prev, s.now)
+			}
 			if v = min(max(v, 0), 100); stride > 0 {
 				v = Snap(prev, v, stride)
 			} else {
@@ -345,6 +363,9 @@ func (f *fader) grabAll(s *Surface, of []*control) *finger {
 			}
 			s.ticks(prev, v, stride)
 			prev = v
+			if z != nil {
+				z.has = v
+			}
 			for i, c := range of {
 				to := v
 				if most > 0 {
@@ -622,7 +643,7 @@ func (b *blind) grab(s *Surface, x, y float64) *finger {
 	if !b.at.has(x, y) || c.gone {
 		return nil
 	}
-	return s.slider(c, -b.at.h, b.at.w, s.stride(b.e))
+	return s.slider(c, -b.at.h, b.at.w, s.stride(b.e), nil)
 }
 
 // -------------------------------------------------------------------- bolt

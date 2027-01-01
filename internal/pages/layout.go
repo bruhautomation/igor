@@ -694,12 +694,19 @@ func (m *maker) piece(kind string, made elem, d *dict) elem {
 	has := func(k string) bool { return d.is[k] != nil }
 	if has("step") {
 		step := surface.Dynamic
-		if d.is["step"] != "dynamic" {
-			if step = m.number(d.is["step"], "step", 1, 50); !slices.Contains(surface.Strides, step) {
-				m.no("`step` is dynamic, or one of 1, 5, 10, 20, 25 and 50, in percent")
+		switch d.is["step"] {
+		case "zoom":
+			if step = surface.Zooming; is != "fader" {
+				m.no("only a fader can have `step: zoom`")
 			}
-		} else if is == "key" {
-			m.no("only what is slid or turned can have `step: dynamic`")
+		case "dynamic":
+			if is == "key" {
+				m.no("only what is slid or turned can have `step: dynamic`")
+			}
+		default:
+			if step = m.number(d.is["step"], "step", 1, 50); !slices.Contains(surface.Strides, step) {
+				m.no("`step` is zoom, dynamic, or one of 1, 5, 10, 20, 25 and 50, in percent")
+			}
 		}
 		if do := d.is["do"]; is == "key" && do != "volume_up" && do != "volume_down" {
 			m.no("`step` belongs to a key with `do: volume_up` or `do: volume_down`, and to what is slid or turned")

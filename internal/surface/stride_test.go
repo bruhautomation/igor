@@ -163,7 +163,9 @@ func TestDynamic(t *testing.T) {
 			}
 			e := Elem{Kind: map[bool]string{true: "dial", false: "fader"}[kind == "dial"], Name: "X", Of: of, Step: c.own, At: [4]Num{num(100), num(100), num(300), num(500)}}
 			s, now := built(t, 1280, 800, Room{Things: things, Pages: []Page{{Name: "One", Parts: []Elem{e}}}})
-			s.Stride = c.all
+			if s.Stride = c.all; c.all == 0 {
+				s.Stride = Dynamic
+			}
 			for _, id := range of {
 				s.SetState(id, State{V: c.from})
 			}

@@ -12,15 +12,24 @@ var Strides = []float64{1, 5, 10, 20, 25, 50}
 const Dynamic = -1.
 
 // stride is what a part's controls go in: its own steps, or those of the whole screen. 0 is as each
-// thing is by itself. Lights are dynamic where nobody chose anything.
+// thing is by itself. Where nobody chose anything a slider of lights opens up at its low end, and a knob of one is dynamic.
 func (s *Surface) stride(e Elem) float64 {
+	own := func(stride float64) float64 {
+		if stride == Zooming && e.Kind != "fader" {
+			return Dynamic
+		}
+		return stride
+	}
 	switch {
 	case e.Step != 0:
-		return e.Step
+		return own(e.Step)
 	case s.Stride > 1:
 		return s.Stride
-	case s.Stride == 0 && len(e.Of) > 0 && !slices.ContainsFunc(e.Of, func(id string) bool { c := s.byID[id]; return c == nil || c.Kind != "light" }):
-		return Dynamic
+	case s.Stride <= 0 && len(e.Of) > 0 && !slices.ContainsFunc(e.Of, func(id string) bool { c := s.byID[id]; return c == nil || c.Kind != "light" }):
+		if s.Stride == Dynamic {
+			return Dynamic
+		}
+		return own(Zooming)
 	}
 	return 0
 }

@@ -84,7 +84,7 @@ stands upright, in the same units. Parts drawn later are on top.
 | `box`, `circle`, `arc`, `line` | shapes: `round`, `look: raised` or `sunk`, `wide`, `color` |
 
 `do` is one of toggle, on, off, play_pause, next, previous, stop, volume_up, volume_down, source, open, close,
-press, lock, arm, send. `step` is `dynamic` (10 percent under a quick finger, 5, and 1 under a slow one or below 10), or 1, 5, 10, 20, 25 or 50: the percent a control goes in, also for a key with `do: volume_up` or
+press, lock, arm, send. `step` is `zoom` (only a fader: fives, and below 20 percent its slot opens up to 0 to 20, in ones), `dynamic` (10 percent under a quick finger, 5, and 1 under a slow one or below 10), or 1, 5, 10, 20, 25 or 50: the percent a control goes in, also for a key with `do: volume_up` or
 `volume_down`. Without it, the screen's own setting `touch.step` holds. Any part can have `when: {any: [entities]}` or `when: {none: [entities]}`: it shows
 while one of them is on, or while none is. Colors are names (text, quiet, accent, main, key, plate, hole,
 good, bad, heat, cool) or `"#rrggbb"`.

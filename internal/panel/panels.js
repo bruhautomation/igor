@@ -265,7 +265,7 @@ function field(p, x) {
   }
   return [];
 }
-const stepField = p => lab('Goes in steps of', el('select', { id: 'p-step', title: 'Percent. What each screen has is chosen in its settings, under Gestures.', onchange: e => put(p, 'step', +e.target.value || e.target.value) }, ...[['', 'As the screen has it'], ...(p.kind == 'key' ? [] : [['dynamic', 'Dynamic: quick is 10%, slow is 1%']]), ...[1, 5, 10, 20, 25, 50].map(n => [n, n + '%'])].map(([v, n]) => el('option', { value: v, selected: v == (p.step ?? '') }, n))));
+const stepField = p => lab('How it moves', el('select', { id: 'p-step', title: 'What each screen has is chosen in its settings, under Gestures.', onchange: e => put(p, 'step', +e.target.value || e.target.value) }, ...[['', 'As the screen has it'], ...(p.kind == 'fader' ? [['zoom', 'Zooms in below 20%']] : []), ...(p.kind == 'key' ? [] : [['dynamic', 'By your speed: quick 10%, slow 1%']]), ...[1, 5, 10, 20, 25, 50].map(n => [n, 'Steps of ' + n + '%'])].map(([v, n]) => el('option', { value: v, selected: v == (p.step ?? '') }, n))));
 const pageNames = () => Object.fromEntries(ed.doc.pages.filter(q => !isTall(q)).map(q => [q.name, q.name]));
 const sel = (p, k, t, o) => lab(t, el('select', { id: 'p-' + k, onchange: e => put(p, k, e.target.value) }, ...Object.entries(o).map(([v, n]) => el('option', { value: v, selected: v == (p[k] ?? '') }, n))));
 function colorField(p) {
