@@ -63,8 +63,6 @@ A battery that has swollen, or gets hot, does not belong on a wall. No setting h
 - **To know another app has the microphone.** It hears nothing until that app gives it back. When nothing at all
   comes in for 20 seconds, the app opens the microphone anew, in case it is only stuck.
 
-Live camera video needs a program that is not part of the app. Cameras show still pictures.
-
 ## What was tested
 
 | | |
@@ -75,7 +73,8 @@ Live camera video needs a program that is not part of the app. Cameras show stil
 | There too: after a restart, with *Start after a restart* allowed and not; staying in front, pinned and as the device's owner; the program started again after it was ended by force | Tested |
 | There too: being the home screen | Tested with Android 16. With Android 7 only that the right page of Android's settings opens |
 | There too: an answer to the question Home Assistant and Music Assistant ask on the network to find devices | Tested |
-| The two versions for ARM, which nearly every tablet and phone needs: the programs out of the finished app, on an emulated processor on Linux with a pretend app, start, draw the same picture to the last pixel, play and listen | Tested. Inside Android itself only the version for Intel has run |
+| There too: both cameras of the emulator, which go off when nobody looks, and live video in Home Assistant's format | Tested |
+| The two versions for ARM, which nearly every tablet and phone needs: the programs out of the finished app, on an emulated processor on Linux with a pretend app, start, draw the same picture to the last pixel, play and listen | Tested with 0.9.8, without live video. Inside Android itself only the version for Intel has run |
 | A real tablet or phone: its microphone and speaker, echo, wake words, a battery over weeks, makers that stop apps in the background | **Not yet** |
 | Adding it to a real Home Assistant, voice, intercom, Music Assistant, and the automation for the plug | **Not yet** |
 
@@ -93,7 +92,13 @@ export ANDROID_HOME=~/android-sdk JAVA_HOME=~/jdk
 tools/apk out
 ```
 
-There is no Gradle and no NDK. The file is signed with a key for testing, made on your computer the first time. Keep
+For live camera video, build its decoder first, with Google's NDK. Without it the app builds too, and cameras show still pictures.
+
+```
+for a in arm64 arm amd64; do ANDROID_NDK=~/android-ndk-r27d tools/ffmpeg $a ~/ffmpeg-work/$a ~/igor-apk-parts/$a; done
+```
+
+There is no Gradle. The file is signed with a key for testing, made on your computer the first time. Keep
 that key, `~/.android/debug.keystore`: a device takes a new version only when the key is the same. For your own
 key, set `IGOR_APK_KEY` and `IGOR_APK_PASS`.
 
@@ -109,6 +114,7 @@ can use. What the two say to each other is described at the top of
 | `Core` | Starts the program, and answers its connections |
 | `Picture`, `Glass` | The picture, in memory that both see, and the graphics chip that shows it |
 | `Sound` | Speaker and microphone, with the time each sound is in the air: echo and several speakers in step depend on it |
+| `Eye` | The device's own cameras |
 | `Senses` | Light, position, battery, Wi-Fi, and the network, which Android hides from the program |
 | `PanelActivity`, `SetupActivity` | The panel, and the first page |
 | `IgorService`, `StartReceiver`, `Owner` | Keeps running, starts after a restart, stays in front |

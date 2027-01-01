@@ -3,15 +3,14 @@
 One app for both. It makes the device an Igor device for as long as the app is in front, and leaves the device
 as it is. The program is the same as everywhere else, and Apple's system does the hardware for it.
 
-> **A beginning. It builds, and its panel opens in the simulators of an iPad and an iPhone. It has not run on a real
-> one yet.** What was tested, and what was not, is in the table below.
+It runs on a real iPad. Not everything has been tried there: [what was tested](#what-was-tested) says what.
 
 ## What it is made of
 
 | Folder | What is in it |
 |---|---|
-| `Core` | The four lines to the program, the picture's memory, and the buffers of the sound. Needs nothing of Apple's |
-| `App` | The screen, fingers, sound, sensors, Bonjour, and the first page. Needs Apple's |
+| `Core` | The lines to the program, the picture's memory, and the buffers of the sound. Needs nothing of Apple's |
+| `App` | The screen, fingers, sound, sensors, cameras, live video, Bonjour, and the first page. Needs Apple's |
 | `test` | A pretend iPad, to try `Core` with the real program on Linux |
 
 An app may not start other programs on Apple's systems. So the program is built as a library
@@ -61,8 +60,18 @@ tools/ios-test
 
 To come back to the first page, hold the app's icon and choose *Permissions*.
 
-**On a wall,** use Guided Access: Settings, Accessibility, Guided Access. Then open the panel and press the top or side
-button three times. After a restart of the device, both have to be done again.
+Everything on it is too big or too small? **Settings, Display, Display size** goes from 70% to 110%. A large iPad begins smaller.
+
+## On a wall
+
+The app keeps the screen on for as long as it is in front. What keeps it in front is Apple's:
+
+| | What you get | How |
+|---|---|---|
+| **Guided Access** | Nobody leaves the app, and the Home gesture does nothing | Settings, Accessibility, **Guided Access**: turn it on, set a passcode, and set **Display Auto-Lock** there to **Never**. Open the panel and press the top button three times, or the Home button where there is one. The same ends it |
+| **Single App Mode** | The same, and the app comes back by itself after a restart | For an iPad that is supervised: connect it to a Mac with Apple Configurator, which erases it once |
+
+After a restart, Guided Access has to be begun again by hand.
 
 ## What Apple does not allow
 
@@ -83,6 +92,8 @@ button three times. After a restart of the device, both have to be done again.
 | `Core` with the program: the picture, a swipe, sound with its times, the pace of the microphone, its names on the network | Tested on Linux |
 | The app for a device and for the simulator, with Xcode 26.6 | Builds, unsigned for a device |
 | The first page and the clock, in the simulators of an iPad Pro 13" and an iPhone | Opens, looks right, and its web page answers |
-| Touch, sound, microphone, sensors and Bonjour in `App` | **Compiled, not tested** |
-| A real iPad or iPhone, and a real Home Assistant | **Not tested** |
+| A real iPad | It opens and runs |
+| `Core` with a pretend camera and pretend video | Tested on Linux |
+| Live video, in the simulator of an iPad, with a stream in Home Assistant's format | Plays |
+| The device's own camera in `App` | **Compiled, not tested**: a simulator has none |
 | Echo, how well it hears, memory and battery over days | Not tested |

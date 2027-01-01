@@ -2,6 +2,8 @@
 # Builds the decoder for live camera video, with nothing in it but what internal/live asks for:
 #   tools/ffmpeg <arm64|arm|amd64> <work folder> <parts folder>
 # The sources come from their makers' own sites and are checked. Needs make, gcc for that processor and perl.
+# With $ANDROID_NDK, the folder of Google's toolkit, it is for the Android app: an app may only do what Android's own
+# library does. The program fetches the stream for it then, so that one has no TLS of its own.
 set -euo pipefail
 A=${1:?arm64, arm or amd64}; W=$(mkdir -p "${2:?work folder}" && cd "$2" && pwd); P=$(mkdir -p "${3:?parts folder}" && cd "$3" && pwd)
 FF=8.1.4 SSL=3.5.10
@@ -10,16 +12,23 @@ export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}
 get() { [ -s "$2" ] && echo "$3  $2" | sha256sum -c --quiet 2>/dev/null || { curl -sfL --retry 3 -o "$2.new" "$1" && echo "$3  $2.new" | sha256sum -c --quiet && mv "$2.new" "$2"; }; }
 cd "$W"
 get https://ffmpeg.org/releases/ffmpeg-$FF.tar.xz ffmpeg-$FF.tar.xz 8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
-get https://github.com/openssl/openssl/releases/download/openssl-$SSL/openssl-$SSL.tar.gz openssl-$SSL.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
-if [ ! -f "$W/$A/lib/libssl.a" ]; then
+TLS="--enable-openssl --enable-version3" ALSO=",https,tls" OF="version 3 or later" LICENSE=COPYING.LGPLv3 SYSTEM=linux STRIP=${C}strip
+TOOLS=(--cross-prefix=$C "--extra-cflags=-I$W/$A/include" "--extra-ldflags=-static -L$W/$A/lib")
+if [ -n "${ANDROID_NDK:-}" ]; then
+  B=$(echo "$ANDROID_NDK"/toolchains/llvm/prebuilt/*/bin); case $A in arm64) N=aarch64-linux-android24;; arm) N=armv7a-linux-androideabi24;; amd64) N=x86_64-linux-android24;; esac
+  TLS="" ALSO="" OF="version 2.1 or later" LICENSE=COPYING.LGPLv2.1 SYSTEM=android STRIP=$B/llvm-strip
+  TOOLS=("--cc=$B/$N-clang" "--ar=$B/llvm-ar" "--nm=$B/llvm-nm" "--ranlib=$B/llvm-ranlib" "--strip=$STRIP" --enable-pic "--extra-ldflags=-pie -Wl,-z,max-page-size=16384")
+fi
+[ -n "$TLS" ] && get https://github.com/openssl/openssl/releases/download/openssl-$SSL/openssl-$SSL.tar.gz openssl-$SSL.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+if [ -n "$TLS" ] && [ ! -f "$W/$A/lib/libssl.a" ]; then
   rm -rf "$W/ssl-$A"; mkdir "$W/ssl-$A"; tar xzf openssl-$SSL.tar.gz -C "$W/ssl-$A" --strip-components=1
   (cd "$W/ssl-$A" && ./Configure $T --cross-compile-prefix=$C --prefix="$W/$A" --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs no-apps no-module no-legacy no-engine no-dso -Os > /dev/null && make -s -j"$(nproc)" build_libs > /dev/null && make -s install_dev > /dev/null)
 fi
 rm -rf "$W/ff-$A"; mkdir "$W/ff-$A"; tar xJf ffmpeg-$FF.tar.xz -C "$W/ff-$A" --strip-components=1; cd "$W/ff-$A"
-./configure --quiet --cross-prefix=$C --enable-cross-compile --target-os=linux --arch=$M --pkg-config=false --disable-x86asm --extra-cflags="-I$W/$A/include" --extra-ldflags="-static -L$W/$A/lib" \
-  --enable-version3 --enable-openssl --enable-small --enable-pthreads --disable-autodetect --disable-everything --disable-doc --disable-debug --disable-ffprobe --disable-ffplay --disable-avdevice \
-  --enable-protocol=http,https,tcp,tls,crypto,pipe --enable-demuxer=hls,mov,mpegts,rtsp --enable-parser=h264,hevc,aac --enable-decoder=h264,hevc,mjpeg \
+./configure --quiet "${TOOLS[@]}" --enable-cross-compile --target-os=$SYSTEM --arch=$M --pkg-config=false --disable-x86asm \
+  $TLS --enable-small --enable-pthreads --disable-autodetect --disable-everything --disable-doc --disable-debug --disable-ffprobe --disable-ffplay --disable-avdevice \
+  --enable-protocol=http,tcp,crypto,pipe$ALSO --enable-demuxer=hls,mov,mpegts,rtsp --enable-parser=h264,hevc,aac --enable-decoder=h264,hevc,mjpeg \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,extract_extradata --enable-filter=fps,scale,format,crop,null --enable-encoder=rawvideo --enable-muxer=rawvideo
-make -s -j"$(nproc)" ffmpeg; ${C}strip ffmpeg; install -m 755 ffmpeg "$P/ffmpeg"
-{ echo "FFmpeg $FF, under the GNU Lesser General Public License, version 3 or later, https://ffmpeg.org"; echo "with OpenSSL $SSL, under the Apache License 2.0, https://openssl-library.org"; echo "Built by tools/ffmpeg in Igor's repository from the makers' unchanged sources."; echo; cat COPYING.LGPLv3 "$W/ssl-$A/LICENSE.txt"; } > "$P/ffmpeg.license"
+make -s -j"$(nproc)" ffmpeg; "$STRIP" ffmpeg; install -m 755 ffmpeg "$P/ffmpeg"
+{ echo "FFmpeg $FF, under the GNU Lesser General Public License, $OF, https://ffmpeg.org"; [ -z "$TLS" ] || echo "with OpenSSL $SSL, under the Apache License 2.0, https://openssl-library.org"; echo "Built by tools/ffmpeg in Igor's repository from the makers' unchanged sources."; echo; cat $LICENSE; [ -z "$TLS" ] || cat "$W/ssl-$A/LICENSE.txt"; } > "$P/ffmpeg.license"
 ls -l "$P/ffmpeg"

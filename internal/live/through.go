@@ -20,7 +20,7 @@ func through(stream string) (at string, end func(), err error) {
 	if err != nil {
 		return "", nil, err
 	}
-	in := path.Dir(u.Path) + "/"
+	in := strings.TrimSuffix(path.Dir(u.Path), "/") + "/"
 	to := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
 		r.Out.URL.Scheme, r.Out.URL.Host, r.Out.Host = u.Scheme, u.Host, ""
 	}}

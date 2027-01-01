@@ -16,6 +16,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 const perSecond = 12
@@ -30,7 +32,7 @@ type Picture struct {
 type Player struct {
 	Decoder string // ffmpeg's path
 	Open    Opener // in place of ffmpeg
-	Through bool   // ffmpeg finds no names and knows no certificates here, so this program fetches for it
+	Through bool   // on Android ffmpeg knows no certificates, so this program fetches for it
 	Stream  func(ctx context.Context, camera string) (url string, err error)
 	Show    func(Picture)
 	want    chan ask
@@ -195,12 +197,11 @@ func (p *Player) decode(ctx context.Context, url string, w, h int, said *tail) (
 		return nil, err
 	}
 	how := fmt.Sprintf("fps=%d,scale=%d:%d:force_original_aspect_ratio=increase:flags=fast_bilinear,format=rgba,crop=%d:%d:exact=1", perSecond, w, h, w, h)
-	cmd := exec.CommandContext(ctx, shell(), "-c",
-		`echo 1000 > /proc/self/oom_score_adj; ulimit -v 655360 && ulimit -f 0 && ulimit -c 0 && exec nice -n 5 "$0" "$@"`,
-		p.Decoder, "-hide_banner", "-nostdin", "-loglevel", "error", "-max_pixels", "2088960", "-protocol_whitelist", "http,https,tcp,tls,crypto",
-		"-rw_timeout", "15000000", "-threads", "4", "-re", "-live_start_index", "-1", "-fflags", "nobuffer", "-i", url,
+	cmd := exec.CommandContext(ctx, p.Decoder,
+		"-hide_banner", "-nostdin", "-loglevel", "error", "-max_pixels", "2088960", "-protocol_whitelist", "http,https,tcp,tls,crypto",
+		"-rw_timeout", "15000000", "-threads", "4", "-filter_threads", "2", "-re", "-live_start_index", "-1", "-fflags", "nobuffer", "-i", url,
 		"-map", "0:v:0", "-an", "-sn", "-dn", "-vf", how, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:3")
-	cmd.Dir, cmd.Env, cmd.Stderr, cmd.ExtraFiles, cmd.WaitDelay = "/", []string{"PATH=/usr/bin:/bin:/system/bin", "HOME=/"}, said, []*os.File{out}, time.Second
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.ExtraFiles, cmd.WaitDelay = "/", []string{"HOME=/", "MALLOC_ARENA_MAX=2"}, said, []*os.File{out}, time.Second
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	err = cmd.Start()
@@ -210,17 +211,22 @@ func (p *Player) decode(ctx context.Context, url string, w, h int, said *tail) (
 		shut()
 		return nil, err
 	}
+	tame(cmd.Process.Pid, p.Through)
 	return decoding{in, sync.OnceFunc(func() { _ = cmd.Cancel(); _ = cmd.Wait(); shut() })}, nil
 }
 
-// shell is the system's own. Android keeps it elsewhere.
-func shell() string {
-	for _, s := range []string{"/bin/sh", "/system/bin/sh"} {
-		if _, err := os.Stat(s); err == nil {
-			return s
-		}
+// tame sees to it that a stream which goes wrong takes neither the memory nor the time of the rest. It is done
+// from outside: a shell or a system's own program that runs short of memory can set off more trouble than it saves.
+func tame(pid int, android bool) {
+	_ = os.WriteFile(fmt.Sprintf("/proc/%d/oom_score_adj", pid), []byte("1000"), 0)
+	_ = unix.Setpriority(unix.PRIO_PROCESS, pid, 5)
+	limits := map[int]uint64{unix.RLIMIT_AS: 640 << 20, unix.RLIMIT_FSIZE: 0, unix.RLIMIT_CORE: 0}
+	if android { // its own library sets aside far more addresses than it uses, and it looks after an app's memory itself
+		delete(limits, unix.RLIMIT_AS)
 	}
-	return "sh"
+	for what, most := range limits {
+		_ = unix.Prlimit(pid, what, &unix.Rlimit{Cur: most, Max: most}, nil)
+	}
 }
 
 // tail is the end of what ffmpeg said, without what nobody is to read.

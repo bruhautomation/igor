@@ -126,3 +126,5 @@ In the images for devices, beside Igor: Alpine Linux's packages busybox (GPL-2.0
   are at https://gitlab.alpinelinux.org/alpine/aports. For devices with a screen also FFmpeg (LGPL-3.0-or-later), built by
   tools/ffmpeg from its unchanged sources, and MediaTek's Wi-Fi software from linux-firmware (LICENCE.mediatek there), which may be
   passed on but not changed.
+
+In the Android app: FFmpeg (LGPL-2.1-or-later), a program of its own beside Igor, built by tools/ffmpeg from its unchanged sources.

@@ -32,7 +32,7 @@ struct FirstPage: View {
                     AVCaptureDevice.requestAccess(for: .video) { _ in DispatchQueue.main.async { look() } }
                 }
                 row("Local network", "So that Home Assistant finds this device. The system asks when the panel opens for the first time.", act: "Settings", settings)
-                row("Stay in front", "Igor listens only while it is in front. Turn on Guided Access in Settings, under Accessibility. Then open the panel and press the top or side button three times.",
+                row("Stay in front", "Igor works, and keeps the screen on, only while it is in front. Turn on Guided Access in Settings, under Accessibility, and set its Display Auto-Lock to Never. Then open the panel and press the top button, or the Home button where there is one, three times.",
                     done: guided ? "On" : nil, act: "Settings", settings)
 
                 Button(action: open) {
