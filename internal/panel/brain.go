@@ -27,6 +27,7 @@ var guide []byte
 // Brain is everything the page can do, for another app that shows the key.
 func (p *Panel) Brain() http.Handler {
 	mux := p.routes()
+	p.looking(mux)
 	mux.HandleFunc("GET /api/guide", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		_, _ = w.Write(guide)

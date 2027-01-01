@@ -3,7 +3,7 @@ name: app
 on:
   push:
     branches: [main]
-    paths: [homeassistant/**, cmd/**, internal/**, base/models/**, devices/*/device.yaml, devices/*/firmware.yaml, base/esp/**, tools/programs, tools/systems, tools/build-esp, go.mod, .github/workflows/app.yml]
+    paths: [homeassistant/**, cmd/**, internal/**, gallery/**, skills/customize-igor/references/**, base/models/**, devices/*/device.yaml, devices/*/firmware.yaml, base/esp/**, tools/programs, tools/systems, tools/build-esp, go.mod, .github/workflows/app.yml]
   workflow_dispatch:
 permissions:
   contents: read

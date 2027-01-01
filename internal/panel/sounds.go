@@ -155,6 +155,18 @@ func (k *tunes) drop(id string) error {
 	return k.keep()
 }
 
+// sung keeps a sound, also one that was deleted before. It is on no device yet: see tuned.
+func (p *Panel) sung(name string, b []byte) (string, error) {
+	id, err := p.tunes.add(name, b)
+	if err == nil {
+		p.mu.Lock()
+		p.kept.Hushed = slices.DeleteFunc(p.kept.Hushed, func(x string) bool { return x == id })
+		p.keep()
+		p.mu.Unlock()
+	}
+	return id, err
+}
+
 // tune gives a device the sounds it lacks, and takes away those that were deleted here.
 func (p *Panel) tune(ctx context.Context, f Found, has map[string]string) {
 	if has == nil {
@@ -257,15 +269,11 @@ func (p *Panel) sounding(mux *http.ServeMux) {
 		if !take(w, r, 9<<20, &q) {
 			return
 		}
-		id, err := k.add(q.Name, q.Wav)
+		id, err := p.sung(q.Name, q.Wav)
 		if err != nil {
 			no(w, err)
 			return
 		}
-		p.mu.Lock()
-		p.kept.Hushed = slices.DeleteFunc(p.kept.Hushed, func(x string) bool { return x == id })
-		p.keep()
-		p.mu.Unlock()
 		p.tuned(r.Context())
 		answer(w, map[string]any{"id": id, "sounds": k.all()})
 	})
