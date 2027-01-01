@@ -526,7 +526,7 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 	case turning:
 		v := f.from - float64(dx)/float64(s.w)
-		if most := float64(len(s.pages) - 1); v < 0 { // past the end it only gives a little
+		if most := float64(s.most()); v < 0 { // past the end it only gives a little
 			v = -.22 * (1 - math.Exp(v*2.4))
 		} else if v > most {
 			v = most + .22*(1-math.Exp((most-v)*2.4))
@@ -555,6 +555,16 @@ func (s *Shell) move(id int, f *finger, t hw.Touch, now time.Time) {
 		}
 		f.part.slide(hw.Move, float32(t.X), float32(t.Y))
 	}
+}
+
+// turning says whether a finger holds the row of pages.
+func (s *Shell) turning() bool {
+	for _, f := range s.fingers {
+		if f.what == turning {
+			return true
+		}
+	}
+	return false
 }
 
 func abs(v int) int { return max(v, -v) }
@@ -671,7 +681,7 @@ func (s *Shell) up(id int, f *finger, t hw.Touch, now time.Time) {
 	case surfing:
 		s.surf.Up(id, false)
 	case turning:
-		s.strip.to = min(max(f.page+s.turned(f, vx, when(t, now).Sub(f.since) < 450*time.Millisecond), 0), float64(len(s.pages)-1))
+		s.strip.to = min(max(f.page+s.turned(f, vx, when(t, now).Sub(f.since) < 450*time.Millisecond), 0), float64(s.most()))
 		if s.strip.to != f.page {
 			s.click(surface.Swipe, 1)
 		}
@@ -903,8 +913,7 @@ func (s *Shell) Act(what string) {
 		s.Show(what)
 	case "next", "previous":
 		s.Wake()
-		to := math.Round(s.strip.to) + map[string]float64{"next": 1, "previous": -1}[what]
-		s.strip.to = min(max(to, 0), float64(len(s.pages)-1))
+		s.step(map[string]int{"next": 1, "previous": -1}[what])
 	case "saver":
 		s.Saver()
 	case "photo-next", "photo-back":

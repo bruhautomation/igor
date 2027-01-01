@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -209,4 +210,89 @@ func TestSwipeOverKeys(t *testing.T) {
 			t.Errorf("%+v: %q", c, s)
 		}
 	}
+}
+
+// Between the pages of a room's panel only its keys go. A swipe from any of them, either way, leads back to the clock,
+// and from there the panel opens with its first page.
+func TestPanelSwipes(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, 1280, 800)
+	b.run(6 * time.Second)
+	if err := json.Unmarshal([]byte(`{"name":"Lab","theme":"evening","pages":[{"name":"One","parts":[]},{"name":"Two","parts":[]},{"name":"Two tall","under":2,"parts":[]},{"name":"Three","parts":[]}]}`), &b.room); err != nil {
+		t.Fatal(err)
+	}
+	b.from, b.castUp, b.castHouse = "igor", true, true
+	b.refreshRoom()
+	ready := func() {
+		for i := 0; i < 400 && b.surf.Building(); i++ {
+			b.run(40 * time.Millisecond)
+			time.Sleep(5 * time.Millisecond)
+		}
+		b.run(2 * time.Second)
+	}
+	at := func(why, kind string, n int) {
+		t.Helper()
+		if got := b.at_().kind; got != kind || b.surf.At() != n {
+			t.Errorf("%s: at %s with page %d of the panel, not %s with %d", why, got, b.surf.At(), kind, n)
+		}
+	}
+	ready()
+	go_ := func(dx int) {
+		swipe(b, dx, 0, 120*time.Millisecond, 0, 16*time.Millisecond)
+		b.run(2 * time.Second)
+	}
+	for n := range b.room.Pages {
+		for _, dx := range []int{20, -20} {
+			go_(-20)
+			at("from the clock", "room", 0)
+			b.surf.Page(n) // as a key does
+			ready()
+			at("a key", "room", n)
+			go_(dx)
+			at("a swipe from the panel", "home", 0)
+			if b.strip.v != 1 || b.strip.to != 1 {
+				t.Errorf("the clock is at %v of the row, on the way to %v", b.strip.v, b.strip.to)
+			}
+		}
+	}
+	// the finger has the clock with it on both sides, and who thinks better of it stays
+	b.Show("room")
+	b.surf.Page(3)
+	ready()
+	for _, to := range []int{300, 980} {
+		b.drag(640, 400, to, 400, 10, false)
+		b.run(40 * time.Millisecond)
+		if v := b.strip.v - 2; v > -.2 && v < .2 {
+			t.Errorf("it does not follow: %v", v)
+		}
+		b.shoot("panel-and-clock-" + strconv.Itoa(to))
+		for i := range 10 {
+			b.finger(hw.Move, to+(640-to)*(i+1)/10, 400)
+			b.run(30 * time.Millisecond)
+		}
+		b.run(300 * time.Millisecond)
+		b.finger(hw.Up, 640, 400)
+		b.run(time.Second)
+		at("back again", "room", 3)
+	}
+	// two swipes in a row are no more than one
+	swipe(b, -20, 0, 80*time.Millisecond, 0, 16*time.Millisecond)
+	b.run(60 * time.Millisecond)
+	swipe(b, -20, 0, 80*time.Millisecond, 0, 16*time.Millisecond)
+	b.run(time.Second)
+	at("two swipes", "home", 0)
+	// a button that was given the next page comes by all of them, but not by one that is under another
+	for i, n := range []int{0, 1, 3, 3} {
+		b.Act("next")
+		ready()
+		at("next "+string(rune('1'+i)), "room", n)
+	}
+	for i, n := range []int{1, 0} {
+		b.Act("previous")
+		ready()
+		at("previous "+string(rune('1'+i)), "room", n)
+	}
+	b.Act("previous")
+	ready()
+	at("before the first", "home", 0)
 }

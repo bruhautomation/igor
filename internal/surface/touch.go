@@ -124,7 +124,7 @@ func (s *Surface) Slides(id int) bool {
 	return f != nil && f.grip && f.moved
 }
 
-// At is the page that is up, and Order the pages a swipe comes by. Of a page under another, At is itself
+// At is the page that is up, and Order those that are not under another. Of a page under another, At is itself
 // and Home the one it is under.
 func (s *Surface) At() int { return s.page }
 

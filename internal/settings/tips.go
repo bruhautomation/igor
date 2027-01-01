@@ -100,7 +100,7 @@ var tips = map[string]string{
 	"gesture.double":       "What happens when you tap twice on an empty place, or on the screensaver.",
 	"gesture.hold":         "What happens when you press and keep your finger down. Not on a button or slider.",
 	"touch.step":           "How far a slider or knob moves at a time. For steps of 1%, move your finger a little to the side while you slide, or off the rim of a knob. Standard is 10% on panels, and leaves the volume and the brightness of the device as they are.",
-	"gesture.pages":        "Swipe left and right to go from page to page. Turn it off to keep the screen on one.",
+	"gesture.pages":        "Swipe left and right between the clock, the room page and the pages beside them. The room page's own pages change with the buttons at its bottom.",
 
 	"motion.lift": "What happens when somebody picks the device up.",
 	"motion.down": "What happens when the device is laid with its screen down.",

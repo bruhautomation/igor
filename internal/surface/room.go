@@ -39,7 +39,7 @@ type Room struct {
 	Pages  []Page            `json:"pages"`
 }
 
-// Page is one screenful. Under is the page it belongs to, from 1: a swipe does not come by it, only a key does.
+// Page is one screenful. Under is the page it belongs to, from 1: it is not in Order, and only a key leads to it.
 type Page struct {
 	Name  string `json:"name"`
 	Under int    `json:"under,omitempty"`

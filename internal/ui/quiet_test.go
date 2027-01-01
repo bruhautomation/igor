@@ -92,18 +92,18 @@ func TestHomeIsQuiet(t *testing.T) {
 	}
 }
 
-// A room's panel is one dot, whatever is in it.
-func TestOneDotForARoom(t *testing.T) {
+// A room's panel is one dot, and past it the clock's is lit again.
+func TestDots(t *testing.T) {
 	b := newBench(t, 1280, 800)
 	b.run(6 * time.Second)
 	for _, c := range []struct {
 		kinds string
 		at    float64
 		want  string
-	}{{"weather home", 1, "2 1"}, {"weather home room", 2, "3 2"}, {"calendar weather home room room room", 5, "4 3"}, {"calendar weather home room room room", 3, "4 3"}, {"home room room", 0, "2 0"}} {
+	}{{"home", 0, "0 0"}, {"weather home", 1, "2 1"}, {"weather home room", 2, "3 2"}, {"weather home room", 3, "3 1"}, {"calendar weather home room", 3, "4 3"}, {"home room", 1.6, "2 0"}} {
 		b.pages = nil
-		for i, k := range strings.Fields(c.kinds) {
-			b.pages = append(b.pages, page{k, i})
+		for _, k := range strings.Fields(c.kinds) {
+			b.pages = append(b.pages, page{k})
 		}
 		b.strip.set(c.at)
 		if got := b.dots().key; got != c.want {

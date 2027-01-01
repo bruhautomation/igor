@@ -1,5 +1,11 @@
 # Changes
 
+## 0.9.14
+
+### Devices
+
+- **A swipe on the room page leads back to the clock**, from each of its pages and either way. Its pages change with the buttons at the bottom.
+
 ## 0.9.13
 
 ### App

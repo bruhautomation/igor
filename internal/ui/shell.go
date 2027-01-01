@@ -8,6 +8,7 @@ import (
 	"image"
 	"log/slog"
 	"math"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -222,7 +223,6 @@ type Shell struct {
 
 type page struct {
 	kind string // calendar, weather, home or room
-	n    int
 }
 
 // New makes the screen for a device.
@@ -451,6 +451,8 @@ func (s *Shell) ahead() {
 		if i-4 != int(s.strip.v) {
 			s.page(i-4, false)
 		}
+	case i-4-len(s.pages) < len(s.surf.Order()):
+		s.glimpse(s.surf.Order()[i-4-len(s.pages)])
 	default:
 		s.warm = 1 << 20
 		s.surf.Ahead()
@@ -763,10 +765,33 @@ func (s *Shell) Show(kind string) {
 	}
 	for i, p := range s.pages {
 		if p.kind == kind {
+			if kind == "room" {
+				s.surf.Page(s.entry())
+			}
 			s.strip.to = float64(i)
 			return
 		}
 	}
+}
+
+// entry is the page a room's panel opens with.
+func (s *Shell) entry() int {
+	if all := s.surf.Order(); len(all) > 0 {
+		return all[0]
+	}
+	return 0
+}
+
+// step goes to the page after this one, or with -1 to the one before, through those of the room's panel too.
+func (s *Shell) step(by int) {
+	if s.at().kind == "room" {
+		all := s.surf.Order()
+		if i := slices.Index(all, s.surf.Home(s.surf.At())) + by; i >= 0 && i < len(all) {
+			s.surf.Page(all[i])
+			return
+		}
+	}
+	s.strip.to = float64(min(max(s.seat(s.strip.to)+by, 0), len(s.pages)-1))
 }
 
 // planned says whether the calendar is one of the pages to swipe to.
@@ -776,39 +801,47 @@ func (s *Shell) planned() bool { return s.Agenda != nil && s.Set.Is("calendar.pa
 func (s *Shell) Saver() { s.sleep(true) }
 
 func (s *Shell) at() page {
-	i := int(math.Round(s.strip.to))
-	if i < 0 || i >= len(s.pages) {
-		return page{kind: "home"}
+	if i := s.seat(s.strip.to); i < len(s.pages) {
+		return s.pages[i]
 	}
-	return s.pages[i]
+	return page{"home"}
 }
 
-// list makes the row of pages, and stays on the one that is up.
+// seat is which page is at a place in the row. The room's panel is the last, and past it comes the clock again: a
+// swipe leads there from the panel whichever way it goes.
+func (s *Shell) seat(v float64) int {
+	i := max(int(math.Round(v)), 0)
+	if i < len(s.pages) {
+		return i
+	}
+	return max(slices.Index(s.pages, page{"home"}), 0)
+}
+
+// most is the last place a swipe gets to.
+func (s *Shell) most() int {
+	n := len(s.pages)
+	if n > 0 && s.pages[n-1].kind == "room" {
+		return n
+	}
+	return n - 1
+}
+
+// list makes the row of pages, and stays on the one that is up. A room's panel is one of them, however many it has
+// itself: those are turned with its keys.
 func (s *Shell) list() {
 	var p []page
 	if s.planned() || s.visit {
-		p = append(p, page{"calendar", 0})
+		p = append(p, page{"calendar"})
 	}
 	if s.Set.Is("weather.on") && s.Weather != nil {
-		p = append(p, page{"weather", 0})
+		p = append(p, page{"weather"})
 	}
-	p = append(p, page{"home", 0})
+	p = append(p, page{"home"})
 	if s.castShown() {
-		for _, n := range s.surf.Order() {
-			p = append(p, page{"room", n})
-		}
-		if len(s.surf.Order()) == 0 {
-			p = append(p, page{"room", 0})
-		}
+		p = append(p, page{"room"})
 	}
-	if len(p) == len(s.pages) {
-		same := true
-		for i := range p {
-			same = same && p[i] == s.pages[i]
-		}
-		if same {
-			return
-		}
+	if slices.Equal(p, s.pages) {
+		return
 	}
 	was := s.at()
 	first := s.pages == nil
@@ -863,7 +896,6 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 		s.list()
 	}
 	s.list()
-	s.follow()
 
 	wantVoice := 0.
 	if s.Voice.Phase != voice.Idle || s.Ringing != "" {
@@ -883,6 +915,14 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 		}
 	}
 	moving := s.strip.step(s.dt, 11)
+	if s.strip.v == s.strip.to && !s.turning() {
+		if s.strip.v >= float64(len(s.pages)) {
+			s.strip.set(float64(s.seat(s.strip.v)))
+		}
+		if s.at().kind != "room" { // it opens with its first page again
+			s.surf.Page(s.entry())
+		}
+	}
 	moving = s.called.step(s.dt, 12) || moving
 	for _, g := range []*glide{&s.panel, &s.setting} {
 		moving = g.step(s.dt, 13) || moving
@@ -1010,22 +1050,9 @@ func (s *Shell) compose(l layer, below, top *image.RGBA, t float32) {
 	}
 }
 
-// follow keeps the row of pages and the room's own page together, since its keys turn pages too.
-func (s *Shell) follow() {
-	at := s.at()
-	if at.kind != "room" || s.surf.At() == at.n || s.surf.Home(s.surf.At()) == at.n || s.strip.v != s.strip.to {
-		return
-	}
-	for i, p := range s.pages {
-		if p.kind == "room" && p.n == s.surf.Home(s.surf.At()) {
-			s.strip.set(float64(i))
-		}
-	}
-}
-
 // base is the row of pages.
 func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
-	v := min(max(s.strip.v, -.25), float64(len(s.pages))-.75)
+	v := min(max(s.strip.v, -.25), float64(s.most())+.25)
 	i := int(math.Floor(v))
 	part := v - float64(i)
 	if part == 0 {
@@ -1034,7 +1061,7 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 	c := s.mixed
 	x := int(math.Round(part * float64(s.w)))
 	put := func(i, at int) {
-		if i < 0 || i >= len(s.pages) {
+		if i < 0 || i > s.most() {
 			c.Fill(image.Rect(at, 0, at+s.w, s.h), s.look.low)
 			return
 		}
@@ -1048,8 +1075,7 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 
 // page is one page's picture. up is whether it is the one that is there, or one going by.
 func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
-	p := s.pages[i]
-	switch p.kind {
+	switch s.pages[s.seat(float64(i))].kind {
 	case "calendar":
 		return s.calendar.outOf(s.drawCalendar())
 	case "weather":
@@ -1061,34 +1087,35 @@ func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
 		return s.home.outOf(s.drawHome())
 	}
 	if up {
-		if s.surf.Home(s.surf.At()) != p.n {
-			s.surf.Page(p.n)
-		}
 		if !s.hadUp {
 			s.hadUp = true
 			s.Do.Cast(map[string]bool{"up": true})
 		}
 		d, more := s.surf.Step()
 		s.watching()
-		if s.surf.Building() && s.snaps[p.n] != nil { // its picture stands in until the page is made
-			return s.snaps[p.n], nil, true
+		if m := s.snaps[s.surf.At()]; m != nil && s.surf.Building() { // its picture stands in until the page is made
+			return m, nil, true
 		}
 		return s.surf.Canvas, d, more || s.surf.Building()
 	}
-	if s.surf.At() == p.n && !s.surf.Building() {
-		s.surf.Step()
+	s.surf.Step()
+	if !s.surf.Building() {
 		return s.surf.Canvas, nil, true
 	}
-	s.surf.Step()
-	if m := s.surf.Picture(p.n); m != nil {
-		s.snaps[p.n] = m
-	}
-	if m := s.snaps[p.n]; m != nil {
+	if m := s.glimpse(s.surf.At()); m != nil {
 		return m, nil, true
 	}
 	m := image.NewRGBA(image.Rect(0, 0, s.w, s.h))
 	paint.On(m).Fill(m.Rect, s.look.low)
 	return m, nil, true
+}
+
+// glimpse is the picture of one page of the room's panel, or the last there was of it, or nil.
+func (s *Shell) glimpse(n int) *image.RGBA {
+	if m := s.surf.Picture(n); m != nil {
+		s.snaps[n] = m
+	}
+	return s.snaps[n]
 }
 
 func (v *view) outOf(d []image.Rectangle) (*image.RGBA, []image.Rectangle, bool) {

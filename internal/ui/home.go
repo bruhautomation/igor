@@ -468,17 +468,9 @@ func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float3
 	return parts, top
 }
 
-// dots say which page this is. All of a room's panel is one of them, however many pages it has.
+// dots say which page this is.
 func (s *Shell) dots() part {
-	n, at, k, u := 0, 0, s.look, s.u
-	for i, p := range s.pages {
-		if i == 0 || p.kind != "room" || s.pages[i-1].kind != "room" {
-			n++
-		}
-		if i == int(math.Round(s.strip.v)) {
-			at = n - 1
-		}
-	}
+	n, at, k, u := len(s.pages), s.seat(s.strip.v), s.look, s.u
 	if n < 2 {
 		n = 0
 	}
