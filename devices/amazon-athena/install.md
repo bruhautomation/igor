@@ -8,9 +8,9 @@ opening.
 
 Is it the right one? The 8 inch Show from 2021, model **A8H3N2** on the bottom. The one from 2019, C7H6N3, is another device inside.
 
-## With Claude
+## With an AI agent
 
-Plug the Show in, open [Claude Code](https://claude.com/claude-code) and paste:
+Plug the Show in, open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
 

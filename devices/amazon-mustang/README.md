@@ -5,9 +5,9 @@ the device, checked and put in order, so that the first person with one does not
 
 **What it can cost:** everything on it is erased and it no longer runs Fire OS. Amazon's software can be put back. A write to the wrong place can break it for good.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have an Amazon Fire 7 here. Tell me what is known about it, and let's see how far we get.
 
@@ -21,5 +21,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Copy its storage, then run `skills/add-a-device/scripts/survey.sh` there. It fills in what is `unknown` in `device.yaml`.
 5. Start Igor from memory, and go through the hardware in the skill's order. Sound is the open question on every Fire tablet.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.

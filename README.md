@@ -24,17 +24,17 @@ device's page first.
 > This erases the device, and an Echo no longer works with Alexa. An Echo also has to be unlocked once, which can break it for good if the
 > power goes at the wrong moment. Keep it off the Wi-Fi until you begin: Amazon may update it to a version that cannot be unlocked.
 
-**1. Put Igor on the device.** Plug it into your computer with a cable that carries data, open [Claude Code](https://claude.com/claude-code), and
-paste this. Claude Code is an assistant that works on your computer; it needs a Claude subscription.
+**1. Put Igor on the device.** Plug it into your computer with a cable that carries data, open an AI coding agent — [Claude Code](https://claude.com/claude-code),
+Codex, OpenCode, Grok and others all work — and paste this. An AI coding agent runs on your computer and can run commands; each needs an account with its own provider.
 
 ```text
 Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
 ```
 
-Claude finds out which device it is, unlocks it with you if it has to, and stays until it answers in Home Assistant. It asks before anything is erased.
+The agent finds out which device it is, unlocks it with you if it has to, and stays until it answers in Home Assistant. It asks before anything is erased.
 
 <details>
-<summary><b>Without Claude</b></summary>
+<summary><b>Without an AI agent</b></summary>
 <br>
 
 You need [Python](https://www.python.org/downloads/) (tick *Add to PATH*) and [Git](https://git-scm.com/downloads). Unlock an Echo first, with the guide in
@@ -60,19 +60,18 @@ The [Quick Start](https://www.bruhautomation.com/igor/quickstart/) has every ste
 
 ## Devices
 
-| | Device | Model | How Igor gets on it | State |
+These six have been started on real hardware. The **[full table](docs/DEVICES.md)** adds the Echos, Fire tablets, smart displays and voice boxes that are prepared for whoever has one.
+
+| | Device | Model | Start here | Firmware / build |
 |:---:|---|---|---|---|
-| <img src="docs/pictures/devices/amazon-biscuit.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-biscuit)**<br>2nd generation, 2016 | RS03QR | [Unlock over USB](devices/amazon-biscuit/install.md) | In use |
-| <img src="docs/pictures/devices/amazon-athena.svg" alt="" width="64"> | **[Echo Show 8](devices/amazon-athena)**<br>2nd generation, 2021 | A8H3N2 | [Unlock over USB](devices/amazon-athena/install.md) | In use |
-| <img src="docs/pictures/devices/amazon-radar.svg" alt="" width="64"> | **[Echo](devices/amazon-radar)**<br>2nd generation, 2017 | XC56PY | [Open it, three contacts](devices/amazon-radar/install.md) | In use |
-| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [No lock, over USB](devices/nabucasa-voice-pe/install.md) | New |
-| <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [Build it yourself](devices/vizio-xr6m10) | In use |
-| <img src="docs/pictures/devices/lenovo-tb-x606f.svg" alt="" width="64"> | **[Lenovo Tab M10 FHD Plus](devices/lenovo-tb-x606f)**<br>2nd generation, 2020 | TB-X606F | [Unlock over USB, build it yourself](devices/lenovo-tb-x606f/first-try.md) | New |
-| <img src="docs/pictures/devices/amazon-crumpet.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-crumpet)**<br>3rd generation, 2019 | C78MP8 | No installer yet | Not started yet |
+| <img src="docs/pictures/devices/amazon-biscuit.svg" alt="" width="64"> | **[Echo Dot](devices/amazon-biscuit)**<br>2nd generation, 2016 | RS03QR | [Install](devices/amazon-biscuit/install.md) | Ready image |
+| <img src="docs/pictures/devices/amazon-athena.svg" alt="" width="64"> | **[Echo Show 8](devices/amazon-athena)**<br>2nd generation, 2021 | A8H3N2 | [Install](devices/amazon-athena/install.md) | Ready image |
+| <img src="docs/pictures/devices/amazon-radar.svg" alt="" width="64"> | **[Echo](devices/amazon-radar)**<br>2nd generation, 2017 | XC56PY | [Install](devices/amazon-radar/install.md) | Ready image |
+| <img src="docs/pictures/devices/nabucasa-voice-pe.svg" alt="" width="64"> | **[Voice Preview Edition](devices/nabucasa-voice-pe)**<br>Home Assistant, by Nabu Casa | | [Install](devices/nabucasa-voice-pe/install.md) | Ready image |
+| <img src="docs/pictures/devices/vizio-xr6m10.svg" alt="" width="64"> | **[Vizio tablet remote](devices/vizio-xr6m10)**<br>6 inches | XR6M10 | [Build guide](devices/vizio-xr6m10) | Build yourself |
+| <img src="docs/pictures/devices/lenovo-tb-x606f.svg" alt="" width="64"> | **[Lenovo Tab M10 FHD Plus](devices/lenovo-tb-x606f)**<br>2nd generation, 2020 | TB-X606F | [Build guide](devices/lenovo-tb-x606f) | Build yourself |
 
-**[What works on which device](https://www.bruhautomation.com/igor/devices/#check-your-model)**: voice, live video, Bluetooth, sensors and the rest, side by side.
-
-**Yours is not here?** Paste this into Claude Code with the device beside you. [Many more](docs/DEVICES.md) have notes to begin with.
+**Yours is not here?** Paste this into an AI coding agent with the device beside you. [Many more](docs/DEVICES.md) have notes to begin with.
 
 ```text
 Clone https://github.com/bruhautomation/igor.
@@ -129,7 +128,7 @@ Igor is written in Go. Each device is a folder with what is special about it, an
 | `devices`, `chips` | What is known of each device and chip, and what they need to start |
 | `base` | The small system around the program: it starts the device, updates it, and goes back. `base/esp` is Igor as firmware, for devices that are no computers |
 | `install.py`, `tools` | The installer, and what builds the images |
-| `skills` | What Claude follows to install Igor and to add a device |
+| `skills` | What an AI coding agent follows to install Igor and to add a device |
 
 ```
 go test ./...                                   # on Linux, or in WSL

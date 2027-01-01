@@ -5,9 +5,9 @@ the device, checked and put in order, so that the first person with one does not
 
 **What it can cost:** the settings on it are erased, and Google's assistant is gone. Lenovo's system can stay in its own half of the storage, and others go back to it with one command. It is not opened, but it takes a cable with a USB-A plug on **both** ends.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have a Lenovo Smart Clock here. Tell me what is known about it, and let's see how far we get.
 
@@ -21,5 +21,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Build the maker's 4.4 kernel. The notes link the source and the two changes it needs to start.
 5. Start Igor from memory, and go through the hardware in the skill's order.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.

@@ -8,7 +8,7 @@ Assistant voice assistant, wall panel, or both.
 It succeeds if:
 
 - **A new device from a known chip family needs only a new folder.** No shared code changes.
-- **Someone who isn't a developer can add a device** with the Claude skill and a supported unlock.
+- **Someone who isn't a developer can add a device** with the skill and a supported unlock.
 - **Home Assistant finds the device by itself,** with nothing to install first.
 - **What is claimed is true.** Every feature listed for a device was tested on that device.
 
@@ -329,7 +329,7 @@ Each stage ends with something that can be shown. Don't start the next one befor
 | **3. It starts** | Base system and PC image, updates with rollback | A deliberately broken update goes back by itself |
 | **4. First tablet** | Device format, standard drivers, Vizio folder | The Vizio earns its badges with no Vizio code in the core |
 | **5. The skill** | Porting skill, written from stage 4 | It passes on the Vizio from the beginning |
-| **6. Proof** | A third device, added by a fresh Claude session using only the skill | It works with no change to shared code |
+| **6. Proof** | A third device, added by a fresh agent session using only the skill | It works with no change to shared code |
 | **7. Open it** | Installer, website list, contribution checks | Someone else adds a device |
 | **8. Android app** | The contract, fulfilled by Android | A stock tablet works without unlocking |
 | **9. Echos** | Ring lights, several microphones, no screen | An Echo runs Igor and nothing else, and goes back by itself when it does not work |

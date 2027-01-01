@@ -7,9 +7,9 @@ on which Igor runs.
 **What it can cost:** the base has to come off, and wires go on pads under the foot, by soldering or with spring pins. **Never connect five volts.** The
 unlock keeps Fire OS in one half of the Dot and adds a recovery system to the other, so it need not erase everything, but a write to the wrong place can break it for good. Others have put Amazon's software back on it.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have an Echo Dot here. Tell me what is known about it, and let's see how far we get.
 
@@ -23,5 +23,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Start Igor from memory with a kernel that matches the unit, as on the Echo Dot 2.
 5. Go through the hardware in the skill's order.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.

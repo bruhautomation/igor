@@ -2,7 +2,7 @@
 
 The Echo with an 8 inch screen. Igor replaces Amazon's software, all of it. The first generation, from 2019, is another device.
 
-**Put Igor on it:** plug it into your computer, open [Claude Code](https://claude.com/claude-code) and paste:
+**Put Igor on it:** plug it into your computer, open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.
 

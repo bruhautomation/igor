@@ -5,9 +5,9 @@ the device, checked and put in order, so that the first person with one does not
 
 **What it can cost:** everything on it is erased. Switching on its developer mode ends Sonoff's own updates for good. It hangs on **mains voltage**: for the first tries it is taken off the wall. If a start fails, it has to be opened to get back.
 
-## With Claude
+## With an AI agent
 
-Open [Claude Code](https://claude.com/claude-code) and paste:
+Open an AI coding agent (such as [Claude Code](https://claude.com/claude-code)) and paste:
 
 > Clone https://github.com/bruhautomation/igor. I have a Sonoff NSPanel Pro here. Tell me what is known about it, and let's see how far we get.
 
@@ -21,5 +21,5 @@ It reads [the notes](notes.md), looks at your device without changing anything, 
 4. Build a kernel for it from the mainline and a board file of our own.
 5. Start Igor from memory, and go through the hardware in the skill's order.
 
-However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). Claude writes the text for you and leaves
+However it ends, please [say how it went](https://github.com/bruhautomation/igor/issues/new?template=device-result.yml). The agent writes the text for you and leaves
 out what is private.
