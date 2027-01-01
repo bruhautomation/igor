@@ -121,7 +121,7 @@ Source code: https://github.com/bruhautomation/igor
 
 ## Pictures
 
-Seven for a 13-inch iPad (2752 × 2064), six for an iPhone (1206 × 2622), a header (3840 × 1646) and one for the search (3000 × 2000). Igor drew what is on the screens, with a made-up home. The rooms are the gallery's panel [calm](../gallery/panels/calm/README.md), and the demo in the app shows the same.
+Seven for a 13-inch iPad (2752 × 2064), six for an iPhone (1206 × 2622), a header (3840 × 1646) and one for the search (3840 × 2560). Igor drew what is on the screens, with a made-up home. The rooms are the gallery's panel [calm](../gallery/panels/calm/README.md), and the demo in the app shows the same.
 
 On the iPad:
 
