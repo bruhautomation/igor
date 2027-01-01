@@ -1,5 +1,20 @@
 # Changes
 
+## 0.9.19
+
+### App
+
+- **A new panel in the gallery, Calm**: a living room and a kitchen, flat and dark, with each light as one big slider.
+
+### Devices
+
+- **Say "stop" to end an intercom call**, without a wake word. It also cancels a call nobody has answered, and turns away one that rings. In a loud room, use the button.
+  **End a call by voice** in the settings turns it off.
+- **Devices with several microphones turn towards whoever speaks**, and hear less of a television or a fan. Measured in simulated rooms so far.
+  **Turn towards who speaks** in the settings turns it off.
+- **A screen that is off comes back** for a call, a timer and an answer. It could stay black.
+- **The iPad and iPhone app can be tried without Home Assistant**: a button on its first page shows a made-up house.
+
 ## 0.9.18
 
 ### Devices
