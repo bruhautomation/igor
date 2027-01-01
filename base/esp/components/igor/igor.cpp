@@ -150,6 +150,31 @@ void Igor::lend_() {
 #endif
 }
 
+// A reply needs a task that reads it, and the stack of that one has to be in the chip's own memory, in one piece
+// (6 KB in ESPHome 2026.12). Bluetooth can leave less than that: then the device hears, answers, and is silent.
+// Speaking is what it is for, so Bluetooth goes, and the setting says so.
+void Igor::spare_() {
+#ifdef USE_ESP32_BLE
+  constexpr size_t PIECE = 8 * 1024;
+  constexpr uint8_t LONG_ENOUGH = 10;
+  if (!this->set.is("bluetooth.lend") || this->renewing_ || this->is_ != Phase::IDLE || this->ringing_ ||
+      this->kin.state() != Call::OFF) {
+    this->tight_ = 0;
+    return;
+  }
+  size_t piece = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (piece >= PIECE) {
+    this->tight_ = 0;
+    return;
+  }
+  if (++this->tight_ < LONG_ENOUGH)
+    return;
+  this->tight_ = 0;
+  ESP_LOGW(TAG, "Bluetooth goes off: it leaves %u bytes in one piece, too few to speak", unsigned(piece));
+  this->set.set("bluetooth.lend", false);
+#endif
+}
+
 // By hand it stays night over a restart too.
 void Igor::hold_night_(bool on) {
   if (on != this->night_held_ && nvs_save("night", on ? "1" : ""))
@@ -968,6 +993,7 @@ void Igor::every_second_() {
   static uint8_t n = 0;
   this->timers_();
   this->words_follow_();
+  this->spare_();
   if (this->forced_ && this->night_by_itself_() == this->forced_to_)
     this->forced_ = false;
   this->loud_();

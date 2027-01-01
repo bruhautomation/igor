@@ -1,5 +1,12 @@
 # Changes
 
+## 0.9.18
+
+### Devices
+
+- **The Voice Preview Edition speaks again.** With Bluetooth for Home Assistant on, it had too little memory left to play a reply. It needs less now,
+  and turns Bluetooth off by itself if it still would not be enough. You can see that under **Wi-Fi and Bluetooth**.
+
 ## 0.9.17
 
 ### App
