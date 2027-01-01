@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -22,7 +22,7 @@ import java.io.OutputStream;
 
 /** The speaker and the microphone, each with the time at which a sound is in the air. */
 final class Sound {
-    private static final String TAG = "openigor";
+    private static final String TAG = "igor";
     private static final int OUT = 48000, PIECE = OUT / 50, IN = 16000, STEP = IN / 50;
     private static final long SECOND = 1_000_000_000L;
 

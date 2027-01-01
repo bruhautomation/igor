@@ -140,7 +140,7 @@ for round in 0..<2 {
     check("the door opens", p.door.open("igor"))
     p.names = [:]
     let had = (p.frames, p.heard)
-    OpenIgorStart("igor", out + "/state", models, "Europe/Paris")
+    IgorStart("igor", out + "/state", models, "Europe/Paris")
     sleep(4)
     check("round \(round): pictures", p.frames > had.0 + 2, p.frames - had.0)
     check("round \(round): the microphone keeps its pace", abs(p.heard - had.1 - 150) < 60, p.heard - had.1)
@@ -155,7 +155,7 @@ for round in 0..<2 {
         _ = p.pix.withUnsafeBytes { FileManager.default.createFile(atPath: out + "/swiped.rgba", contents: Data($0)) }
     }
     let began = igor_now()
-    OpenIgorStop()
+    IgorStop()
     check("round \(round): it stops", igor_now() - began < 2_500_000_000, "after \((igor_now() - began) / 1_000_000) ms")
     usleep(300_000)
     check("round \(round): its name is gone", p.names["_esphomelib._tcp"] == 0 && p.names["_sendspin._tcp"] == 0, p.names)

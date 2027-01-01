@@ -17,15 +17,15 @@ jobs:
         with:
           go-version-file: go.mod
       - name: For the simulator
-        run: xcodebuild -project ios/OpenIgor.xcodeproj -target OpenIgor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
+        run: xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
       - name: For a device, unsigned
-        run: xcodebuild -project ios/OpenIgor.xcodeproj -target OpenIgor -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/out/ios build
+        run: xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/out/ios build
       - name: As a file to install
         run: |
           mkdir -p out/file/Payload
-          cp -R out/ios/Release-iphoneos/OpenIgor.app out/file/Payload/
-          lipo -archs out/file/Payload/OpenIgor.app/OpenIgor
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' out/file/Payload/OpenIgor.app/Info.plist
+          cp -R out/ios/Release-iphoneos/Igor.app out/file/Payload/
+          lipo -archs out/file/Payload/Igor.app/Igor
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' out/file/Payload/Igor.app/Info.plist
           cd out/file && zip -qry "Igor-$(cat ../../VERSION).ipa" Payload && ls -l *.ipa
       - uses: actions/upload-artifact@v4
         with:
@@ -38,20 +38,20 @@ jobs:
             id=$(xcrun simctl list devices available | grep -E "^ +$kind" | grep -oE '[0-9A-F-]{36}' | head -1)
             echo "$kind is $id"
             xcrun simctl bootstatus "$id" -b
-            xcrun simctl install "$id" out/ios/Debug-iphonesimulator/OpenIgor.app
-            xcrun simctl launch --terminate-running-process "$id" io.github.bruhautomation.openigor
+            xcrun simctl install "$id" out/ios/Debug-iphonesimulator/Igor.app
+            xcrun simctl launch --terminate-running-process "$id" io.github.bruhautomation.igor
             sleep 8; xcrun simctl io "$id" screenshot "out/shots/$kind-first.png"
-            xcrun simctl privacy "$id" grant microphone io.github.bruhautomation.openigor
-            xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/$kind.txt" "$id" io.github.bruhautomation.openigor -met YES
+            xcrun simctl privacy "$id" grant microphone io.github.bruhautomation.igor
+            xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/$kind.txt" "$id" io.github.bruhautomation.igor -met YES
             for i in $(seq 30); do curl -sf -m 2 -o /dev/null http://localhost:8080/ && break; sleep 2; done
             sleep 6; xcrun simctl io "$id" screenshot "out/shots/$kind-panel.png"
             curl -sf -m 5 -o /dev/null http://localhost:8080/ && echo "$kind: the panel is up"
-            grep "OpenIgor is up" "out/shots/$kind.txt"
+            grep "Igor is up" "out/shots/$kind.txt"
             if [ $kind = iPad ]; then # live video, in the same format as Home Assistant's
               (cd ios/test/stream && python3 -m http.server 8197 >/dev/null 2>&1) & web=$!
               for i in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:8197/master.m3u8 && break; sleep 1; done
               SIMCTL_CHILD_IGOR_FILM=http://127.0.0.1:8197/master.m3u8 SIMCTL_CHILD_IGOR_SHOT="$PWD/out/shots/film.rgba" \
-                xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/film.txt" "$id" io.github.bruhautomation.openigor -met YES
+                xcrun simctl launch --terminate-running-process --stderr="$PWD/out/shots/film.txt" "$id" io.github.bruhautomation.igor -met YES
               for i in $(seq 45); do grep -q "live video gave" out/shots/film.txt && break; sleep 1; done
               kill $web; grep "live video" out/shots/film.txt
               python3 -c 'import sys; b = open("out/shots/film.rgba", "rb").read(); assert len(b) == 320 * 200 * 4 and len(set(b)) > 50; open("out/shots/film.ppm", "wb").write(b"P6 320 200 255\n" + bytes(v for i, v in enumerate(b) if i % 4 < 3))'

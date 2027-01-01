@@ -26,14 +26,14 @@ var library struct {
 	over chan struct{}
 }
 
-// OpenIgorStart runs Igor until OpenIgorStop. at is where the app listens, a path; state is the folder for
+// IgorStart runs Igor until IgorStop. at is where the app listens, a path; state is the folder for
 // settings, models the one with the wake words, and zone the clock's zone, such as Europe/Paris. When it ends
 // by itself, because the app closed its line or a person asked for that, it begins anew.
 //
-//export OpenIgorStart
-func OpenIgorStart(at, state, models, zone *C.char) {
+//export IgorStart
+func IgorStart(at, state, models, zone *C.char) {
 	a, s, m, z := C.GoString(at), C.GoString(state), C.GoString(models), C.GoString(zone)
-	OpenIgorStop()
+	IgorStop()
 	library.Lock()
 	defer library.Unlock()
 	leave = func(time.Duration) {}
@@ -64,10 +64,10 @@ func OpenIgorStart(at, state, models, zone *C.char) {
 	}()
 }
 
-// OpenIgorStop ends it, and waits for that a little.
+// IgorStop ends it, and waits for that a little.
 //
-//export OpenIgorStop
-func OpenIgorStop() {
+//export IgorStop
+func IgorStop() {
 	library.Lock()
 	defer library.Unlock()
 	if library.stop == nil {
@@ -81,24 +81,24 @@ func OpenIgorStop() {
 	library.stop = nil
 }
 
-// OpenIgorVersion is the version. It stays the caller's no longer than the app runs, and need not be freed.
+// IgorVersion is the version. It stays the caller's no longer than the app runs, and need not be freed.
 //
-//export OpenIgorVersion
-func OpenIgorVersion() *C.char { return version() }
+//export IgorVersion
+func IgorVersion() *C.char { return version() }
 
 var version = sync.OnceValue(func() *C.char { return C.CString(Version) })
 
-// OpenIgorSaid is what it wrote down last. OpenIgorFree takes it back.
+// IgorSaid is what it wrote down last. IgorFree takes it back.
 //
-//export OpenIgorSaid
-func OpenIgorSaid() *C.char {
+//export IgorSaid
+func IgorSaid() *C.char {
 	said.Lock()
 	defer said.Unlock()
 	return C.CString(string(said.b))
 }
 
-//export OpenIgorFree
-func OpenIgorFree(s *C.char) { C.free(unsafe.Pointer(s)) }
+//export IgorFree
+func IgorFree(s *C.char) { C.free(unsafe.Pointer(s)) }
 
 var said tail
 

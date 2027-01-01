@@ -1,4 +1,4 @@
-// Command igord is OpenIgor: everything a device does once its system has started. It reads the
+// Command igord is Igor: everything a device does once its system has started. It reads the
 // device's folder to learn what hardware there is, and adapts to that.
 package main
 
@@ -166,7 +166,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, *device, *app, *state, *models, *port, *near, *music, *sim, *base, *in); err != nil {
-		slog.Error("OpenIgor could not start", "err", err)
+		slog.Error("Igor could not start", "err", err)
 		os.Exit(1)
 	}
 }
@@ -359,7 +359,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 			}
 		}
 	}()
-	slog.Info("OpenIgor is up", "version", Version, "device", d.ID, "name", g.set.Str("device.name"), "after", time.Since(g.began).Round(time.Millisecond))
+	slog.Info("Igor is up", "version", Version, "device", d.ID, "name", g.set.Str("device.name"), "after", time.Since(g.began).Round(time.Millisecond))
 	if g.shell == nil {
 		<-g.ctx.Done()
 		return nil

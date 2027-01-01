@@ -79,7 +79,7 @@ var systemFile = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
 
 func (m Manifest) check() error {
 	if m.Kind != Program && m.Kind != System || !version.MatchString(m.Version) || len(m.Parts) == 0 || len(m.Parts) > 500 {
-		return errors.New("this is not an OpenIgor update")
+		return errors.New("this is not an Igor update")
 	}
 	var all int64
 	seen := map[string]bool{}
@@ -175,7 +175,7 @@ type Here struct {
 func small(t *tar.Reader, name string, most int64) ([]byte, error) {
 	h, err := t.Next()
 	if err != nil || h.Name != name || h.Typeflag != tar.TypeReg || h.Size > most {
-		return nil, errors.New("this is not an OpenIgor update")
+		return nil, errors.New("this is not an Igor update")
 	}
 	return io.ReadAll(t)
 }
@@ -184,14 +184,14 @@ func small(t *tar.Reader, name string, most int64) ([]byte, error) {
 func Look(r io.Reader) (m Manifest, err error) {
 	z, err := gzip.NewReader(r)
 	if err != nil {
-		return m, errors.New("this is not an OpenIgor update")
+		return m, errors.New("this is not an Igor update")
 	}
 	b, err := small(tar.NewReader(z), "manifest.json", 1<<20)
 	if err != nil {
 		return m, err
 	}
 	if json.Unmarshal(b, &m) != nil {
-		return m, errors.New("this is not an OpenIgor update")
+		return m, errors.New("this is not an Igor update")
 	}
 	return m, m.check()
 }
@@ -200,7 +200,7 @@ func Look(r io.Reader) (m Manifest, err error) {
 func Take(r io.Reader, kind, to string, here Here) (m Manifest, err error) {
 	z, err := gzip.NewReader(r)
 	if err != nil {
-		return m, errors.New("this is not an OpenIgor update")
+		return m, errors.New("this is not an Igor update")
 	}
 	t := tar.NewReader(z)
 	about, err := small(t, "manifest.json", 1<<20)
@@ -209,7 +209,7 @@ func Take(r io.Reader, kind, to string, here Here) (m Manifest, err error) {
 	}
 	d := json.NewDecoder(bytes.NewReader(about))
 	if d.Decode(&m) != nil {
-		return m, errors.New("this is not an OpenIgor update")
+		return m, errors.New("this is not an Igor update")
 	}
 	if err := m.check(); err != nil {
 		return m, err

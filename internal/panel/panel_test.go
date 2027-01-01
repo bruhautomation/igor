@@ -111,7 +111,7 @@ func TestPanel(t *testing.T) {
 
 func TestFind(t *testing.T) {
 	answers := map[string]string{
-		"config/device_registry/list": `[{"id":"1","manufacturer":"OpenIgor","name":"dot","name_by_user":"Hall","area_id":"up","primary_config_entry":"e1","connections":[["mac","AA:00:00:00:00:01"]]},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"OpenIgor","name":"OpenIgor","entry_type":"service"},{"id":"5","manufacturer":"OpenIgor","name":"the first one as a player in Music Assistant"}]`,
+		"config/device_registry/list": `[{"id":"1","manufacturer":"Igor","name":"dot","name_by_user":"Hall","area_id":"up","primary_config_entry":"e1","connections":[["mac","AA:00:00:00:00:01"]]},{"id":"2","manufacturer":"Other","name":"x"},{"id":"3","manufacturer":"OpenIgor","name":"gone","disabled_by":"user"},{"id":"4","manufacturer":"Igor","name":"Igor","entry_type":"service"},{"id":"5","manufacturer":"OpenIgor","name":"the first one as a player in Music Assistant"}]`,
 		"config/entity_registry/list": `[{"entity_id":"sensor.hall_code","unique_id":"AA-sensor-settings_code","device_id":"1","platform":"esphome"},{"entity_id":"sensor.hall_ip_address","unique_id":"x","device_id":"1"},{"entity_id":"sensor.y_ip_address","unique_id":"y","device_id":"2"},{"entity_id":"select.hall_assistant_2","unique_id":"AA-pipeline_2","device_id":"1","platform":"esphome"},{"entity_id":"media_player.hall_2","unique_id":"z","device_id":"5","platform":"music_assistant"}]`,
 		"config/area_registry/list":   `[{"area_id":"up","name":"Upstairs"}]`,
 		"get_states":                  `[{"entity_id":"sensor.hall_code","state":"012345"},{"entity_id":"sensor.hall_ip_address","state":"10.1.2.3"},{"entity_id":"select.hall_assistant_2","state":"Butler","attributes":{"options":["preferred","Butler"]}}]`,
@@ -171,10 +171,10 @@ func TestAdd(t *testing.T) {
 		"zeroconf/subscribe_discovery":  `null`,
 		"config_entries/flow/progress":  `[{"flow_id":"f2","handler":"esphome","context":{"unique_id":"aa:00:00:00:00:02"}}]`,
 		"event": `{"add":[
-			{"name":"hall._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.1"],"properties":{"mac":"aa0000000001","platform":"OpenIgor"}},
+			{"name":"hall._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.1"],"properties":{"mac":"aa0000000001","platform":"Igor"}},
 			{"name":"dot._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["fe80::1","10.0.0.2"],"properties":{"mac":"aa0000000002","platform":"OpenIgor","friendly_name":"Dot","board":"Echo"}},
 			{"name":"plug._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.3"],"properties":{"mac":"aa0000000003","platform":"ESP32"}},
-			{"name":"pad._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.4"],"properties":{"mac":"aa0000000004","platform":"OpenIgor"}}]}`,
+			{"name":"pad._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.4"],"properties":{"mac":"aa0000000004","platform":"Igor"}}]}`,
 	}
 	var asked []string
 	mux := http.NewServeMux()

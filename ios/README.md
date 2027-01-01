@@ -33,14 +33,14 @@ With a free account, the app stops after seven days and is put on again the same
 
 ## Build it
 
-On a Mac with Xcode 16 or later and [Go](https://go.dev/dl): open `OpenIgor.xcodeproj`, choose your team under
+On a Mac with Xcode 16 or later and [Go](https://go.dev/dl): open `Igor.xcodeproj`, choose your team under
 Signing & Capabilities, give the app an identifier of your own, and press Run. Xcode builds the program too.
 The oldest system it is for is iPadOS and iOS 15.
 
 For the simulator, without signing:
 
 ```
-xcodebuild -project ios/OpenIgor.xcodeproj -target OpenIgor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
+xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
 ```
 
 `.github/workflows/ios.yml` does the same on GitHub's Macs, opens the panel in the simulators of an iPad and an

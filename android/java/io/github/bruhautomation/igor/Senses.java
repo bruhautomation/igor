@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -39,7 +39,7 @@ import java.util.Map;
 
 /** What the device measures, and what its network is. It is said when it changes, and all of it at first. */
 final class Senses implements SensorEventListener {
-    private static final String TAG = "openigor";
+    private static final String TAG = "igor";
     private static final float G = SensorManager.GRAVITY_EARTH;
 
     private final Core core;
@@ -125,7 +125,7 @@ final class Senses implements SensorEventListener {
     @SuppressWarnings("deprecation")
     void wake() {
         PowerManager p = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
-        if (!p.isInteractive()) p.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "openigor:wakes").acquire(3000);
+        if (!p.isInteractive()) p.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "igor:wakes").acquire(3000);
     }
 
     @Override public void onAccuracyChanged(Sensor s, int a) { }

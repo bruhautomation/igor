@@ -29,7 +29,7 @@ type picture struct {
 }
 
 // plain, in the environment, has the lines sent even where memory could be shared, to test that.
-const plain = "OPENIGOR_PLAIN_PICTURE"
+const plain = "IGOR_PLAIN_PICTURE"
 
 func openPicture(l *Link, w, h int, share bool) (*picture, error) {
 	if w*h > 8192*8192 {

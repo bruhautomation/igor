@@ -15,11 +15,11 @@
 #include <unistd.h>
 
 // The program, from cmd/igord/library.go.
-void OpenIgorStart(const char *at, const char *state, const char *models, const char *zone);
-void OpenIgorStop(void);
-const char *OpenIgorVersion(void);
-char *OpenIgorSaid(void);
-void OpenIgorFree(char *);
+void IgorStart(const char *at, const char *state, const char *models, const char *zone);
+void IgorStop(void);
+const char *IgorVersion(void);
+char *IgorSaid(void);
+void IgorFree(char *);
 
 // The clock both sides read, in nanoseconds.
 static inline int64_t igor_now(void) {

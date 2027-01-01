@@ -12,7 +12,7 @@ import (
 
 func TestPlug(t *testing.T) {
 	answers := map[string]string{
-		"config/device_registry/list": `[{"id":"t","manufacturer":"OpenIgor","name":"Tablet","area_id":"den"},{"id":"p","manufacturer":"Other","name":"Plug","area_id":"den"}]`,
+		"config/device_registry/list": `[{"id":"t","manufacturer":"Igor","name":"Tablet","area_id":"den"},{"id":"p","manufacturer":"Other","name":"Plug","area_id":"den"}]`,
 		"config/area_registry/list":   `[]`,
 		"config/entity_registry/list": `[{"entity_id":"sensor.tablet_battery","unique_id":"AA-sensor-battery","device_id":"t"},{"entity_id":"sensor.tablet_battery_voltage","unique_id":"AA-sensor-battery_voltage","device_id":"t"},
 			{"entity_id":"switch.tablet_mute","unique_id":"m","device_id":"t"},{"entity_id":"switch.near","unique_id":"n","device_id":"p"},{"entity_id":"switch.led","unique_id":"l","device_id":"p","entity_category":"config"}]`,

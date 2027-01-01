@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.DevicePolicyManager;

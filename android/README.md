@@ -10,7 +10,7 @@ phone yet**. What was tested, and what was not, is in the table below.
 ## Put it on a device
 
 There is no app to download. Build it as described at the end, then install the file with
-`adb install openigor-<version>.apk`, or copy it to the device and open it there.
+`adb install igor-<version>.apk`, or copy it to the device and open it there.
 
 1. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
    run without a break, and to start after a restart. Each one can be left out.
@@ -33,7 +33,7 @@ Igor is an app.
 Android lets a computer make an app the device's owner only on a device without accounts, as after a factory reset:
 
 ```
-adb shell dpm set-device-owner io.github.bruhautomation.openigor/.Owner
+adb shell dpm set-device-owner io.github.bruhautomation.igor/.Owner
 ```
 
 To undo that, reset the device. Think before you do it on a device that you use for anything else.
@@ -119,4 +119,4 @@ can use. What the two say to each other is described at the top of
 | `PanelActivity`, `SetupActivity` | The panel, and the first page |
 | `IgorService`, `StartReceiver`, `Owner` | Keeps running, starts after a restart, stays in front |
 
-To see what the program says: `adb logcat -s igord openigor`.
+To see what the program says: `adb logcat -s igord igor`.

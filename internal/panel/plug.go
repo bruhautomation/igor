@@ -111,7 +111,7 @@ func (h House) Held(ctx context.Context, device string) (o Held, err error) {
 	area, not := map[string]string{}, map[string]bool{}
 	for _, e := range entities {
 		area[e.EntityID] = cmp.Or(e.Area, of[e.Device].Area)
-		not[e.EntityID] = e.Hidden != nil || e.Sort != nil || of[e.Device].Manufacturer == "OpenIgor"
+		not[e.EntityID] = e.Hidden != nil || e.Sort != nil || ours(of[e.Device].Manufacturer)
 		if e.Device == device && strings.HasPrefix(e.EntityID, "sensor.") && (strings.HasSuffix(e.UniqueID, "-battery") || strings.HasSuffix(e.EntityID, "_battery")) {
 			o.Battery = e.EntityID
 		}

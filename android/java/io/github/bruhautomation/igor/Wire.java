@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import java.io.EOFException;
 import java.io.IOException;

@@ -36,7 +36,7 @@ final class Igor: Hardware {
             let files = FileManager.default
             guard let state = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("state") else { return }
             try? files.createDirectory(at: state, withIntermediateDirectories: true)
-            OpenIgorStart("igor", state.path, Bundle.main.bundlePath + "/models", TimeZone.current.identifier)
+            IgorStart("igor", state.path, Bundle.main.bundlePath + "/models", TimeZone.current.identifier)
         }
     }
 
@@ -47,7 +47,7 @@ final class Igor: Hardware {
         var task = UIBackgroundTaskIdentifier.invalid
         task = app.beginBackgroundTask { app.endBackgroundTask(task) }
         program.async { [self] in
-            OpenIgorStop()
+            IgorStop()
             door.close()
             DispatchQueue.main.async { [self] in
                 if !runs {
@@ -69,12 +69,12 @@ final class Igor: Hardware {
     }
 
     static var said: String {
-        guard let s = OpenIgorSaid() else { return "" }
-        defer { OpenIgorFree(s) }
+        guard let s = IgorSaid() else { return "" }
+        defer { IgorFree(s) }
         return String(cString: s)
     }
 
-    static var version: String { String(cString: OpenIgorVersion()) }
+    static var version: String { String(cString: IgorVersion()) }
 
     /* what the program asks, on threads of its lines */
 

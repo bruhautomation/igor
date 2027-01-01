@@ -38,7 +38,7 @@ for abi in ${ABIS:-arm64-v8a armeabi-v7a x86_64}; do
   if [ -f "$f" ]; then install -m 755 "$f" "$W/more/lib/$abi/libffmpeg.so"; cp "$f.license" "$W/assets/licenses/ffmpeg"; else echo "no live video for $abi: there is no $f"; fi
 done
 cp -r base/models "$W/assets/models"
-L=$W/assets/licenses; cp LICENSE "$L/openigor"; cp NOTICE "$L/notice"; cp internal/paint/fonts/inter/OFL.txt "$L/inter"; cp internal/surface/fonts/OFL.txt "$L/barlow"
+L=$W/assets/licenses; cp LICENSE "$L/igor"; cp NOTICE "$L/notice"; cp internal/paint/fonts/inter/OFL.txt "$L/inter"; cp internal/surface/fonts/OFL.txt "$L/barlow"
 cp internal/third_party/microwakeword/LICENSE "$L/microwakeword"; cp internal/third_party/aec/LICENSE* "$L/"; cp internal/third_party/sendspin/LICENSE "$L/sendspin-secure"
 GOOS=linux GOARCH=arm64 go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/igord | sort -u | while read -r m dir; do
   for l in "$dir"/LICENSE* "$dir"/COPYING*; do [ -f "$l" ] && cp "$l" "$L/${m//\//_}"; done; done || true
@@ -55,7 +55,7 @@ if [ ! -f "$KEY" ]; then
   [ -z "${IGOR_APK_KEY:-}" ] || { echo "there is no $KEY"; exit 1; }
   mkdir -p "$(dirname "$KEY")"; keytool -genkeypair -keystore "$KEY" -storepass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
 fi
-"$TOOLS/apksigner" sign --ks "$KEY" --ks-pass env:IGOR_APK_PASS --min-sdk-version 24 --out "$OUT/openigor-$VERSION.apk" "$W/aligned.apk"
-rm -f "$OUT/openigor-$VERSION.apk.idsig"
-"$TOOLS/apksigner" verify --min-sdk-version 24 "$OUT/openigor-$VERSION.apk"
-ls -l "$OUT/openigor-$VERSION.apk"
+"$TOOLS/apksigner" sign --ks "$KEY" --ks-pass env:IGOR_APK_PASS --min-sdk-version 24 --out "$OUT/igor-$VERSION.apk" "$W/aligned.apk"
+rm -f "$OUT/igor-$VERSION.apk.idsig"
+"$TOOLS/apksigner" verify --min-sdk-version 24 "$OUT/igor-$VERSION.apk"
+ls -l "$OUT/igor-$VERSION.apk"

@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -40,7 +40,7 @@ import java.util.concurrent.LinkedBlockingQueue;
  * say to each other is written down in internal/hw/helper/helper.go.
  */
 final class Core {
-    private static final String TAG = "openigor";
+    private static final String TAG = "igor";
     private static final int VERSION = 1, LONGEST = 1920; // more pixels than that only cost time
 
     final IgorService c;
@@ -54,7 +54,7 @@ final class Core {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Senses senses;
-    private final String name = "openigor-" + UUID.randomUUID(); // nobody else can guess it, and nobody else is let in
+    private final String name = "igor-" + UUID.randomUUID(); // nobody else can guess it, and nobody else is let in
     private final ArrayDeque<String> said = new ArrayDeque<>(); // the last lines of the program's log
     private LinkedBlockingQueue<String> line; // what is to be said to the program
     private LocalServerSocket door;

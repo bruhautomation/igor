@@ -31,7 +31,7 @@ func Open(ctx context.Context, url string) (Source, error) {
 		stop()
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "OpenIgor")
+	req.Header.Set("User-Agent", "Igor")
 	resp, err := web.Do(req)
 	if err != nil {
 		stop()

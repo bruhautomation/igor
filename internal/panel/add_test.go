@@ -116,7 +116,7 @@ func TestAddAgain(t *testing.T) {
 func TestLocked(t *testing.T) {
 	answers := map[string]string{"config/area_registry/list": `[]`, "config/device_registry/list": `[]`, "zeroconf/subscribe_discovery": `null`, "esphome/get_encryption_key": `{"encryption_key":"k"}`,
 		"config_entries/flow/progress": `[{"flow_id":"f2","handler":"esphome","step_id":"encryption_key","context":{"unique_id":"aa:00:00:00:00:02"}}]`,
-		"event":                        `{"add":[{"name":"dot._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.2"],"properties":{"mac":"aa0000000002","platform":"OpenIgor"}}]}`}
+		"event":                        `{"add":[{"name":"dot._esphomelib._tcp.local.","type":"_esphomelib._tcp.local.","ip_addresses":["10.0.0.2"],"properties":{"mac":"aa0000000002","platform":"Igor"}}]}`}
 	posts := 0
 	mux := http.NewServeMux()
 	mux.Handle("/ws", homeAssistant(answers))

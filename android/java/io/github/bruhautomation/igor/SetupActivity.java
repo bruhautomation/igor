@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.Manifest;
 import android.app.Activity;
@@ -125,7 +125,7 @@ public final class SetupActivity extends Activity {
         try {
             startActivity(mine ? new Intent(page, Uri.fromParts("package", getPackageName(), null)) : new Intent(page));
         } catch (RuntimeException e) { // some makers leave the page out
-            Log.w("openigor", "There is no such page", e);
+            Log.w("igor", "There is no such page", e);
             try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
         }
     }

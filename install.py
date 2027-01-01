@@ -141,11 +141,11 @@ def chips(args, devices):
     for port in ports:
         way = Chip(port, Chip.tool())
         chip, names = way.says()
-        hits = [d for d in devices if d['chip'] == chip and any(n == 'OpenIgor.' + d['id'] or n.startswith(d['firmware']) for n in names)]
+        hits = [d for d in devices if d['chip'] == chip and any(n in ('Igor.' + d['id'], 'OpenIgor.' + d['id']) or n.startswith(d['firmware']) for n in names)]
         if not hits and args.kind:
             hits = [d for d in devices if d['chip'] == chip and d['id'] == args.kind]
         for d in hits:
-            out.append((way, port, 'igor' if 'OpenIgor.' + d['id'] in names else 'firmware', d))
+            out.append((way, port, 'igor' if {'Igor.' + d['id'], 'OpenIgor.' + d['id']} & set(names) else 'firmware', d))
         if chip and not hits:
             could = [d for d in devices if d['chip'] == chip]
             print('On %s is a device with an %s that does not say what it is%s.' % (port, chip, ': ' + names[0] if names else ''))

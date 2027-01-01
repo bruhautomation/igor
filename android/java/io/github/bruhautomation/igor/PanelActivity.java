@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -160,7 +160,7 @@ public final class PanelActivity extends Activity {
                 Owner.lock(this, false);
             }
         } catch (RuntimeException e) { // it is not in front at the moment, or a profile forbids it
-            Log.w("openigor", "The panel cannot be kept in front", e);
+            Log.w("igor", "The panel cannot be kept in front", e);
         }
     }
 

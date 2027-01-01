@@ -175,7 +175,7 @@ func (h House) Find(ctx context.Context) ([]Found, error) {
 	}
 	out := []Found{}
 	for _, d := range devices {
-		if d.Manufacturer != "OpenIgor" || d.Disabled != nil || d.Kind != nil || !direct[d.ID] {
+		if !ours(d.Manufacturer) || d.Disabled != nil || d.Kind != nil || !direct[d.ID] {
 			continue
 		}
 		f := Found{ID: d.ID, Name: d.Name, Room: room[d.Area], Area: d.Area, Entry: d.Entry}
@@ -291,11 +291,12 @@ func (h House) New(ctx context.Context) ([]New, []Room, error) {
 		say := func(k string) string { s, _ := d.Properties[k].(string); return s }
 		n := New{ID: bare(say("mac")), Name: say("friendly_name"), Model: say("board")}
 		// Firmware for a microcontroller names its processor as the platform, and Igor as the project.
-		project, firmware := strings.CutPrefix(say("project_name"), "OpenIgor.")
+		maker, project, _ := strings.Cut(say("project_name"), ".")
+		firmware := ours(maker)
 		if firmware {
 			n.Model = strings.ReplaceAll(project, "-", " ")
 		}
-		if !strings.HasPrefix(d.Type, "_esphomelib.") || say("platform") != "OpenIgor" && !firmware || n.ID == "" || here[n.ID] {
+		if !strings.HasPrefix(d.Type, "_esphomelib.") || !ours(say("platform")) && !firmware || n.ID == "" || here[n.ID] {
 			continue
 		}
 		if n.Name == "" {
@@ -580,3 +581,6 @@ func (h House) Add(ctx context.Context, id, room string, afresh bool) error {
 	}
 	return errors.New("it was added, but not put into its room")
 }
+
+// ours is whether a device says it runs Igor. One with a version before 0.9.9 says it in the old way.
+func ours(maker string) bool { return maker == "Igor" || maker == "OpenIgor" }

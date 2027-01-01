@@ -242,7 +242,7 @@ func (d *Device) Run(ctx context.Context) {
 			if now != had && len(ips) > 0 {
 				stopAdv()
 				a, err := advertise(mdns.Config{Name: d.Info.Name, FriendlyName: d.Info.FriendlyName, Port: 6053, MACAddress: d.Info.MACAddress, Version: d.Info.Version,
-					Platform: "OpenIgor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired(), IPs: parsed(ips)})
+					Platform: "Igor", Board: d.Info.Model, Network: "wifi", Encrypted: d.ID.Paired(), Provisionable: !d.ID.Paired(), IPs: parsed(ips)})
 				if err != nil {
 					slog.Warn("The device could not say its name on the network", "err", err)
 				} else {

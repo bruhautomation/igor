@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.Manifest;
 import android.content.Context;
@@ -68,7 +68,7 @@ final class Eye implements android.hardware.Camera.PreviewCallback {
         try {
             if (camera == null) open();
         } catch (IOException | RuntimeException e) {
-            Log.w("openigor", "The camera does not start", e);
+            Log.w("igor", "The camera does not start", e);
             close();
             return "the camera cannot be used now";
         }

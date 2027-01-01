@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -21,7 +21,7 @@ public final class StartReceiver extends BroadcastReceiver {
                 c.startActivity(PanelActivity.open(c));
                 return;
             } catch (RuntimeException e) {
-                Log.w("openigor", "The panel could not be opened", e);
+                Log.w("igor", "The panel could not be opened", e);
             }
         }
         IgorService.invite(c);

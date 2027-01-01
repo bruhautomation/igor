@@ -1,4 +1,4 @@
-package io.github.bruhautomation.openigor;
+package io.github.bruhautomation.igor;
 
 import android.Manifest;
 import android.app.Notification;
@@ -34,7 +34,7 @@ public final class IgorService extends Service {
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
         } catch (RuntimeException e) {
-            Log.w("openigor", "The service was not started", e);
+            Log.w("igor", "The service was not started", e);
         }
     }
 
@@ -53,7 +53,7 @@ public final class IgorService extends Service {
                 startForeground(1, n);
             }
         } catch (RuntimeException e) { // Android brought it back by itself, and will not have it do that unseen
-            Log.w("openigor", "The service may not run now", e);
+            Log.w("igor", "The service may not run now", e);
             if (core == null) {
                 again();
                 stopSelf();
@@ -78,13 +78,13 @@ public final class IgorService extends Service {
     @SuppressWarnings("deprecation")
     private void locks() {
         PowerManager p = (PowerManager) getSystemService(POWER_SERVICE);
-        awake = p.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "openigor:runs");
+        awake = p.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "igor:runs");
         awake.acquire();
         WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
         if (w == null) return;
-        wifi = w.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "openigor:runs");
+        wifi = w.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "igor:runs");
         wifi.acquire();
-        group = w.createMulticastLock("openigor:finds"); // without it nobody finds the device
+        group = w.createMulticastLock("igor:finds"); // without it nobody finds the device
         group.acquire();
     }
 

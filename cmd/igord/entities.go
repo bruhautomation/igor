@@ -25,8 +25,8 @@ func (g *igor) entities() error {
 	if g.port != "" {
 		web = portOf(g.port)
 	}
-	g.house.Info = esphome.Info{Name: g.id.Node, FriendlyName: name, MACAddress: g.id.MAC, Manufacturer: "OpenIgor", Model: d.Maker + " " + d.Model,
-		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "OpenIgor." + d.ID, WebserverPort: uint16(web)}
+	g.house.Info = esphome.Info{Name: g.id.Node, FriendlyName: name, MACAddress: g.id.MAC, Manufacturer: "Igor", Model: d.Maker + " " + d.Model,
+		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "Igor." + d.ID, WebserverPort: uint16(web)}
 	if d.Bluetooth != nil && g.set.Is("bluetooth.lend") {
 		g.house.Info.BluetoothFeatures = ha.RadioCan
 	}
