@@ -127,10 +127,7 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 
 ## How it compares
 
-Several free projects bring old Echos and tablets to Home Assistant. All of these recognize the wake word on the device, use Home Assistant's voice
-assistants and play along with Music Assistant. Checked on January 1, 2027, in each project's own documentation and code; they change weekly.
-
-✅ yes · 🟡 partly · ➖ no, or not in its documentation
+✅ yes · 🟡 partly · ➖ no, or not in its documentation. Checked January 1, 2027.
 
 | | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -141,6 +138,8 @@ assistants and play along with Music Assistant. Checked on January 1, 2027, in e
 | Voice Preview Edition | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 |
 | iPad and iPhone, as an app | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Android tablets, as an app | ✅ | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
+| AI agents make its screens, themes and sounds, with skills that come with it | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| AI changes its settings and panels while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Replaces Amazon's whole system | ✅ | ✅ | ➖ | ➖ | ✅ | 🟡 | ✅ | ➖ |
 | Two wake words, two assistants | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ➖ |
 | Its own pages, made in a visual editor | ✅ | 🟡 | ➖ | 🟡 | ➖ | ✅ | ➖ | ➖ |
@@ -153,14 +152,10 @@ assistants and play along with Music Assistant. Checked on January 1, 2027, in e
 | Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
 | Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
 
-Igor's iPad app is not in the App Store yet, and its Android app has been tested in emulators, not on a real tablet.
+**AI can change Igor while it runs.** Tell an AI agent what you want on the screen. It draws it, shows you a picture, puts it on the device over Wi-Fi, and
+can [take it back](skills/customize-igor/SKILL.md).
 
-**Choose Igor** to draw each room's page yourself and manage every device from one page in Home Assistant, on a 2nd generation Echo, a Voice
-Preview Edition, an iPad or an Android tablet.
-**Choose another** for most other Echos, your existing dashboards, alarms, AirPlay or add-ons. Igor is also the youngest of them.
-
-[The full comparison](https://www.bruhautomation.com/igor/compare/) has more features, notes on what "partly" means, and which one to choose when.
-Something wrong here? [Open an issue](https://github.com/bruhautomation/igor/issues).
+[The full comparison](https://www.bruhautomation.com/igor/compare/) has every device and feature, and what Igor lacks.
 
 ## Build it
 
