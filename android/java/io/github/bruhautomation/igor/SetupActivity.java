@@ -98,7 +98,8 @@ public final class SetupActivity extends Activity {
 
         TextView go = button("Open the panel", true);
         go.setOnClickListener(v -> {
-            Prefs.of(this).edit().putBoolean("met", true).apply();
+            Prefs.of(this).edit().putBoolean("met", true).putBoolean("demo", false).apply();
+            if (IgorService.core != null) IgorService.core.again();
             startActivity(PanelActivity.open(this));
             finish();
         });
@@ -106,6 +107,17 @@ public final class SetupActivity extends Activity {
         p.topMargin = px(24);
         page.addView(go, p);
         page.addView(space(text("Home Assistant finds the device by itself: Settings, Devices & services. Version " + version() + ".", 13, SOFT, false), 14, 0));
+
+        TextView demo = button("Try a demo without Home Assistant", false);
+        demo.setOnClickListener(v -> {
+            Prefs.of(this).edit().putBoolean("met", true).putBoolean("demo", true).apply();
+            if (IgorService.core != null) IgorService.core.again();
+            startActivity(PanelActivity.open(this));
+            finish();
+        });
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, px(52));
+        dp.topMargin = px(12);
+        page.addView(demo, dp);
     }
 
     /** Whether it is offered as a home app. */

@@ -110,8 +110,14 @@ final class Core {
                 File models = unpack();
                 File state = new File(c.getFilesDir(), "state");
                 state.mkdirs();
-                ProcessBuilder b = new ProcessBuilder(c.getApplicationInfo().nativeLibraryDir + "/libigord.so",
-                    "-helper", "@" + name, "-state", state.getPath(), "-models", models.getPath(), "-web", ":8080");
+                java.util.ArrayList<String> args = new java.util.ArrayList<>();
+                args.add(c.getApplicationInfo().nativeLibraryDir + "/libigord.so");
+                args.add("-helper"); args.add("@" + name);
+                args.add("-state"); args.add(state.getPath());
+                args.add("-models"); args.add(models.getPath());
+                args.add("-web"); args.add(":8080");
+                if (Prefs.demo(c)) args.add("-demo");
+                ProcessBuilder b = new ProcessBuilder(args);
                 b.redirectErrorStream(true).directory(c.getFilesDir());
                 Map<String, String> env = b.environment();
                 env.put("TZ", TimeZone.getDefault().getID());

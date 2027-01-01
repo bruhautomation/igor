@@ -14,6 +14,8 @@ final class Prefs {
     static boolean muted(Context c) { return of(c).getBoolean("muted", false); }
     /** Whether the first page was seen. */
     static boolean met(Context c) { return of(c).getBoolean("met", false); }
+    /** Whether the panel is being shown without a Home Assistant, for a first look. */
+    static boolean demo(Context c) { return of(c).getBoolean("demo", false); }
 
     private Prefs() {}
 }

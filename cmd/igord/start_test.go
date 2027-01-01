@@ -12,7 +12,7 @@ func TestStart(t *testing.T) {
 		end := make(chan error, 1)
 		ctx, stop := context.WithCancel(t.Context())
 		go func() {
-			end <- run(ctx, "", "", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "")
+			end <- run(ctx, "", "", t.TempDir(), "../../base/models", "127.0.0.1:0", "127.0.0.1:0", "", kind, "", "", false)
 		}()
 		select {
 		case err := <-end:

@@ -54,6 +54,7 @@ public final class PanelActivity extends Activity {
         IgorService.start(this);
         waits = 0;
         join();
+        if (!Prefs.demo(this)) Updates.maybeAsk(this);
     }
 
     /** The service makes the core a moment after it was asked to start. */
