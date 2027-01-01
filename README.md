@@ -131,7 +131,7 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 
 | | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| Your AI assistant changes its settings and panels while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Your voice agent changes settings, panels, faces, themes and sounds while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Any AI agent can make its screens, themes and sounds | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Change many devices at once, from one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 |
 | Home Assistant's photos, calendars and weather, with no sign-in or token | ✅ | ➖ | ➖ | 🟡 | ➖ | ➖ | ➖ | ➖ |
@@ -155,8 +155,8 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 
 What sets Igor apart:
 
-- **Your voice agent can change it.** Type to brAIn, the assistant that can also answer on Igor, and it changes settings and redraws panels while the screen is on. Out loud, it
-  answers questions about your devices for now.
+- **Your voice agent can change it.** "Make the clock bigger." "Add the porch light to this panel." "Undo that." With brAIn answering on Igor, it changes every setting, panel,
+  face, theme and sound while the screen is on, and asks first when a change could cut a device off.
 - **One manager for all your devices.** Choose several or all of them in Home Assistant, change what you like, and select **Apply** once. See which ones differ.
 - **No keys, tokens or sign-ins.** Choose a room and select **Add**. Home Assistant gives the device its own encryption key.
 

@@ -34,6 +34,19 @@ A panel is the pages a screen shows for a room. Several screens can share one.
 
 Read a panel's text before you change it, change only what was asked, and keep the rest.
 
+## Faces, themes and sounds
+
+A face is a home screen or a screensaver, a theme the colors of everything. Each device keeps its own, and its settings choose
+one: `home.style`, `saver.kind` and `night.saver` a face, `look.theme` a theme. Their ids begin with `own-`.
+
+- `GET /api/guide/faces`, `/themes`, `/sounds`: how one is written. Read it before you write one.
+- `GET /api/gallery`: what is there to choose from: `kind` (face, theme, sounds, panel), `id`, `name`, `about`. `GET /api/gallery/<kind>/<id>` is its `doc`, or the `text` of a panel.
+- `GET /api/looks/<device>`: the faces and themes on a device. `GET /api/looks/<device>/<id>` is the `doc` of one and the names of its `files`.
+- `POST /api/looks/<device>` `{"kind": "face", "id": "own-rings", "like": "rings"}`: brings it there, and does not choose it yet. `like` is one of the gallery, or one on the device: it has its files, such as fonts, and with a `doc` only these. The answer has what a theme wants set as `settings`. `{"id": "own-rings", "gone": true}` takes it away: ask first.
+- `POST /api/looks/<device>/picture`, with the same and `show` (home, saver, night, weather, calendar), `at`, `w` and `h`: a PNG of how it would look there. Nothing changes.
+- `POST /api/gallery/sounds/<id>` `{}`: brings a set of sounds to every device, and answers in `set` which setting is for which.
+- `GET /api/sounds`, `POST /api/sounds` `{"name": "Ding", "wav": "<base64>"}`: sounds of the owner's own, for every device. The `id` is a choice for every setting of a sound.
+
 ## Wake words
 
 `GET /api/words` lists the owner's own wake words: `takes` (recordings), `model` (there is one), `score` (how many of the

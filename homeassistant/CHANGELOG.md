@@ -1,5 +1,12 @@
 # Changes
 
+## 0.9.17
+
+### App
+
+- **brAIn can make and change faces, themes and sounds**, also when you ask one of your voice assistants: it chooses from the gallery, changes a part of what is there,
+  or makes a new one, and looks at a picture first. This needs brAIn 5.13.0.
+
 ## 0.9.16
 
 ### App
