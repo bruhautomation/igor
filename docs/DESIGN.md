@@ -101,6 +101,9 @@ For the Linux and Echo routes, and the PC image:
 - Settings are written rarely, only when they change. Old flash storage is often near the end of its life.
 - Where storage is badly worn, the whole system runs from memory.
 - Wi-Fi reconnects by itself. The device restarts if it is stuck.
+- Many radios stay with the first access point they find, however weak. So when the signal is weaker than −60 dBm, root looks for
+  another of the same network, at first after half a minute and then ever less often, and moves for 10 dB more. When the router is
+  silent for three minutes, it joins anew (`internal/setup/link.go`).
 - A device that knows no network, or finds none it knows within three minutes of its start, opens one of its own (`internal/setup`).
   Losing the Wi-Fi later opens nothing: a router that is off for an hour is no reason to let strangers choose another.
 - Any battery device needs charging limits in its profile. Old batteries kept full and warm can swell.
@@ -121,6 +124,8 @@ How a device starts Igor (`base/`):
 device's own network is open, serves the page that asks for the Wi-Fi, and lets a phone reach nothing else. It also watches the volume
 buttons and does the reset, so both work when the program does not. It tells the program what it does in `/run/igor-setup/state.json`.
 A touch screen lists the networks itself, and asks that same page for them over a socket, so there is one way in for both.
+Once the device is in a network, a second socket, which only the program can open, shows that network, looks for others, starts the
+Wi-Fi again and changes it. A new network is tried first and kept only when it works; otherwise the device goes back and says why.
 The reset removes the settings, what Home Assistant and apps left, and the Wi-Fi. The maker's files for the radio and the sound stay, and
 so does the system: it never writes to a system or start-up partition.
 
@@ -170,7 +175,8 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 
 The Igor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
 changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
-settings page, with the code the device gives to Home Assistant. It also serves the panels and has their editor.
+settings page, with the code the device gives to Home Assistant. Which settings are on which page, and under which heading, is in
+`internal/settings/pages.go`, for the screen, the device's own page and the app alike; the pages are in alphabetical order. It also serves the panels and has their editor.
 
 **One connection, set up once.** Photos, calendars, the weather and live video are not in ESPHome's protocol. A device used to
 sign in to Home Assistant a second time for them. Now the app passes these questions on (`/line/` on port 8098), with a key it

@@ -90,7 +90,7 @@ var lows = func() []float64 {
 	return out
 }()
 
-// Groups are the settings' pages, in order.
+// Groups are what belongs together. Where each one is found is in Pages.
 var Groups = []struct{ ID, Name, Icon, Line string }{
 	{"screensaver", "Screensaver", "image", "What shows when nobody is using it"},
 	{"display", "Display", "sun", "Brightness, colors and rotation"},

@@ -47,7 +47,7 @@ func TestSizes(t *testing.T) {
 				b.shoot(name("panel"))
 				b.tap(b.w/2, b.h-4)
 				b.run(time.Second)
-				for _, g := range settings.Groups {
+				for _, g := range settings.Pages {
 					b.OpenSettings(g.ID)
 					b.run(700 * time.Millisecond)
 					b.shoot(name("set-" + g.ID))

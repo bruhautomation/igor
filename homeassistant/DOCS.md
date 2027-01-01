@@ -94,7 +94,7 @@ the calendar, and the weather for the forecast.
 
 ## Calendars
 
-Choose Home Assistant's calendars under **Calendar**, for the screens that should show them. Each keeps its color from Home
+Choose Home Assistant's calendars under **Home screen**, **Calendar**, for the screens that should show them. Each keeps its color from Home
 Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
 **Next events** under **Home screen** puts the next ones on the home screen, in the styles without a list of their own. Under **Screensaver**, they can be the screensaver, or
 the next event a line on another one. They come through this app. The device looks for changes
@@ -102,7 +102,7 @@ every few minutes, and does not change events.
 
 ## Gestures
 
-Under **Gestures** you choose what taps with one to four fingers, a finger that stays, and swipes do. It is the same on the
+Under **Buttons and gestures** you choose what taps with one to four fingers, a finger that stays, and swipes do. It is the same on the
 clock, on the screensaver and at night. On a screen that rests, a touch wakes it too and presses nothing that is below; when
 the screen was off, one tap only turns it on.
 
@@ -115,9 +115,20 @@ settings say what each direction does.
 A light's slider has two scales. Above 20%, its height is 0 to 100%, in steps of 5%. Below 20% it opens up: the same height is 0 to 20%, one
 percent at a time. Slide back up past the top and it closes again. To turn the light off, swipe down quickly.
 
-**How sliders move**, under **Gestures**, changes this for a screen. **Lights go by your speed** takes big steps for a quick finger and small ones
+**How sliders move**, under **Buttons and gestures**, changes this for a screen. **Lights go by your speed** takes big steps for a quick finger and small ones
 for a slow one. Fixed steps of 1 to 50% hold for lights, blinds and volumes, and for the screen's own volume and brightness. In the panel editor,
 **How it moves** does the same for one slider, dial, blind, player or volume button.
+
+## Wi-Fi
+
+**Wi-Fi and Bluetooth** shows the network each device is in and how strong it is there. **Choose another network** lists those in reach,
+and **Restart the Wi-Fi** leaves the network and joins it again. Both are also on the screen of a device with touch, under **Settings**,
+and on its own web page.
+
+If the new network does not work, such as with a wrong password, the device goes back to the one it was in and says why. A network that
+Home Assistant does not reach also takes the device out of this list.
+
+Where several access points share a name, a device looks for the strongest by itself, and moves when another is clearly better.
 
 ## Sensors
 
@@ -164,7 +175,7 @@ on your devices.
 Under **Wake words** you make one of your own. Write the phrase, select **Record** and choose a device: it chimes, shows the
 phrase, and records you saying it. Twenty recordings by everybody who will use it, from near and far, are a good start.
 **Train** then hands them to a PC in your house, and the finished wake word goes to every device by itself. Choose it under
-**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
+**Settings**, **Voice and intercom**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
 
 The recordings are kept in this app, so they are part of Home Assistant's backups. **Delete** removes a wake word and its
 recordings, and takes it off the devices.

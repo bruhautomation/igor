@@ -22,7 +22,7 @@ in `internal/hw/helper/helper.go`.
 The app is not in Apple's store. The file is not signed: your own Apple account
 does that, through a program for sideloading on a PC or a Mac.
 
-1. Download `Igor-0.9.10.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.10).
+1. Download `Igor-0.9.11.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.11).
 2. Connect the iPad or iPhone, unlock it, and choose **Trust**.
 3. Open the file in a sideloading program, such as [Sideloadly](https://sideloadly.io), and sign in there with your Apple account.
 4. On the device, allow your account under Settings, General, **VPN & Device Management**. From version 16 on, also turn on

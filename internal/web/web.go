@@ -47,6 +47,7 @@ type Server struct {
 	Again   func()                                        // starts the device again
 	Off     func() error                                  // switches it off; nil where that cannot be done
 	Erase   func() error                                  // takes the device back to how it came; nil where that cannot be done
+	Wifi    http.Handler                                  // the network it is in, and other ones; nil where that is not Igor's
 	Door    func(http.ResponseWriter, *http.Request) bool // answers instead, while the device has no network yet
 	Press   *Press                                        // for a device without a screen to show its code on; nil for others
 	Shot    func() *image.RGBA                            // nil without a screen
@@ -205,6 +206,8 @@ type State struct {
 	Erase   bool              `json:"erase,omitempty"` // it can be taken back to how it came
 	Again   bool              `json:"again,omitempty"` // it can be started again
 	Off     bool              `json:"off,omitempty"`   // it can be switched off
+	Wifi    bool              `json:"wifi,omitempty"`  // the network it is in can be changed from here
+	Pages   []Leaf            `json:"pages"`           // where the settings are found
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -212,6 +215,19 @@ type Senses struct {
 	All   []hw.Sense `json:"all"`
 	Night bool       `json:"night"`          // night mode is on
 	Dark  *Dark      `json:"dark,omitempty"` // with a light sensor
+}
+
+// Leaf is one of the settings' pages: which of them are on it, by their keys.
+type Leaf struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Parts []Part `json:"parts"`
+}
+
+// Part is a piece of a page.
+type Part struct {
+	settings.Section
+	Keys []string `json:"keys"`
 }
 
 // Dark is whether the room counts as dark.
@@ -248,6 +264,24 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			groups = append(groups, o)
 		}
 	}
+	var pages []Leaf
+	for _, p := range settings.Pages {
+		o := Leaf{ID: p.ID, Name: p.Name}
+		for _, part := range p.Parts {
+			var keys []string
+			for _, d := range s.Set.Defs() {
+				if d.Section() == part.ID && (all || s.Set.Shown(d)) {
+					keys = append(keys, d.Key)
+				}
+			}
+			if len(keys) > 0 {
+				o.Parts = append(o.Parts, Part{part, keys})
+			}
+		}
+		if len(o.Parts) > 0 {
+			pages = append(pages, o)
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	var glass [2]int
 	if s.Glass != nil {
@@ -275,7 +309,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if through {
 		house = "" // it is the app's, and nothing to sign in to
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil})
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil, s.Wifi != nil, pages})
 }
 
 // set changes a setting, or many.
@@ -438,6 +472,10 @@ func (s *Server) Handler() http.Handler {
 		}))
 	}
 	// Whoever has no code yet may ask how to show that the device is theirs.
+	if s.Wifi != nil {
+		mux.HandleFunc("GET /api/wifi", only(s.Wifi.ServeHTTP))
+		mux.HandleFunc("POST /api/wifi/{what}", only(s.Wifi.ServeHTTP))
+	}
 	mux.HandleFunc("POST /api/mine", s.mine)
 	mux.HandleFunc("GET /api/mine", s.mine)
 	mux.HandleFunc("POST /api/find", only(func(http.ResponseWriter, *http.Request) {

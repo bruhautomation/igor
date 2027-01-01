@@ -65,17 +65,25 @@ const head = "ctrl_interface=/run/wpa_supplicant\n"
 
 var blocks = regexp.MustCompile(`(?ms)^[ \t]*network=\{.*?^[ \t]*\}[ \t]*\n?`)
 
+// in is whether a block of the file is for the network with this name.
+func (c Choice) in(block string) bool {
+	id := hex.EncodeToString([]byte(c.Name))
+	for _, l := range strings.Split(block, "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(l), "ssid="); ok && (strings.EqualFold(v, id) || v == `"`+c.Name+`"`) {
+			return true
+		}
+	}
+	return false
+}
+
 // with is a file of networks with this one in it too, in place of an older one of the same name.
 func with(file string, c Choice) string {
 	if strings.TrimSpace(file) == "" {
 		file = head
 	}
-	id := hex.EncodeToString([]byte(c.Name))
 	file = blocks.ReplaceAllStringFunc(file, func(b string) string {
-		for _, l := range strings.Split(b, "\n") {
-			if v, ok := strings.CutPrefix(strings.TrimSpace(l), "ssid="); ok && (strings.EqualFold(v, id) || v == `"`+c.Name+`"`) {
-				return ""
-			}
+		if c.in(b) {
+			return ""
 		}
 		return b
 	})

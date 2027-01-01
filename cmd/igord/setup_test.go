@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/igor/internal/setup"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // ether is a radio with one network, which wants one password.
@@ -43,6 +44,11 @@ func (e *ether) Keep() error        { e.with(func() { e.kept = e.tried.Name }); 
 func (e *ether) Drop()              { e.with(func() { e.tried = nil }) }
 func (e *ether) Why() string        { return "The password was not right." }
 func (e *ether) Refused() bool      { return true }
+func (e *ether) Link() setup.Link   { return setup.Link{Name: e.kept, Address: e.Address()} }
+func (e *ether) Again()             {}
+func (e *ether) Nearer() string     { return "" }
+func (e *ether) Move(string) bool   { return false }
+func (e *ether) Answers() bool      { return true }
 
 // What is chosen on the screen gets to root, and what root says gets to the screen.
 func TestChosenHere(t *testing.T) {
@@ -102,5 +108,17 @@ func TestChosenHere(t *testing.T) {
 	<-done
 	if air.kept != "Home" {
 		t.Error("it is not in the network")
+	}
+
+	// In it, the settings ask at the other door.
+	ownWas := ownAt
+	ownAt = filepath.Join(dir, "own")
+	defer func() { ownAt = ownWas }()
+	g.web = &web.Server{Wifi: toOwn()}
+	if b, err := g.own("GET", "/api/wifi", nil); err != nil || !strings.Contains(string(b), `"name":"Home"`) {
+		t.Errorf("%s %v", b, err)
+	}
+	if _, err := g.own("POST", "/api/wifi/join", []byte(`{"Name":"Home","Password":"short"}`)); err == nil || err.Error() != "A Wi-Fi password has 8 to 63 characters." {
+		t.Error("the screen is not told why:", err)
 	}
 }

@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"html"
 	"io"
 	"log/slog"
@@ -36,7 +35,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js plug.js words.js search.js house.js sounds.js news.js icon.svg
+//go:embed style.css app.js panels.js plug.js wifi.js words.js search.js house.js sounds.js news.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -200,10 +199,15 @@ func (p *Panel) ask(ctx context.Context, f Found, method, path string, body any)
 		return nil, errors.New("it stopped answering")
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("it said: %s", strings.TrimSpace(string(b[:min(len(b), 200)])))
+		return nil, refused(strings.TrimSpace(string(b[:min(len(b), 200)])))
 	}
 	return b, nil
 }
+
+// refused is what a device said instead of doing it.
+type refused string
+
+func (r refused) Error() string { return "it said: " + string(r) }
 
 // enter gives a device its code, and keeps what it gives back.
 func (p *Panel) enter(ctx context.Context, f Found) error {
@@ -284,19 +288,26 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	p.known = known
 	p.mu.Unlock()
-	var tabs []string // in their order
-	lines := map[string]string{}
-	for _, g := range settings.Groups {
-		tabs, lines[g.ID] = append(tabs, g.ID), g.Line
+	type leaf struct {
+		ID    string             `json:"id"`
+		Name  string             `json:"name"`
+		Line  string             `json:"line"`
+		Parts []settings.Section `json:"parts"`
 	}
+	var book []leaf // the pages, in their order
+	for _, p := range settings.Pages {
+		book = append(book, leaf{p.ID, p.Name, p.Line, p.Parts})
+	}
+	where := map[string]string{} // the part each setting is in, whatever version a device has
 	var order []string
 	for _, d := range settings.List {
+		where[d.Key] = d.Section()
 		order = append(order, d.Key)
 		if k := map[string]string{"voice.word": agent, "voice.word2": agent2, "voice.follow": pause}[d.Key]; k != "" {
 			order = append(order, k)
 		}
 	}
-	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version, "house": p.standards(), "usual": usual()})
+	answer(w, map[string]any{"devices": out, "book": book, "where": where, "order": order, "version": p.Version, "house": p.standards(), "usual": usual()})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -456,7 +467,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(first)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "wifi.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -547,6 +558,9 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
 	})
+	// The network a device is in, and another one.
+	mux.HandleFunc("GET /api/wifi/{id}", p.wifi)
+	mux.HandleFunc("POST /api/wifi/{id}/{what}", p.wifi)
 	// Where to sign a device in to Home Assistant: the page is Home Assistant's own.
 	mux.HandleFunc("POST /api/signin/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := p.device(r.PathValue("id"))

@@ -1,5 +1,17 @@
 # Changes
 
+## 0.9.11
+
+### App
+
+- **Wi-Fi settings.** See which network a device is in and how strong it is there, choose another one, or restart the Wi-Fi.
+- **Fewer settings pages, in alphabetical order.** Related pages are one page now, with headings.
+
+### Devices
+
+- **Wi-Fi settings on the touch screen and on the device's own web page.** A network that does not work is given up, and the device goes back to the one it was in.
+- **A device moves to the strongest access point of its network by itself**, and joins anew when the router no longer answers.
+
 ## 0.9.10
 
 ### App

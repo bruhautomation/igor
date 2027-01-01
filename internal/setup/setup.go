@@ -35,6 +35,7 @@ type State struct {
 	Waits   bool   `json:"waits,omitempty"` // it was asked to leave, and first sees an update through
 	Power   bool   `json:"power,omitempty"` // it can be asked to start the device again, or to switch it off
 	Looks   bool   `json:"looks,omitempty"` // and to look for networks once more
+	Wifi    bool   `json:"wifi,omitempty"`  // it can be asked for another network while it is in one
 }
 
 // Dir is where the state and the page are.
@@ -59,6 +60,11 @@ type Radio interface {
 	Drop()                  // it is not
 	Why() string            // what the radio says about a try that did not work
 	Refused() bool          // the password was wrong: more waiting changes nothing
+	Link() Link             // the network it is in
+	Again()                 // leaves it, and looks for what it knows or what Try said
+	Nearer() string         // where the same network is clearly stronger, or ""
+	Move(to string) bool    // goes there
+	Answers() bool          // whether the router is reached
 }
 
 // Times are how long it waits for what.
@@ -94,6 +100,10 @@ type Setup struct {
 	here  time.Time // when somebody last looked at the networks
 	asked chan Choice
 	again chan struct{}
+
+	radio sync.Mutex // held by whoever does something with it while it is in a network
+	taken bool       // its own network is there, or about to be
+	wifi  Wifi       // what the settings are told
 }
 
 // Is changes what everybody is told.
@@ -125,7 +135,7 @@ func (s *Setup) Now() (State, []Network) {
 
 // Begin makes it ready; Run does it.
 func (s *Setup) Begin() error {
-	s.asked, s.again, s.is.Power = make(chan Choice, 1), make(chan struct{}, 1), true
+	s.asked, s.again, s.is.Power, s.is.Wifi = make(chan Choice, 1), make(chan struct{}, 1), true, true
 	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}
@@ -195,6 +205,9 @@ func (s *Setup) Run(ctx context.Context) {
 	if known && s.arrives(ctx, s.Times.First) {
 		return
 	}
+	if !s.takes(ctx) { // somebody was faster, in the settings
+		return
+	}
 	trouble := ""
 	for ctx.Err() == nil {
 		near := s.Radio.Scan()
@@ -246,7 +259,10 @@ func (s *Setup) Run(ctx context.Context) {
 		}
 		s.Radio.Drop()
 	}
-	s.Is(func(is *State) { *is = State{Reset: is.Reset, Erasing: is.Erasing, Power: is.Power} })
+	s.Is(func(is *State) { *is = State{Reset: is.Reset, Erasing: is.Erasing, Power: is.Power, Wifi: is.Wifi} })
+	s.mu.Lock()
+	s.taken = false
+	s.mu.Unlock()
 }
 
 // What comes after its own network was there.

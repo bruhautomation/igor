@@ -39,18 +39,12 @@ func (s *Setup) Handler() http.Handler {
 		}
 	})
 	mux.HandleFunc("POST /setup/join", func(w http.ResponseWriter, r *http.Request) {
-		var c Choice
-		if r.Header.Get("X-Igor") == "" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&c) != nil {
+		if r.Header.Get("X-Igor") == "" {
 			http.Error(w, "no", http.StatusBadRequest)
 			return
 		}
-		_, near := s.Now()
-		c.SAE = false
-		for _, n := range near {
-			c.SAE = c.SAE || n.Name == c.Name && n.SAE
-		}
-		if err := c.Good(); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		c, ok := s.choice(w, r)
+		if !ok {
 			return
 		}
 		if !s.Join(c) {

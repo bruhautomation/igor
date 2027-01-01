@@ -22,7 +22,7 @@ button.go{background:var(--accent);color:var(--on);font-weight:600}button:disabl
 button.link{background:none;padding:.2rem .3rem;color:var(--accent)}button.soft{padding:.35rem .8rem;font-size:.9rem}
 button.icon{background:none;padding:.3rem;width:2.1rem;height:2.1rem;color:var(--dim);display:inline-grid;place-items:center}button.icon:hover,button.icon[aria-expanded=true]{color:var(--text);background:var(--quiet)}
 .icon svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-select,input[type=text],input[type=search],input[type=time]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;max-width:100%}
+select,input[type=text],input[type=search],input[type=time],input[type=password]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;max-width:100%}
 input[type=checkbox]{accent-color:var(--accent);width:1.15rem;height:1.15rem;margin:0;flex:none}
 input[type=range]{accent-color:var(--accent);width:11rem;max-width:100%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -174,3 +174,9 @@ dialog form{display:grid;gap:.9rem}dialog label{display:grid;gap:.25rem}dialog .
 .sounds .playat{display:flex;gap:.6rem;align-items:center}.tunes{max-height:min(26rem,50vh);overflow-y:auto;border:1px solid var(--line);border-radius:12px;scrollbar-width:thin}.tunes h3{margin:0;padding:.45rem .8rem;font-size:.8rem;font-weight:600;color:var(--dim);background:var(--bg);position:sticky;top:0;z-index:1}
 .tune{display:flex;gap:.3rem;align-items:center;padding:.1rem .4rem}.tune .gap{width:2.1rem;flex:none}.tune .icon{flex:none}.tune .name{flex:1;min-width:0;display:flex;gap:.6rem;align-items:center;justify-content:space-between;background:none;text-align:left;padding:.5rem .4rem}.tune button.name:hover{background:var(--quiet)}.tune.on{background:var(--soft)}.tune.on .name{font-weight:600}.tune.on svg{color:var(--accent)}
 .mine{padding:.6rem;display:grid;gap:.2rem;justify-items:stretch}.mine>span{padding:.4rem}.mine>p:empty{display:none}.mine .name small{display:block}.tune input{flex:1;min-width:0}.soft.bad{color:var(--bad)}#tune-said:empty{display:none}
+h2.of{font-size:1.12rem;margin:1.7rem 0 .7rem .2rem}#main>h2.of:first-of-type{margin-top:.4rem}
+.air{padding:1rem;margin-bottom:.8rem;display:grid;gap:.8rem}.air h3{margin:0;font-size:1rem;font-weight:600}.air [hidden]{display:none}.air .line{margin:0;justify-content:flex-start}.air .bad{margin-top:.5rem}
+.net{display:flex;align-items:center;gap:.8rem}.net small{display:block}.net>span:last-child{min-width:0;overflow-wrap:anywhere}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:1.25rem;flex:none}.bars i{width:4px;border-radius:2px;background:var(--line);height:35%}.bars i:nth-child(2){height:55%}.bars i:nth-child(3){height:78%}.bars i:nth-child(4){height:100%}.bars i.on{background:var(--accent)}
+.nets{display:grid;gap:.3rem;border-top:1px solid var(--line);padding-top:.8rem}.nets>button{display:flex;align-items:center;gap:.8rem;text-align:left;width:100%}.nets>button>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.nets>p:empty{display:none}.nets .line{margin-top:.4rem}
+.netform{display:grid;gap:.7rem;border-top:1px solid var(--line);padding-top:.8rem;max-width:26rem}.netform label{display:grid;gap:.25rem}.netform label.tick{display:flex;align-items:center;gap:.5rem}.netform input[type=text],.netform input[type=password]{width:100%}

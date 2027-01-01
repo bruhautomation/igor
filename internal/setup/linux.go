@@ -286,7 +286,7 @@ func (w *Wlan) Steady() {
 
 func (w *Wlan) Keep() error {
 	was, _ := os.ReadFile(w.File)
-	return w.save(w.as(with(string(was), w.last)))
+	return w.save(prefer(w.as(with(string(was), w.last)), w.last.Name))
 }
 
 func (w *Wlan) save(text string) error {
@@ -317,6 +317,58 @@ func (w *Wlan) save(text string) error {
 func (w *Wlan) Why() string {
 	b, _ := os.ReadFile("/run/wpa.log")
 	return why(string(b), w.last.Name)
+}
+
+func (w *Wlan) Link() Link {
+	l := linked(run("iw", "dev", w.Card, "link"))
+	l.Address = w.Address()
+	return l
+}
+
+// Again ends what base/init started, which starts it once more.
+func (w *Wlan) Again() {
+	_ = os.Remove("/run/wpa.log")
+	run("killall", "wpa_supplicant")
+	run("killall", "udhcpc")
+	run("ifconfig", w.Card, "0.0.0.0") // the old address is no sign of being in the new network
+}
+
+func (w *Wlan) Nearer() string {
+	return better(spots(run("iw", "dev", w.Card, "scan")), w.Link(), w.Low)
+}
+
+func (w *Wlan) Move(to string) bool {
+	if !strings.Contains(run("wpa_cli", "-p", "/run/wpa_supplicant", "-i", w.Card, "roam", to), "OK") {
+		return false
+	}
+	for range 20 {
+		time.Sleep(500 * time.Millisecond)
+		if w.Link().at == to {
+			return true
+		}
+	}
+	return false
+}
+
+// Answers asks the router, and believes that it is away only when not even its hardware address is known any more: some
+// do not answer to this.
+func (w *Wlan) Answers() bool {
+	b, _ := os.ReadFile("/proc/net/route")
+	to := gateway(string(b), w.Card)
+	if to == "" {
+		return true
+	}
+	said := run("ping", "-c", "3", "-W", "2", to)
+	if !strings.Contains(said, "transmitted") || strings.Contains(said, "bytes from") {
+		return true
+	}
+	b, _ = os.ReadFile("/proc/net/arp")
+	for _, l := range strings.Split(string(b), "\n") {
+		if f := strings.Fields(l); len(f) > 2 && f[0] == to {
+			return f[2] != "0x0"
+		}
+	}
+	return false
 }
 
 // Refused is whether the password was the reason.
@@ -406,6 +458,19 @@ func (s *Setup) Doors(ctx context.Context, user int) error {
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { <-ctx.Done(); _ = srv.Close() }()
 	go func() { _ = srv.Serve(l) }()
+	p = filepath.Join(s.Dir, "own")
+	_ = os.Remove(p)
+	o, err := net.Listen("unix", p)
+	if err != nil {
+		return err
+	}
+	if err := os.Chown(p, user, user); err != nil {
+		slog.Warn("What the settings ask for belongs to nobody", "err", err)
+	}
+	_ = os.Chmod(p, 0o600)
+	own := &http.Server{Handler: s.Own(ctx), ReadHeaderTimeout: 10 * time.Second}
+	go func() { <-ctx.Done(); _ = own.Close() }()
+	go func() { _ = own.Serve(o) }()
 	return nil
 }
 

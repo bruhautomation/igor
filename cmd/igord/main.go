@@ -251,6 +251,9 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	if sim == "" {
 		g.web.Door, g.web.Erase, g.web.Off = g.door(), g.root(in, setup.AskErase), g.root(in, setup.AskOff)
 		g.reboot = g.root(in, setup.AskRestart)
+		if in != "" {
+			g.web.Wifi = g.nets()
+		}
 		g.web.Again = func() { time.AfterFunc(700*time.Millisecond, g.restart) }
 	}
 	if err := g.web.Setup(state); err != nil {
@@ -271,6 +274,9 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		do.Live = g.watchLive()
 		if g.web.Erase != nil {
 			do.Erase = func() { _ = g.web.Erase() }
+		}
+		if g.web.Wifi != nil {
+			do.Net = func(what string, c setup.Choice) { go g.net(what, c) }
 		}
 		if g.web.Off != nil {
 			do.Off = func() { _ = g.web.Off() }

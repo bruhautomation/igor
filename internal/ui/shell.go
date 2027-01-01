@@ -63,6 +63,7 @@ type Model struct {
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
 	Senses    []hw.Sense  // what it measures, while somebody looks at that
+	Wifi      *setup.Wifi // the network it is in, while somebody looks at that; nil until it is known
 	Rooms     []string    // Home Assistant's, while somebody chooses one
 }
 
@@ -95,6 +96,8 @@ type Do struct {
 	Act      func(what string)  // what needs no screen: talk, mute, play, stop, restart
 	Join     func(setup.Choice) // brings it into a network; nil where that cannot be done
 	Networks func(look bool)    // has Nets made anew, and looks for them once more before
+	// Net has Wifi made anew. Before, it does what is asked for: look, again or join; nil where that cannot be done.
+	Net func(what string, c setup.Choice)
 }
 
 // Photo is one ready to be shown.
@@ -194,6 +197,8 @@ type Shell struct {
 	lastTap   time.Time
 	hud       hud
 	group     string // the settings page that is up
+	seek      string // the part of it somebody came for
+	roams     bool   // another network is being chosen there
 	roll      float64
 	rollMost  float64
 	fling     float64
@@ -207,6 +212,7 @@ type Shell struct {
 	sure      time.Time // until then a second touch forgets Home Assistant
 	surer     time.Time // and until then one erases everything
 	surest    time.Time // and until then one switches it off
+	surely    time.Time // and until then one starts the Wi-Fi again
 	anew      time.Time // and until then one starts it again
 	motionAt  time.Time
 	motionWas hw.Turn
@@ -586,6 +592,10 @@ func (s *Shell) beat() {
 	if s.group == "sensors" && s.setting.to == 1 && s.Do.Measure != nil && now.Sub(s.measured) > time.Second {
 		s.measured = now
 		s.Do.Measure()
+	}
+	if s.group == "wifi" && s.setting.to == 1 && s.Do.Net != nil && now.Sub(s.measured) > 1500*time.Millisecond {
+		s.measured = now
+		s.Do.Net("", setup.Choice{})
 	}
 	idle := now.Sub(s.touched)
 	busy := s.Voice.Phase != voice.Idle || s.Ringing != "" || s.Call.Phase != kin.Off || len(s.fingers) > 0 || s.splash != nil

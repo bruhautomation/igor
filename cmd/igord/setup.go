@@ -126,6 +126,77 @@ func (g *igor) tell(path string, body any) {
 	}
 }
 
+// ownAt is where root answers what only this program asks it: see setup.Own.
+var ownAt = filepath.Join(setup.Dir, "own")
+
+// nets hands on what is asked about the Wi-Fi; nil where that is not root's to change.
+func (g *igor) nets() http.Handler {
+	if is, ok := g.rooted(); !ok || !is.Wifi {
+		return nil
+	}
+	return toOwn()
+}
+
+func toOwn() http.Handler {
+	return &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) { r.Out.URL.Scheme, r.Out.URL.Host = "http", "own" },
+		Transport: &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", ownAt)
+		}},
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			slog.Warn("Nobody answers for the Wi-Fi", "err", err)
+			http.Error(w, "That did not work. Try again.", http.StatusBadGateway)
+		},
+	}
+}
+
+// net is that for the screen.
+func (g *igor) net(what string, c setup.Choice) {
+	said := ""
+	if what != "" {
+		b, _ := json.Marshal(c)
+		if _, err := g.own(http.MethodPost, "/api/wifi/"+what, b); err != nil {
+			said = err.Error()
+		}
+	}
+	var is setup.Wifi
+	b, err := g.own(http.MethodGet, "/api/wifi", nil)
+	if err == nil {
+		err = json.Unmarshal(b, &is)
+	}
+	g.post(func(s *ui.Shell) {
+		if err == nil {
+			s.Wifi = &is
+		}
+		if said != "" {
+			s.Say("info", said)
+		}
+	})
+}
+
+// own asks for it in the program itself.
+func (g *igor) own(method, path string, body []byte) ([]byte, error) {
+	r, err := http.NewRequestWithContext(g.ctx, method, path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	w := &answer{code: http.StatusOK, head: http.Header{}}
+	if g.web.Wifi.ServeHTTP(w, r); w.code != http.StatusOK {
+		return nil, errors.New(strings.TrimSpace(w.String()))
+	}
+	return w.Bytes(), nil
+}
+
+// answer is what comes back.
+type answer struct {
+	bytes.Buffer
+	code int
+	head http.Header
+}
+
+func (a *answer) Header() http.Header { return a.head }
+func (a *answer) WriteHeader(c int)   { a.code = c }
+
 // pageAt is where root's page answers.
 var pageAt = filepath.Join(setup.Dir, "page")
 
@@ -158,17 +229,23 @@ func (g *igor) door() func(http.ResponseWriter, *http.Request) bool {
 	}
 }
 
-// root has root do something; nil where there is nobody to do it. A system from before 0.9.7 only knows how to erase.
-func (g *igor) root(in, what string) func() error {
-	if in == "" {
-		return nil
-	}
+// rooted is what root can do, and whether it is there.
+func (g *igor) rooted() (setup.State, bool) {
 	is, ok := setup.Read(setup.Dir)
 	for i := 0; !ok && i < 20 && !g.rootless; i++ { // both start at the same time
 		time.Sleep(100 * time.Millisecond)
 		is, ok = setup.Read(setup.Dir)
 	}
 	g.rootless = !ok
+	return is, ok
+}
+
+// root has root do something; nil where there is nobody to do it. A system from before 0.9.7 only knows how to erase.
+func (g *igor) root(in, what string) func() error {
+	if in == "" {
+		return nil
+	}
+	is, ok := g.rooted()
 	if !ok || what != setup.AskErase && !is.Power || what == setup.AskOff && g.dev.Power == nil {
 		return nil
 	}

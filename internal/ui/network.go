@@ -17,6 +17,7 @@ type wanted struct {
 	named bool // the name is known: now comes the password
 	other bool // nobody saw it, so nobody knows whether it has one
 	show  bool // the password can be read
+	here  bool // it was chosen in the settings, while the device is in a network
 }
 
 func (n *wanted) title() string {
@@ -60,13 +61,13 @@ func (w *writing) type_(k string) {
 // want opens the keyboard for a network, or joins it when there is nothing to write.
 func (s *Shell) want(n *wanted, lock bool) {
 	if n.named && !lock {
-		s.join(setup.Choice{Name: n.name})
+		s.join(setup.Choice{Name: n.name}, n.here)
 		return
 	}
 	s.typing = &writing{net: n}
 	s.roll, s.fling, s.rollMost = 0, 0, 0
 	s.setting.to = 1
-	if s.Do.Networks != nil {
+	if s.Do.Networks != nil && !n.here {
 		s.Do.Networks(false) // somebody is here: it does not go looking for others meanwhile
 	}
 }
@@ -75,24 +76,30 @@ func (s *Shell) want(n *wanted, lock bool) {
 func (s *Shell) answered() {
 	w := s.typing
 	if !w.net.named {
-		s.want(&wanted{name: strings.TrimSpace(string(w.text)), named: true, other: true}, true)
+		s.want(&wanted{name: strings.TrimSpace(string(w.text)), named: true, other: true, here: w.net.here}, true)
 		return
 	}
 	c := setup.Choice{Name: w.net.name, Password: string(w.text)}
+	here := w.net.here
 	s.unwrite()
-	s.join(c)
+	s.join(c, here)
 }
 
 // unwrite puts the keyboard away. The one for a network goes down as it is, without what was written.
 func (s *Shell) unwrite() {
-	if s.typing == nil || s.typing.net == nil {
+	if s.typing == nil || s.typing.net == nil || s.typing.net.here {
 		s.typing = nil
 		return
 	}
 	s.typing.text, s.setting.to = nil, 0
 }
 
-func (s *Shell) join(c setup.Choice) {
+func (s *Shell) join(c setup.Choice, here bool) {
+	if here {
+		s.roams = false
+		s.net(setup.Joining, c)
+		return
+	}
 	s.Joins.Phase, s.Joins.To, s.Joins.Trouble = setup.Joining, c.Name, "" // it is told so in a moment anyway
 	s.Do.Join(c)
 }
@@ -111,6 +118,35 @@ func strength(dbm int) int {
 		return 2
 	}
 	return 1
+}
+
+// drawNetwork is one of them in a list. say stands in place of whether it wants a password.
+func (s *Shell) drawNetwork(c *paint.Canvas, n setup.Network, id, say string, x, y, wide, tall float32) {
+	k, u := s.look, s.u
+	c.Round(x, y, wide, tall, 22*u, s.press_(k.card, id))
+	room := wide - 110*u
+	if say == "" && !n.Lock {
+		say = "No password"
+	}
+	if say != "" {
+		room -= paint.Width(plain, 22*u, say) + 30*u
+		c.Text(plain, 22*u, say, x+wide-76*u, y+tall/2, 1, k.dim)
+	}
+	c.Text(plain, 29*u, paint.Fit(plain, 29*u, n.Name, room), x+26*u, y+tall/2, 0, k.text)
+	s.signal(c, n.Signal, x+wide-58*u, y+tall/2+13*u, 1, k.text)
+}
+
+// signal shows how strong a network is, standing on y.
+func (s *Shell) signal(c *paint.Canvas, dbm int, x, y, k float32, full paint.Ink) {
+	u := s.u * k
+	for b := range 4 {
+		high := float32(8+6*b) * u
+		ink := full
+		if dbm == 0 || b >= strength(dbm) {
+			ink = s.look.text.At(.22)
+		}
+		c.Round(x+float32(b)*9*u, y-high, 6*u, high, 2*u, ink)
+	}
 }
 
 // drawNetworks is the list of networks, and the code for a phone beside or below it.
@@ -164,21 +200,7 @@ func (s *Shell) drawNetworks() []part {
 		y, id := y+float32(i)*(tall+gap), fmt.Sprint("net", i)
 		parts = append(parts, part{id: id, r: s.box(x, y, wide, tall), key: fmt.Sprint(n.Name, n.Lock, strength(n.Signal), y, tall, s.lit(id)),
 			tap: func() { s.want(&wanted{name: n.Name, named: true}, n.Lock) }, draw: func(c *paint.Canvas) {
-				c.Round(x, y, wide, tall, 22*u, s.press_(k.card, id))
-				room := wide - 110*u
-				if !n.Lock {
-					room -= 150 * u
-					c.Text(plain, 22*u, "No password", x+wide-76*u, y+tall/2, 1, k.dim)
-				}
-				c.Text(plain, 29*u, paint.Fit(plain, 29*u, n.Name, room), x+26*u, y+tall/2, 0, k.text)
-				for b := range 4 {
-					high := float32(8+6*b) * u
-					ink := k.text
-					if b >= strength(n.Signal) {
-						ink = k.text.At(.22)
-					}
-					c.Round(x+wide-58*u+float32(b)*9*u, y+tall/2+13*u-high, 6*u, high, 2*u, ink)
-				}
+				s.drawNetwork(c, n, id, "", x, y, wide, tall)
 			}})
 	}
 	if len(s.Nets) == 0 {

@@ -14,7 +14,7 @@ const plural = (n, w) => n + ' ' + w + (n == 1 ? '' : 's');
 const list = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const same = (a, b) => a.length == b.length && a.every(x => b.includes(x));
 
-let devs = [], pages = [], order = [], lines = {}, near = [], rooms = [], version = '', house = {};
+let devs = [], pages = [], order = [], lines = {}, book_ = [], where = {}, near = [], rooms = [], version = '', house = {};
 let on = new Set, tab = '', fresh = {}, open = new Set; // chosen devices, the page, what is about to change by device, rows shown device by device
 let said = '', busy = false, first = true, adding = '', word = '', only = '', ups = {}, stamp = Date.now();
 
@@ -40,13 +40,14 @@ function set(l, k, v) {
   said = ''; draw();
 }
 let looked = false;
+const leafOf = part => book_.find(p => (p.parts || []).some(x => x.id == part)); // the page a part is on
 async function load() {
   $('again').disabled = true; let r;
   try { r = await fetch('api/devices') } catch { r = null }
   $('again').disabled = false; looked = true;
   if (!r || !r.ok) { $('sub').textContent = r ? await r.text() : 'The panel does not answer.'; draw(); return }
-  const j = await r.json(); pages = j.pages || []; lines = j.lines || {}; order = j.order || []; devs = j.devices; version = j.version; house = j.house || {}; usual = j.usual || {};
-  for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.page = g.name; d.all.set(s.key, s) } }
+  const j = await r.json(); book_ = j.book || []; where = j.where || {}; pages = book_.map(p => p.id); lines = Object.fromEntries(book_.map(p => [p.id, p.line])); order = j.order || []; devs = j.devices; version = j.version; house = j.house || {}; usual = j.usual || {};
+  for (const d of devs) { d.all = new Map; for (const g of d.is ? d.is.groups : []) for (const s of g.settings) { s.group = g.id; s.part = where[s.key] || g.id; const p = leafOf(s.part); s.leaf = p?.id || g.id; s.page = p?.name || g.name; d.all.set(s.key, s) } }
   arrange(); furnish();
   if (first) { for (const d of devs) if (d.is) on.add(d.id); first = false }
   for (const i of [...on]) if (!ups[i] && !devs.some(d => d.id == i && d.is)) { on.delete(i); delete fresh[i] } // one that restarts for an update stays chosen
@@ -145,6 +146,15 @@ function trait(l, sel) {
   if (same(l, sel.filter(d => d.is.model == l[0].is.model))) return l[0].is.model;
   return plural(l.length, 'device');
 }
+// A page: its parts one after another, each with what belongs to it besides the settings.
+function leaf(all, sel) {
+  const p = book_.find(p => p.id == tab), rows = all.filter(m => m.def.leaf == tab && m.see), known = (p?.parts || []).map(x => x.id);
+  return [...(p?.parts || []), { id: '', name: '' }].flatMap(({ id, name }) => {
+    const l = rows.filter(m => id ? m.def.part == id : !known.includes(m.def.part)), more = atHouse ? [] : id == 'about' ? about(sel) : id == 'wifi' ? wifis(sel) : id == 'intercom' && l.length ? [intercom(all, sel)] : [];
+    if (!l.length && !more.length) return [];
+    return [name ? el('h2', { className: 'of', id: 'part-' + id }, name) : null, ...more, ...parts(l, sel)].filter(Boolean);
+  });
+}
 function parts(rows, sel) {
   const by = new Map;
   for (const m of rows) { const k = m.on.map(d => d.id).join(); by.has(k) ? by.get(k).push(m) : by.set(k, [m]) }
@@ -163,7 +173,7 @@ const shape = d => { // of its screen, as it will be held
 const THUMBS = { 'saver.kind': 'saver', 'night.saver': 'nightsaver', 'home.style': 'home', 'clock.face': 'home', 'clock.saver': 'saver', 'voice.look': 'talk' };
 const LOOKS = {
   screensaver: [['saver', 'Screensaver']], display: [['home', 'Home'], ['weather', 'Weather'], ['panel', 'Quick panel'], ['talk', 'Listening']], night: [['nightsaver', 'Screensaver'], ['night', 'In use']],
-  home: [['home', 'Home'], ['weather', 'Weather']], calendar: [['calendar', 'Calendar'], ['home', 'Home']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering']],
+  home: [['home', 'Home'], ['weather', 'Weather'], ['calendar', 'Calendar']], gestures: [['panel', 'Quick panel'], ['home', 'Home']], voice: [['talk', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering']],
 };
 const eye = () => tab == 'camera';
 const RING = [['listen', 'Listening'], ['think', 'Thinking'], ['reply', 'Answering'], ['ring', 'Alarm'], ['mute', 'Microphone off'], ['idle', 'Nothing happens']];
@@ -401,7 +411,7 @@ async function measure() {
 }
 let heardWas = '';
 const heardOf = () => JSON.stringify(chosen().map(d => [d.id, senses[d.id]?.problem || senses[d.id]?.all?.map(s => s.id)])); // which sensors there are
-const groupsOf = l => [...new Map(l.map(m => [m.def.group, m.def.page]))];
+const groupsOf = l => [...new Map(l.map(m => [m.def.leaf, m.def.page]))];
 function sensors(all, sel) {
   const out = [], old = sel.filter(d => senses[d.id]?.problem), known = sel.filter(d => senses[d.id]?.all);
   if (!known.length && !old.length) return [el('section', { className: 'card empty' }, el('p', { className: 'dim' }, 'Asking the devices…'))];
@@ -543,7 +553,7 @@ function differences(to, from) {
     by.set(k, { key: k, def: ref.all.get(k), want, on: l });
   }
   const at = k => { const i = order.indexOf(k); return i < 0 ? 1e3 : i };
-  return { list: [...by.values()].sort((a, b) => pages.indexOf(a.def.group) - pages.indexOf(b.def.group) || at(a.key) - at(b.key)), split };
+  return { list: [...by.values()].sort((a, b) => pages.indexOf(a.def.leaf) - pages.indexOf(b.def.leaf) || at(a.key) - at(b.key)), split };
 }
 function compare() {
   atHouse = false;
@@ -577,7 +587,7 @@ function compare() {
   const d = dialog(true, el('form', {
     onsubmit: e => {
       e.preventDefault(); on = new Set(to.map(t => t.id)); let page = '';
-      for (const x of now_) if (!not.has(x.key)) for (const t of x.on) { const f = fresh[t.id] ||= {}; x.want === now(t, x.key) ? delete f[x.key] : f[x.key] = x.want; if (!Object.keys(f).length) delete fresh[t.id]; page ||= x.def.group }
+      for (const x of now_) if (!not.has(x.key)) for (const t of x.on) { const f = fresh[t.id] ||= {}; x.want === now(t, x.key) ? delete f[x.key] : f[x.key] = x.want; if (!Object.keys(f).length) delete fresh[t.id]; page ||= x.def.leaf }
       if (page) tab = page; said = ''; d.close(); draw();
     }
   }, el('h2', {}, 'Compare devices'), el('p', { className: 'line match' }, 'Make', whom, 'like', like), box,
@@ -587,8 +597,8 @@ function compare() {
 /* all of it */
 function draw() {
   tip(null); lives = []; const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
-  for (const m of all) if (m.see && !groups.some(g => g.id == m.def.group)) groups.push({ id: m.def.group, name: m.def.page });
-  for (const [id, name] of [['sensors', 'Sensors'], ['about', 'About']]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name });
+  for (const m of all) if (m.see && !groups.some(g => g.id == m.def.leaf)) groups.push({ id: m.def.leaf, name: m.def.page });
+  for (const id of ['sensors', 'about', ...(sel.some(d => d.is.wifi) ? ['wifi'] : [])]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name: book_.find(p => p.id == id)?.name || id });
   groups.sort((a, b) => pages.indexOf(a.id) - pages.indexOf(b.id));
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   const quest = $('seek').value.trim();
@@ -602,17 +612,17 @@ function draw() {
     $('main').replaceChildren(
       el('div', { className: 'who' }, el('b', {}, editing(sel)), sel.length > 1 ? el('span', { className: 'dim' }, sel.length < 7 ? list(sel.map(nameOf)) : '') : null),
       ...(atHouse ? [houseHead()] : []),
-      el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.group == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
+      el('nav', { 'aria-label': 'Settings' }, ...groups.map(g => { const n = all.filter(m => m.def.leaf == g.id && m.new).length; return el('button', { 'aria-current': String(g.id == tab), 'data-tip': lines[g.id] || '', onclick: () => { tab = g.id; draw() } }, g.name, n ? el('i', {}, n) : null) })),
       lines[tab] ? el('p', { className: 'dim line' }, lines[tab] + '.') : '',
-      ...(!atHouse && ['screensaver', 'home', 'calendar', 'about'].includes(tab) ? unsigned(sel) : []),
-      ...(atHouse ? [] : tab == 'intercom' ? [intercom(all, sel)] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
-      ...(tab == 'about' ? about(sel) : tab == 'sensors' ? sensors(all, sel) : parts(all.filter(m => m.def.group == tab && m.see), sel)),
+      ...(!atHouse && ['screensaver', 'home', 'about'].includes(tab) ? unsigned(sel) : []),
+      ...(atHouse ? [] : tab == 'night' ? [night(sel)].filter(Boolean) : []),
+      ...(tab == 'sensors' ? sensors(all, sel) : leaf(all, sel)),
       ...(tab == 'battery' && !atHouse ? plugs(sel) : []),
-      ...(tab == 'sounds' ? [ownSounds()].filter(Boolean) : []));
+      ...(tab == 'sound' ? [ownSounds()].filter(Boolean) : []));
     const n = document.querySelector('nav'), c = n.querySelector('[aria-current=true]'); n.scrollLeft = bar;
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
   }
-  view(all, sel, quest); quest ? sensing++ : measure();
+  view(all, sel, quest); quest ? sensing++ : measure(); onAir(quest ? [] : sel);
   const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
   $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
   for (const b of ['drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';

@@ -46,7 +46,7 @@ function wordCard(w) {
     el('header', {}, el('div', {}, el('h2', {}, w.phrase), el('small', {}, goal(w))),
       el('span', { className: 'chip' + (w.model ? ' on' : '') }, w.model ? 'Ready' : 'Not trained yet')),
     state,
-    w.model ? el('p', {}, on.length ? 'In use on ' + list(on.map(nameOf)) + '.' : 'On every device that is up to date. Choose it under Settings, Voice, Wake word.',
+    w.model ? el('p', {}, on.length ? 'In use on ' + list(on.map(nameOf)) + '.' : 'On every device that is up to date. Choose it under Settings, Voice and intercom, Wake word.',
       sc?.of ? ' It hears ' + sc.heard + ' of your ' + plural(sc.of, 'recording') + (sc.other ? ', and wakes by mistake in ' + sc.false + ' of ' + sc.other + ' of other talk' : '') + '.' : '') : null,
     open_ ? recorder(w) : null,
     kinds_(w.takes, 'Recordings of the phrase'), kinds_(w.other, 'Other talk'),

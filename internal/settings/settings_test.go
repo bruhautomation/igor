@@ -14,6 +14,18 @@ func TestList(t *testing.T) {
 	for _, g := range Groups {
 		groups[g.ID] = true
 	}
+	parts := map[string]bool{}
+	for i, p := range Pages {
+		if i > 0 && strings.ToLower(Pages[i-1].Name) > strings.ToLower(p.Name) {
+			t.Errorf("%s comes after %s", p.Name, Pages[i-1].Name)
+		}
+		for _, x := range p.Parts {
+			if parts[x.ID] {
+				t.Errorf("%s is there twice", x.ID)
+			}
+			parts[x.ID] = true
+		}
+	}
 	for _, d := range List {
 		if keys[d.Key] {
 			t.Errorf("%s is there twice", d.Key)
@@ -22,6 +34,9 @@ func TestList(t *testing.T) {
 	}
 	for _, d := range List {
 		if !groups[d.Group] {
+			t.Errorf("%s is on no page", d.Key)
+		}
+		if !parts[d.Section()] {
 			t.Errorf("%s is on no page", d.Key)
 		}
 		if d.Acts {

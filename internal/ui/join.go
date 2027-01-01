@@ -15,7 +15,7 @@ import (
 func (s *Shell) Setting(is setup.State) {
 	was := s.Joins
 	s.Joins = is
-	if is.Phase != setup.Open && s.typing != nil && s.typing.net != nil { // it is too late for what is being written
+	if is.Phase != setup.Open && s.typing != nil && s.typing.net != nil && !s.typing.net.here { // it is too late for what is being written
 		s.unwrite()
 	}
 	if is.Phase != was.Phase && is.Phase != setup.Looking || is.Trouble != was.Trouble && is.Trouble != "" {

@@ -59,7 +59,7 @@ var tips = map[string]string{
 	"night.calls":           "At night this device takes no calls, and stays silent when somebody talks to everyone.",
 	"night.quiet":           "Turns off the clicks of the screen and the sound it makes when it hears you, at night only.",
 
-	"home.style":      "How the home screen is laid out. The styles with a list of events take them from the calendars chosen on the Calendar page, and those with a forecast need the weather below. Timers and music show up in all of them.",
+	"home.style":      "How the home screen is laid out. The styles with a list of events take them from the calendars chosen under Calendar, and those with a forecast need the weather below. Timers and music show up in all of them.",
 	"clock.face":      "How the clock looks on the home screen. Today's plan and The week have a small clock of their own.",
 	"clock.24":        "Writes 18:30 in place of 6:30.",
 	"weather.on":      "Shows the weather on the home screen, and the forecast when you touch it.",

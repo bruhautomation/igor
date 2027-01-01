@@ -38,7 +38,7 @@ for the voices, 67 to check them, 35 for the training. The next training of the 
 
 When it is done, every device gets the model within a minute, and the page says how many of your recordings it hears. Most of
 those were used to train it, so the real test is to say the phrase in your rooms. Then
-choose the phrase under **Settings**, **Voice**, **Wake word**.
+choose the phrase under **Settings**, **Voice and intercom**, **Wake word**.
 
 `--quick` makes a simpler model, to try a phrase out before the long training. That took 14 minutes on the same computer.
 

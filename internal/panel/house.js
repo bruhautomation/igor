@@ -26,7 +26,7 @@ const strays = (d, k, v = now) => { const s = d.all?.get(k); return !!s && !s.ow
 // What differs, as far as it matters: as the device is set, or once it is set like the house.
 const after = (d, k) => strays(d, k) ? house[k] : now(d, k);
 const odd = d => { if (!d.is) return []; const at = k => { const i = order.indexOf(k); return i < 0 ? 1e3 : i };
-  return Object.keys(house).filter(k => strays(d, k) && (shown(d, k, now) || shown(d, k, after))).sort((a, b) => pages.indexOf(d.all.get(a).group) - pages.indexOf(d.all.get(b).group) || at(a) - at(b)) };
+  return Object.keys(house).filter(k => strays(d, k) && (shown(d, k, now) || shown(d, k, after))).sort((a, b) => pages.indexOf(d.all.get(a).leaf) - pages.indexOf(d.all.get(b).leaf) || at(a) - at(b)) };
 
 async function keep(q) {
   let r; try { r = await post('api/house', q) } catch { r = null }

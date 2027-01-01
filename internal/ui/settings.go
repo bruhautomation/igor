@@ -20,10 +20,12 @@ import (
 func (s *Shell) open(group string) {
 	s.touched = s.clock()
 	if group == "" && s.wide() && s.group == "" {
-		group = settings.Groups[0].ID
+		group = settings.Pages[0].ID
 	}
-	if group != "" || !s.wide() {
-		s.group = group
+	if s.roams = false; group != "" || !s.wide() {
+		if s.group, s.seek = s.pageOf(group), group; s.group == group {
+			s.seek = ""
+		}
 	}
 	s.roll, s.fling = 0, 0
 	s.setting.to, s.panel.to = 1, 0
@@ -45,11 +47,33 @@ func (s *Shell) back() {
 	s.setting.to = 0
 }
 
-func (s *Shell) hasGroup(id string) bool {
-	if id == "about" || id == "battery" || id == "sensors" && s.Do.Measure != nil {
-		return true
+// pageOf is the page with this part, or the page itself.
+func (s *Shell) pageOf(id string) string {
+	for _, p := range settings.Pages {
+		if p.ID == id || slices.ContainsFunc(p.Parts, func(t settings.Section) bool { return t.ID == id }) {
+			return p.ID
+		}
 	}
-	return slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Group == id })
+	return id
+}
+
+func (s *Shell) hasPage(p settings.Page) bool {
+	switch p.ID {
+	case "about", "battery":
+		return true
+	case "sensors":
+		return s.Do.Measure != nil
+	}
+	return slices.ContainsFunc(p.Parts, func(t settings.Section) bool { return s.hasPart(t.ID) })
+}
+
+func (s *Shell) hasPart(id string) bool {
+	return id == "wifi" && s.Do.Net != nil || slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Section() == id && s.offers(d) })
+}
+
+// offers is whether a setting has a row now.
+func (s *Shell) offers(d settings.Def) bool {
+	return s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2)
 }
 
 func clockOf(m float64, day bool) string {
@@ -77,13 +101,13 @@ func (s *Shell) drawSettings() []image.Rectangle {
 		listW = w - listX
 	}
 	if s.wide() && s.group == "" {
-		s.group = settings.Groups[0].ID
+		s.group = settings.Pages[0].ID
 	}
 
-	// the groups
-	group := func(i int, g struct{ ID, Name, Icon, Line string }, x, y, gw, gh float32, lines bool) part {
+	// the pages
+	group := func(i int, g settings.Page, x, y, gw, gh float32, lines bool) part {
 		return part{id: "g" + g.ID, r: s.box(x, y, gw, gh), key: fmt.Sprint(s.group == g.ID, s.lit("g"+g.ID), y), roll: lines, tap: func() {
-			s.group, s.roll, s.fling = g.ID, 0, 0
+			s.group, s.roll, s.fling, s.roams = g.ID, 0, 0, false
 		}, draw: func(c *paint.Canvas) {
 			here := s.group == g.ID
 			if here {
@@ -104,10 +128,17 @@ func (s *Shell) drawSettings() []image.Rectangle {
 				c.Icon("right", x+gw-38*u, y+gh/2, 30*u, k.dim)
 				return
 			}
-			c.Text(map[bool]paint.Face{true: bold, false: plain}[here], 27*u, g.Name, x+78*u, y+gh/2, 0, k.text)
+			face, size := plain, 27*u
+			if here {
+				face = bold
+			}
+			if wide := paint.Width(bold, size, g.Name); wide > gw-94*u { // a long name gets smaller, not cut
+				size *= (gw - 94*u) / wide
+			}
+			c.Text(face, size, g.Name, x+78*u, y+gh/2, 0, k.text)
 		}}
 	}
-	groups := slices.DeleteFunc(slices.Clone(settings.Groups), func(g struct{ ID, Name, Icon, Line string }) bool { return !s.hasGroup(g.ID) })
+	groups := slices.DeleteFunc(slices.Clone(settings.Pages), func(p settings.Page) bool { return !s.hasPage(p) })
 	if s.wide() {
 		pitch := min(80*u, (h-headH-24*u)/float32(max(len(groups), 1)))
 		for i, g := range groups {
@@ -128,7 +159,7 @@ func (s *Shell) drawSettings() []image.Rectangle {
 		}
 		_ = tall
 	}
-	pad := 28 * u
+	pad, sought := 28*u, 0.
 	if s.group == "" {
 		for i, g := range groups {
 			row(group(i, g, pad, y, w-2*pad, 116*u, true), 0)
@@ -151,16 +182,41 @@ func (s *Shell) drawSettings() []image.Rectangle {
 		if s.group == "sensors" {
 			y += s.senseRows(x, y, rw, row)
 		}
-		for _, d := range s.Set.Defs() {
-			if d.Group == s.group && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
-				y += s.settingRow(d, x, y, rw, row) + 14*u
+		for _, p := range groups {
+			if p.ID != s.group {
+				continue
 			}
-		}
-		if s.group == "about" {
-			y += s.aboutRows(x, y, rw, row)
+			for _, t := range p.Parts {
+				if t.ID != "about" && !s.hasPart(t.ID) {
+					continue
+				}
+				if s.seek == t.ID && y > top {
+					sought = float64(y - top)
+				}
+				if t.Name != "" {
+					y += s.heading(t.ID, t.Name, x, y, rw, row)
+				}
+				if t.ID == "wifi" && s.Do.Net != nil {
+					y += s.wifiRows(x, y, rw, row)
+				}
+				for _, d := range s.Set.Defs() {
+					if d.Section() == t.ID && s.offers(d) {
+						y += s.settingRow(d, x, y, rw, row) + 14*u
+					}
+				}
+				if t.ID == "about" {
+					y += s.aboutRows(x, y, rw, row)
+				}
+			}
+			if p.ID == "about" {
+				y += s.endRows(x, y, rw, row)
+			}
 		}
 	}
 	s.rollMost = float64(max(y-top+30*u-(h-headH), 0))
+	if s.seek = ""; sought > 0 { // somebody came for one part of it
+		s.roll = min(sought, s.rollMost)
+	}
 	if s.roll > s.rollMost && s.fling == 0 && len(s.fingers) == 0 {
 		s.roll = s.rollMost
 	}
@@ -560,6 +616,12 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 		line(f[0], f[1])
 	}
 	line("Igor", s.Version)
+	return y - from
+}
+
+// endRows are the last ones of that page: what nobody should come upon by accident.
+func (s *Shell) endRows(x, y, w float32, row func(part, float32)) float32 {
+	u, from := s.u, y
 	twice := func(id, say, more, sureSay, sureMore string, until *time.Time, do func()) {
 		y += s.twice(x, y, w, id, "", say, more, sureSay, sureMore, until, do, row) + 12*u
 	}

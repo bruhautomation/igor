@@ -23,6 +23,7 @@ type air struct {
 	right         string // the password that works
 	open, broken  bool
 	opens, phones int
+	anew          int
 	tried         *Choice
 	kept          []string
 }
@@ -94,7 +95,7 @@ func TestKnown(t *testing.T) {
 	s, done, stop := begin(t, a)
 	defer stop()
 	<-done
-	if is, ok := Read(s.Dir); !ok || is != (State{Power: true}) || a.opens != 0 {
+	if is, ok := Read(s.Dir); !ok || is != (State{Power: true, Wifi: true}) || a.opens != 0 {
 		t.Error(is, ok, a.opens)
 	}
 }
@@ -148,7 +149,7 @@ func TestJoin(t *testing.T) {
 		t.Fatal(w.Code, w.Body)
 	}
 	<-done
-	if is, _ := Read(s.Dir); is != (State{Power: true}) || len(a.kept) != 1 || a.kept[0] != "New" || !a.tried.SAE {
+	if is, _ := Read(s.Dir); is != (State{Power: true, Wifi: true}) || len(a.kept) != 1 || a.kept[0] != "New" || !a.tried.SAE {
 		t.Error(is, a.kept, a.tried)
 	}
 }

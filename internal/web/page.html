@@ -2,7 +2,7 @@
 <style>
 :root{--bg:#0f1111;--card:#191c1b;--line:#2a2e2d;--text:#f3f5f4;--dim:#98a09d;--accent:#4fd6a0;--on:#05140e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
-main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 4rem}h1{font-size:1.7rem;margin:.2rem 0}h2{font-size:1.05rem;margin:2rem 0 .6rem;color:var(--accent)}p{margin:.3rem 0}
+main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 4rem}h1{font-size:1.7rem;margin:.2rem 0}h2{font-size:1.05rem;margin:2rem 0 .6rem;color:var(--accent)}h3{font-size:.95rem;margin:1.2rem 0 .5rem}p{margin:.3rem 0}
 .dim{color:var(--dim)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;margin:.55rem 0}
 .row{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}.row>span:first-child{flex:1 1 12rem}.row small{display:block;color:var(--dim)}
 input,select,button{font:inherit;color:inherit;background:#121414;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem}input[type=range]{accent-color:var(--accent);width:11rem;padding:0;border:0}
@@ -20,6 +20,14 @@ const say=(s, v) => {
   if (big && v >= 60) return s.unit == 's' && v >= 3600 ? n(v / 3600) + ' h' : v % 60 ? n(Math.floor(v / 60)) + ' ' + big + ' ' + n(v % 60) + ' ' + s.unit : n(v / 60) + ' ' + big;
   return (n(v) + ' ' + s.unit).trim();
 };
+let air=null;
+function wifi(s){if(!s.wifi)return[];if(air)return[el('h2',{},'Wi-Fi'),air];
+ const now=el('p',{role:'status'},'One moment…'),bad=el('p',{role:'alert'}),list=el('select',{'aria-label':'Network'}),other=el('input',{placeholder:'Name of the network','aria-label':'Name of the network',maxLength:32,hidden:true}),word=el('input',{type:'password',placeholder:'Password','aria-label':'Password',maxLength:64,autocomplete:'new-password'});
+ const ask=async(w,b)=>{bad.textContent='';const r=await post('/api/wifi/'+w,b||{});if(!r.ok)bad.textContent=await r.text();tell()};let seen='';
+ const tell=async()=>{try{const r=await fetch('/api/wifi');if(!r.ok)return;const j=await r.json();now.textContent=j.phase=='joining'?'Joining “'+j.to+'”. This takes up to a minute.':j.phase=='again'?'Starting the Wi-Fi again.':j.phase=='looking'?'Looking for networks…':j.name?'In “'+j.name+'”, '+j.signal+' dBm.':'Not connected.';if(j.trouble)bad.textContent=j.trouble;
+  const k=JSON.stringify(j.near.map(n=>n.name));if(k!=seen){seen=k;const v=list.value||j.name;list.replaceChildren(...j.near.map(n=>el('option',{value:'n'+n.name,selected:'n'+n.name==v||n.name==v},n.name)),el('option',{value:''},'A hidden network'));list.onchange()}}catch{}};
+ list.onchange=()=>{other.hidden=list.value!=''};setInterval(tell,3000);tell();
+ air=el('div',{className:'card'},now,bad,el('form',{className:'row',onsubmit:e=>{e.preventDefault();ask('join',{Name:list.value.slice(1)||other.value,Password:word.value});word.value=''}},list,other,word,el('button',{},'Join')),el('p',{className:'dim'},'If another network does not work, it goes back to the one it is in.'),el('div',{className:'row'},el('button',{className:'quiet',onclick:()=>ask('look')},'Look for networks'),el('button',{className:'quiet',onclick:()=>ask('again')},'Restart the Wi-Fi')));return[el('h2',{},'Wi-Fi'),air]}
 async function start(){const r=await fetch('/api/state');if(r.status==401)return door();const s=await r.json();
  const save=async(k,v)=>{const r=await post('/api/set',{key:k,value:v});if(!r.ok)alert(await r.text());start()};
  const field=d=>{const v=d.value,id='f'+d.key;let f;
@@ -46,5 +54,5 @@ async function start(){const r=await fetch('/api/state');if(r.status==401)return
    s.off?el('div',{className:'row'},el('span',{},'Power off',el('small',{},'Unplug it first, or it starts again by itself. To start it, hold its power button.')),el('button',{className:'quiet',onclick:async()=>{if(!confirm('Power off '+s.name+'? Somebody has to hold its power button to start it again.'))return;const r=await post('/api/off',{});alert(r.ok?'It powers off now.':await r.text())}},'Power off')):null,
    s.erase?el('div',{className:'row'},el('span',{},'Factory reset',el('small',{},'Erases the Wi-Fi, Home Assistant and all settings. Then it opens a Wi-Fi network of its own, to be set up again.')),el('button',{className:'quiet',onclick:async()=>{if(!confirm('Erase everything on '+s.name+'? This cannot be undone.'))return;const r=await post('/api/erase',{});alert(r.ok?'It erases everything and starts again.':await r.text())}},'Erase everything')):null),
   el('h2',{},'Sensors'),sensors,
-  ...s.groups.flatMap(g=>[el('h2',{},g.name),...g.settings.map(field)]));scrollTo(0,y)}
+  ...wifi(s),...(s.pages||s.groups.map(g=>({name:g.name,parts:[{keys:g.settings.map(d=>d.key)}]}))).flatMap(p=>{const by=new Map(s.groups.flatMap(g=>g.settings.map(d=>[d.key,d])));return [el('h2',{},p.name),...p.parts.flatMap(t=>[t.name?el('h3',{},t.name):null,...t.keys.map(k=>field(by.get(k)))]).filter(Boolean)]}));scrollTo(0,y)}
 start()</script></html>

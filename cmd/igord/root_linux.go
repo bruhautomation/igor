@@ -32,6 +32,7 @@ func watchOver(device, state, in string) error {
 		return err
 	}
 	go func() { w.Steady(); s.Run(ctx) }()
+	go s.Mind(ctx)
 	has := f.Buttons.Names
 	keys := linux.OpenKeys(has, f.Buttons.Keys)
 	names := []string{}
