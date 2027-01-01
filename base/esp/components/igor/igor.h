@@ -272,6 +272,9 @@ class Igor final : public Component {
   bool timeless_() const;
   void hold_night_(bool on);
   void lend_();
+  /// Takes Bluetooth back when it leaves too little memory for a spoken reply.
+  void spare_();
+  uint8_t tight_{0};  // seconds in a row with too little
   bool forced_{false}, forced_to_{false}, night_held_{false};
   uint32_t second_{0}, away_{0};
   bool up_{false};

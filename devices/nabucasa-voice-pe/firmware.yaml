@@ -159,6 +159,7 @@ speaker:
     output_speaker: replies_in
     sample_rate: 48000
     bits_per_sample: 16
+    task_stack_in_psram: true
   - platform: igor                   # knows how loud a reply is, for the ring
     id: replies
     output_speaker: replies_48
@@ -167,19 +168,21 @@ speaker:
     output_speaker: music_in
     sample_rate: 48000
     bits_per_sample: 16
+    task_stack_in_psram: true
   - platform: resampler              # chimes, alarms and the intercom
     id: sounds
     output_speaker: sounds_in
     sample_rate: 48000
     bits_per_sample: 16
+    task_stack_in_psram: true
 
 sendspin:
   id: together
   task_stack_in_psram: true
 
-media_source:
-  - { platform: audio_http, id: reply_source, buffer_size: 250000 }
-  - { platform: audio_http, id: music_source, buffer_size: 500000 }
+media_source:                        # stacks outside the chip's own memory where they can be: Bluetooth leaves little of it
+  - { platform: audio_http, id: reply_source, buffer_size: 250000, task_stack_in_psram: true }
+  - { platform: audio_http, id: music_source, buffer_size: 500000, task_stack_in_psram: true }
   - platform: sendspin
     id: together_source
     task_stack_in_psram: true
