@@ -1,5 +1,15 @@
 # Changes
 
+## 0.9.8
+
+### Devices
+
+- **Choose the Wi-Fi on the screen.** A new or reset device with a touch screen lists the networks and has a keyboard for the password. Your
+  phone still works too.
+- **The Vizio remote joins on 2.4 GHz** where your network has it. On some 5 GHz channels it connected but got no address.
+- The keyboard has every character a Wi-Fi password can have.
+- Restart and Power off stay available after a device joins a new Wi-Fi.
+
 ## 0.9.7
 
 ### App

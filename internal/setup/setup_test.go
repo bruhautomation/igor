@@ -148,9 +148,39 @@ func TestJoin(t *testing.T) {
 		t.Fatal(w.Code, w.Body)
 	}
 	<-done
-	if is, _ := Read(s.Dir); is != (State{}) || len(a.kept) != 1 || a.kept[0] != "New" || !a.tried.SAE {
+	if is, _ := Read(s.Dir); is != (State{Power: true}) || len(a.kept) != 1 || a.kept[0] != "New" || !a.tried.SAE {
 		t.Error(is, a.kept, a.tried)
 	}
+}
+
+// Somebody at the screen has it look once more, and is not interrupted by the networks it knows.
+func TestLook(t *testing.T) {
+	a := &air{known: true}
+	s, done, stop := begin(t, a)
+	defer func() { stop(); <-done }()
+	until(t, "open", s.told(Open))
+	opens := func() (n int) { a.in(func() { n = a.opens }); return }
+	ask := func(method, path string) int {
+		r := httptest.NewRequest(method, s.Page+path, nil)
+		r.Header.Set("X-Igor", "1")
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		return w.Code
+	}
+	was := opens()
+	for end := time.Now().Add(4 * s.Times.Again); time.Now().Before(end); time.Sleep(2 * time.Millisecond) {
+		ask("GET", "/setup/state")
+	}
+	if opens() != was {
+		t.Error("it went looking while somebody was choosing")
+	}
+	if is, _ := Read(s.Dir); !is.Looks {
+		t.Error("it does not say that it can look again")
+	}
+	if c := ask("POST", "/setup/look"); c != 200 {
+		t.Error(c)
+	}
+	until(t, "another look", func() bool { return opens() > was && s.told(Open)() })
 }
 
 // A router that comes back after a power cut is found without anybody, but not while somebody is choosing.
@@ -205,6 +235,28 @@ func TestFile(t *testing.T) {
 		if c.Good() == nil {
 			t.Errorf("%+v passed", c)
 		}
+	}
+}
+
+// The lower band comes first, once, and a network chosen again does not stay there twice.
+func TestLow(t *testing.T) {
+	is := low(with("", Choice{Name: "Home", Password: "first password"}))
+	if strings.Count(is, "network={") != 2 || strings.Count(is, "priority=1") != 1 || strings.Count(is, "freq_list=2412 ") != 1 || strings.Count(is, "psk=") != 2 || !blocks.MatchString(is) {
+		t.Error(is)
+	}
+	if strings.Index(is, "freq_list") > strings.LastIndex(is, "network={") {
+		t.Error("the lower band is not the first:", is)
+	}
+	if low(is) != is {
+		t.Error("it grows:", low(is))
+	}
+	old := "ctrl_interface=/run/wpa_supplicant\nnetwork={\n\tssid=\"Cabin\"\n\tpsk=\"what } ever\"\n}\n"
+	if n := low(old); strings.Count(n, "what } ever") != 2 || strings.Count(n, "network={") != 2 || !strings.HasPrefix(n, head) {
+		t.Error(n)
+	}
+	n := low(with(is, Choice{Name: "Home", Password: "second password"}))
+	if strings.Count(n, "network={") != 2 || n == is {
+		t.Error(n)
 	}
 }
 

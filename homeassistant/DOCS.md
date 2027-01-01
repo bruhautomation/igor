@@ -15,11 +15,16 @@ A page in the side bar for all your Igor devices.
 
 A device that does not find a network it knows opens one of its own after three minutes. A new one does so at once.
 
+**On a touch screen**, choose your Wi-Fi from the list and type its password. **Another network** is for one that hides its name.
+
+**Without one**, or if you would rather use your phone:
+
 1. On your phone, open the Wi-Fi settings and join the network with the device's name, such as **Echo Dot 4F2A**. It has no password. A
-   device with a screen shows a code to scan instead.
+   screen shows a code to scan instead.
 2. A page opens by itself. If not, open `http://192.168.4.1`.
-3. Choose your Wi-Fi, type its password, and select **Connect**. The device's own network goes away as it joins yours. If the password was
-   wrong, it comes back and says so.
+3. Choose your Wi-Fi, type its password, and select **Connect**. The device's own network goes away as it joins yours.
+
+If the password was wrong, the list comes back and says so.
 
 Then add the device to that house's Home Assistant. The networks it knew before are kept, so it also works again where it came from.
 

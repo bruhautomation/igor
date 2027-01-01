@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -12,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -33,7 +37,7 @@ func watchOver(device, state, in string) error {
 	if err != nil {
 		return err
 	}
-	w := &setup.Wlan{Dir: setup.Dir, Card: "wlan0", Air: os.Getenv("AIR"), AirOn: os.Getenv("AIR_ON"), File: "/data/wifi/wpa.conf", IP: netip.MustParseAddr("192.168.4.1"), Bound: setup.Data}
+	w := &setup.Wlan{Dir: setup.Dir, Card: "wlan0", Air: os.Getenv("AIR"), AirOn: os.Getenv("AIR_ON"), File: "/data/wifi/wpa.conf", IP: netip.MustParseAddr("192.168.4.1"), Low: f.Wifi.Prefer == "2.4GHz", Bound: setup.Data}
 	s := &setup.Setup{Dir: setup.Dir, Page: "http://192.168.4.1", Radio: w, Times: setup.Usual, Name: func() string { return called(state, f.ShortName()) }}
 	if err := s.Begin(); err != nil {
 		return err
@@ -42,7 +46,7 @@ func watchOver(device, state, in string) error {
 	if err := s.Doors(ctx, 1000); err != nil {
 		return err
 	}
-	go s.Run(ctx)
+	go func() { w.Steady(); s.Run(ctx) }()
 	has := f.Buttons.Names
 	keys := linux.OpenKeys(has, f.Buttons.Keys)
 	names := []string{}
@@ -99,6 +103,9 @@ func (g *igor) setups() {
 					s.Say("restart", "Finishing the update first")
 				}
 			})
+			if is.Phase == setup.Open && g.shell != nil {
+				go g.networks()
+			}
 			if g.lights != nil {
 				g.lights.Joins(is.Phase == setup.Open, is.Phase == setup.Joining || is.Phase == setup.Looking, float64(is.Reset), is.Erasing)
 			}
@@ -114,14 +121,75 @@ func (g *igor) setups() {
 // joins is what root does now.
 type joins = atomic.Pointer[setup.State]
 
+// ask asks root's page for something: the same one that phones get.
+func (g *igor) ask(method, path string, body any) ([]byte, error) {
+	is := g.joins.Load()
+	if is == nil || is.Page == "" {
+		return nil, errors.New("It is not looking for a network.")
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	r, err := http.NewRequestWithContext(g.ctx, method, is.Page+path, bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	r.Header.Set("X-Igor", "1")
+	c := http.Client{Transport: toPage, Timeout: 5 * time.Second}
+	a, err := c.Do(r)
+	if err != nil {
+		slog.Warn("The setup page does not answer", "err", err)
+		return nil, errors.New("That did not work. Try again.")
+	}
+	defer a.Body.Close()
+	b, err = io.ReadAll(io.LimitReader(a.Body, 1<<20))
+	if err == nil && a.StatusCode != http.StatusOK {
+		err = errors.New(strings.TrimSpace(string(b)))
+	}
+	return b, err
+}
+
+// networks has the screen know which there are.
+func (g *igor) networks() {
+	var a struct{ Near []setup.Network }
+	b, err := g.ask(http.MethodGet, "/setup/state", nil)
+	if err == nil {
+		err = json.Unmarshal(b, &a)
+	}
+	if err != nil {
+		slog.Warn("The networks are not known", "err", err)
+		return
+	}
+	g.post(func(s *ui.Shell) { s.Nets = a.Near })
+}
+
+// tell passes on what somebody wants at the screen, which shows it as done already.
+func (g *igor) tell(path string, body any) {
+	if _, err := g.ask(http.MethodPost, path, body); err != nil {
+		g.post(func(s *ui.Shell) {
+			if is := g.joins.Load(); is != nil {
+				s.Setting(*is)
+			}
+			s.Say("info", err.Error())
+		})
+	}
+}
+
+// pageAt is where root's page answers.
+var pageAt = filepath.Join(setup.Dir, "page")
+
+// toPage leads to root's page, wherever it is asked to go.
+var toPage = &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+	return (&net.Dialer{}).DialContext(ctx, "unix", pageAt)
+}}
+
 // door is the page of the setup while the device's own network is open: whoever is in that one gets it for everything.
 func (g *igor) door() func(http.ResponseWriter, *http.Request) bool {
 	to, _ := url.Parse("http://setup")
 	p := &httputil.ReverseProxy{
-		Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(to); r.Out.Host = r.In.Host },
-		Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", filepath.Join(setup.Dir, "page"))
-		}},
+		Rewrite:   func(r *httputil.ProxyRequest) { r.SetURL(to); r.Out.Host = r.In.Host },
+		Transport: toPage,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			slog.Warn("The setup page does not answer", "err", err)
 			http.Error(w, "Try again in a moment.", http.StatusBadGateway)

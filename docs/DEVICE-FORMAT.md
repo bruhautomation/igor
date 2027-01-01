@@ -51,7 +51,7 @@ is, never what.
 | `memory_mb`, `storage_gb` | As sold |
 | `needs_soldering`, `erases_everything` | `true`, `false` or `unknown` |
 | `way_back` | `possible`, `how`, `tested`, each `unknown` until it is known |
-| `wifi` | For people: `known_by`, `calibration` (`per-unit`), `power_saving`, `prefer` (`2.4GHz`, `5GHz`) |
+| `wifi` | `prefer`: with `2.4GHz`, that band is tried first and the other only when there is nothing else. For people: `known_by`, `calibration` (`per-unit`), `power_saving` |
 | `storage_care` | `high` for worn or raw flash |
 
 Any part may be `none` or `unknown` instead of a description.

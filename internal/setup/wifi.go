@@ -85,6 +85,31 @@ func with(file string, c Choice) string {
 	return file + c.block()
 }
 
+// low has the 2.4 GHz band of every network be tried first, for a radio that joins on 5 GHz and then passes nothing.
+// A network that is only there is still joined. Doing it twice changes nothing.
+func low(file string) string {
+	id := regexp.MustCompile(`(?m)^[ \t]*ssid=(.*?)[ \t]*$`)
+	name := func(b string) string {
+		if m := id.FindStringSubmatch(b); m != nil {
+			return m[1]
+		}
+		return ""
+	}
+	has := map[string]bool{}
+	for _, b := range blocks.FindAllString(file, -1) {
+		if strings.Contains(b, "freq_list=") {
+			has[name(b)] = true
+		}
+	}
+	return blocks.ReplaceAllStringFunc(file, func(b string) string {
+		if has[name(b)] {
+			return b
+		}
+		first := strings.TrimRight(b, " \t\n}") + "\n priority=1\n freq_list=2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462\n}\n"
+		return first + b
+	})
+}
+
 // seen reads what "iw dev <x> scan" prints: every name once, the strongest first. Those that want a user's name as
 // well are left out, for there is no way to give one.
 func seen(out string) (all []Network) {

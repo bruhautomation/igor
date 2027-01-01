@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"sync"
+	"time"
 )
 
 //go:embed page.html
@@ -22,10 +23,20 @@ func (s *Setup) Handler() http.Handler {
 		_, _ = w.Write(page)
 	})
 	mux.HandleFunc("GET /setup/state", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		s.here = time.Now()
+		s.mu.Unlock()
 		is, near := s.Now()
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]any{"name": is.Network, "trouble": is.Trouble, "phase": is.Phase, "near": near})
+	})
+	mux.HandleFunc("POST /setup/look", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Igor") == "" {
+			http.Error(w, "no", http.StatusBadRequest)
+		} else if !s.Look() {
+			http.Error(w, "It is busy with a network already.", http.StatusConflict)
+		}
 	})
 	mux.HandleFunc("POST /setup/join", func(w http.ResponseWriter, r *http.Request) {
 		var c Choice

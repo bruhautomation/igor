@@ -34,6 +34,7 @@ type State struct {
 	Erasing bool   `json:"erasing,omitempty"`
 	Waits   bool   `json:"waits,omitempty"` // it was asked to leave, and first sees an update through
 	Power   bool   `json:"power,omitempty"` // it can be asked to start the device again, or to switch it off
+	Looks   bool   `json:"looks,omitempty"` // and to look for networks once more
 }
 
 // Dir is where the state and the page are.
@@ -83,7 +84,9 @@ type Setup struct {
 	mu    sync.Mutex
 	is    State
 	near  []Network
+	here  time.Time // when somebody last looked at the networks
 	asked chan Choice
+	again chan struct{}
 }
 
 // Is changes what everybody is told.
@@ -115,7 +118,7 @@ func (s *Setup) Now() (State, []Network) {
 
 // Begin makes it ready; Run does it.
 func (s *Setup) Begin() error {
-	s.asked, s.is.Power = make(chan Choice, 1), true
+	s.asked, s.again, s.is.Power = make(chan Choice, 1), make(chan struct{}, 1), true
 	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}
@@ -136,6 +139,20 @@ func (s *Setup) Join(c Choice) bool {
 	default:
 		return false
 	}
+}
+
+// Look has it see which networks there are now. Like Join, it answers before it does it.
+func (s *Setup) Look() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.is.Phase != Open {
+		return false
+	}
+	select {
+	case s.again <- struct{}{}:
+	default: // it is about to
+	}
+	return true
 }
 
 // arrives waits for an address.
@@ -189,10 +206,17 @@ func (s *Setup) Run(ctx context.Context) {
 		}
 		s.mu.Unlock()
 		s.Is(func(is *State) {
-			is.Phase, is.Network, is.Page, is.To, is.Trouble, is.Known = Open, name, s.Page, "", trouble, known
+			is.Phase, is.Network, is.Page, is.To, is.Trouble, is.Known, is.Looks = Open, name, s.Page, "", trouble, known, true
 		})
-		c, chosen := s.waits(ctx, known)
-		if !chosen {
+		c, next := s.waits(ctx, known)
+		if next == anew {
+			trouble = ""
+			s.Is(func(is *State) { is.Phase, is.Trouble = Looking, "" })
+			pause(ctx, s.Times.Step)
+			s.Radio.Close()
+			continue
+		}
+		if next == back {
 			s.Is(func(is *State) { is.Phase = Looking })
 			s.Radio.Close()
 			if s.arrives(ctx, s.Times.Look) {
@@ -215,24 +239,44 @@ func (s *Setup) Run(ctx context.Context) {
 		}
 		s.Radio.Drop()
 	}
-	s.Is(func(is *State) { *is = State{Reset: is.Reset, Erasing: is.Erasing} })
+	s.Is(func(is *State) { *is = State{Reset: is.Reset, Erasing: is.Erasing, Power: is.Power} })
 }
 
+// What comes after its own network was there.
+type next int
+
+const (
+	back   next = iota // the networks it knows are tried once more
+	chosen             // somebody chose one
+	anew               // somebody wants to see which there are now
+)
+
 // waits is while its own network is there: for somebody's choice, or until it is time to look for the known ones.
-func (s *Setup) waits(ctx context.Context, known bool) (Choice, bool) {
+func (s *Setup) waits(ctx context.Context, known bool) (Choice, next) {
+	select {
+	case <-s.again: // asked for while it was looking already
+	default:
+	}
 	alone := time.Now()
 	for {
 		select {
 		case <-ctx.Done():
-			return Choice{}, false
+			return Choice{}, back
 		case c := <-s.asked:
-			return c, true
+			return c, chosen
+		case <-s.again:
+			return Choice{}, anew
 		case <-time.After(5 * s.Times.Step):
 			if s.Radio.Phones() > 0 {
 				alone = time.Now()
 			}
+			s.mu.Lock()
+			if s.here.After(alone) { // somebody stands before its screen
+				alone = s.here
+			}
+			s.mu.Unlock()
 			if known && time.Since(alone) >= s.Times.Again {
-				return Choice{}, false
+				return Choice{}, back
 			}
 		}
 	}

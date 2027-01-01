@@ -120,6 +120,7 @@ How a device starts Igor (`base/`):
 **Setup and factory reset** belong to `igord -watch`, a small part that runs as root beside the program. It has the radio while the
 device's own network is open, serves the page that asks for the Wi-Fi, and lets a phone reach nothing else. It also watches the volume
 buttons and does the reset, so both work when the program does not. It tells the program what it does in `/run/igor-setup/state.json`.
+A touch screen lists the networks itself, and asks that same page for them over a socket, so there is one way in for both.
 The reset removes the settings, what Home Assistant and apps left, and the Wi-Fi. The maker's files for the radio and the sound stay, and
 so does the system: it never writes to a system or start-up partition.
 

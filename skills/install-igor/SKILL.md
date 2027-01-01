@@ -56,8 +56,8 @@ When the device knows its Wi-Fi already, or runs Igor, run it yourself, after th
 python install.py --yes
 ```
 
-They can also leave the network empty. Then the device opens one of its own after the start, named after itself, and a phone that joins it
-gets a page that asks for the Wi-Fi. That is the way for a device that will live in another house.
+They can also leave the network empty. Then a touch screen lists the networks after the start. Every device also opens one of its own, named
+after itself, and a phone that joins it gets a page that asks for the Wi-Fi. That is the way for a device that will live in another house.
 
 A voice device with a microcontroller always needs its Wi-Fi told again, and only joins 2.4 GHz.
 

@@ -77,6 +77,10 @@ type File struct {
 	// Never lists files whose mere reading harms the device.
 	Never []string `yaml:"never_read"`
 
+	Wifi struct {
+		Prefer string `yaml:"prefer"` // 2.4GHz where the other band is there, but not to be relied on
+	} `yaml:"wifi"`
+
 	Screen struct {
 		Part   `yaml:",inline"`
 		Size   [2]int  `yaml:"size"`

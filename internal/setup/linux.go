@@ -83,6 +83,7 @@ type Wlan struct {
 	AirOn string // what makes that name appear, where the driver has to be asked for it
 	File  string // the known networks
 	IP    netip.Addr
+	Low   bool          // its 5 GHz band is not to be relied on
 	Bound func(rw bool) // makes the settings partition ready to be written to, and read-only again
 
 	mu   sync.Mutex
@@ -253,15 +254,42 @@ func (w *Wlan) Close() {
 // Try has init look for one network only. What it knows is not touched until that one works.
 func (w *Wlan) Try(c Choice) {
 	w.last = c
-	if err := os.WriteFile(w.path("try.conf"), []byte(head+c.block()), 0o600); err != nil {
+	if err := os.WriteFile(w.path("try.conf"), []byte(w.as(head+c.block())), 0o600); err != nil {
 		slog.Error("The network could not be tried", "err", err)
 	}
 }
 
 func (w *Wlan) Drop() { _ = os.Remove(w.path("try.conf")) }
 
+// as is a file of networks the way this radio wants it.
+func (w *Wlan) as(file string) string {
+	if w.Low {
+		return low(file)
+	}
+	return file
+}
+
+// Steady has the networks that were saved without it, by the installer or an older version, be as the radio wants them.
+func (w *Wlan) Steady() {
+	b, err := os.ReadFile(w.File)
+	if err != nil || w.as(string(b)) == string(b) {
+		return
+	}
+	if err := w.save(w.as(string(b))); err != nil {
+		slog.Warn("The networks stay as they were saved", "err", err)
+		return
+	}
+	if w.Address() == "" { // base/init starts it again, and it reads the file
+		run("killall", "wpa_supplicant")
+	}
+}
+
 func (w *Wlan) Keep() error {
 	was, _ := os.ReadFile(w.File)
+	return w.save(w.as(with(string(was), w.last)))
+}
+
+func (w *Wlan) save(text string) error {
 	if w.Bound != nil {
 		w.Bound(true)
 		defer w.Bound(false)
@@ -273,7 +301,7 @@ func (w *Wlan) Keep() error {
 	if err != nil {
 		return err
 	}
-	_, err = f.WriteString(with(string(was), w.last))
+	_, err = f.WriteString(text)
 	if e := f.Sync(); err == nil {
 		err = e
 	}

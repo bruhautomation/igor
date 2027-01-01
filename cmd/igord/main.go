@@ -578,6 +578,14 @@ func (g *igor) hands() ui.Do {
 				l.Send(v)
 			}
 		},
+		Join: func(c setup.Choice) { go g.tell("/setup/join", c) },
+		Networks: func(look bool) {
+			if look {
+				go g.tell("/setup/look", nil)
+			} else {
+				go g.networks()
+			}
+		},
 		Again: func() { time.AfterFunc(700*time.Millisecond, g.restart) },
 		Awake: func(on bool) {
 			if g.screen != nil {

@@ -35,7 +35,7 @@ func (s *Shell) OpenSettings(group string) { s.Wake(); s.open(group) }
 
 func (s *Shell) back() {
 	if s.typing != nil {
-		s.typing = nil
+		s.unwrite()
 		return
 	}
 	if !s.wide() && s.group != "" {

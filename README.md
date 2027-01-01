@@ -31,8 +31,8 @@ cd igor
 python install.py
 ```
 
-It says which device it found, asks before it goes on, and for your Wi-Fi if the device knows none. Leave that empty and the device opens
-a network of its own, where you choose it with a phone. Then it saves what only that device has,
+It says which device it found, asks before it goes on, and for your Wi-Fi if the device knows none. Leave that empty and you choose it
+on the device's touch screen, or with your phone. Then it saves what only that device has,
 puts Igor on it, and waits until it runs. (`python3` on Mac and Linux.)
 
 **Then Home Assistant.** Add the app, open **Igor** in the sidebar, choose the device's room and select **Add**. Without the app, the device shows
@@ -102,7 +102,7 @@ Code, with the device beside you:
 - **Sound themes:** mechanical keys, felt piano, wood, kalimba, chimes or soft. One choice sets everything you hear, from a press to
   timers and the intercom. Any sound can be another one, or a file of your own
 - **A start of its own:** two beats of a heart and two notes, with the picture on a screen or the ring of lights
-- **Setup over your phone:** a device that finds no Wi-Fi it knows opens a network of its own, and a page there asks for yours. Holding both
+- **Setup without a computer:** choose the Wi-Fi on the touch screen, or with your phone in a network the device opens by itself. Holding both
   volume buttons for twelve seconds erases it, to give it away or start over
 - **Calendars:** Home Assistant's, as a month, a week or what is coming up, and as a screensaver
 - **Intercom:** talk from one device to another, or to all of them, as loud and clear as a reply

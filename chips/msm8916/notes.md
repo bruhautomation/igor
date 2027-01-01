@@ -28,7 +28,8 @@ What holds for every device with this chip. All of it was measured on two tablet
   them took a 4 MB upload from hopeless to 2 seconds.
 - Each unit has a calibration of its own. Save it before anything is erased.
 - "expected cold boot completion" in the log is harmless.
-- Turn power saving off. On 5 GHz nothing passes for 4 to 50 seconds after joining, so 2.4 GHz is steadier.
+- Turn power saving off. On 5 GHz nothing passes for 4 to 50 seconds after joining, and on channel 161 nothing at all: it joins and never
+  gets an address. So its devices say `prefer: 2.4GHz`.
 
 ## Charging
 

@@ -19,12 +19,15 @@ type writing struct {
 	fresh bool // nothing was typed yet: the first key replaces what is there
 	big   bool // the next letter is a capital
 	signs bool // digits and signs instead of letters
+	more  bool // the rarer signs
+	net   *wanted
 }
 
 // letterKeys and signKeys are the keyboard's rows. What stands beside the last one is added where it is drawn.
 var (
 	letterKeys = []string{"qwertyuiop", "asdfghjkl", "zxcvbnm"}
 	signKeys   = []string{"1234567890", "-_/.,:;&@", "!?'()+#"}
+	moreKeys   = []string{"1234567890", "\"$%*=<>[]", "{}\\|~^`"}
 )
 
 const longest = 60 // letters of a name
@@ -41,6 +44,10 @@ func (s *Shell) write(d settings.Def) {
 // type_ is a key: a letter, or "back".
 func (s *Shell) type_(k string) {
 	w := s.typing
+	if w.net != nil {
+		w.type_(k)
+		return
+	}
 	switch {
 	case k == "back" && w.fresh:
 		w.text = nil
@@ -63,6 +70,9 @@ func named(key string) bool { return strings.HasPrefix(key, "device.") }
 
 // wrote is whether it can be kept as it stands.
 func (s *Shell) wrote() bool {
+	if n := s.typing.net; n != nil {
+		return n.good(string(s.typing.text))
+	}
 	return s.typing.def.Key != "device.name" || strings.TrimSpace(string(s.typing.text)) != ""
 }
 
@@ -89,20 +99,36 @@ func (s *Shell) drawWriting() []image.Rectangle {
 	left := (w-wide)/2 + pad
 	wide -= 2 * pad
 
-	parts = append(parts, part{id: "title", r: s.box(0, 0, w-110*u, 96*u), key: is.def.Name, draw: func(c *paint.Canvas) {
-		c.Text(bold, 40*u, is.def.Name, left, 50*u, 0, k.text)
-	}}, part{id: "close", r: s.box(w-90*u, 16*u, 68*u, 68*u), key: s.lit("close"), tap: func() { s.typing = nil }, draw: func(c *paint.Canvas) {
+	title := is.def.Name
+	if is.net != nil {
+		title = is.net.title()
+	}
+	parts = append(parts, part{id: "title", r: s.box(0, 0, w-110*u, 96*u), key: title, draw: func(c *paint.Canvas) {
+		c.Text(bold, 40*u, paint.Fit(bold, 40*u, title, w-110*u-left), left, 50*u, 0, k.text)
+	}}, part{id: "close", r: s.box(w-90*u, 16*u, 68*u, 68*u), key: s.lit("close"), tap: s.unwrite, draw: func(c *paint.Canvas) {
 		c.Disc(w-56*u, 50*u, 32*u, s.press_(k.text.At(.09), "close"))
 		c.Icon("close", w-56*u, 50*u, 32*u, k.text)
 	}})
 
 	// the field
 	y, fh := 100*u, 84*u
-	text := string(is.text)
-	parts = append(parts, part{id: "field", r: s.box(left, y, wide, fh), key: fmt.Sprint(text, is.fresh), draw: func(c *paint.Canvas) {
-		c.Round(left, 100*u, wide, fh, 24*u, k.card)
+	text, room := string(is.text), wide
+	if is.net != nil && is.net.named {
+		room -= 150 * u
+		if !is.net.show {
+			text = strings.Repeat("•", len(is.text))
+		}
+		word := map[bool]string{false: "Show", true: "Hide"}[is.net.show]
+		x := left + wide - 146*u
+		parts = append(parts, part{id: "show", r: s.box(x, y, 146*u, fh), key: word + s.lit("show"), tap: func() { is.net.show = !is.net.show }, draw: func(c *paint.Canvas) {
+			c.Round(x+4*u, 100*u, 142*u, fh, 24*u, s.press_(k.card, "show"))
+			c.Text(plain, 28*u, word, x+75*u, 100*u+fh/2, .5, k.accent)
+		}})
+	}
+	parts = append(parts, part{id: "field", r: s.box(left, y, room, fh), key: fmt.Sprint(text, is.fresh), draw: func(c *paint.Canvas) {
+		c.Round(left, 100*u, room, fh, 24*u, k.card)
 		shown, size := text, 34*u
-		for paint.Width(plain, size, shown) > wide-70*u { // its end is what is being written
+		for paint.Width(plain, size, shown) > room-70*u { // its end is what is being written
 			shown = shown[len(string([]rune(shown)[:1])):]
 		}
 		x := left + 26*u
@@ -122,7 +148,9 @@ func (s *Shell) drawWriting() []image.Rectangle {
 	top := h - 4*(kh+gap) - 14*u
 	rows := letterKeys
 	if is.signs {
-		rows = signKeys
+		if rows = signKeys; is.more {
+			rows = moreKeys
+		}
 	}
 	one := (wide - 9*gap) / 10
 	key := func(id, label, icon string, x, y, w float32, strong bool, press func()) {
@@ -164,6 +192,8 @@ func (s *Shell) drawWriting() []image.Rectangle {
 			side := x - left - gap
 			if !is.signs {
 				key("shift", "", "up", left, ky, side, is.big, func() { is.big = !is.big })
+			} else {
+				key("more", map[bool]string{false: "{ }", true: "! ?"}[is.more], "", left, ky, side, false, func() { is.more = !is.more })
 			}
 			key("back", "", "erase", left+wide-side, ky, side, false, func() { s.type_("back") })
 		}
@@ -176,15 +206,23 @@ func (s *Shell) drawWriting() []image.Rectangle {
 	}
 	key("signs", other, "", left, ky, ends, false, func() { is.signs = !is.signs })
 	key("space", "Space", "", left+ends+gap, ky, wide-2*ends-2*gap, false, func() { s.type_(" ") })
-	save := func() { s.keep(string(is.text)) }
+	save, does := func() { s.keep(string(is.text)) }, "Save"
+	if is.net != nil {
+		save, does = s.answered, "Join"
+		if !is.net.named {
+			does = "Next"
+		}
+	}
 	if !s.wrote() {
 		save = nil
 	}
-	key("save", "Save", "", left+wide-ends, ky, ends, true, save)
+	key("save", does, "", left+wide-ends, ky, ends, true, save)
 
 	// between them: the rooms there are, and who gets to know
 	say := ""
 	switch {
+	case is.net != nil:
+		say = is.net.help()
 	case !s.titled():
 		say = is.def.Help
 	case s.Signed:
@@ -226,5 +264,5 @@ func (s *Shell) drawWriting() []image.Rectangle {
 			c.Text(plain, 23*u, paint.Fit(plain, 23*u, say, wide), left, y0+18*u, 0, k.dim)
 		}})
 	}
-	return s.sets.show(s.w, s.h, "writing"+s.lookName+fmt.Sprint(is.signs), func(c *paint.Canvas) { k.backdrop(c) }, parts)
+	return s.sets.show(s.w, s.h, "writing"+s.lookName+fmt.Sprint(is.signs, is.more, is.net != nil && is.net.named), func(c *paint.Canvas) { k.backdrop(c) }, parts)
 }

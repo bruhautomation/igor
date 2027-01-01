@@ -56,8 +56,9 @@ type Model struct {
 	Voice     voice.State
 	Battery   *hw.Battery
 	NoNetwork bool
-	Joins     setup.State // how it comes into a network, while it has none
-	Watched   bool        // the device's own camera is on
+	Joins     setup.State     // how it comes into a network, while it has none
+	Nets      []setup.Network // which there are
+	Watched   bool            // the device's own camera is on
 	Call      kin.CallState
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
@@ -72,26 +73,28 @@ type Do struct {
 	Quiet  func() // the alarm
 	Music  func(what string)
 	// Tick is a finger that did something to be heard: surface.Tap or Swipe.
-	Tick    func(what string, k float64)
-	Lift    func(after time.Duration) // the key comes up again
-	Sound   func(name string)         // the sound of a moment, by its setting
-	Try     func(key string)          // what was just chosen for one, to hear it
-	Level   func() float64
-	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
-	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
-	Turn    func(back bool) bool  // has the one before, or the one after, be the next
-	Cast    func(v any)
-	Live    func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
-	Again   func()                        // starts the device again
-	Off     func()                        // switches it off; nil where that cannot be done
-	Forget  func()                        // lets go of Home Assistant, so that it can be added again
-	Erase   func()                        // takes it back to how it came; nil where that cannot be done
-	Awake   func(bool)
-	Call    func(what, who string)
-	Measure func()            // has Senses made anew
-	Rooms   func()            // has Rooms made anew
-	Named   func()            // tells Home Assistant the name and the room, which were changed here
-	Act     func(what string) // what needs no screen: talk, mute, play, stop, restart
+	Tick     func(what string, k float64)
+	Lift     func(after time.Duration) // the key comes up again
+	Sound    func(name string)         // the sound of a moment, by its setting
+	Try      func(key string)          // what was just chosen for one, to hear it
+	Level    func() float64
+	Photo    func(w, h int) *Photo // the next one, or nil when there is none yet
+	Warm     func(w, h int) bool   // has one made ahead, and says whether it is ready
+	Turn     func(back bool) bool  // has the one before, or the one after, be the next
+	Cast     func(v any)
+	Live     func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
+	Again    func()                        // starts the device again
+	Off      func()                        // switches it off; nil where that cannot be done
+	Forget   func()                        // lets go of Home Assistant, so that it can be added again
+	Erase    func()                        // takes it back to how it came; nil where that cannot be done
+	Awake    func(bool)
+	Call     func(what, who string)
+	Measure  func()             // has Senses made anew
+	Rooms    func()             // has Rooms made anew
+	Named    func()             // tells Home Assistant the name and the room, which were changed here
+	Act      func(what string)  // what needs no screen: talk, mute, play, stop, restart
+	Join     func(setup.Choice) // brings it into a network; nil where that cannot be done
+	Networks func(look bool)    // has Nets made anew, and looks for them once more before
 }
 
 // Photo is one ready to be shown.
@@ -160,6 +163,7 @@ type Shell struct {
 	picking                               bool // whom to call
 	later                                 bool // somebody does not want to bring it into a network now
 	typing                                *writing
+	nearAt                                int     // which page of the networks is up
 	many                                  many    // fingers that are down together
 	nap                                   nap     // what they woke the screen from
 	slid                                  float64 // where a finger has a slider of the quick panel, 0 to 1
@@ -576,7 +580,7 @@ func (s *Shell) beat() {
 	if busy {
 		s.touched = now
 	}
-	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 {
+	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 && !s.joining() {
 		s.panel.to, s.setting.to, s.picking, s.plan = 0, 0, false, planner{}
 		if to := s.Set.Str("home.page"); to != "stay" && s.strip.to == math.Trunc(s.strip.to) {
 			kind := map[string]string{"clock": "home", "calendar": "calendar", "room": "room"}[to]
