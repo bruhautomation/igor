@@ -23,10 +23,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Write the App Store Connect API key
@@ -61,13 +61,10 @@ jobs:
           PROFILE: ${{ secrets.IOS_DIST_PROFILE }}
         run: |
           [ -n "$PROFILE" ] || { echo "error: secret IOS_DIST_PROFILE is empty"; exit 1; }
-          echo "secret length: ${#PROFILE}"
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           DEST=~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision
           python3 -c "import base64, os, sys; d = base64.b64decode(''.join(os.environ['PROFILE'].split())); open(sys.argv[1], 'wb').write(d); print('decoded', len(d), 'bytes')" "$DEST"
           [ -s "$DEST" ] || { echo "error: decoded profile is empty"; exit 1; }
-          shasum -a 256 "$DEST"
-          # expected: 1e6bdc9c49f16072c401ee15753d9fb4a3363f4725eb5844fdba0d768e49adb2
           PLIST=/tmp/profile.plist
           openssl smime -verify -inform DER -in "$DEST" -noverify -out "$PLIST" 2>/dev/null
           UUID=$(plutil -extract UUID raw "$PLIST")
@@ -106,9 +103,10 @@ jobs:
             --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
       - name: Keep the archive and the .ipa
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: signed
+          retention-days: 14
           path: |
             out/ios/export/*.ipa
             out/ios/Igor.xcarchive

@@ -1,4 +1,4 @@
-# The program is built beforehand, see .github/workflows/app.yml
+# The program is built beforehand, see .github/workflows/release.yml
 FROM scratch
 ARG TARGETARCH
 COPY igorpanel-${TARGETARCH} /igorpanel

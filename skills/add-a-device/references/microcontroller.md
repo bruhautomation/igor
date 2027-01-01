@@ -68,7 +68,7 @@ Then the Igor app shows it under **New on your network**. Later versions come ov
 
 In `device.yaml`, `known_as: { usb: "303a:1001", chip: ESP32-S3, firmware: <how the name in its firmware begins> }` lets
 `install.py` recognize it: `python tools/install-esp.py which --port <port>` shows the names. An `install.md` makes the installer offer it, and
-`.github/workflows/release.yml` builds its file, once it is in the list there.
+`.github/workflows/release.yml` builds its file for each release by itself.
 
 **When Home Assistant knew it before**, look at that before you write anything: such a device is usually in daily use,
 under a name of its own. esptool shows the chip's own address, and Home Assistant may list another that the maker

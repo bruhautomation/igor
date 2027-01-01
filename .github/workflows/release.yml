@@ -1,35 +1,75 @@
 name: release
-# Builds what install.py puts on a device, one file for each, and offers them as a release named after VERSION.
-# A version that is out stays as it is. Nothing of a maker's or of one unit is in the files: see tools/build.
+# One version, all of its files, in one run: see docs/RELEASING.md.
+# A new VERSION on main is checked, built and published. A pull request that changes how things are built, or a start by
+# hand on a branch, builds the same files and publishes nothing. A version that is out stays as it is.
 on:
   push:
     branches: [main]
-    paths: [VERSION, .github/workflows/release.yml]
+    paths: [VERSION]
+  pull_request:
+    paths: [VERSION, .github/workflows/release.yml, go.mod, base/**, chips/**, "devices/*/build", "devices/*/kernel/**", "devices/*/firmware.yaml", cmd/igoresp/**, cmd/igorpack/**, android/**, homeassistant/Dockerfile, homeassistant/systems.txt, tools/apk, tools/build, tools/build-esp, tools/env.sh, tools/ffmpeg, tools/programs, tools/systems]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  build:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V=$(cat VERSION); publish=false
+          [[ $V =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION is '$V', not three numbers"; exit 1; }
+          if [ "$GITHUB_REF" != refs/heads/main ]; then echo "::notice::Builds $V and publishes nothing"
+          elif gh release view "v$V" > /dev/null 2>&1; then echo "::notice::v$V is out already: this builds it and publishes nothing"
+          else
+            publish=true
+            # The tag is made now: GitHub lets nobody tag this commit from here once main has other workflow files.
+            # One without a release is from a run that failed, and moves.
+            if gh api "repos/$GH_REPO/git/ref/tags/v$V" > /dev/null 2>&1; then gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$V" -f sha="$GITHUB_SHA" -F force=true
+            else gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$V" -f sha="$GITHUB_SHA"; fi
+          fi
+          printf 'version=%s\npublish=%s\n' "$V" "$publish" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true' # a pull request has a check of its own
+    uses: ./.github/workflows/check.yml
+
+  # What install.py puts on a device. Nothing of a maker's or of one unit is in the files: see tools/build.
+  device:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
+      fail-fast: false
       matrix:
         include:
           - device: amazon-biscuit
           - device: amazon-radar
           - device: amazon-athena
             screen: arm64
-          - device: nabucasa-voice-pe
-            esp: true
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: sudo apt-get update -q && sudo apt-get install -qy gcc-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev xz-utils e2fsprogs
-        if: matrix.screen
-      - uses: actions/cache@v4
-        if: matrix.screen
+      - if: matrix.screen
+        run: sudo apt-get update -q && sudo apt-get install -qy gcc-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev xz-utils e2fsprogs
+      - if: matrix.screen
+        uses: actions/cache@v6
         with:
           path: ~/igor-parts/${{ matrix.device }}
           key: parts-${{ matrix.device }}-${{ hashFiles(format('devices/{0}/kernel/**', matrix.device), 'tools/ffmpeg') }}
@@ -40,38 +80,179 @@ jobs:
           [ -s $P/kernel ] || bash devices/${{ matrix.device }}/kernel/build ~/work $P
           [ -s $P/ffmpeg ] || bash tools/ffmpeg ${{ matrix.screen }} ~/work-ff $P
       - run: bash tools/build ${{ matrix.device }} out
-        if: ${{ !matrix.esp }}
-      - uses: actions/setup-python@v6
-        if: matrix.esp
+      - uses: actions/upload-artifact@v7
+        with:
+          name: file-${{ matrix.device }}
+          path: out/igor-${{ matrix.device }}.*
+          if-no-files-found: error
+          retention-days: 5
+
+  # For the devices that are no computers: a file for the first time over USB, and a program that the app brings.
+  firmware:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/cache@v4
-        if: matrix.esp
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/esphome
           key: esphome-2026.12.3
-      - run: pip install esphome==2026.12.3 && bash tools/build-esp devices/${{ matrix.device }} out
-        if: matrix.esp
-      - uses: actions/upload-artifact@v4
+      - run: pip install esphome==2026.12.3
+      - run: for f in devices/*/firmware.yaml; do bash tools/build-esp "${f%/firmware.yaml}" out; done
+      - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.device }}
-          path: out/igor-${{ matrix.device }}.*
-  release:
-    needs: build
+          name: file-firmware
+          path: out/igor-*.bin
+          if-no-files-found: error
+          retention-days: 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs
+          path: out/program-*.igor
+          if-no-files-found: error
+          retention-days: 5
+
+  # The Android app. Devices take a new one only with the same signature, so it is in the release only when the key is here:
+  #   IGOR_APK_KEY    the keystore, base64
+  #   IGOR_APK_PASS   its password
+  android:
+    needs: plan
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SIGNER: 28c0517172306e19fee957ac16d364dba08e7446921717994b40a188c56d0c0b # the certificate of every version so far
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - id: parts
+        uses: actions/cache@v6
+        with:
+          path: ~/igor-apk-parts
+          key: apk-parts-${{ hashFiles('tools/ffmpeg') }}
+      - name: The video decoder
+        if: steps.parts.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_NDK=$(ls -d "$ANDROID_HOME"/ndk/27.* | sort -V | tail -n 1)
+          for a in arm64 arm amd64; do bash tools/ffmpeg $a ~/work-ff ~/igor-apk-parts/$a; done
+      - name: The app
+        env:
+          KEY: ${{ github.ref == 'refs/heads/main' && secrets.IGOR_APK_KEY || '' }}
+          PASS: ${{ github.ref == 'refs/heads/main' && secrets.IGOR_APK_PASS || '' }}
+        run: |
+          # Only these two of the many parts that are here, so that it is built with the same ones each time.
+          sdk=$RUNNER_TEMP/sdk; mkdir -p $sdk/platforms $sdk/build-tools
+          ln -s "$ANDROID_HOME/platforms/android-36" $sdk/platforms/; ln -s "$ANDROID_HOME/build-tools/36.0.0" $sdk/build-tools/
+          if [ -n "$KEY" ]; then
+            base64 -d <<< "$KEY" > "$RUNNER_TEMP/key"; export IGOR_APK_KEY=$RUNNER_TEMP/key IGOR_APK_PASS=$PASS
+          fi
+          ANDROID_HOME=$sdk bash tools/apk out; rm -f "$RUNNER_TEMP/key"
+          if [ -n "$KEY" ]; then
+            $sdk/build-tools/36.0.0/apksigner verify --min-sdk-version 24 --print-certs out/igor-*.apk | grep -qi "SHA-256 digest: $SIGNER" ||
+              { echo "::error::IGOR_APK_KEY is not the key of the versions that are out: no device would take this one"; exit 1; }
+            echo "signed=true" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then echo "::warning::There is no IGOR_APK_KEY, so the release has no Android app: see docs/RELEASING.md"; fi
+      - if: env.signed
+        uses: actions/upload-artifact@v7
+        with:
+          name: file-android
+          path: out/igor-*.apk
+          if-no-files-found: error
+          retention-days: 5
+
+  # The Home Assistant app. It brings its own version of everything to the devices.
+  app:
+    needs: [plan, check, device, firmware, android]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      V: ${{ needs.plan.outputs.version }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: homeassistant/programs
+      - run: bash tools/programs "$V" homeassistant/programs
+      - run: bash tools/systems homeassistant/programs
+      - if: env.PUBLISH == 'true'
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "${{ github.token }}"
+      - name: Build, and publish
+        run: |
+          cp LICENSE NOTICE homeassistant/
+          for a in amd64:amd64 arm64:aarch64; do
+            go=${a%:*} ha=${a#*:}; image=ghcr.io/bruhautomation/$ha-openigor; to=()
+            if [ "$PUBLISH" = true ]; then
+              # A version that is out stays as it is: Home Assistant would not notice another one behind it.
+              if docker manifest inspect "$image:$V" > /dev/null 2>&1; then echo "$image:$V is there already"; continue; fi
+              to=(--push)
+            fi
+            CGO_ENABLED=0 GOARCH=$go go build -trimpath -ldflags "-s -w -X main.Version=$V" -o homeassistant/igorpanel-$go ./cmd/igorpanel
+            docker buildx build --platform linux/$go --provenance=false "${to[@]}" -t "$image:$V" -t "$image:latest" \
+              --label io.hass.version="$V" --label io.hass.type=app --label io.hass.arch=$ha \
+              --label org.opencontainers.image.source=https://github.com/bruhautomation/igor \
+              --label org.opencontainers.image.licenses=MIT homeassistant
+          done
+
+  publish:
+    needs: [plan, app]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: files
+          pattern: file-*
           merge-multiple: true
+      - run: |
+          awk -v v="## $V" '$0==v{p=1;next} /^## /{p=0} p' homeassistant/CHANGELOG.md > notes.md
+          { echo; echo "**To install:** plug the device in and tell Claude Code *\"Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.\"* Or clone it and run \`python install.py\`, which gets the right file from here by itself."; } >> notes.md
+          cd files; sha256sum igor-* | tee SHA256SUMS
+          gh release create "v$V" -R "$GITHUB_REPOSITORY" --verify-tag --title "Igor $V" --notes-file ../notes.md igor-* SHA256SUMS
+
+  # The app for iPad and iPhone follows by itself: GitHub's Macs are often busy, and nothing else waits for them.
+  ios:
+    needs: [plan, publish]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.publish == 'true' }}
+    uses: ./.github/workflows/ios.yml
+  ios-file:
+    needs: [plan, ios]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(cat VERSION); cd files; sha256sum igor-* > SHA256SUMS; cat SHA256SUMS
-          if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$V is out already"; exit 0; fi
-          awk -v v="## $V" '$0==v{p=1;next} /^## /{p=0} p' ../homeassistant/CHANGELOG.md > notes.md
-          { echo; echo "**To install:** plug the device in and tell Claude Code *\"Clone https://github.com/bruhautomation/igor and install Igor on the device I plugged in.\"* Or clone it and run \`python install.py\`, which gets the right file from here by itself."; } >> notes.md
-          publish() { gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$1" --title "Igor $V" --notes-file notes.md igor-* SHA256SUMS; }
-          # GitHub lets nobody tag a commit from here when main has other workflow files by now: then main gets the tag.
-          publish "$GITHUB_SHA" || publish main
+        run: gh release upload "v${{ needs.plan.outputs.version }}" -R "$GITHUB_REPOSITORY" --clobber Igor-*.ipa
