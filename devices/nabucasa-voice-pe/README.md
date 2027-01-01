@@ -3,8 +3,7 @@
 The small white square by Nabu Casa, with a dial in a ring of twelve lights. Igor is its firmware here: it is no computer, but a
 microcontroller. It does what the other devices do, with the same settings, and is managed in the same app.
 
-**New.** Use Igor 0.9.0 or later: before it, only the first reply after a start was heard, and before 0.5.2 the wake word did nothing.
-Music and the intercom have not been tested by hand yet.
+**New.** Music and the intercom have not been tested by hand yet.
 
 **Put Igor on it:** plug it in, open this repository in [Claude Code](https://claude.com/claude-code) and say *"Install Igor on the device I
 plugged in"*, or run `python install.py`. [The guide](install.md) also says how to go back.
@@ -24,7 +23,7 @@ plugged in"*, or run `python install.py`. [The guide](install.md) also says how 
 | Updates over Wi-Fi | Yes | Tested from 0.5.0 to 0.9.0 |
 | Setup over your phone | Not tested | It opens a network of its own after three minutes without one |
 | Factory reset | Not tested | Hold the middle button for 15 seconds |
-| Bluetooth | No | |
+| Bluetooth for Home Assistant | Yes | Sensors and other devices nearby. No music from a phone |
 
 One runs Igor, since December 2026.
 

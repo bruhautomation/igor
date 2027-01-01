@@ -8,7 +8,7 @@ A page in the side bar for all your Igor devices.
    https://github.com/bruhautomation/igor and install Igor on the device I plugged in."* Or run its
    [installer](https://github.com/bruhautomation/igor#get-started) yourself.
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
-3. Choose its room and press **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
+3. Choose its room and select **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
    weather come to its screen through this app. Nobody types a key or signs a device in.
 
 ### In another house, or on another Wi-Fi
@@ -44,7 +44,7 @@ It starts again and opens a network of its own. In Home Assistant, remove the ol
 
 ### Adding one again
 
-Remove a device from Home Assistant, or move to a new Home Assistant, and it shows up under **New on your network** again. Press
+Remove a device from Home Assistant, or move to a new Home Assistant, and it shows up under **New on your network** again. Select
 **Add** as before. If Home Assistant does not know its key any more, the device lets go of it and gets a new one:
 
 - One this app has known before does that by itself.
@@ -56,12 +56,12 @@ its own web page.
 
 **Encryption key** under **About** shows the key of a device, should you want a copy. This app does not need it.
 
-Two devices look the same? Press **Find** and the one you mean lights up.
+Two devices look the same? Under **About**, select **Show which one it is**, and that one lights up.
 
 ## Changing settings
 
 The list of devices can be sorted by room, name, model or status, which puts those that need attention first. Your browser
-remembers it. Choose one device, several, or all of them. Everything you change is collected first and sent when you press
+remembers it. Choose one device, several, or all of them. Everything you change is collected first and sent when you select
 **Apply**.
 
 - **Search** at the top finds a setting by its name or by what it does, and you change it right in the results. It finds devices,
@@ -72,16 +72,16 @@ remembers it. Choose one device, several, or all of them. Everything you change 
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
 - **House settings**, at the top of the list, are how every device should be set. They begin with Igor's defaults, and you change them on
-  the same pages as a device. That is saved at once and changes no device. The small house beside a setting there says that it is the same for all of them; click it
+  the same pages as a device. That is saved at once and changes no device. The small house beside a setting there says that it is the same for all of them; select it
   to let each device have its own. Names and rooms are never house settings, and the volume, the microphone, the camera and where things come from only are
   when you make them so.
-- **A device that differs** says so in the list, such as **1 setting differs**. Click that to see which, and what it would become. **Use house
+- **A device that differs** says so in the list, such as **1 setting differs**. Select that to see which, and what it would become. **Use house
   settings** sets it at once, and **Undo** at the bottom takes it back.
 - **Compare devices**, below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
   leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
   place, such as the volume or a microphone that is off, is not ticked beforehand.
 
-The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
+The preview shows screensavers, clocks, night and the light ring as they will look. Select it for full size.
 
 **About** has each device's name and room, which change in Home Assistant too, its version, and updates.
 
@@ -112,13 +112,12 @@ settings say what each direction does.
 
 ## Sliders
 
-Light sliders are **dynamic**: how fast you slide says how exact you want to be. A quick finger goes in steps of 10%, one that takes its time in
-5%, and a slow one goes one percent at a time, with more room for each. Below 10% it is always one percent at a time. So slide to about
-where you want the light, slow down, and dial it in without letting go.
+A light's slider has two scales. Above 20%, its height is 0 to 100%, in steps of 5%. Below 20% it opens up: the same height is 0 to 20%, one
+percent at a time. Slide back up past the top and it closes again. To turn the light off, swipe down quickly.
 
-For fixed steps, choose 1, 5, 10, 20, 25 or 50% under **Gestures**, **Sliders and knobs go in steps of**. Lights, blinds and volumes on that screen
-then snap to them, and so do its own volume and brightness. In the panel editor, a slider, a dial, a blind, a player or a volume button can have
-steps of its own under **Goes in steps of**, and each of them but the button can be dynamic.
+**How sliders move**, under **Gestures**, changes this for a screen. **Lights go by your speed** takes big steps for a quick finger and small ones
+for a slow one. Fixed steps of 1 to 50% hold for lights, blinds and volumes, and for the screen's own volume and brightness. In the panel editor,
+**How it moves** does the same for one slider, dial, blind, player or volume button.
 
 ## Sensors
 
@@ -150,7 +149,7 @@ voice and a character of its own.
 that every button has, and the short tunes that belong to it. The triangle plays a little of it.
 
 Below it is a line for each moment in which a device makes a sound, such as a press, a start, a timer that ends, or the intercom. Each follows
-the theme until you choose something else. Click its name to hear the others and choose one. The line under the theme brings back those
+the theme until you choose something else. Select its name to hear the others and choose one. The line under the theme brings back those
 that do not follow it.
 
 A slider is heard as you take hold of it and as you let go. The home page is silent: what you touch lights up. **Play on** plays the sounds
@@ -162,7 +161,7 @@ on your devices.
 
 ## Wake words
 
-Under **Wake words** you make one of your own. Write the phrase, press **Record** and choose a device: it chimes, shows the
+Under **Wake words** you make one of your own. Write the phrase, select **Record** and choose a device: it chimes, shows the
 phrase, and records you saying it. Twenty recordings by everybody who will use it, from near and far, are a good start.
 **Train** then hands them to a PC in your house, and the finished wake word goes to every device by itself. Choose it under
 **Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
@@ -198,7 +197,7 @@ device that plays it sets the rest. Devices take turns, so that they do not hear
 With Music Assistant, each device shows up there as a player by itself, and keeps time with the other players of a
 group. If Music Assistant asks, allow it once. Whatever Music Assistant can play or receive reaches the devices this
 way. If a device is behind or ahead of other speakers, set **Play later
-by** on the **Sound** page, or turn the player off there.
+by** on the **Volume** page, or turn the player off there.
 
 ## Bluetooth
 
@@ -227,7 +226,7 @@ battery at about 80% instead. The device's own safety limits always hold, whatev
 
 ## Updates
 
-Each device has one version. When something is new for it, the list says so: press **Update** or **Update all**, or use Home Assistant's update page.
+Each device has one version. When something is new for it, the list says so: select **Update** or **Update all**, or use Home Assistant's update page.
 That brings everything the device needs. Most updates take seconds; one of the system under Igor restarts the device. A device tries what is new, and goes back to
 what it had by itself when that does not start properly. After an app version that changed nothing on the devices, there is nothing to update.
 

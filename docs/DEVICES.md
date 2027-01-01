@@ -22,6 +22,7 @@ These have been started on real hardware. Their folders carry the proof.
 | Amazon Echo Show 8, 2nd generation (2021) | mt8183 | `devices/amazon-athena` |
 | Vizio XR6M10 remote | msm8916 | `devices/vizio-xr6m10` |
 | Lenovo Tab M10 FHD Plus, 2nd generation (TB-X606F) | mt6765 | `devices/lenovo-tb-x606f` |
+| Home Assistant Voice Preview Edition | esp32s3 | `devices/nabucasa-voice-pe` |
 
 The Echo Dot 3 (`devices/amazon-crumpet`) is prepared and was rehearsed without a device; it is in the list below.
 
