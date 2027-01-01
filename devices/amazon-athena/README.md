@@ -19,7 +19,7 @@ Or do it yourself: [take the lock off, once](install.md), then `python install.p
 | Touch | Yes | Taps, swipes and slides |
 | Volume buttons, microphone button | Yes | The volume buttons can be given other jobs |
 | Camera | Yes | A moving picture in Home Assistant, 1056x784. Off until you turn it on. The microphone button cuts it too |
-| Bluetooth | No | |
+| Bluetooth | Not tested | For sensors and for music from a phone |
 
 One is in use, since December 2026.
 

@@ -94,11 +94,11 @@ func TestCalendar(t *testing.T) {
 			if b.plan.day.IsZero() {
 				t.Error("no day was picked")
 			}
-			b.set("night.on", true)
+			b.set("night.by", "always")
 			b.set("night.by", "always")
 			b.run(time.Second)
 			b.shoot("cal-night")
-			b.set("night.on", false)
+			b.set("night.by", "hand")
 			b.set("saver.kind", "calendar")
 			b.Saver()
 			b.run(3 * time.Second)

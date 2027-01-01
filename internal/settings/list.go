@@ -120,8 +120,16 @@ func opts(pairs ...string) (out []Option) {
 }
 
 // retired are settings there once were: what a touch does was another matter on the screensaver and at night, and a
-// slider ticked.
-var retired = []string{"gesture.wake", "night.touch", "sound.hello", "sound.notch"}
+// slider ticked. Night mode had a switch of its own.
+var retired = []string{"gesture.wake", "night.touch", "night.on", "sound.hello", "sound.notch"}
+
+// Renew carries over what a setting that is gone said, where another one says it now.
+func Renew(kept map[string]any) {
+	if kept["night.on"] == false {
+		kept["night.by"] = "hand"
+	}
+	delete(kept, "night.on")
+}
 
 // Retired says whether a setting is gone for good. What somebody chose for it means nothing any more.
 func Retired(key string) bool { return slices.Contains(retired, key) }
@@ -201,26 +209,25 @@ var List = []Def{
 	{Key: "look.size", Group: "display", Name: "Display size", Help: "Everything on the screen, smaller or larger", Kind: Range, Default: 100., Min: 70, Max: 110, Step: 5, Unit: "%", Needs: "screen"},
 	{Key: "look.turn", Group: "display", Name: "Screen rotation", Help: "Automatic turns the picture with the device. Landscape and Portrait keep it fixed.", Kind: Choice, Default: "auto", Needs: "screen", Uses: "motion",
 		Options: opts("auto", "Automatic", "landscape", "Landscape", "portrait", "Portrait", "landscape-flipped", "Landscape, upside down", "portrait-flipped", "Portrait, upside down")},
-	{Key: "night.on", Group: "night", Name: "Night mode", Kind: Switch, Default: true, HA: true, Needs: "screen|ring"},
-	{Key: "night.by", Group: "night", Name: "Turn night mode on", Kind: Choice, Default: "clock", When: "night.on=true", Uses: "light",
-		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
+	{Key: "night.by", Group: "night", Name: "Turn night mode on", Kind: Choice, Default: "clock", Needs: "screen|ring", Uses: "light",
+		Options: append(opts("clock", "At set times", "sun", "From sunset to sunrise", "always", "Always", "hand", "Only by hand"), Option{Value: "dark", Name: "When the room is dark", Needs: "light"})},
 	{Key: "night.dark", Group: "night", Name: "Dark means at most", Help: "0 lux is no light at all, a dark bedroom 3 or less, one lamp in a corner about 10, a lit room 50 or more", Kind: Range, Default: 3., Min: 0, Max: 50, Step: 1, Stops: lows, Unit: "lux", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.dark.for", Group: "night", Name: "Turn on after it was dark for", Help: "So that a shadow changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.light.for", Group: "night", Name: "Turn off after it was bright for", Help: "So that a lamp turned on for a moment changes nothing", Kind: Range, Default: 45., Min: 0, Max: 1800, Step: 1, Stops: waits, Unit: "s", None: "At once", When: "night.by=dark", Needs: "light", Uses: "light"},
 	{Key: "night.from", Group: "night", Name: "Starts", Kind: Time, Default: 22. * 60, When: "night.by=clock"},
 	{Key: "night.to", Group: "night", Name: "Ends", Kind: Time, Default: 7. * 60, When: "night.by=clock"},
-	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", When: "night.on=true", Needs: "screen"},
-	{Key: "night.red", Group: "night", Name: "Warm colors", Kind: Switch, Default: true, When: "night.on=true", Needs: "screen"},
-	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Default: "clock", When: "night.on=true", Needs: "screen",
+	{Key: "night.bright", Group: "night", Name: "Screen brightness", Kind: Range, Default: 12., Min: 1, Max: 100, Step: 1, Unit: "%", Needs: "screen"},
+	{Key: "night.red", Group: "night", Name: "Warm colors", Kind: Switch, Default: true, Needs: "screen"},
+	{Key: "night.saver", Group: "night", Name: "Screensaver", Kind: Choice, Default: "clock", Needs: "screen",
 		Options: append(append(opts("same", "The same as by day"), savers...), opts("dark", "Nothing (screen off)")...)},
 	{Key: "night.aurora.speed", Group: "night", Name: "Aurora speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=aurora"},
 	{Key: "night.aurora.strength", Group: "night", Name: "Aurora intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=aurora"},
 	{Key: "night.stars.speed", Group: "night", Name: "Stars speed", Help: "100% is slow and calm", Kind: Range, Default: 100., Min: 0, Max: 400, Step: 10, Unit: "%", None: "Still", When: "night.saver=stars"},
 	{Key: "night.stars.strength", Group: "night", Name: "Stars intensity", Kind: Range, Default: 100., Min: 20, Max: 200, Step: 10, Unit: "%", When: "night.saver=stars"},
-	{Key: "lights.night", Group: "night", Name: "Brightness of the lights", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring", When: "night.on=true"},
-	{Key: "night.volume", Group: "night", Name: "Never louder than", Help: "Alarms keep their own volume", Kind: Range, Default: 100., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "speaker", When: "night.on=true"},
-	{Key: "night.calls", Group: "night", Name: "No calls or announcements from other devices", Kind: Switch, Default: false, Needs: "mic&speaker", When: "night.on=true"},
-	{Key: "night.quiet", Group: "night", Name: "No clicks or chimes", Kind: Switch, Default: false, Needs: "speaker", When: "night.on=true"},
+	{Key: "lights.night", Group: "night", Name: "Brightness of the lights", Kind: Range, Default: 30., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "ring"},
+	{Key: "night.volume", Group: "night", Name: "Never louder than", Help: "Alarms keep their own volume", Kind: Range, Default: 100., Min: 5, Max: 100, Step: 5, Unit: "%", Needs: "speaker"},
+	{Key: "night.calls", Group: "night", Name: "No calls or announcements from other devices", Kind: Switch, Default: false, Needs: "mic&speaker"},
+	{Key: "night.quiet", Group: "night", Name: "No clicks or chimes", Kind: Switch, Default: false, Needs: "speaker"},
 
 	{Key: "home.style", Group: "home", Name: "Style", Help: "What the home screen shows, and where", Kind: Choice, Default: "clock", HA: true, Needs: "screen",
 		Options: opts("clock", "Clock", "big", "Big clock", "corner", "Clock in the corner", "events", "Clock and events", "weather", "Clock and weather",

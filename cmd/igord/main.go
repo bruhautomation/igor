@@ -855,7 +855,7 @@ func (g *igor) dusk() {
 	was := false
 	for {
 		wait := 5 * time.Second
-		if g.dev.Light != nil && g.set.Is("night.on") && g.set.Str("night.by") == "dark" {
+		if g.dev.Light != nil && g.set.Str("night.by") == "dark" {
 			wait = 500 * time.Millisecond
 		}
 		if g.dev.Light != nil {

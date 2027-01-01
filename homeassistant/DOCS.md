@@ -127,7 +127,11 @@ Wi-Fi. Under each sensor are the settings that use it.
 
 ## Night mode
 
-Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means at most** is
+Each device has a **Night mode** switch in Home Assistant, for automations and for you; the quick panel on a screen has the same.
+Night mode also starts by itself: at set times, at sunset, or when the room is dark. With **Only by hand** it never does, and a
+restart leaves it as it was.
+
+For a dark room, **Dark means at most** is
 the light, in lux, up to which the room counts as dark. 0 is no light at all. How long it has to stay dark, and then bright again,
 are two settings of their own. It ends when it is clearly brighter than that; the page says from how much. The
 **Night** page shows the light in the room now, on a bar with the dark part marked, and says what changes at night.

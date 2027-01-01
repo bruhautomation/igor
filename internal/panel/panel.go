@@ -112,6 +112,7 @@ func (p *Panel) Setup() error {
 	b, err := os.ReadFile(p.path())
 	if err == nil {
 		err = json.Unmarshal(b, &p.kept)
+		settings.Renew(p.kept.House)
 	} else if errors.Is(err, os.ErrNotExist) {
 		err = nil
 	}

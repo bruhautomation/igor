@@ -272,7 +272,7 @@ switch:
     restore_mode: ALWAYS_OFF
     internal: true
   - platform: template
-    name: Night now
+    name: Night mode
     icon: mdi:weather-night
     lambda: return id(brain).night();
     turn_on_action:

@@ -120,6 +120,31 @@ func TestNight(t *testing.T) {
 	if !s.Night(at(12)) || !s.Night(at(23)) || s.Night(at(8)) {
 		t.Error("what somebody said holds until night comes and goes by itself")
 	}
+	// By hand it stays as somebody left it, also over a restart, and the switch there once was means the same.
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"night.on":false,"night.by":"clock","night.bright":5}`), 0o600)
+	all := func(string) bool { return true }
+	s, err := Open(dir, all)
+	if err != nil || s.Str("night.by") != "hand" || s.Num("night.bright") != 5 || s.Night(at(23)) {
+		t.Fatal("the old switch was not carried over", err)
+	}
+	for _, on := range []bool{true, false} {
+		if s.Nightfall(on); s.Night(at(12)) != on || s.Night(at(23)) != on || s.Save() != nil {
+			t.Error("by hand, it is not as it was left")
+		}
+		if s, err = Open(dir, all); err != nil || s.Night(at(12)) != on {
+			t.Error("a restart changed it", on, err)
+		}
+	}
+	s.Nightfall(true)
+	if _ = s.Set("night.by", "clock"); !s.Night(at(23)) || s.Night(at(12)) || s.Save() != nil {
+		t.Error("back at set times, they do not count")
+	}
+	for _, d := range s.Defs() {
+		if d.Key == "night.bright" && !s.Shown(d) {
+			t.Error("what night mode does cannot be set")
+		}
+	}
 	s = Memory(map[string]any{"night.by": "sun"})
 	s.Sun(8*60, 17*60)
 	if !s.Night(at(18)) || !s.Night(at(7)) || s.Night(at(9)) {

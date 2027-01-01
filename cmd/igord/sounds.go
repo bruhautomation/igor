@@ -109,7 +109,7 @@ func (g *igor) greets(now time.Time) bool {
 // timeless says that whether it is night depends on the time, and nobody has told the device the time yet.
 func (g *igor) timeless(now time.Time) bool {
 	by := g.set.Str("night.by")
-	return now.Year() < 2026 && g.set.Is("night.on") && by != "always" && by != "dark"
+	return now.Year() < 2026 && (by == "clock" || by == "sun")
 }
 
 // lift is a key on the screen that comes up again.

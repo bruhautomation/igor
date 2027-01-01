@@ -235,7 +235,7 @@ func TestDefs(t *testing.T) {
 	for _, d := range defs {
 		has[d.Key] = true
 	}
-	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "night.on", "lights.idle", "button.action.press", "sound.theme", "sound.start", "sound.step", "sound.mute", "sound.timer"} {
+	for _, k := range []string{"voice.mute", "voice.word", "intercom.to", "sound.ring", "lights.idle", "button.action.press", "sound.theme", "sound.start", "sound.step", "sound.mute", "sound.timer"} {
 		if !has[k] {
 			t.Errorf("%s is missing", k)
 		}

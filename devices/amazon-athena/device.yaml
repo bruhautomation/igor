@@ -95,6 +95,8 @@ camera:                            # its parts are V4L2 nodes of their own; the 
   most_gain: 15.5
   black: 64
 
+bluetooth: { driver: kernel }
+
 wifi:
   known_by: reported
   firmware: with the kernel

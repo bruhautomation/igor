@@ -96,6 +96,11 @@ bool Store::open(const uint8_t *gz, size_t size) {
         this->is_[p.key()] = v;
       }
     }
+    if (this->is_["night.on"].is<bool>()) {  // night mode had a switch of its own once
+      if (!this->is_["night.on"].as<bool>())
+        this->is_["night.by"] = "hand";
+      this->is_.remove("night.on");
+    }
   }
   return true;
 }

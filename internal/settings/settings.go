@@ -76,6 +76,7 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 			kept["look.turn"] = v
 		}
 	}
+	Renew(kept)
 	for k, v := range kept {
 		if Retired(k) {
 			continue
@@ -88,6 +89,10 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 	// The light look was a color once.
 	if kept["look.color"] == "light" && kept["look.ground"] == nil && s.def("look.ground") != nil {
 		s.is["look.ground"] = "light"
+	}
+	if s.is[held] == true && s.Str("night.by") == "hand" {
+		on := true
+		s.forced = &on
 	}
 	s.saved = s.text()
 	// These were the same by day and by night once.
@@ -370,10 +375,20 @@ func (s *Store) Night(t time.Time) bool {
 	return auto
 }
 
+// held is kept beside the settings: night mode was turned on by hand, and a restart does not end it.
+const held = "night.held"
+
 // Nightfall makes it night now, or day, until the settings would change it anyway.
 func (s *Store) Nightfall(on bool) {
+	hand := s.Str("night.by") == "hand"
 	s.mu.Lock()
 	s.forced = &on
+	if was := s.is[held] == true; was != (on && hand) {
+		if delete(s.is, held); !was {
+			s.is[held] = true
+		}
+		s.later()
+	}
 	s.mu.Unlock()
 	s.tell("night.now")
 }
@@ -423,9 +438,6 @@ func (s *Store) Sun(rise, set float64) {
 }
 
 func (s *Store) night(t time.Time) bool {
-	if !s.Is("night.on") {
-		return false
-	}
 	a, b := s.Num("night.from"), s.Num("night.to")
 	s.mu.Lock()
 	dark, rise, set := s.dark, s.rise, s.sets
@@ -433,6 +445,8 @@ func (s *Store) night(t time.Time) bool {
 	switch s.Str("night.by") {
 	case "always":
 		return true
+	case "hand":
+		return false
 	case "dark":
 		return dark
 	case "sun":
@@ -468,15 +482,22 @@ func (s *Store) Set(key string, v any) error {
 		s.mu.Unlock()
 		return nil
 	}
-	s.is[key] = v
+	if s.is[key] = v; key == "night.by" {
+		delete(s.is, held)
+	}
+	s.later()
+	s.mu.Unlock()
+	s.tell(key)
+	return nil
+}
+
+// later keeps what changed, once nothing more does. It is called with the lock held.
+func (s *Store) later() {
 	if s.timer == nil {
 		s.timer = time.AfterFunc(s.quiet, func() { _ = s.Save() })
 	} else {
 		s.timer.Reset(s.quiet)
 	}
-	s.mu.Unlock()
-	s.tell(key)
-	return nil
 }
 
 func (s *Store) tell(key string) {

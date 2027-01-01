@@ -24,6 +24,9 @@ program() {
   [ -n "$X" ] && [ -x $SEEN/$X/igord ] && echo $SEEN/$X || echo $O
 }
 
+# A system that does not find the network again could not be replaced from afar, so it does not stay.
+online() { [ ! -s ${WIFI:-/data/wifi/wpa.conf} ] || ip route 2>/dev/null | grep -q '^default'; }
+
 restart() { for p in $(pidof igord); do kill $p; done; }
 
 take_program() {
@@ -66,7 +69,7 @@ watch() {
     [ ! -s $A/try ] && [ -s $A/failed ] && grep -q "^starting" $IN/said 2>/dev/null && tell "failed $(cat $A/failed) did not run here, so the version before is back"
     [ -n "$trial" ] || [ -s $A/try ] || { begun=; continue; }
     [ -n "$begun" ] || begun=$now
-    if [ -n "$p" ] && [ $((now - since)) -ge 60 ] && wget -q -T 5 -O /dev/null http://127.0.0.1:$WEB/; then
+    if [ -n "$p" ] && [ $((now - since)) -ge 60 ] && wget -q -T 5 -O /dev/null http://127.0.0.1:$WEB/ && { [ -z "$trial" ] || online; }; then
       if [ -s $A/try ]; then read X N < $A/try
         if [ "$(cat $A/$X.version 2>/dev/null)" = "$(cat $IN/version 2>/dev/null)" ]; then
           rw; echo $X > $A/good.new && sync && mv $A/good.new $A/good && rm -f /data/igor-app/try /data/igor-app/failed; [ $X = a ] && drop b || drop a; ro

@@ -47,10 +47,10 @@ func TestStyles(t *testing.T) {
 				b.set("look.ground", "light")
 				look(st + "-light")
 				b.set("look.ground", "dark")
-				b.set("night.on", true)
+				b.set("night.by", "always")
 				b.set("night.by", "always")
 				look(st + "-night")
-				b.set("night.on", false)
+				b.set("night.by", "hand")
 				b.Timers = []Timer{{Name: "Tea", Total: 5 * time.Minute, Ends: b.at.Add(3 * time.Minute)}}
 				b.Media = Media{Playing: true, Title: "A Song With Quite a Long Name"}
 				look(st + "-busy")

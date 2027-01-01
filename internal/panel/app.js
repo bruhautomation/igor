@@ -377,7 +377,7 @@ let senses = {}, lives = [], sensing = 0;
 const dawn = n => n + Math.max(n, Math.min(9, 2 + 4 * n)), lux = n => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' lux';
 const alive = make => { const e = el('div', { className: 'live' }, ...make()); lives.push([e, make]); return e };
 const sense = (d, id) => senses[d.id]?.all?.find(s => s.id == id);
-const byDark = d => d.all.has('night.dark') && val(d, 'night.on') && val(d, 'night.by') == 'dark';
+const byDark = d => d.all.has('night.dark') && val(d, 'night.by') == 'dark';
 const SENSES = [
   ['light', 'Light', s => s.id == 'light', 'How bright the room is, measured beside the screen.'], ['motion', 'Position', s => s.id == 'motion' || s.id.startsWith('turning'), 'How the device is held or stands.'],
   ['near', 'Proximity', s => s.id == 'near', 'Whether something is in front of the screen.'], ['battery', 'Battery', s => s.id == 'battery' || s.id == 'heat.battery'], ['heat', 'Temperature inside', s => s.id.startsWith('heat.') && s.id != 'heat.battery', 'How warm the device itself is, not the room.'],
@@ -422,7 +422,7 @@ function sensors(all, sel) {
 }
 // what night mode does, and when, in words
 function night(sel) {
-  const has = sel.filter(d => val(d, 'night.on')); if (!has.length) return null;
+  const has = sel.filter(d => d.all.has('night.by')); if (!has.length) return null;
   const dark = has.filter(byDark), d = dark[0] || has[0], many = sel.length > 1;
   const least = d.all.has('night.dark') ? val(d, 'night.dark') : 3, long = val(d, 'night.dark.for') ?? 45, off = val(d, 'night.light.for') ?? long, one = dark.every(x => val(x, 'night.dark') == least && val(x, 'night.dark.for') == long && (val(x, 'night.light.for') ?? long) == off);
   const span = (k, s) => s ? ' for ' + say(d.all.get(k) || { kind: 'range', unit: 's' }, s) : '';
@@ -432,11 +432,13 @@ function night(sel) {
   if (v('lights.night') !== undefined) does.push('the lights go to ' + v('lights.night') + '%');
   if (v('night.volume') < 100) does.push('nothing but alarms is louder than ' + v('night.volume') + '%');
   if (v('night.quiet')) does.push('clicks and chimes stop'); if (v('night.calls')) does.push('calls and announcements stay out');
+  const hand = has.every(x => val(x, 'night.by') == 'hand');
   return el('section', { className: 'card how', 'aria-label': 'How night mode works' },
+    hand ? el('section', {}, el('h2', {}, 'Only by hand'), el('p', {}, 'Night mode stays as you leave it. Turn it on and off with the “Night mode” switch in Home Assistant', d.all.has('night.bright') ? ' or on the device’s own screen.' : '.')) : null,
     dark.length ? el('section', {}, el('h2', {}, 'When the room is dark'),
       one ? el('p', {}, 'Night mode turns on once the light has stayed at ', el('b', {}, lux(least) + (least ? ' or less' : ' (no light at all)')), span('night.dark.for', long) + '. It turns off once the light has stayed above ', el('b', {}, lux(dawn(least))), span('night.light.for', off) + '.') : el('p', {}, 'Night mode turns on once the light has stayed at or below the level you set for each device, and off once it is well above it again.'),
       alive(() => dark.map(x => {
-        const s = sense(x, 'light'), k = senses[x.id]?.dark, n = val(x, 'night.dark'), same_ = k && k.below == n && !(fresh[x.id] && ('night.by' in fresh[x.id] || 'night.on' in fresh[x.id]));
+        const s = sense(x, 'light'), k = senses[x.id]?.dark, n = val(x, 'night.dark'), same_ = k && k.below == n && !(fresh[x.id] && 'night.by' in fresh[x.id]);
         const what = !s ? senses[x.id]?.problem ? 'No reading' : 'Asking…' : !same_ ? (Math.round(s.value * 10) / 10 <= n ? 'That counts as dark' : s.value > dawn(n) ? 'That counts as light' : 'In between: it stays as it is') : k.turns ? (k.is ? 'Light again, off in ' : 'Dark, on in ') + k.turns + ' s' : (k.is ? 'Dark' : 'Not dark') + ', night mode is ' + (senses[x.id].night ? 'on' : 'off');
         return el('div', { className: 'sense' }, el('span', {}, el('b', {}, many ? nameOf(x) : 'Now'), el('small', {}, what)), el('span', {}, s ? s.say : ''), s?.unit ? meter(s.value, n) : null);
       })),

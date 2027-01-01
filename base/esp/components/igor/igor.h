@@ -269,7 +269,8 @@ class Igor final : public Component {
   uint32_t wanted_{0};
   double rise_{0}, sets_{0};
   bool night_by_itself_() const;
-  bool forced_{false}, forced_to_{false};
+  void hold_night_(bool on);
+  bool forced_{false}, forced_to_{false}, night_held_{false};
   uint32_t second_{0}, away_{0};
   bool up_{false};
   std::mutex jobs_lock_;

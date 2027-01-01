@@ -63,7 +63,7 @@ func newBench(t *testing.T, w, h int) *bench {
 	do := Do{Act: func(w string) { note(w) }, Talk: func() { note("talk") }, Cancel: func() { note("cancel") }, Quiet: func() { note("quiet") }, Music: func(w string) { note(w) },
 		Tick: func(string, float64) {}, Sound: func(string) {}, Level: func() float64 { return .5 }, Photo: func(int, int) *Photo { return nil }, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}}
 	d := &hw.Device{Screen: panel{w, h}, Backlight: bulb{}, Light: bulb{}, Speaker: mute{}, Mic: mute{}}
-	_ = set.Set("night.on", false)
+	_ = set.Set("night.by", "hand")
 	b.Shell = New(d, set, do)
 	b.Shell.clock = func() time.Time { return b.at }
 	b.Shell.now, b.Shell.touched = b.at, b.at

@@ -103,7 +103,7 @@ func TestTapsAtRest(t *testing.T) {
 				b.Others = []kin.Peer{{ID: "k", Name: "Kitchen"}}
 				switch how {
 				case "night saver":
-					b.set("night.on", true)
+					b.set("night.by", "always")
 					b.set("night.by", "always")
 					b.run(time.Second)
 					b.Saver()

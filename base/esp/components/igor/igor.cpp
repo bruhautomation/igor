@@ -28,6 +28,8 @@ void Igor::setup() {
   if (this->texts_["code"] != nullptr)
     this->texts_["code"]->publish_state(this->code_);
   std::string v;
+  this->night_held_ = nvs_load("night", v);
+  this->forced_ = this->forced_to_ = this->night_held_ && this->set.str("night.by") == "hand";
   if (nvs_load("visitors", v)) {
     for (size_t i = 0; i + 48 <= v.size(); i += 49)
       this->visitors_.push_back(v.substr(i, 48));
@@ -122,6 +124,8 @@ void Igor::changed_(const std::string &key) {
   } else if (key == "music.assistant" && this->sync_ != nullptr) {
     this->sync_->set_enabled(this->set.is("music.assistant"));
   }
+  if (key == "night.by")
+    this->hold_night_(false);
   if (key == "lights.on" || key.rfind("lights.idle", 0) == 0)
     this->show_ring_();
   if (key == "voice.mute" || key.rfind("lights.", 0) == 0 || key.rfind("night.", 0) == 0) {
@@ -130,9 +134,16 @@ void Igor::changed_(const std::string &key) {
   }
 }
 
+// By hand it stays night over a restart too.
+void Igor::hold_night_(bool on) {
+  if (on != this->night_held_ && nvs_save("night", on ? "1" : ""))
+    this->night_held_ = on;
+}
+
 void Igor::night_now(bool on) {
   this->forced_ = on != this->night_by_itself_();
   this->forced_to_ = on;
+  this->hold_night_(on && this->set.str("night.by") == "hand");
   this->loud_();
   this->dress_();
 }
@@ -140,9 +151,9 @@ void Igor::night_now(bool on) {
 bool Igor::night() const { return this->forced_ ? this->forced_to_ : this->night_by_itself_(); }
 
 bool Igor::night_by_itself_() const {
-  if (!this->set.is("night.on"))
-    return false;
   std::string by = this->set.str("night.by");
+  if (by == "hand")
+    return false;
   if (by == "always")
     return true;
   if (this->clock_ == nullptr)

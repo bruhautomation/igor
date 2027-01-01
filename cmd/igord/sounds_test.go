@@ -58,13 +58,13 @@ func TestMoments(t *testing.T) {
 func TestGreets(t *testing.T) {
 	day, night, unknown := time.Date(2026, 12, 31, 14, 0, 0, 0, time.Local), time.Date(2026, 12, 31, 3, 0, 0, 0, time.Local), time.Date(2010, 1, 1, 3, 0, 0, 0, time.Local)
 	for _, c := range []struct {
-		on, battery bool
+		battery bool
 		by          string
 		at          time.Time
 		want        bool
 	}{
-		{false, false, "clock", night, true}, {false, false, "clock", unknown, true}, {true, false, "clock", day, true}, {true, false, "clock", night, false},
-		{true, false, "clock", unknown, false}, {true, true, "clock", unknown, true}, {true, true, "always", unknown, false}, {true, false, "dark", unknown, true},
+		{false, "hand", night, true}, {false, "hand", unknown, true}, {false, "clock", day, true}, {false, "clock", night, false},
+		{false, "clock", unknown, false}, {true, "clock", unknown, true}, {true, "always", unknown, false}, {false, "dark", unknown, true},
 	} {
 		set, err := settings.Open(t.TempDir(), func(string) bool { return true })
 		if err != nil {
@@ -74,7 +74,7 @@ func TestGreets(t *testing.T) {
 		if c.battery {
 			g.dev.Power = cell{}
 		}
-		if bad := set.SetAll(map[string]any{"night.on": c.on, "night.by": c.by}); len(bad) > 0 {
+		if bad := set.SetAll(map[string]any{"night.by": c.by}); len(bad) > 0 {
 			t.Fatal(bad)
 		}
 		if got := g.greets(c.at); got != c.want {

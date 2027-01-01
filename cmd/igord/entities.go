@@ -174,7 +174,7 @@ func (g *igor) entities() error {
 		}
 	}
 	if g.shell != nil || g.dev.Ring != nil {
-		g.night = &esphome.Switch{Base: base("night_now", "Night now", "mdi:weather-night"), OnCommand: g.set.Nightfall}
+		g.night = &esphome.Switch{Base: base("night_now", "Night mode", "mdi:weather-night"), OnCommand: g.set.Nightfall}
 		ents = append(ents, g.night)
 	}
 	if g.dev.Ring != nil {

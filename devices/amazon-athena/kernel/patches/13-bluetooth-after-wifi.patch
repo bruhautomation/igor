@@ -1,0 +1,68 @@
+The MT7663 is one chip with one piece of software for Wi-Fi and Bluetooth, and whoever is first brings it up.
+At the start both drivers try that at the same moment, and then neither works. So Bluetooth waits until Wi-Fi
+has the chip running. Without Wi-Fi it stays off.
+--- a/drivers/net/wireless/mediatek/mt76/mt7615/sdio.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7615/sdio.c
+@@ -6,6 +6,7 @@
+  *	   Sean Wang <sean.wang@mediatek.com>
+  */
+ 
++#include <linux/completion.h>
+ #include <linux/kernel.h>
+ #include <linux/iopoll.h>
+ #include <linux/module.h>
+@@ -39,6 +40,10 @@
+ 	mt76_connac_pm_unref(&dev->mphy, &dev->pm);
+ }
+ 
++/* The chip runs: its Bluetooth half may start, see btmtksdio. */
++DECLARE_COMPLETION(mt7663s_up);
++EXPORT_SYMBOL_GPL(mt7663s_up);
++
+ static void mt7663s_init_work(struct work_struct *work)
+ {
+ 	struct mt7615_dev *dev;
+@@ -48,6 +53,7 @@
+ 		return;
+ 
+ 	mt7615_init_work(dev);
++	complete_all(&mt7663s_up);
+ }
+ 
+ static int mt7663s_parse_intr(struct mt76_dev *dev, struct mt76s_intr *intr)
+--- a/drivers/bluetooth/btmtksdio.c
++++ b/drivers/bluetooth/btmtksdio.c
+@@ -12,6 +12,7 @@
+ 
+ #include <linux/unaligned.h>
+ #include <linux/atomic.h>
++#include <linux/completion.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/init.h>
+ #include <linux/iopoll.h>
+@@ -663,12 +664,25 @@
+ 	schedule_work(&bdev->txrx_work);
+ }
+ 
++#if IS_REACHABLE(CONFIG_MT7663S)
++extern struct completion mt7663s_up;
++#endif
++
+ static int btmtksdio_open(struct hci_dev *hdev)
+ {
+ 	struct btmtksdio_dev *bdev = hci_get_drvdata(hdev);
+ 	u32 val;
+ 	int err;
+ 
++#if IS_REACHABLE(CONFIG_MT7663S)
++	/* Wi-Fi brings the chip up, alone */
++	if (bdev->data->chipid == 0x7663 &&
++	    !wait_for_completion_timeout(&mt7663s_up, 30 * HZ)) {
++		bt_dev_err(hdev, "Wi-Fi did not start, so Bluetooth stays off");
++		return -ENODEV;
++	}
++#endif
++
+ 	sdio_claim_host(bdev->func);
+ 
+ 	err = sdio_enable_func(bdev->func);

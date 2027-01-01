@@ -41,8 +41,7 @@ var tips = map[string]string{
 	"look.size":    "How large text, buttons and pictures are. Smaller leaves more room around them, and lists show more at once.",
 	"look.turn":    "Automatic turns the picture when the device is turned. Landscape keeps it wide and Portrait keeps it upright, however the device is held. The upside down ones are for a device mounted with its top at the bottom.",
 
-	"night.on":              "Makes the device darker and quieter at night. The other settings here say when, and how.",
-	"night.by":              "What starts and ends night mode: a time, the sun where you live, or how dark the room is.",
+	"night.by":              "What starts and ends night mode: a time, the sun where you live, or how dark the room is. Only by hand leaves it to you, and to the Night mode switch in Home Assistant.",
 	"night.dark":            "When the room's light is at this or less, night mode starts. At 0 it takes complete darkness. It ends when it is clearly brighter again. The bar above shows the light in the room now.",
 	"night.dark.for":        "How long the room has to stay dark before night mode turns on.",
 	"night.light.for":       "How long the room has to stay bright before night mode turns off.",
