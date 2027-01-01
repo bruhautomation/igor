@@ -50,7 +50,7 @@ func IgorStart(at, state, models, zone *C.char) {
 		defer close(over)
 		for wait := time.Second; ctx.Err() == nil; {
 			began := time.Now()
-			if err := run(ctx, "", a, s, m, ":8080", ":6054", ":8928", "", "", ""); err != nil {
+			if err := run(ctx, "", a, s, m, ":8080", ":6054", ":8928", "", "", "", false); err != nil {
 				slog.Error("Igor could not start", "err", err)
 			}
 			if wait = min(2*wait, 30*time.Second); time.Since(began) > time.Minute {
