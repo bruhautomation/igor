@@ -5,8 +5,6 @@ import UIKit
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         signal(SIGPIPE, SIG_IGN)
-        // The path of a line may have a hundred letters at most, and that of the folder alone can have more.
-        _ = FileManager.default.changeCurrentDirectoryPath(NSTemporaryDirectory())
         #if targetEnvironment(simulator)
         LiveFilm.tried()
         #endif

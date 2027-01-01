@@ -10,6 +10,7 @@ final class Igor: Hardware {
     private let announcer = Announcer()
     private let program = DispatchQueue(label: "igor.program") // starting and stopping take a while
     private var runs = false
+    private var turn = 0 // counts its starts, so that a second try knows whether it is still wanted
     private var size = [0, 0]
     /// What it wants of the screen.
     private(set) var lit = true
@@ -27,15 +28,28 @@ final class Igor: Hardware {
     func start(wide: Int, high: Int) {
         guard !runs, wide > 0, high > 0 else { return }
         runs = true
+        turn += 1
         size = [wide, high]
         lit = true
         senses.start()
         sound.start()
+        begin(turn)
+    }
+
+    /// Opens the door and lets the program in. Where that fails it tries again, or the panel would stay black.
+    private func begin(_ mine: Int) {
+        guard runs, turn == mine else { return }
         program.async { [self] in
-            guard door.open("igor") else { return note("There is no door for the program") }
             let files = FileManager.default
-            guard let state = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("state") else { return }
-            try? files.createDirectory(at: state, withIntermediateDirectories: true)
+            let own = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            let state = own.appendingPathComponent("state"), lines = own.appendingPathComponent("lines")
+            for f in [state, lines] { try? files.createDirectory(at: f, withIntermediateDirectories: true) }
+            // The path of a line may have a hundred letters at most, and that of the folder alone can have more: so it
+            // is given from there. The folder is the app's own, as the system clears the temporary one when it likes.
+            guard files.changeCurrentDirectoryPath(lines.path), door.open("igor") else {
+                note("There is no door for the program: " + String(cString: strerror(errno)))
+                return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.begin(mine) }
+            }
             IgorStart("igor", state.path, Bundle.main.bundlePath + "/models", TimeZone.current.identifier)
         }
     }
