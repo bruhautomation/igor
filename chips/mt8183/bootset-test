@@ -1,0 +1,27 @@
+#!/bin/bash
+# The start-up system and kernel go in, stay when they are the same, and those before come back: bootset-test <bootset>
+# Needs igorstart on the PATH, or builds it.
+B=$(realpath "$1"); T=$(mktemp -d); export BOOT_TEST=$T; trap 'rm -rf "$T"' EXIT; mkdir $T/igor-os $T/a $T/b $T/bin $T/firmware; n=0
+command -v igorstart > /dev/null || { (cd "$(dirname "$B")/../.." && go build -o $T/bin/igorstart ./cmd/igorstart) || exit 1; export PATH=$T/bin:$PATH; }
+ok() { n=$((n+1)); if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; exit 1; fi; }
+python3 - $T/boot <<'P'
+import struct, sys
+kernel, ramdisk = b"theirs" * 300, b'old' * 50
+h = b'ANDROID!' + struct.pack('<10I', len(kernel), 0x40200000, len(ramdisk), 0x55000000, 0, 0x40f00000, 0x54000000, 2048, 1, 7)
+pad = lambda b: b + bytes(-len(b) % 2048)
+open(sys.argv[1], 'wb').write((pad(h) + pad(kernel) + pad(ramdisk)).ljust(65536, b'\0'))
+P
+cp $T/boot $T/first; I=$T/boot; echo our-kernel > $T/a/kernel; echo one-in > $T/a/initrd; echo next-kernel > $T/b/kernel; echo two-in > $T/b/initrd
+echo of-this-unit > $T/firmware/tas5805m_dsp_athena.bin
+sh $B new $T/a 1; ok "it goes in, with its kernel" "[ $? = 0 ] && grep -aq one-in $I && grep -aq our-kernel $I && grep -aq igor.installed $I && ! grep -aq theirs $I"
+ok "the partition keeps its size" "[ $(stat -c %s $I) = 65536 ]"
+ok "the amplifier's tuning is in it" "igorstart 2>/dev/null; python3 -c 'import gzip,sys; d=open(\"$I\",\"rb\").read(); i=d.find(b\"\\x1f\\x8b\\x08\"); sys.exit(not (b\"of-this-unit\" in d or i>0 and b\"of-this-unit\" in __import__(\"zlib\").decompressobj(31).decompress(d[i:])))'"
+sh $B new $T/a 1; ok "the same is left alone" "[ $? = 3 ]"
+sh $B back; ok "the one before comes back, whole" "cmp -s $I $T/first && [ ! -e $T/igor-os/boot.sum ] && [ ! -e $T/igor-os/boot.old ]"
+sh $B new $T/a 1; sh $B good; ok "a good one stays" "[ ! -e $T/igor-os/boot.old ] && sh $B new $T/a 1; [ \$? = 3 ]"
+sh $B new $T/b 2; ok "another one goes in" "grep -aq two-in $I && grep -aq next-kernel $I"
+sh $B back; ok "and back to ours" "grep -aq one-in $I && grep -aq our-kernel $I"; sh $B new $T/a 1; ok "which is known again" "[ $? = 3 ]"
+cp $T/a/initrd $T/b/initrd; sh $B new $T/b 3; ok "a new kernel alone counts too" "[ $? = 0 ] && grep -aq next-kernel $I && grep -aq one-in $I"; sh $B back
+rm -f $T/b/kernel; sh $B new $T/b 3 > /dev/null; ok "without a kernel nothing happens" "[ $? = 1 ] && grep -aq our-kernel $I"
+head -c 70000 /dev/urandom > $T/b/kernel; sh $B new $T/b 3 > /dev/null 2>&1; ok "too large: nothing happens" "[ $? = 1 ] && grep -aq our-kernel $I"
+echo "bootset: $n checks"

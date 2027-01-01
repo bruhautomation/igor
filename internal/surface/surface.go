@@ -64,12 +64,24 @@ type control struct {
 	sentAt          float64
 }
 
+// What a finger feels and hears. A key and a swipe have a sound of their own: the setting "sound." and this. A notch is only felt.
+const (
+	Tap   = "tap"   // a key, a switch or a tile goes down
+	Grip  = "grip"  // a slider or a knob is taken hold of: it sounds like a key, and once more as it is let go
+	Notch = "notch" // it passes a notch
+	Swipe = "swipe" // a page goes by
+)
+
 // Surface is the controls and their canvas.
 type Surface struct {
 	Canvas *image.RGBA // the page that is up; every page has its own
-	// Click is a notch passed under a finger, 0 to 1 strong. Send is a command for the house.
-	Click func(k float64)
+	// Heard is a key that goes down (Tap), a slider that is taken (Grip), or a notch that passes under a finger (Notch), 0 to 1 strong; Lift is
+	// the key coming up again. Send is a command for the house.
+	Heard func(what string, k float64)
+	Lift  func()
 	Send  func(Command)
+	// Stride is what sliders and knobs go in, in percent; 1 is as fine as each of them is.
+	Stride float64
 
 	room   Room
 	page   int
@@ -86,6 +98,7 @@ type Surface struct {
 	groups  map[string]int     // fingers on a fader of several things
 	lit     string             // the key last pressed
 	down    part               // the key under a finger
+	gripped bool               // the finger that is looked at has a slider or a knob
 	downAt  int                // and which of its keys
 	chartNo int
 
@@ -114,7 +127,7 @@ func New(w, h int) *Surface {
 	born := time.Now()
 	return &Surface{
 		seconds: func() float64 { return time.Since(born).Seconds() },
-		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Click: func(float64) {}, Send: func(Command) {},
+		Canvas:  image.NewRGBA(image.Rect(0, 0, w, h)), Heard: func(string, float64) {}, Lift: func() {}, Send: func(Command) {},
 		ready: make(chan *look, 16), of: new(atomic.Pointer[string]), byID: map[string]*control{},
 		places: map[string]*spring{}, groups: map[string]int{}, fingers: map[int]*finger{},
 		charts: map[string]*Chart{}, thermo: map[string]*thermo{}, flipped: map[string]bool{},

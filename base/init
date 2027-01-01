@@ -1,19 +1,30 @@
 #!/bin/sh
-# OpenIgor's first program. The system runs from memory. "igor.installed" on the kernel's command line
+# Igor's first program. The system runs from memory. "igor.installed" on the kernel's command line
 # means it was started from the device's own storage; then the settings partition is mounted, read-only
 # but for the moments something is saved: most of these devices have old flash.
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin HOME=/root TERM=linux
-mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
-mkdir -p /dev/pts /run /tmp /data /opt; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run; mount -t tmpfs tmp /tmp
-mount -t configfs none /sys/kernel/config 2>/dev/null
-. /etc/igor/device.env       # DEVICE, NAME, SYSTEM, SETTINGS (partition names), ACM_*
-hostname openigor
+/bin/busybox mkdir -p /proc /sys /dev /mnt; /bin/busybox mount -t proc proc /proc; /bin/busybox --install -s
+mount -t sysfs sys /sys
+# Old makers' kernels do not fill /dev themselves.
+mount -t devtmpfs dev /dev 2>/dev/null || { mount -t tmpfs -o mode=755 dev /dev; mknod -m 666 /dev/null c 1 3; mknod -m 600 /dev/console c 5 1; mknod -m 600 /dev/kmsg c 1 11; BARE=1; }
+mkdir -p /dev/pts /run /tmp /data /opt; mount -t tmpfs run /run; mount -t tmpfs tmp /tmp
+. /etc/igor/device.env       # DEVICE, NAME, SYSTEM, SETTINGS (partition names), ACM_*, RING
+# The ring of lights is the first thing anybody sees: from here until the program takes it over. It needs nothing of
+# what follows, and filling /dev takes two seconds on an old kernel, with the maker's own show on the ring.
+[ -n "$RING" ] && { igorstart ring /data/igor $RING 2>/dev/kmsg & }
+[ -z "$BARE" ] || { mdev -s; echo /sbin/mdev > /proc/sys/kernel/hotplug; }
+mount -t devpts devpts /dev/pts; mount -t configfs none /sys/kernel/config 2>/dev/null
+hostname igor
 say() { echo "igor: $*" > /dev/kmsg; }
-load() { find /sys/devices -name uevent -exec grep -h "^MODALIAS=" {} + 2>/dev/null | cut -d= -f2- | sort -u | xargs -r modprobe -b -a -q 2>/dev/null; }
+load() { [ -d /lib/modules ] && find /sys/devices -name uevent -exec grep -h "^MODALIAS=" {} + 2>/dev/null | cut -d= -f2- | sort -u | xargs -r modprobe -b -a -q 2>/dev/null; }
 part() { for d in /sys/class/block/*; do grep -qsx "PARTNAME=$1" $d/uevent && { echo /dev/${d##*/}; return; }; done; return 1; }
 labeled() { [ -n "$1" ] && blkid "$1" | grep -q "LABEL=\"$2\""; }
-unit() { SN=$(cat /sys/block/mmcblk0/device/serial 2>/dev/null); SN=${SN#0x}; }
-. /etc/igor/hooks            # what this device needs besides: early, late
+# Where the kernel calls mdev itself, doing it again would take away what start has given to the program.
+nodes() { grep -q mdev /proc/sys/kernel/hotplug 2>/dev/null || { mdev -s; chmod 666 /dev/null /dev/zero /dev/full /dev/random /dev/urandom /dev/tty; }; }
+unit() {      # its serial number: the maker's own, or that of its storage
+  SN=$(cat /proc/idme/serial /proc/device-tree/idme/serial/value 2>/dev/null | tr -dc 'A-Za-z0-9'); [ -n "$SN" ] || SN=$(cat /sys/block/mmcblk0/device/serial 2>/dev/null); SN=${SN#0x}
+}
+. /etc/igor/hooks            # what this device needs besides: early, late, and what goes in the place of gadget and address
 
 early
 load; sleep 1; load; mdev -s
@@ -22,23 +33,38 @@ chmod 666 /dev/null /dev/zero /dev/full /dev/random /dev/urandom /dev/tty   # md
 
 # A console over the USB cable, for whoever works on the device.
 console() {
+  command -v gadget > /dev/null && { gadget; terminal; }
   modprobe -a -q libcomposite usb_f_acm $USB_MODULES 2>/dev/null
   G=/sys/kernel/config/usb_gadget/g1; mkdir -p $G || return
   echo 0x1d6b > $G/idVendor; echo 0x0104 > $G/idProduct
   echo 0xEF > $G/bDeviceClass; echo 2 > $G/bDeviceSubClass; echo 1 > $G/bDeviceProtocol
   mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409
   for i in 1 2 3 4 5; do unit; [ -n "$SN" ] && break; sleep 1; done
-  echo "${SN:-unknown}" > $G/strings/0x409/serialnumber; echo OpenIgor > $G/strings/0x409/manufacturer; echo "$NAME" > $G/strings/0x409/product
+  echo "${SN:-unknown}" > $G/strings/0x409/serialnumber; echo Igor > $G/strings/0x409/manufacturer; echo "$NAME" > $G/strings/0x409/product
   mkdir -p $G/functions/acm.0 && ln -s $G/functions/acm.0 $G/configs/c.1/
   for i in 1 2 3 4 5 6 7 8 9 10; do U=$(ls /sys/class/udc 2>/dev/null | head -1); [ -n "$U" ] && break; load; sleep 1; done
   echo "$U" > $G/UDC; say "USB console on $U"
-  while :; do [ -c /dev/ttyGS0 ] || { mdev -s; chmod 666 /dev/null /dev/zero /dev/full /dev/random /dev/urandom /dev/tty; }; setsid sh -c 'stty -F /dev/ttyGS0 raw -echo isig 2>/dev/null; exec sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done
+  terminal
+}
+terminal() {
+  while :; do [ -c /dev/ttyGS0 ] || nodes; setsid sh -c 'stty -F /dev/ttyGS0 raw -echo isig 2>/dev/null; exec sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done
 }
 console &
 
+# A new system on trial leaves a record, for when it does not work out.
+witness() {
+  L=/data/igor-os/trial.log; O=
+  for s in 5 10 15 30 60 120 150; do
+    sleep $s; i=0; until mkdir /run/data.lock 2>/dev/null; do i=$((i+1)); [ $i -gt 20 ] && break; sleep 1; done; mount -o remount,rw /data
+    [ -n "$O" ] || { O=1; [ -s $L ] && mv $L $L.1; [ -s /proc/last_kmsg ] && tail -c 60000 /proc/last_kmsg > $L.before; }
+    { uptime; ps; cat /proc/mounts; ifconfig -a; tail -n 40 /run/*.log; dmesg; } > $L 2>&1; sync; mount -o remount,ro /data; rmdir /run/data.lock
+    [ -s /data/igor-os/try ] || return
+  done
+}
+
 if grep -q igor.installed /proc/cmdline; then
   D=$(part "$SETTINGS")
-  if labeled "$D" "$SETTINGS_LABEL"; then
+  if [ -n "$D" ] && { [ -z "$SETTINGS_LABEL" ] || labeled "$D" "$SETTINGS_LABEL"; }; then
     e2fsck -p $D > /run/fsck.log 2>&1
     mount -t ext4 -o ro,noatime $D /data && say "settings on $D" || say "the settings could not be mounted"
   else say "there is no settings partition"; fi
@@ -53,22 +79,35 @@ if grep -q igor.installed /proc/cmdline; then
       mount -t ext4 -o ro,noatime,loop /data/igor-os/$X /opt && [ -x /opt/igor/start ] && say "system $(cat /opt/igor/version), which came over the network" ||
         { say "the system that came over the network is no use"; umount /opt 2>/dev/null; mount -t ext4 -o ro,noatime $Y /opt; }
     fi
-    [ -s /data/igor-os/try ] && (sleep 420; [ -s /data/igor-os/try ] && { say "the new system did not get there, starting again"; sync; reboot -f; }) &
+    [ -s /data/igor-os/try ] && witness &
+    [ -s /data/igor-os/try ] && (sleep ${TRIAL:-420}; [ -s /data/igor-os/try ] && { say "the new system did not get there, starting again"; sync; reboot -f; }) &
   fi
 fi
 
 wifi() {
-  for i in $(seq 1 40); do [ -e /sys/class/net/wlan0 ] && break; load; sleep 1; done
-  mdev -s; chmod 666 /dev/null /dev/zero /dev/full /dev/random /dev/urandom /dev/tty; ifconfig lo up
-  [ -e /sys/class/net/wlan0 ] || { say "no Wi-Fi device"; return; }
-  [ -s /data/wifi/wpa.conf ] || { say "no saved Wi-Fi network"; return; }
+  for i in $(seq 1 60); do [ -e /sys/class/net/wlan0 ] && break; load; sleep 1; done
+  nodes; ifconfig lo up; command -v firewall > /dev/null && firewall
+  [ -e /sys/class/net/wlan0 ] || { say "no Wi-Fi device"; : > /run/igor.mac; return; }
+  command -v address > /dev/null && address
+  cat /sys/class/net/wlan0/address > /run/igor.mac.new; mv /run/igor.mac.new /run/igor.mac     # it is this unit's own from here on
+  # While the device has a network of its own open, "igord -watch" has the radio. It also says which one to try.
+  own() { [ -e /run/igor-setup/open ]; }
+  [ -s /data/wifi/wpa.conf ] || say "no saved Wi-Fi network"
+  # Without an address for a quarter of an hour, joining starts over from the beginning.
+  (n=0; while sleep 60; do ifconfig wlan0 2>/dev/null | grep -q "inet addr" && n=0 || n=$((n+1)); own && n=0; [ $n -ge 15 ] && { n=0; say "no address for long, joining again"; killall wpa_supplicant udhcpc; ifconfig wlan0 down; sleep 1; ifconfig wlan0 up; }; done) &
   ifconfig wlan0 up; iw dev wlan0 set power_save off
-  (while :; do wpa_supplicant -i wlan0 -D nl80211 -c /data/wifi/wpa.conf > /run/wpa.log 2>&1; say "wpa_supplicant ended, starting it again"; sleep 3; done) &
-  (while :; do udhcpc -f -i wlan0 -t 10 -T 1 -A 2 > /run/dhcp.log 2>&1; sleep 3; done) &
-  (until timeout 10 ntpd -n -q -p pool.ntp.org > /dev/null 2>&1; do sleep 2; done; say "clock set"; exec ntpd -n -p pool.ntp.org > /dev/null 2>&1) &
+  (while :; do
+    C=/data/wifi/wpa.conf; [ -s /run/igor-setup/try.conf ] && C=/run/igor-setup/try.conf
+    if own || [ ! -s $C ]; then sleep 1; continue; fi
+    wpa_supplicant -i wlan0 -D nl80211 -c $C > /run/wpa.log 2>&1; own || { say "wpa_supplicant ended, starting it again"; sleep 3; }
+  done) &
+  # Some routers answer only when asked to answer everybody, others only when not: one way after the other.
+  (B=; while :; do own && { sleep 1; continue; }; udhcpc -f -n -i wlan0 -t 10 -T 1 $B > /run/dhcp.log 2>&1; [ -n "$B" ] && B= || B=-B; sleep 2; done) &
+  (until timeout 10 ntpd -n -q -p pool.ntp.org > /dev/null 2>&1; do sleep 2; done; say "clock set"; hwclock -w -u 2>/dev/null; exec ntpd -n -p pool.ntp.org > /dev/null 2>&1) &
 }
 wifi &
 late
+[ -e /data/igor-os/arrived ] && settle &      # the first start on a device that had something else
 
 if [ -x /opt/igor/start ]; then sh /opt/igor/start
 else
@@ -76,7 +115,7 @@ else
   sleep 6
   while :; do
     A=$(ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p')
-    printf '\033[?25l\033[2J\033[H\n   OpenIgor\n\n   The system is not on this device.\n   Address: %s\n' "${A:-none}" > /dev/tty0
+    [ -c /dev/tty0 ] && printf '\033[?25l\033[2J\033[H\n   Igor\n\n   The system is not on this device.\n   Address: %s\n' "${A:-none}" > /dev/tty0
     sleep 15
   done
 fi

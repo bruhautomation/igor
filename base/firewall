@@ -1,0 +1,19 @@
+#!/bin/sh
+# Nothing comes in from the network but what Igor answers: Home Assistant (6053), the settings page (80; where
+# the kernel keeps that from ordinary users, it is handed on to 8080), being found (5353), the other devices (6054),
+# Music Assistant (8928), and what the network itself needs. If one of the rules cannot be made, there are none: a
+# device that shuts out everything would be lost to its owner.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+WEB=8080; [ -e /proc/sys/net/ipv4/ip_unprivileged_port_start ] && WEB=80   # as start does
+for T in xtables-legacy-multi\ iptables xtables-legacy-multi\ ip6tables; do
+  R="$T -A INPUT"; $T -P INPUT ACCEPT; $T -F INPUT
+  $R -i lo -j ACCEPT && $R -m state --state ESTABLISHED,RELATED -j ACCEPT &&
+  $R -p tcp --dport 6053 -j ACCEPT && $R -p tcp --dport $WEB -j ACCEPT && $R -p tcp --dport 8928 -j ACCEPT &&
+  $R -p udp --dport 5353 -j ACCEPT && $R -p udp --dport 6054 -j ACCEPT &&
+  case $T in
+  *ip6*) $R -p ipv6-icmp -j ACCEPT && $R -p udp --sport 547 --dport 546 -j ACCEPT;;
+  *) $R -p udp --sport 67 --dport 68 -j ACCEPT && $R -p icmp -j ACCEPT && $R -p 2 -j ACCEPT;;
+  esac && $T -P INPUT DROP || { $T -F INPUT; echo "igor firewall: no rules for ${T#* }, everything is let in" > /dev/kmsg; }
+done
+T="xtables-legacy-multi iptables"; $T -t nat -F PREROUTING
+[ $WEB = 80 ] || $T -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080 || echo "igor firewall: the settings page is at port 8080 only" > /dev/kmsg

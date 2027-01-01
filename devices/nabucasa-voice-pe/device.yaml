@@ -1,0 +1,58 @@
+# Home Assistant Voice Preview Edition by Nabu Casa. A microcontroller, not a computer: it has no Linux,
+# and Igor comes to it as firmware of its own. How its parts are wired is in firmware.yaml.
+format: 1
+id: nabucasa-voice-pe
+name: Home Assistant Voice Preview Edition
+short: Voice PE
+maker: Nabu Casa
+model: unknown
+known_as: { usb: "303a:1001", chip: ESP32-S3, firmware: home-assistant-voice }   # how the name in its firmware begins
+not_the_same_as: []
+chip: esp32s3
+cpu: esp32s3
+memory_mb: 8
+storage_gb: 0.016
+
+route: esphome
+status: described
+needs_soldering: false
+erases_everything: true            # the maker's firmware, and the Wi-Fi network it knew
+way_back:
+  possible: true
+  how: write the copy taken before, or the maker's own firmware from its web page, over USB
+  tested: reported
+  never: write the eFuses; everything else can be written again over USB
+
+screen: none
+backlight: none
+touch: none
+
+speaker:
+  known_by: vendor
+  driver: firmware
+microphone:
+  known_by: vendor
+  driver: firmware
+  count: 2
+lights:
+  known_by: vendor
+  driver: firmware
+  count: 12
+buttons:
+  known_by: vendor
+  keys: { 0: action }              # the pin of the button in the middle; the dial around it is the volume
+mute:                              # a slide on the side cuts the microphones by itself
+  known_by: vendor
+  driver: firmware
+sensors: {}
+vibration: none
+camera: none
+
+wifi:
+  known_by: vendor
+  firmware: free                   # it comes with Espressif's tools
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: low
+badges: []

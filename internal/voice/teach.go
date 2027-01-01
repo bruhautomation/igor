@@ -13,7 +13,6 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
-	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/settings"
 )
@@ -49,7 +48,7 @@ func (e *Engine) Record(ctx context.Context, say string, long time.Duration) ([]
 	e.take = t
 	e.mu.Unlock()
 	e.Tell(State{Phase: Listening, Say: say})
-	e.Mix.Effect(audio.Heard)
+	e.chime("sound.heard")
 	var err error
 	select {
 	case <-t.done:

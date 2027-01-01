@@ -1,0 +1,49 @@
+diff --git a/drivers/media/platform/mediatek/jpeg/mtk_jpeg_core.c b/drivers/media/platform/mediatek/jpeg/mtk_jpeg_core.c
+index 5a9ba04d3..70805f608 100644
+--- a/drivers/media/platform/mediatek/jpeg/mtk_jpeg_core.c
++++ b/drivers/media/platform/mediatek/jpeg/mtk_jpeg_core.c
+@@ -1556,6 +1556,35 @@ static int mtk_jpegdec_set_hw_param(struct mtk_jpeg_ctx *ctx,
+ 	return 0;
+ }
+ 
++/*
++ * athena: a stalled encode (a full bitstream buffer) or an error. Both buffers go back in error and
++ * the job is finished, as mtk_jpeg_job_timeout_work does, instead of waiting for a done interrupt
++ * that never comes.
++ */
++static irqreturn_t mtk_jpeg_enc_failed(struct mtk_jpeg_dev *jpeg)
++{
++	struct mtk_jpeg_ctx *ctx;
++	struct vb2_v4l2_buffer *src_buf, *dst_buf;
++
++	ctx = v4l2_m2m_get_curr_priv(jpeg->m2m_dev);
++	if (!ctx) {
++		v4l2_err(&jpeg->v4l2_dev, "Context is NULL\n");
++		return IRQ_HANDLED;
++	}
++
++	src_buf = v4l2_m2m_src_buf_remove(ctx->fh.m2m_ctx);
++	dst_buf = v4l2_m2m_dst_buf_remove(ctx->fh.m2m_ctx);
++
++	jpeg->variant->hw_reset(jpeg->reg_base);
++
++	vb2_set_plane_payload(&dst_buf->vb2_buf, 0, 0);
++	v4l2_m2m_buf_done(src_buf, VB2_BUF_STATE_ERROR);
++	v4l2_m2m_buf_done(dst_buf, VB2_BUF_STATE_ERROR);
++	v4l2_m2m_job_finish(jpeg->m2m_dev, ctx->fh.m2m_ctx);
++	pm_runtime_put(ctx->jpeg->dev);
++	return IRQ_HANDLED;
++}
++
+ static irqreturn_t mtk_jpeg_enc_done(struct mtk_jpeg_dev *jpeg)
+ {
+ 	struct mtk_jpeg_ctx *ctx;
+@@ -1813,7 +1842,7 @@ static irqreturn_t mtk_jpeg_enc_irq(int irq, void *priv)
+ 		writel(0, jpeg->reg_base + JPEG_ENC_INT_STS);
+ 
+ 	if (!(irq_status & JPEG_ENC_INT_STATUS_DONE))
+-		return ret;
++		return irq_status ? mtk_jpeg_enc_failed(jpeg) : ret;
+ 
+ 	ret = mtk_jpeg_enc_done(jpeg);
+ 	return ret;

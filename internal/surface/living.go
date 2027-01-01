@@ -422,20 +422,27 @@ func (p *media) grab(s *Surface, x, y float64) *finger {
 	if c.Kind != "volume" || !p.bar.grow(16*u, 20*u, 66*u, 26*u).has(x, y) {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Grip, .8)
 	c.held++
 	from := c.v
 	to := from
-	set := func(v float64) {
-		v = min(max(v, 0), 100)
-		s.ticks(to, v, 10, 100)
+	stride := s.stride(p.e)
+	feel := s.feel(stride, from)
+	set := func(v, stride float64) {
+		v = Snap(to, v, stride)
+		s.ticks(to, v, stride)
 		to = v
 		s.drag(c, v)
 	}
 	return &finger{
-		move: func(dx, _, _, _ float64) { set(from + dx/p.bar.w*100) },
+		move: func(dx, _, _, _ float64) { set(feel.at(from+dx/p.bar.w*100, to, s.now)) },
 		tap: func() { // a little towards the finger
-			set(from + math.Copysign(5, x-p.bar.x-p.bar.w*from/100))
+			right := x-p.bar.x > p.bar.w*from/100
+			if stride > 0 {
+				set(Next(from, stride, right), stride)
+				return
+			}
+			set(from+map[bool]float64{true: 5, false: -5}[right], 0)
 		},
 		up: func() { s.drop(c, from, to) },
 	}

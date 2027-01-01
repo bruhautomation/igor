@@ -15,6 +15,7 @@ profile openigor flags=(attach_disconnected,mediate_deleted) {
   /sbin/docker-init rix,
   /dev/init rix,
   /igorpanel rix,
+  /CHANGELOG.md r,
   /programs/ r,
   /programs/** r,
   /data/ rw,

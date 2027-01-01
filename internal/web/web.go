@@ -29,6 +29,9 @@ import (
 //go:embed page.html
 var page []byte
 
+// Page is the page itself, for a device that is no computer and serves it another way.
+func Page() []byte { return page }
+
 // Server is the page.
 type Server struct {
 	Set     *settings.Store
@@ -38,18 +41,28 @@ type Server struct {
 	Version string
 	Up      func() bool   // Home Assistant is there
 	House   func() string // the address signed in to, or ""
+	Through func() bool   // the Igor app passes on what is asked of it, and nobody has to sign in
 	SignIn  func(base, clientID, code string) error
-	Shot    func() *image.RGBA // nil without a screen
-	Here    func()             // makes itself seen, for whoever has several
-	Kin     int                // the port for the other devices
-	Can     map[string]bool    // which hardware there is
-	Family  http.HandlerFunc   // is told who the others are
-	Renew   http.HandlerFunc   // takes a new version
-	Renewal func() Update      // how that goes
-	Senses  func() Senses      // what it measures now
-	Glass   func() (w, h int)  // how large the screen is, the way it is held
-	Words   Words              // wake words of the owner's own; nil without a microphone
-	More    http.Handler       // what only the owner of the key file may use
+	Forget  func() error                                  // lets go of Home Assistant, so that it can be added again
+	Again   func()                                        // starts the device again
+	Off     func() error                                  // switches it off; nil where that cannot be done
+	Erase   func() error                                  // takes the device back to how it came; nil where that cannot be done
+	Door    func(http.ResponseWriter, *http.Request) bool // answers instead, while the device has no network yet
+	Press   *Press                                        // for a device without a screen to show its code on; nil for others
+	Shot    func() *image.RGBA                            // nil without a screen
+	Eye     func() ([]byte, error)                        // a JPEG from the device's own camera; nil without one
+	Here    func()                                        // makes itself seen, for whoever has several
+	Kin     int                                           // the port for the other devices
+	Late    func() int                                    // how often sound came too late; nil where that is not known
+	Can     map[string]bool                               // which hardware there is
+	Family  http.HandlerFunc                              // is told who the others are
+	Renew   http.HandlerFunc                              // takes a new version
+	Renewal func() Update                                 // how that goes
+	Senses  func() Senses                                 // what it measures now
+	Glass   func() (w, h int)                             // how large the screen is, the way it is held
+	Words   Words                                         // wake words of the owner's own; nil without a microphone
+	Sounds  Sounds                                        // sounds of the owner's own; nil without a speaker
+	More    http.Handler                                  // what only the owner of the key file may use
 
 	dir   string
 	key   string // lets in what comes with it, from another program of the owner's
@@ -158,6 +171,7 @@ type Setting struct {
 	Tip     string            `json:"tip,omitempty"`   // what it does, in a sentence or two
 	Stops   []float64         `json:"stops,omitempty"` // the only values there are
 	None    string            `json:"none,omitempty"`  // what 0 is called
+	Sound   string            `json:"sound,omitempty"` // its options are sounds, and which kind of them
 }
 
 // Group is a page of them.
@@ -183,7 +197,14 @@ type State struct {
 	Update  Update            `json:"update"`
 	Glass   [2]int            `json:"glass,omitzero"` // the screen's width and height, the way it is held
 	Groups  []Group           `json:"groups"`
-	Words   map[string]string `json:"words"` // wake words that were taken in, and their versions; null when it takes none
+	Late    *int              `json:"late,omitempty"`  // how often sound came too late, where that is known
+	Alone   bool              `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
+	Through bool              `json:"through"`         // the Igor app passes on what it asks Home Assistant
+	Words   map[string]string `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
+	Sounds  map[string]string `json:"sounds"`          // the same for sounds, and their names
+	Erase   bool              `json:"erase,omitempty"` // it can be taken back to how it came
+	Again   bool              `json:"again,omitempty"` // it can be started again
+	Off     bool              `json:"off,omitempty"`   // it can be switched off
 }
 
 // Senses is what a device measures, and what it makes of that.
@@ -203,12 +224,13 @@ type Dark struct {
 
 // Update is what there is to say about new versions.
 type Update struct {
-	Arch   string `json:"arch,omitempty"`  // the kind of processor its programs are for
-	System string `json:"system"`          // the version of what is under the program
-	Can    bool   `json:"can"`             // it takes them over the network
-	App    bool   `json:"app,omitempty"`   // it comes with an app of the device's own system, and so do new versions
-	Wants  bool   `json:"wants,omitempty"` // somebody pressed Install in Home Assistant
-	Said   string `json:"said,omitempty"`  // how the last one went: taking, starting, restarting, done or failed, and more
+	Arch   string `json:"arch,omitempty"`   // the kind of processor its programs are for
+	Device string `json:"device,omitempty"` // the kind of device, for a system of its own
+	System string `json:"system"`           // the version of what is under the program
+	Can    bool   `json:"can"`              // it takes them over the network
+	App    bool   `json:"app,omitempty"`    // it comes with an app of the device's own system, and so do new versions
+	Wants  bool   `json:"wants,omitempty"`  // somebody pressed Install in Home Assistant
+	Said   string `json:"said,omitempty"`   // how the last one went: taking, starting, restarting, done or failed, and more
 }
 
 // state answers with the settings that matter now, or with ?all=1 every one the device has.
@@ -219,7 +241,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		o := Group{ID: g.ID, Name: g.Name}
 		for _, d := range s.Set.Defs() {
 			if d.Group == g.ID && (all || s.Set.Shown(d)) {
-				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own, d.Uses, d.Tip(), d.Stops, d.None})
+				o.Settings = append(o.Settings, Setting{d.Key, d.Name, d.Help, d.Kind, s.Set.Get(d.Key), d.Min, d.Max, d.Step, d.Unit, d.Options, d.When, d.Own, d.Uses, d.Tip(), d.Stops, d.None, d.Sound})
 			}
 		}
 		if len(o.Settings) > 0 {
@@ -239,7 +261,21 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if s.Words != nil {
 		own = s.Words.Own()
 	}
-	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), s.House() != "", s.House(), s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, own})
+	var sounds map[string]string
+	if s.Sounds != nil {
+		sounds = s.Sounds.Own()
+	}
+	var late *int
+	if s.Late != nil {
+		n := s.Late()
+		late = &n
+	}
+	house, through := s.House(), s.Through != nil && s.Through()
+	signed := house != ""
+	if through {
+		house = "" // it is the app's, and nothing to sign in to
+	}
+	_ = json.NewEncoder(w).Encode(State{s.Name(), s.Node, s.Model, s.Version, s.Up(), signed, house, s.Shot != nil, s.Can["mic"], s.Can["speaker"], s.Kin, u, glass, groups, late, false, through, own, sounds, s.Erase != nil, s.Again != nil, s.Off != nil})
 }
 
 // set changes a setting, or many.
@@ -263,8 +299,15 @@ func (s *Server) set(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// anywhere makes a name of an address, for which every name server gives that address again.
+const anywhere = ".nip.io"
+
 func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
-	var q struct{ URL, Here string }
+	var q struct {
+		URL  string
+		Name bool // the browser reaches this device by its .local name
+		Back bool // somebody began this on another page, which waits
+	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
 		http.Error(w, "That could not be read.", http.StatusBadRequest)
 		return
@@ -276,15 +319,25 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	}
 	st := random(12)
 	s.mu.Lock()
+	r.Host = strings.TrimSuffix(r.Host, ":80")
 	here := "http://" + r.Host
-	// Home Assistant takes a bare address only from the private ranges. The name works from any.
+	// Home Assistant takes a bare address only from the private ranges, and a name from any. The device's
+	// own name is known on its own network alone. From another one nip.io helps: 192.0.2.7.nip.io is
+	// a name anywhere, and leads to 192.0.2.7.
 	if ip := net.ParseIP(strings.Split(r.Host, ":")[0]); ip != nil && !ip.IsPrivate() && !ip.IsLoopback() {
 		here = "http://" + s.Node + ".local"
+		if !q.Name && ip.To4() != nil {
+			here = "http://" + ip.String() + anywhere
+		}
 		if _, port, err := net.SplitHostPort(r.Host); err == nil {
 			here += ":" + port
 		}
 	}
-	s.asked = map[string]asking{st: {u.String(), here + "/", "http://" + r.Host + "/"}}
+	back := "http://" + r.Host + "/"
+	if q.Back {
+		back = ""
+	}
+	s.asked = map[string]asking{st: {u.String(), here + "/", back}}
 	s.mu.Unlock()
 	fmt.Fprint(w, u.String()+"/auth/authorize?"+url.Values{"client_id": {here + "/"}, "redirect_uri": {here + "/signed-in"}, "state": {st}, "response_type": {"code"}}.Encode())
 }
@@ -300,6 +353,11 @@ func (s *Server) signed(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.SignIn(q.base, q.client, r.URL.Query().Get("code")); err != nil {
 		http.Error(w, "Home Assistant did not sign in: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	if q.back == "" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Igor</title><body style="background:#0f1111;color:#f3f5f4;font:1.1rem/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:1rem"><p>Signed in. You can close this page.</p></body></html>`)
 		return
 	}
 	http.Redirect(w, r, q.back, http.StatusSeeOther)
@@ -318,6 +376,21 @@ func (s *Server) shot(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, m)
+}
+
+func (s *Server) eye(w http.ResponseWriter, r *http.Request) {
+	if s.Eye == nil {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.Eye()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b)
 }
 
 // Handler is the page and all it needs.
@@ -340,6 +413,33 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/state", only(s.state))
 	mux.HandleFunc("POST /api/set", only(s.set))
 	mux.HandleFunc("POST /api/signin", only(s.signin))
+	if s.Forget != nil {
+		mux.HandleFunc("POST /api/forget", only(func(w http.ResponseWriter, _ *http.Request) {
+			if err := s.Forget(); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+	if s.Again != nil {
+		mux.HandleFunc("POST /api/restart", only(func(http.ResponseWriter, *http.Request) { s.Again() }))
+	}
+	if s.Off != nil {
+		mux.HandleFunc("POST /api/off", only(func(w http.ResponseWriter, _ *http.Request) {
+			if err := s.Off(); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+	if s.Erase != nil {
+		mux.HandleFunc("POST /api/erase", only(func(w http.ResponseWriter, _ *http.Request) {
+			if err := s.Erase(); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+	// Whoever has no code yet may ask how to show that the device is theirs.
+	mux.HandleFunc("POST /api/mine", s.mine)
+	mux.HandleFunc("GET /api/mine", s.mine)
 	mux.HandleFunc("POST /api/find", only(func(http.ResponseWriter, *http.Request) {
 		if s.Here != nil {
 			s.Here()
@@ -355,6 +455,9 @@ func (s *Server) Handler() http.Handler {
 	if s.Words != nil {
 		s.teaching(mux, only)
 	}
+	if s.Sounds != nil {
+		s.sounding(mux, only)
+	}
 	if s.Family != nil {
 		mux.HandleFunc("POST /api/house", only(s.Family))
 	}
@@ -363,6 +466,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /signed-in", s.signed)
 	mux.HandleFunc("GET /api/screen.png", only(s.shot))
+	mux.HandleFunc("GET /api/camera.jpg", only(s.eye))
 	mux.HandleFunc("/bench/", func(w http.ResponseWriter, r *http.Request) {
 		if s.More == nil || r.Header.Get("X-Igor-Key") == "" || !s.known(r) {
 			http.NotFound(w, r)
@@ -371,6 +475,9 @@ func (s *Server) Handler() http.Handler {
 		s.More.ServeHTTP(w, r)
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.Door != nil && s.Door(w, r) {
+			return
+		}
 		// Another site must not reach it through somebody's browser: not by a name of its own that
 		// leads here, and not by a form.
 		h := w.Header()
@@ -381,7 +488,8 @@ func (s *Server) Handler() http.Handler {
 		if n, _, err := net.SplitHostPort(host); err == nil {
 			host = n
 		}
-		if net.ParseIP(strings.Trim(host, "[]")) == nil && !strings.HasSuffix(host, ".local") && host != "localhost" {
+		// Such a name cannot lead anywhere but to the address in it.
+		if net.ParseIP(strings.TrimSuffix(strings.Trim(host, "[]"), anywhere)) == nil && !strings.HasSuffix(host, ".local") && host != "localhost" {
 			http.Error(w, "Open this page by the device's address.", http.StatusMisdirectedRequest)
 			return
 		}

@@ -1,0 +1,398 @@
+# How the parts of the Home Assistant Voice Preview Edition are wired, and what they are for Igor.
+#
+# The pins, the sound path and the timing of the lights are Nabu Casa's, from home-assistant-voice.yaml of
+# https://github.com/esphome/home-assistant-voice-pe (MIT licence). What the device does is Igor's own: the
+# component "igor" in base/esp. tools/build-esp puts this file, that component and gen/ into one folder:
+# gen/ is made by cmd/igoresp from the settings, wake words and page that every device shares.
+packages:
+  settings: !include gen/settings.yaml
+  words: !include gen/words.yaml
+
+substitutions:
+  version: "0.0.0"
+
+esphome:
+  name: igor
+  friendly_name: Voice PE        # and the end of its address
+  name_add_mac_suffix: true
+  min_version: 2026.12.0
+  project:
+    name: OpenIgor.nabucasa-voice-pe
+    version: ${version}
+  on_boot:
+    priority: 375
+    then:
+      - delay: 1s                    # or the speaker knocks as it starts
+      - switch.turn_on: amplifier
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  cpu_frequency: 240MHz
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    version: recommended
+    advanced:
+      flash_chip: generic
+      execute_from_psram: true       # the wake words are heard while the flash is being written, and faster
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+  ignore_not_found: false
+
+external_components:
+  - source: { type: local, path: components }
+  - source:
+      type: git
+      url: https://github.com/esphome/home-assistant-voice-pe
+      ref: 00de496a7e6657efc6107699b22a5e9a2bd7ad42
+    components: [voice_kit]
+
+logger:
+  level: INFO
+
+wifi:
+  ap: { ap_timeout: 3min }           # without a network it knows, it opens one of its own for a phone
+
+captive_portal:                      # and there one chooses the real one
+
+network:
+  enable_ipv6: true
+
+improv_serial:                       # the Wi-Fi network is told over USB
+
+safe_mode:                           # a version that does not start goes back to the one before
+
+api:
+  encryption:                        # with a key that Home Assistant sets
+  actions:
+    - action: intercom
+      variables: { to: string }
+      then:
+        - lambda: id(brain).call(to);
+    - action: intercom_end
+      then:
+        - lambda: id(brain).hang_up();
+
+time:
+  - platform: homeassistant
+    id: hours
+
+i2c:
+  - id: wires
+    sda: GPIO5
+    scl: GPIO6
+    frequency: 400kHz
+
+voice_kit:                           # the sound processor; its own firmware stays as it is
+  id: kit
+  i2c_id: wires
+  reset_pin: GPIO4
+
+audio_dac:
+  - platform: aic3204
+    id: dac
+    i2c_id: wires
+
+i2s_audio:
+  - id: sound_out
+    i2s_lrclk_pin: GPIO7
+    i2s_bclk_pin: GPIO8
+  - id: sound_in
+    i2s_lrclk_pin: GPIO14
+    i2s_bclk_pin: GPIO13
+
+microphone:
+  - platform: i2s_audio
+    id: mics
+    i2s_din_pin: GPIO15
+    adc_type: external
+    pdm: false
+    sample_rate: 16000
+    bits_per_sample: 32bit
+    i2s_mode: secondary
+    i2s_audio_id: sound_in
+    channel: stereo
+
+speaker:
+  - platform: i2s_audio
+    id: cone
+    sample_rate: 48000
+    i2s_mode: secondary
+    i2s_dout_pin: GPIO10
+    bits_per_sample: 32bit
+    i2s_audio_id: sound_out
+    dac_type: external
+    channel: stereo
+    timeout: never
+    buffer_duration: 100ms
+    audio_dac: dac
+  - platform: mixer
+    id: mix
+    output_speaker: cone
+    num_channels: 2
+    task_stack_in_psram: true
+    source_speakers:
+      - { id: replies_in, timeout: never }
+      - { id: music_in, timeout: never }
+      - { id: sounds_in, timeout: never }
+  - platform: resampler
+    id: replies_48
+    output_speaker: replies_in
+    sample_rate: 48000
+    bits_per_sample: 16
+  - platform: igor                   # knows how loud a reply is, for the ring
+    id: replies
+    output_speaker: replies_48
+  - platform: resampler
+    id: music_48
+    output_speaker: music_in
+    sample_rate: 48000
+    bits_per_sample: 16
+  - platform: resampler              # chimes, alarms and the intercom
+    id: sounds
+    output_speaker: sounds_in
+    sample_rate: 48000
+    bits_per_sample: 16
+
+sendspin:
+  id: together
+  task_stack_in_psram: true
+
+media_source:
+  - { platform: audio_http, id: reply_source, buffer_size: 250000 }
+  - { platform: audio_http, id: music_source, buffer_size: 500000 }
+  - platform: sendspin
+    id: together_source
+    task_stack_in_psram: true
+    codecs: [FLAC, PCM]
+    fixed_delay: 480 microseconds    # what the converter takes
+
+media_player:
+  - platform: speaker_source
+    id: player
+    name: Speaker
+    icon: mdi:speaker
+    volume_increment: 0.05
+    volume_min: 0.4
+    volume_max: 0.85
+    announcement_pipeline:
+      format: FLAC
+      num_channels: 1
+      sample_rate: 48000
+      speaker: replies
+      sources: [reply_source]
+    media_pipeline:
+      format: FLAC
+      num_channels: 2
+      sample_rate: 48000
+      speaker: music_48
+      sources: [music_source, together_source]
+    on_volume:
+      - lambda: id(brain).on_volume(x);
+
+micro_wake_word:
+  id: ears
+  microphone:
+    microphone: mics
+    channels: 1
+    gain_factor: 4
+  stop_after_detection: false
+  vad:
+  on_wake_word_detected:
+    - lambda: id(brain).heard(wake_word);
+
+voice_assistant:
+  id: assistant
+  microphone:
+    - { microphone: mics, channels: 0 }
+    - { microphone: mics, channels: 1, gain_factor: 16 }
+  media_player: player
+  micro_wake_word: ears
+  use_wake_word: false
+  noise_suppression_level: 0
+  auto_gain: 0 dbfs
+  volume_multiplier: 1
+  on_start:
+    - lambda: id(brain).on_start();
+  on_listening:
+    - lambda: id(brain).on_listening();
+  on_stt_vad_end:
+    - lambda: id(brain).on_thinking();
+  on_stt_end:
+    - lambda: id(brain).on_text(x);
+  on_tts_start:
+    - lambda: id(brain).on_reply(x);
+  on_error:
+    - lambda: id(brain).on_error(code, message);
+  on_timer_finished:
+    - lambda: id(brain).on_timer_finished();
+
+power_supply:
+  - id: ring_power
+    pin: GPIO45
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: ring
+    internal: true
+    pin: GPIO21
+    bit0_high: 300ns
+    bit0_low: 975ns
+    bit1_high: 650ns
+    bit1_low: 650ns
+    reset_low: 300us
+    reset_high: 0us
+    max_refresh_rate: 15ms
+    num_leds: 12
+    rgb_order: GRB
+    rmt_symbols: 192
+    use_dma: true
+    gamma_correct: 1.0
+    default_transition_length: 0ms
+    power_supply: ring_power
+    restore_mode: ALWAYS_OFF         # dark until Igor draws on it
+    effects:
+      - addressable_lambda:
+          name: Igor
+          update_interval: 33ms
+          lambda: id(brain).draw(it);
+
+switch:
+  - platform: gpio
+    id: amplifier
+    pin: GPIO47
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: template
+    name: Night now
+    icon: mdi:weather-night
+    lambda: return id(brain).night();
+    turn_on_action:
+      - lambda: id(brain).night_now(true);
+    turn_off_action:
+      - lambda: id(brain).night_now(false);
+
+binary_sensor:
+  - platform: gpio
+    id: middle
+    internal: true
+    pin: { number: GPIO0, inverted: true }
+    filters: [{ delayed_on_off: 15ms }]
+    on_press:
+      - lambda: id(brain).button(true);
+    on_release:
+      - lambda: id(brain).button(false);
+  - platform: gpio
+    id: slide
+    internal: true
+    pin: GPIO3
+    filters: [{ delayed_on_off: 50ms }]
+
+sensor:
+  - platform: rotary_encoder
+    id: dial
+    internal: true
+    pin_a: GPIO16
+    pin_b: GPIO18
+    resolution: 2
+    on_clockwise:
+      - lambda: id(brain).act("volume-up");
+    on_anticlockwise:
+      - lambda: id(brain).act("volume-down");
+  - platform: wifi_signal
+    name: Wifi signal
+    icon: mdi:wifi
+    update_interval: 60s
+  - platform: internal_temperature
+    id: heat
+    name: Processor temperature
+    icon: mdi:thermometer
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 60s
+  - platform: template
+    id: timers
+    name: Timers
+    icon: mdi:timer-outline
+    accuracy_decimals: 0
+    update_interval: never
+
+text_sensor:
+  - { platform: template, id: ip, name: IP address, icon: "mdi:ip-network", entity_category: diagnostic, update_interval: never }
+  - { platform: template, id: code, name: Settings code, icon: "mdi:key-variant", entity_category: diagnostic, update_interval: never }
+  - { platform: template, id: last_heard, name: Last heard, icon: "mdi:ear-hearing", update_interval: never }
+  - { platform: template, id: last_reply, name: Last reply, icon: "mdi:message-text", update_interval: never }
+  - { platform: template, id: next_timer, name: Next timer, icon: "mdi:timer-sand", update_interval: never }
+  - { platform: template, id: intercom, name: Intercom, icon: "mdi:deskphone", update_interval: never }
+
+number:
+  - platform: igor
+    key: sound.level
+    name: Volume
+    icon: mdi:volume-high
+    entity_category: ""
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+
+button:
+  - platform: template
+    name: Talk
+    icon: mdi:account-voice
+    on_press:
+      - lambda: id(brain).talk();
+  - platform: template
+    name: Stop alarm or timer
+    icon: mdi:alarm-off
+    on_press:
+      - lambda: id(brain).quiet();
+  - platform: restart
+    name: Restart
+    icon: mdi:restart
+    entity_category: config
+
+event:
+  - platform: template
+    id: pressed
+    name: Action button
+    icon: mdi:gesture-tap-button
+    device_class: button
+    event_types: [press, double, hold]
+
+update:
+  - platform: igor
+    name: Firmware
+    icon: mdi:package-up
+
+igor:
+  id: brain
+  device: nabucasa-voice-pe
+  model: Nabu Casa Home Assistant Voice Preview Edition
+  version: ${version}
+  settings: gen/settings.json.gz
+  page: gen/page.html.gz
+  tunes: gen/sounds.bin
+  microphone: mics
+  wake_words: ears
+  assistant: assistant
+  player: player
+  music: music_in
+  sounds: sounds
+  meter: replies
+  sync: together
+  clock: hours
+  slide: slide
+  event: pressed
+  strip: ring                        # its effect has to be called Igor
+  front: 1                           # the light by the speaker, counted along the strip
+  texts: { ip: ip, code: code, last_heard: last_heard, last_reply: last_reply, next_timer: next_timer, intercom: intercom }
+  numbers: { timers: timers, heat: heat }

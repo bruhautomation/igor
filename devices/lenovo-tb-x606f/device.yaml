@@ -1,0 +1,119 @@
+# Lenovo Tab M10 FHD Plus, 2nd generation, Wi-Fi (2020). Igor runs on one since 31 December 2026. What is not "measured" comes
+# from Lenovo's kernel source and Android 10, and from others who ran a Linux of their own on it.
+format: 1
+id: lenovo-tb-x606f
+name: Tab M10 FHD Plus
+short: Lenovo Tab M10
+maker: Lenovo
+model: TB-X606F
+known_as: { model: TB-X606F }      # on its vendor partition, whatever runs on it
+not_the_same_as: [TB-X606X, TB-X606FA, TB-X606V]   # with a phone radio, with the smart dock, and another firmware
+chip: mt6765
+cpu: arm64
+memory_mb: 2048                    # some have 4096
+storage_gb: 32                     # some have 64 or 128
+
+route: android
+status: experimental
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: what started Android is kept, and the rest of it stays in its own partitions; Lenovo's rescue tool writes all of it again
+  tested: unknown
+  never: write the preloader, lk or tee1, or format all in a flashing tool
+
+screen:
+  known_by: reported
+  size: [1200, 1920]               # the panel is upright; the tablet is held on its long side
+  stands: landscape                # which of the two ways is up is to be checked
+  driver: fb
+  diagonal_in: 10.3
+backlight: { driver: sysfs, curve: 1.6 }
+touch:
+  known_by: listed
+  driver: input
+  name: mtk-tpd                    # with one of the five panels Lenovo built in; others say
+  or_named: [fts_ts, NVTCapacitiveTouchScreen]
+
+speaker:
+  known_by: listed
+  driver: alsa
+  path: /dev/snd/pcmC0D0p
+  buffer_frames: [4096, 8192]
+  period_frames: 1024
+  volume: { card: /dev/snd/controlC0, range_db: 40 }   # the program does the volume
+  before_opening:
+    - { name: Ext_Speaker_Amp_Switch, value: "Off" }
+    - { name: Audio_Amp_L_Switch, value: "Off" }
+    - { name: Audio_Amp_R_Switch, value: "Off" }
+    - { name: Headset_PGAL_GAIN, value: "-2Db" }    # a first value, for both sides
+  once_playing:                    # the headphone output feeds both amplifiers
+    - { name: Audio_Amp_L_Switch, value: "On" }
+    - { name: Audio_Amp_R_Switch, value: "On" }
+    - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
+microphone:
+  known_by: measured
+  driver: alsa
+  path: /dev/snd/pcmC0D1c
+  count: 1                         # there are two; the second comes when the first is heard
+  buffer_frames: [1280, 5120]      # its driver takes no request that leaves these open
+  period_frames: 320
+  gain: 4                          # a first value
+  card: /dev/snd/controlC0
+  before_opening:
+    - { name: Audio_MicSource1_Setting, value: ADC1 }
+    - { name: Audio_ADC_1_Switch, value: "On" }
+    - { name: Audio_Preamp1_Switch, value: IN_ADC1 }
+    - { name: Audio_Preamp2_Switch, value: IN_ADC1 }
+
+lights: none
+buttons:
+  known_by: listed
+  names: [mtk-kpd]
+  keys: { 116: power, 115: volume-up, 114: volume-down }
+mute: none
+sensors:                           # behind a processor of their own; the chip's hooks switch them on
+  motion: { driver: file, path: /run/sensors/motion, one_g: 9807, right: x, up: y }   # as Android has them
+  light: { driver: file, path: /run/sensors/light }
+  near: { driver: file, path: /run/sensors/near }
+vibration: none
+camera:                            # a GC5035, in front, at a quarter of its points
+  driver: mediatek
+  place: 1
+  connector: 0
+  lanes: 2
+  size: [1296, 972]
+  first_colors: rggb
+  upright: landscape
+  longest_exposure: 6000           # lines, a tenth of a second at the most
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
+camera_behind:                     # an S5K4H7, on the back, at a quarter of its points
+  driver: mediatek
+  place: 0
+  connector: 2
+  lanes: 4
+  size: [1632, 1224]
+  first_colors: gbrg               # its test pattern says rggb, a real picture this
+  upright: landscape
+  lens: { path: /dev/MAINAF, motor: GT9768AF, far: 100, near: 800 }
+  longest_exposure: 7500
+  gain_of_one: 64
+  most_gain: 15.5
+  black: 64
+
+bluetooth: { driver: file, path: /dev/stpbt, address: /run/radio/address }
+
+wifi:
+  known_by: measured
+  calibration: per-unit            # read from the tablet itself, at every start
+  power_saving: unknown
+  prefer: unknown
+battery:
+  present: true
+  driver: sysfs
+  volts: [3.4, 4.35]
+storage_care: normal
+badges: []

@@ -1,0 +1,300 @@
+diff --git a/Documentation/devicetree/bindings/trivial-devices.yaml b/Documentation/devicetree/bindings/trivial-devices.yaml
+index 58ff948d9..c7f44c589 100644
+--- a/Documentation/devicetree/bindings/trivial-devices.yaml
++++ b/Documentation/devicetree/bindings/trivial-devices.yaml
+@@ -53,6 +53,8 @@ properties:
+           - adi,lt7182s
+             # AMS iAQ-Core VOC Sensor
+           - ams,iaq-core
++            # AMS TCS3400 color light-to-digital converter
++          - ams,tcs3400
+             # Temperature monitoring of Astera Labs PT5161L PCIe retimer
+           - asteralabs,pt5161l
+             # i2c h/w elliptic curve crypto module
+diff --git a/drivers/iio/light/tcs3472.c b/drivers/iio/light/tcs3472.c
+index 849ca7885..4961d4c69 100644
+--- a/drivers/iio/light/tcs3472.c
++++ b/drivers/iio/light/tcs3472.c
+@@ -11,6 +11,9 @@
+  * Datasheet: http://ams.com/eng/content/download/319364/1117183/file/TCS3472_Datasheet_EN_v2.pdf
+  *
+  * TODO: wait time
++ *
++ * athena: TCS3400 support. Same register addresses without the command-type
++ * field, its own gains, ATIME step and interrupt clear (see tcs3400_chip).
+  */
+ 
+ #include <linux/module.h>
+@@ -55,8 +58,45 @@
+ #define TCS3472_ENABLE_PON BIT(0)
+ #define TCS3472_CONTROL_AGAIN_MASK (BIT(0) | BIT(1))
+ 
++/* TCS3400: writing this clears all interrupts */
++#define TCS3400_AICLEAR (TCS3472_COMMAND | 0x67)
++
++struct tcs3472_chip {
++	const char *name;
++	const int *agains;		/* 4 entries, by CONTROL.AGAIN */
++	const char *agains_avail;
++	unsigned int atime_step_us;	/* one ATIME cycle */
++	u8 auto_incr;			/* OR'd into word/block register addresses */
++	bool aiclear;			/* clear interrupts by writing AICLEAR */
++};
++
++static const int tcs3472_agains[] = { 1, 4, 16, 60 };
++static const int tcs3400_agains[] = { 1, 4, 16, 64 };
++
++static const struct tcs3472_chip tcs3472_chip = {
++	.name = TCS3472_DRV_NAME,
++	.agains = tcs3472_agains,
++	.agains_avail = "1 4 16 60",
++	.atime_step_us = 2400,
++	.auto_incr = TCS3472_AUTO_INCR,
++};
++
++/*
++ * athena: TCS3400. The address auto-increments without a command-type field,
++ * so 0xb4 is not CDATA there. Values from the stock 4.4 driver.
++ */
++static const struct tcs3472_chip tcs3400_chip = {
++	.name = "tcs3400",
++	.agains = tcs3400_agains,
++	.agains_avail = "1 4 16 64",
++	.atime_step_us = 2780,
++	.auto_incr = 0,
++	.aiclear = true,
++};
++
+ struct tcs3472_data {
+ 	struct i2c_client *client;
++	const struct tcs3472_chip *chip;
+ 	struct mutex lock;
+ 	u16 low_thresh;
+ 	u16 high_thresh;
+@@ -102,8 +142,6 @@ static const struct iio_event_spec tcs3472_events[] = {
+ 	.num_event_specs = _si ? 0 : ARRAY_SIZE(tcs3472_events), \
+ }
+ 
+-static const int tcs3472_agains[] = { 1, 4, 16, 60 };
+-
+ static const struct iio_chan_spec tcs3472_channels[] = {
+ 	TCS3472_CHANNEL(CLEAR, 0, TCS3472_CDATA),
+ 	TCS3472_CHANNEL(RED, 1, TCS3472_RDATA),
+@@ -112,6 +150,12 @@ static const struct iio_chan_spec tcs3472_channels[] = {
+ 	IIO_CHAN_SOFT_TIMESTAMP(4),
+ };
+ 
++/* a word/block register address with the chip's auto-increment bit */
++static u8 tcs3472_wreg(struct tcs3472_data *data, u8 reg)
++{
++	return (reg & ~TCS3472_AUTO_INCR) | data->chip->auto_incr;
++}
++
+ static int tcs3472_req_data(struct tcs3472_data *data)
+ {
+ 	int tries = 50;
+@@ -150,19 +194,20 @@ static int tcs3472_read_raw(struct iio_dev *indio_dev,
+ 			iio_device_release_direct(indio_dev);
+ 			return ret;
+ 		}
+-		ret = i2c_smbus_read_word_data(data->client, chan->address);
++		ret = i2c_smbus_read_word_data(data->client,
++					       tcs3472_wreg(data, chan->address));
+ 		iio_device_release_direct(indio_dev);
+ 		if (ret < 0)
+ 			return ret;
+ 		*val = ret;
+ 		return IIO_VAL_INT;
+ 	case IIO_CHAN_INFO_CALIBSCALE:
+-		*val = tcs3472_agains[data->control &
++		*val = data->chip->agains[data->control &
+ 			TCS3472_CONTROL_AGAIN_MASK];
+ 		return IIO_VAL_INT;
+ 	case IIO_CHAN_INFO_INT_TIME:
+ 		*val = 0;
+-		*val2 = (256 - data->atime) * 2400;
++		*val2 = (256 - data->atime) * data->chip->atime_step_us;
+ 		return IIO_VAL_INT_PLUS_MICRO;
+ 	}
+ 	return -EINVAL;
+@@ -180,7 +225,7 @@ static int tcs3472_write_raw(struct iio_dev *indio_dev,
+ 		if (val2 != 0)
+ 			return -EINVAL;
+ 		for (i = 0; i < ARRAY_SIZE(tcs3472_agains); i++) {
+-			if (val == tcs3472_agains[i]) {
++			if (val == data->chip->agains[i]) {
+ 				data->control &= ~TCS3472_CONTROL_AGAIN_MASK;
+ 				data->control |= i;
+ 				return i2c_smbus_write_byte_data(
+@@ -193,7 +238,7 @@ static int tcs3472_write_raw(struct iio_dev *indio_dev,
+ 		if (val != 0)
+ 			return -EINVAL;
+ 		for (i = 0; i < 256; i++) {
+-			if (val2 == (256 - i) * 2400) {
++			if (val2 == (256 - i) * data->chip->atime_step_us) {
+ 				data->atime = i;
+ 				return i2c_smbus_write_byte_data(
+ 					data->client, TCS3472_ATIME,
+@@ -232,7 +277,7 @@ static int tcs3472_read_event(struct iio_dev *indio_dev,
+ 		ret = IIO_VAL_INT;
+ 		break;
+ 	case IIO_EV_INFO_PERIOD:
+-		period = (256 - data->atime) * 2400 *
++		period = (256 - data->atime) * data->chip->atime_step_us *
+ 			tcs3472_intr_pers[data->apers];
+ 		*val = period / USEC_PER_SEC;
+ 		*val2 = period % USEC_PER_SEC;
+@@ -273,7 +318,8 @@ static int tcs3472_write_event(struct iio_dev *indio_dev,
+ 			ret = -EINVAL;
+ 			goto error;
+ 		}
+-		ret = i2c_smbus_write_word_data(data->client, command, val);
++		ret = i2c_smbus_write_word_data(data->client,
++						tcs3472_wreg(data, command), val);
+ 		if (ret)
+ 			goto error;
+ 
+@@ -285,7 +331,8 @@ static int tcs3472_write_event(struct iio_dev *indio_dev,
+ 	case IIO_EV_INFO_PERIOD:
+ 		period = val * USEC_PER_SEC + val2;
+ 		for (i = 1; i < ARRAY_SIZE(tcs3472_intr_pers) - 1; i++) {
+-			if (period <= (256 - data->atime) * 2400 *
++			if (period <= (256 - data->atime) *
++					data->chip->atime_step_us *
+ 					tcs3472_intr_pers[i])
+ 				break;
+ 		}
+@@ -360,7 +407,12 @@ static irqreturn_t tcs3472_event_handler(int irq, void *priv)
+ 						IIO_EV_DIR_EITHER),
+ 				iio_get_time_ns(indio_dev));
+ 
+-		i2c_smbus_read_byte_data(data->client, TCS3472_INTR_CLEAR);
++		if (data->chip->aiclear)
++			i2c_smbus_write_byte_data(data->client,
++						  TCS3400_AICLEAR, 0);
++		else
++			i2c_smbus_read_byte_data(data->client,
++						 TCS3472_INTR_CLEAR);
+ 	}
+ 
+ 	return IRQ_HANDLED;
+@@ -384,7 +436,7 @@ static irqreturn_t tcs3472_trigger_handler(int irq, void *p)
+ 
+ 	iio_for_each_active_channel(indio_dev, i) {
+ 		ret = i2c_smbus_read_word_data(data->client,
+-			TCS3472_CDATA + 2*i);
++			tcs3472_wreg(data, TCS3472_CDATA + 2*i));
+ 		if (ret < 0)
+ 			goto done;
+ 
+@@ -404,12 +456,13 @@ static ssize_t tcs3472_show_int_time_available(struct device *dev,
+ 					struct device_attribute *attr,
+ 					char *buf)
+ {
++	struct tcs3472_data *data = iio_priv(dev_to_iio_dev(dev));
+ 	size_t len = 0;
+ 	int i;
+ 
+ 	for (i = 1; i <= 256; i++)
+ 		len += scnprintf(buf + len, PAGE_SIZE - len, "0.%06d ",
+-			2400 * i);
++			data->chip->atime_step_us * i);
+ 
+ 	/* replace trailing space by newline */
+ 	buf[len - 1] = '\n';
+@@ -417,11 +470,21 @@ static ssize_t tcs3472_show_int_time_available(struct device *dev,
+ 	return len;
+ }
+ 
+-static IIO_CONST_ATTR(calibscale_available, "1 4 16 60");
++static ssize_t tcs3472_show_calibscale_available(struct device *dev,
++					struct device_attribute *attr,
++					char *buf)
++{
++	struct tcs3472_data *data = iio_priv(dev_to_iio_dev(dev));
++
++	return sysfs_emit(buf, "%s\n", data->chip->agains_avail);
++}
++
++static IIO_DEVICE_ATTR(calibscale_available, 0444,
++		       tcs3472_show_calibscale_available, NULL, 0);
+ static IIO_DEV_ATTR_INT_TIME_AVAIL(tcs3472_show_int_time_available);
+ 
+ static struct attribute *tcs3472_attributes[] = {
+-	&iio_const_attr_calibscale_available.dev_attr.attr,
++	&iio_dev_attr_calibscale_available.dev_attr.attr,
+ 	&iio_dev_attr_integration_time_available.dev_attr.attr,
+ 	NULL
+ };
+@@ -473,7 +536,6 @@ static int tcs3472_probe(struct i2c_client *client)
+ 	mutex_init(&data->lock);
+ 
+ 	indio_dev->info = &tcs3472_info;
+-	indio_dev->name = TCS3472_DRV_NAME;
+ 	indio_dev->channels = tcs3472_channels;
+ 	indio_dev->num_channels = ARRAY_SIZE(tcs3472_channels);
+ 	indio_dev->modes = INDIO_DIRECT_MODE;
+@@ -482,12 +544,20 @@ static int tcs3472_probe(struct i2c_client *client)
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	if (ret == 0x44)
++	data->chip = &tcs3472_chip;
++	if (ret == 0x44) {
+ 		dev_info(&client->dev, "TCS34721/34725 found\n");
+-	else if (ret == 0x4d)
++	} else if (ret == 0x4d) {
+ 		dev_info(&client->dev, "TCS34723/34727 found\n");
+-	else
++	} else if (ret == 0x90 || ret == 0x93) {
++		/* athena: TCS3400 */
++		data->chip = &tcs3400_chip;
++		dev_info(&client->dev, "%s found\n",
++			 ret == 0x90 ? "TCS34001/34005" : "TCS34003/34007");
++	} else {
+ 		return -ENODEV;
++	}
++	indio_dev->name = data->chip->name;
+ 
+ 	ret = i2c_smbus_read_byte_data(data->client, TCS3472_CONTROL);
+ 	if (ret < 0)
+@@ -499,12 +569,14 @@ static int tcs3472_probe(struct i2c_client *client)
+ 		return ret;
+ 	data->atime = ret;
+ 
+-	ret = i2c_smbus_read_word_data(data->client, TCS3472_AILT);
++	ret = i2c_smbus_read_word_data(data->client,
++				       tcs3472_wreg(data, TCS3472_AILT));
+ 	if (ret < 0)
+ 		return ret;
+ 	data->low_thresh = ret;
+ 
+-	ret = i2c_smbus_read_word_data(data->client, TCS3472_AIHT);
++	ret = i2c_smbus_read_word_data(data->client,
++				       tcs3472_wreg(data, TCS3472_AIHT));
+ 	if (ret < 0)
+ 		return ret;
+ 	data->high_thresh = ret;
+@@ -599,14 +671,22 @@ static DEFINE_SIMPLE_DEV_PM_OPS(tcs3472_pm_ops, tcs3472_suspend,
+ 				tcs3472_resume);
+ 
+ static const struct i2c_device_id tcs3472_id[] = {
++	{ "tcs3400" },	/* athena: TCS3400 */
+ 	{ "tcs3472" },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(i2c, tcs3472_id);
+ 
++static const struct of_device_id tcs3472_of_match[] = {
++	{ .compatible = "ams,tcs3400" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, tcs3472_of_match);
++
+ static struct i2c_driver tcs3472_driver = {
+ 	.driver = {
+ 		.name	= TCS3472_DRV_NAME,
++		.of_match_table = tcs3472_of_match,
+ 		.pm	= pm_sleep_ptr(&tcs3472_pm_ops),
+ 	},
+ 	.probe		= tcs3472_probe,

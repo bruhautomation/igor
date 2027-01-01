@@ -1,4 +1,4 @@
-# OpenIgor: device folder format
+# Igor: device folder format
 
 One device is one folder. Everything the project knows about that device is in it.
 
@@ -13,6 +13,7 @@ devices/<maker>-<model>/
   build         how its install files are made from shared parts; needs the next two
   device.env    the names of its partitions, and the battery's limits
   hooks         what must run early (before the drivers) and late (once storage is there)
+  firmware.yaml only for the route esphome: how its parts are wired
   tests/        results, one file per test run
 
 chips/<chip>/
@@ -39,30 +40,34 @@ is, never what.
 
 | Field | What it says |
 |---|---|
-| `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64` |
-| `route` | `linux`, `echo`, `pc` or `android` |
-| `status` | `described`: only facts so far, nobody has run OpenIgor on one. Then `experimental`, `supported`, `unmaintained` |
+| `format`, `id`, `name`, `maker`, `chip`, `cpu` | `format` is 1. `id` is the folder's name. `cpu` is `arm64`, `arm` or `amd64`, or the chip itself for a microcontroller |
+| `route` | `linux`, `echo`, `pc`, `android`, or `esphome` for a microcontroller |
+| `status` | `described`: only facts so far, nobody has run Igor on one. Then `experimental`, `supported`, `unmaintained` |
+| `known_as` | How the installer recognizes it: `file` and `is`, or `model`, the word its maker's Android gives itself in `vendor`'s `build.prop` |
 | `badges` | Earned by tests on this system only |
 | `never_read` | Files that harm the device when they are read |
 | `not_the_same_as` | Models that look alike and are not |
+| `seen_as` | What such a device calls itself, for `whatis.py`: `model`, `product` and `label`, each a list on one line. `label` is what is printed on it |
 | `memory_mb`, `storage_gb` | As sold |
 | `needs_soldering`, `erases_everything` | `true`, `false` or `unknown` |
 | `way_back` | `possible`, `how`, `tested`, each `unknown` until it is known |
-| `camera` | `none`, or a description. No driver yet |
-| `wifi` | For people: `known_by`, `calibration` (`per-unit`), `power_saving`, `prefer` (`2.4GHz`, `5GHz`) |
+| `wifi` | `prefer`: with `2.4GHz`, that band is tried first and the other only when there is nothing else. For people: `known_by`, `calibration` (`per-unit`), `power_saving` |
 | `storage_care` | `high` for worn or raw flash |
 
 Any part may be `none` or `unknown` instead of a description.
 
 | Part | `driver` | Its values |
 |---|---|---|
-| `screen` | `drm` | `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
-| `backlight` | `sysfs` | `curve` |
-| `touch` | `input` | `name`, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
-| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `volume`, `before_opening`, `once_playing` |
+| `screen` | `drm`, `fb` | `fb` is the older way, `/dev/fb0`. `size` of the panel itself, `diagonal_in`, `stands`: `landscape` and so on, for a panel that is mounted turned |
+| `backlight` | `sysfs` | `curve`. It is found in `/sys/class/backlight`, or as `lcd-backlight` among the lights |
+| `touch` | `input` | `name`, `or_named` for models that come with one panel or another, `swap`, `flip` (x, y, xy), `max`. Left out means not turned |
+| `speaker` | `alsa` | `path`, the form of the samples, `queue_ms`, `never_stops`, `volume`, `before_opening`, `once_playing`, `jack` |
 | `microphone` | `alsa` | `path`, the form, `use`, `count`, `gain`, `settle_ms`, `card`, `before_opening` |
 | `sensors.motion` | `iio` | `name`, `right`, `up`: which of the sensor's directions those are (`x`, `-y` and so on), or `unknown`: then it is left alone |
+| `sensors.motion` | `file` | `path` of a file with x, y and z in hexadecimal, `one_g`: its number for 1 g, `right`, `up` |
+| `sensors.near` | `file` | `path` of a file with a number that grows as something comes closer. Those the kernel lists with the others need no entry |
 | `sensors.light` | `iio` | `name`. It may measure lux, or count red, green and blue |
+| `sensors.light` | `file` | `path` of a file with the lux. `sensors.or_light` lists other files, for models that come with one sensor or another |
 | `buttons` | | `names` of the input devices, `keys`: the kernel's numbers and our names |
 | `mute` | `files` | `path` of the state, `cut` and `listen`: what a program writes. Leave out what only the button can do |
 | `mute` | `switch` | `name` of the input device that shows the button as a switch. Only the button moves it |
@@ -70,14 +75,34 @@ Any part may be `none` or `unknown` instead of a description.
 | `lights` | `leds` | `name` in `/sys/class/leds` |
 | `vibration` | `input` | `name`, `least_ms`: how long until anything is felt |
 | `battery` | `sysfs`, `report` | `present`, `volts` empty and full, `path` |
+| `bluetooth` | `file`, `kernel` | `path`, `address` |
+| `camera` | `raw` | `sensor` and `behind_it`: how the V4L2 names of the sensor and of what receives it begin and end. `size`, `first_colors` (`bggr`, `rggb`), `longest_exposure` in lines, `gain_of_one`, `most_gain`, `black` |
+| `camera` | `mediatek` | For MediaTek's kernels with `/dev/kd_camera_hw`: `place` the kernel has the sensor at, `connector` of the chip, `lanes`, and `size`, `first_colors` (also `gbrg`, `grbg`), `longest_exposure`, `gain_of_one`, `most_gain`, `black` as above. `test_pattern: true` shows the sensor's own bars instead of the room. `lens`: `path`, `motor` as the kernel's driver is called, and the positions `far` and `near` between which it looks for the focus |
+| `camera_behind` | the same | A second camera, on the back. A setting chooses which of the two sees. With `upright` (`portrait`, `landscape`, `portrait-flipped` or `landscape-flipped`), for any camera, its pictures turn with the device: it is how the screen stands when they are upright by themselves |
 
 **The form of the samples:** `format` (`s16`, `s24-packed`, `s32`, `s32-low`), `rate`, `channels`,
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels
 for the speaker, 16000 with one for the microphone.
 
+**`never_stops`** keeps a speaker running on silence while nothing plays. Some amplifiers are set up anew each time
+sound begins, and the start of a beep is lost. Only for devices that stay plugged in.
+
 **`before_opening` and `once_playing`** set a sound chip's controls in order. Each has a `name` and a `value`: a
-number, a word from the control's own list, or bytes. `wait_ms` waits first, `twice` writes the other value
-first, `if_there_is` says that not every kernel has it.
+number, a word from the control's own list, or bytes. `from` instead of `value` names a file with the bytes, for
+what may not be published or differs from unit to unit; `setup` writes it. `wait_ms` waits first, `twice` writes the
+other value first, `if_there_is` says that not every kernel has it.
+
+**`jack`** is for a headphone jack that the sound chip has to be told about: `state` is a file that is 0 while nothing is
+plugged in, `plugged` and `unplugged` are controls in the same form.
+
+**`bluetooth`** says where the radio is. Igor brings its own Bluetooth and needs only the line to the radio. `file`: the maker's
+driver offers it as a file, `path`. `kernel`: the kernel has Bluetooth, and `base/start` borrows the radio from it. `address` is a
+file with the unit's own address, for radios that all wake with the same one.
+
+**A microcontroller** (`route: esphome`) has no kernel that hands its parts over. Its `speaker`, `microphone`, `lights`
+and `mute` have the driver `firmware`, which says only that they are there. How they are wired is in
+`firmware.yaml`, an ESPHome file beside this one, and what they do is Igor's own component in `base/esp`. The settings,
+wake words and page come from the same lists as on every other device: `cmd/igoresp` writes them into the build.
 
 Every button can be given a job in the settings, for a press, a double press and a hold. A device's file only
 names them.
@@ -89,6 +114,7 @@ names them.
 format: 1
 id: vizio-xr6m10
 name: XR6M10 tablet remote
+short: Vizio tablet              # what people call it: its first name is this and the end of its address
 maker: Vizio
 not_the_same_as: [XR6P10]        # looks alike, different firmware
 chip: msm8916                    # an APQ8016, the version without a phone modem

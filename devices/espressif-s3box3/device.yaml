@@ -1,0 +1,55 @@
+# Espressif ESP32-S3-BOX-3, a small voice box. A microcontroller, not a computer: it has no Linux, and Igor comes to it as firmware of its
+# own, the same as on the Voice PE. How its parts are wired is in notes.md; it has no firmware.yaml until someone builds it.
+format: 1
+id: espressif-s3box3
+name: ESP32-S3-BOX-3
+short: S3 Box
+maker: Espressif
+model: ESP32-S3-BOX-3
+known_as: { usb: "303a:1001", chip: ESP32-S3 }
+not_the_same_as: [ESP32-S3-BOX, ESP32-S3-BOX-Lite]   # the earlier ones: two pins are swapped, so one build does not fit both
+chip: esp32s3
+cpu: esp32s3
+memory_mb: 16                      # PSRAM; the earlier BOX has 8
+storage_gb: 0.016
+
+route: esphome
+status: described
+needs_soldering: false
+erases_everything: true            # the maker's firmware, and the Wi-Fi it knew
+way_back:
+  possible: true
+  how: write the copy taken before, or Espressif's own firmware, over USB
+  tested: reported
+  never: write the eFuses; everything else can be written again over USB
+
+screen:
+  known_by: reported
+  size: [320, 240]                 # an SPI screen; which controller it is varies by batch
+touch: { known_by: reported }      # varies by batch too
+backlight: { known_by: reported }
+
+speaker:
+  known_by: reported
+  driver: firmware                 # an ES8311
+microphone:
+  known_by: reported
+  driver: firmware                 # an ES7210, two microphones
+  count: 2
+lights: none
+buttons:
+  known_by: reported
+  keys: { 0: action }
+mute: none
+sensors: {}
+vibration: none
+camera: none
+
+wifi:
+  known_by: vendor
+  firmware: free
+  power_saving: unknown
+  prefer: 2.4GHz
+battery: { present: false }
+storage_care: low
+badges: []

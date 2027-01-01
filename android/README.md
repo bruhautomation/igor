@@ -1,6 +1,6 @@
 # The Android app
 
-Makes a tablet or phone an OpenIgor device and leaves its Android as it is: nothing is unlocked and nothing is
+Makes a tablet or phone an Igor device and leaves its Android as it is: nothing is unlocked and nothing is
 erased. It runs the same program as every other device, and Android does the hardware for it. To Home Assistant
 it is a device like any other: settings, panels, intercom, wake words, Music Assistant, screensavers and night.
 
@@ -15,10 +15,10 @@ There is no app to download. Build it as described at the end, then install the 
 1. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
    run without a break, and to start after a restart. Each one can be left out.
 2. Press **Open the panel**.
-3. Add the device in Home Assistant, on OpenIgor's own page or under Settings, Devices & services.
+3. Add the device in Home Assistant, on Igor's own page or under Settings, Devices & services.
 
 Everything else is in the panel's settings, as on other devices. The page **This app** is there only where
-OpenIgor is an app.
+Igor is an app.
 
 ## On a wall
 
@@ -45,7 +45,7 @@ A device with a PIN still asks for it after a restart, before any app may start.
 **Android lets no app stop or limit charging.** Only Android itself or the maker can: look in Android's battery
 settings for a charge limit, and use that if there is one.
 
-For a device that is always plugged in and has none, use a smart plug. The OpenIgor app in Home Assistant makes
+For a device that is always plugged in and has none, use a smart plug. The Igor app in Home Assistant makes
 the automation: choose the device, open **Battery**, and choose the plug its charger is in. It turns the plug on
 below 40% and off above 80%, or at levels you choose. When the device says nothing for ten minutes, the plug is
 turned on, so that it does not run empty.

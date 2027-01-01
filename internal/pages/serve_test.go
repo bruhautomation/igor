@@ -401,7 +401,7 @@ func TestNow(t *testing.T) {
 		if !ok || p.now.blinds != "close" || p.now.run == "" || len(p.of) == 0 {
 			t.Fatalf("%s: %+v %+v", part, p, p.now)
 		}
-		(&session{b: b}).press(t.Context(), p)
+		(&session{b: b}).press(t.Context(), p, 0)
 		got := h.called()
 		if len(got) != 1+len(p.of) || !strings.HasPrefix(got[0], "scene.turn_on") {
 			t.Errorf("%s: %q", part, got)
@@ -469,5 +469,36 @@ func TestNoCalendar(t *testing.T) {
 	}
 	if is, err := c.make(t.Context(), &spec{Calendars: []string{"calendar.nobody", "calendar.family"}, Days: 3}); err != nil || len(is.Events) == 0 {
 		t.Errorf("one of them is there: %+v %v", is, err)
+	}
+}
+
+// A part has steps of its own when its layout says so, and a key for louder makes one: from where the
+// player is to the next. With none, or one nobody offers, the player does what it does by itself.
+func TestSteps(t *testing.T) {
+	t.Parallel()
+	h := withPlans(newHome(t))
+	b := openBook(t, h)
+	srv, _ := served(t, b, "wall", doc(t, b, `{pages: [{name: Home, parts: [{kind: fader, at: [58, 100, 160, 400], of: light.den_lamp_1, step: 20},
+		{kind: dial, at: [300, 100, 300, 300], of: light.den_lamp_1}, {kind: key, at: [700, 100, 300, 100], name: Louder, do: volume_up, of: media_player.thing_1, step: 10},
+		{kind: key, at: [700, 300, 300, 100], name: Quieter, do: volume_down, of: media_player.thing_1}]}]}`))
+	g := newGlass(t, srv, b.Key("wall"), cast.Speaks)
+	g.until("the page is there", func() bool { return g.room != nil && len(g.states) > 0 })
+	if p := g.room.Pages[0].Parts; len(p) != 4 || p[0].Step != 20 || p[1].Step != 0 || p[2].Step != 10 || p[3].Step != 0 {
+		t.Fatalf("%+v", p)
+	}
+	for _, c := range []struct {
+		key  string
+		step float64
+		want string
+	}{
+		{"volume_up", 10, `media_player.volume_set {"volume_level":0.4} [media_player.thing_1]`}, {"volume_down", 20, `media_player.volume_set {"volume_level":0.2} [media_player.thing_1]`},
+		{"volume_up", 0, `media_player.volume_up {} [media_player.thing_1]`}, {"volume_up", 100, `media_player.volume_up {} [media_player.thing_1]`},
+	} {
+		n := len(h.called())
+		g.link.Send(surface.Command{ID: c.key + "|media_player.thing_1", Press: true, Step: c.step})
+		soon(t, "it is asked for", func() bool { return len(h.called()) > n })
+		if got := h.called()[n]; got != c.want {
+			t.Errorf("%s by %v: %s", c.key, c.step, got)
+		}
 	}
 }

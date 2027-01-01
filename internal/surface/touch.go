@@ -3,6 +3,7 @@ package surface
 import (
 	"image"
 	"math"
+	"strings"
 )
 
 // A finger holds the control it came down on until it leaves the glass. Nothing jumps to a finger:
@@ -12,6 +13,7 @@ type finger struct {
 	moved bool
 	// upright is a control that only goes up and down: a finger that sets out sideways means the page.
 	upright bool
+	grip    bool // it has a slider or a knob
 	move    func(dx, dy, x, y float64)
 	tap     func()
 	up      func()
@@ -27,11 +29,13 @@ func (s *Surface) Down(id, px, py int) {
 	}
 	s.now = s.seconds()
 	x, y := float64(px), float64(py)
+	s.gripped = false
 	f := s.grab(x, y)
 	if f == nil {
 		return
 	}
-	f.x, f.y = x, y
+	f.x, f.y, f.grip = x, y, s.gripped
+	s.gripped = false
 	s.fingers[id] = f
 }
 
@@ -64,11 +68,15 @@ func (s *Surface) Up(id int, lost bool) {
 	}
 	s.now = s.seconds()
 	delete(s.fingers, id)
+	s.gripped = f.grip
 	if f.tap != nil && !f.moved && !lost {
 		f.tap()
 	}
 	if f.up != nil {
 		f.up()
+	}
+	if s.gripped = false; f.grip && !lost {
+		s.Lift()
 	}
 }
 
@@ -85,11 +93,34 @@ func (s *Surface) grab(x, y float64) *finger {
 	return nil
 }
 
+// Click is heard as the part that the finger is on.
+func (s *Surface) Click(what string, k float64) {
+	switch {
+	case what == Grip:
+		s.gripped = true
+	case what == Tap && s.gripped: // it was heard as the finger took it
+		return
+	}
+	s.Heard(what, k)
+}
+
 // Held says whether a finger is on a control, and whether that control moves with it. One that does not,
 // a key or a slider that a finger has only gone across, can be left to turn the page.
 func (s *Surface) Held(id int) (held, moves bool) {
 	f := s.fingers[id]
 	return f != nil, f != nil && f.move != nil && (f.moved || !f.upright)
+}
+
+// Taps says whether a finger has pressed what it is on, or taken hold of it: it has not gone anywhere.
+func (s *Surface) Taps(id int) bool {
+	f := s.fingers[id]
+	return f != nil && (f.tap != nil || f.grip) && !f.moved
+}
+
+// Slides says whether a finger moves a slider or a knob.
+func (s *Surface) Slides(id int) bool {
+	f := s.fingers[id]
+	return f != nil && f.grip && f.moved
 }
 
 // At is the page that is up, and Order the pages a swipe comes by. Of a page under another, At is itself
@@ -148,23 +179,21 @@ func catch(v float64) float64 {
 	return v
 }
 
-// ticks clicks when something passes a notch every n, louder at the ends and at the halves.
-func (s *Surface) ticks(a, b, n, top float64) {
-	q, to := math.Round(a/n), math.Round(b/n)
-	for q != to {
-		q += math.Copysign(1, to-q)
-		s.notch(q, n, top)
-	}
-}
+// Fine is how far the notches along a slider are from each other, in hundredths of the way: a device that can shake
+// lets them be felt.
+const Fine = 10.
 
-func (s *Surface) notch(q, n, top float64) {
+// ticks tells of a notch that something slides past, stronger at the ends. A finger that passes several between two
+// pictures makes one of them. steps is how far it moves at a time, 0 for freely.
+func (s *Surface) ticks(a, b, steps float64) {
+	n := max(steps, Fine)
+	from, to := math.Round(a/n), math.Round(b/n)
 	switch {
-	case q == 0 || q*n == top:
-		s.Click(1)
-	case n == 10 && math.Mod(q, 5) == 0:
-		s.Click(.65)
+	case from == to:
+	case b <= 0 || b >= 100:
+		s.Heard(Notch, 1)
 	default:
-		s.Click(.45)
+		s.Heard(Notch, .5)
 	}
 }
 
@@ -193,5 +222,9 @@ func (s *Surface) press(e Elem) {
 	for _, c := range s.things { // what follows is the house's doing: let it show at once
 		c.calm = 0
 	}
-	s.Send(Command{ID: e.Press, Press: true})
+	cmd := Command{ID: e.Press, Press: true}
+	if strings.HasPrefix(e.Press, "volume_") {
+		cmd.Step = max(s.stride(e), 0)
+	}
+	s.Send(cmd)
 }

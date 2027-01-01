@@ -1,5 +1,5 @@
-# Builds the app for iPad and iPhone, and shows its panel in the simulators of both. Nothing is signed or handed
-# out here. The pictures and what the program wrote down are kept with the run.
+# Builds the app for iPad and iPhone, and shows its panel in the simulators of both. Kept with the run: the app as a
+# file that is not signed, for a program that signs it with your own Apple account, and the pictures.
 name: ios
 on:
   workflow_dispatch:
@@ -20,6 +20,17 @@ jobs:
         run: xcodebuild -project ios/OpenIgor.xcodeproj -target OpenIgor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
       - name: For a device, unsigned
         run: xcodebuild -project ios/OpenIgor.xcodeproj -target OpenIgor -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/out/ios build
+      - name: As a file to install
+        run: |
+          mkdir -p out/file/Payload
+          cp -R out/ios/Release-iphoneos/OpenIgor.app out/file/Payload/
+          lipo -archs out/file/Payload/OpenIgor.app/OpenIgor
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' out/file/Payload/OpenIgor.app/Info.plist
+          cd out/file && zip -qry "Igor-$(cat ../../VERSION).ipa" Payload && ls -l *.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: out/file/*.ipa
       - name: Show it
         run: |
           mkdir -p out/shots

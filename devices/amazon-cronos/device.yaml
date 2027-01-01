@@ -1,0 +1,57 @@
+# Amazon Echo Show 5, 2nd generation (2021). Nobody has run Igor on one yet. All of this is what others published: see notes.md.
+format: 1
+id: amazon-cronos
+name: Echo Show 5 2nd generation
+maker: Amazon
+model: C76N8S
+known_as: { file: /proc/idme/device_type_id, is: A1XWJRHALS1REP }
+seen_as:
+  model: [AEOCN]                   # what its fastboot and its system say
+  product: [cronos]
+  label: [C76N8S]
+not_the_same_as: [H23K37, C7H6N3]  # Show 5 1st generation, Show 8 1st generation: their unlock files stop it from starting
+chip: mt8163
+cpu: arm64
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: firebreak writes Fire OS 6 again
+  tested: reported
+  never: write lk, tee1 or the preloader with anything but the unlock for this very model
+
+screen:
+  known_by: reported
+  size: [960, 480]                 # no driver here yet: which way the kernel gives it is unknown
+  diagonal_in: 5.5
+backlight: unknown
+touch: { known_by: unknown }
+
+speaker: { known_by: reported }    # MAX98396, in some units TAS5805M. No jack. Never touch Ext_Speaker_Amp_Switch: see notes.md
+microphone:
+  known_by: reported
+  path: /dev/snd/pcmC0D22c         # four channels at 16 kHz: two microphones, then what the speaker plays
+  count: 2
+sensors: unknown                   # light: JSA1214
+buttons:
+  known_by: reported
+  names: [gpio-keys]
+  keys: { 115: volume-up, 114: volume-down }
+mute: { known_by: reported }       # a latch in hardware. Software can switch the microphones off, only the button on
+lights: none
+vibration: none
+camera: { known_by: reported }     # OV02B10, 1600x1200, with a cover
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7668
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

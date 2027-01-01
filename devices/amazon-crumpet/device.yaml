@@ -1,6 +1,5 @@
-# Amazon Echo Dot, 3rd generation, the 2019 board. Nobody has run OpenIgor on one yet. These facts were
-# gathered by the TECHO5 project (MIT License), most of them on the 2018 board, which shares its sound,
-# lights and buttons: github.com/HuskerMinion/techo5
+# Amazon Echo Dot, 3rd generation, the 2019 board. Nobody has run Igor on one yet. Most of these facts were gathered on
+# the 2018 board, which shares its sound, lights and buttons.
 format: 1
 id: amazon-crumpet
 name: Echo Dot 3rd generation (2019)

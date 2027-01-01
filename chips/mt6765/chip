@@ -1,0 +1,18 @@
+# Read by takeover.
+# Which device this is, by the maker's own word: these have no other place that says it.
+who() {
+  mkdir -p $T/look; W=
+  for f in /vendor/build.prop $T/look/build.prop; do
+    [ $f = /vendor/build.prop ] || mount -t ext4 -o ro,noload $DEV/$(part vendor) $T/look 2>/dev/null
+    for w in $(sed -n 's/^ro\.product.*model=//p' $f 2>/dev/null); do W=$w; grep -qx "$w" "$P/ids" && break 2; done
+  done; umount $T/look 2>/dev/null; echo "$W"
+}
+# Before anything is changed: is there on this unit what Igor takes from it?
+fits() {
+  igorstart kernel $DEV/$(part boot) $T/kernel 2>/dev/null || { echo "there is no kernel in the boot partition"; return 1; }
+  rm -f $T/kernel; mkdir -p $T/look; mount -t ext4 -o ro,noload $DEV/$(part vendor) $T/look 2>/dev/null; M=$T/look; [ -d $M/lib/modules ] || M=/vendor
+  for f in lib/modules/wmt_drv.ko lib/modules/wmt_chrdev_wifi.ko firmware/WMT_SOC.cfg; do [ -s $M/$f ] || { M=; break; }; done; umount $T/look 2>/dev/null
+  [ -n "$M" ] || { echo "the maker's Android 10 on it has no drivers for the Wi-Fi: put it back first, as devices/$DEVICE says"; return 1; }
+}
+# The bootloader starts what is in the recovery partition, where Igor is, when told so here.
+aim() { M=$(part para || part misc); { printf boot-recovery; head -c 32 /dev/zero; } | head -c 32 | dd of=$DEV/$M bs=32 count=1 conv=notrunc 2>/dev/null; }

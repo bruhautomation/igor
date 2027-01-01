@@ -12,13 +12,13 @@ const KIND = { light: 'Lights', switch: 'Switches', scene: 'Scenes', script: 'Sc
 // what a part is called, how large it starts, and what it can be told
 const PARTS = {
   key: ['Button', 260, 130, ['press', 'name', 'sub', 'icon', 'main', 'color', 'size', 'lamp']],
-  fader: ['Slider', 165, 446, [['of', 'move', 12], 'name', 'page']],
-  dial: ['Dial', 300, 330, [['of', 'move', 1], 'name']],
+  fader: ['Slider', 165, 446, [['of', 'move', 12], 'name', 'page', 'step']],
+  dial: ['Dial', 300, 330, [['of', 'move', 1], 'name', 'step']],
   switches: ['Switches', 360, 260, [['of', 'flip', 6, 'names']]],
-  blind: ['Blind', 423, 250, [['of', ['cover'], 1], 'name']],
+  blind: ['Blind', 423, 250, [['of', ['cover'], 1], 'name', 'step']],
   slide: ['Lock or alarm', 423, 170, [['of', ['lock', 'alarm_control_panel'], 1], 'name']],
   thermostats: ['Thermostat', 400, 542, [['of', ['climate'], 3, 'names']]],
-  media: ['Music player', 560, 300, [['of', ['media_player'], 1], 'name']],
+  media: ['Music player', 560, 300, [['of', ['media_player'], 1], 'name', 'step']],
   weather: ['Weather', 560, 320, [['of', ['weather'], 1], 'name', ['days', 'Days shown', 0, 7]]],
   calendar: ['Calendar', 460, 420, [['of', ['calendar'], 8, 'names'], 'name', ['days', 'Days ahead', 1, 31]]],
   whites: ['White tones', 719, 84, [['of', ['light'], 12]]],
@@ -240,7 +240,7 @@ function inspector() {
     p.kind == 'chart' ? el('small', {}, 'Which lines a chart shows is changed under Edit as text.') : null, whenField(p),
     el('div', { className: 'f' }, el('span', {}, 'Place and size'), p.at.some(Array.isArray) ? el('small', {}, 'It moves with a value. Change that under Edit as text.') : el('div', { className: 'four' }, ...['Left', 'Top', 'Width', 'Height'].map((t, j) => el('input', { type: 'number', id: 'at' + j, 'aria-label': t, title: t, value: p.at[j], onchange: e => { p.at[j] = +e.target.value || 0; did() } })))))].filter(Boolean);
 }
-const put = (p, k, v) => { v === '' || v == null || v === false ? delete p[k] : p[k] = v; did() };
+const put = (p, k, v) => { if (k == 'do' && !/^volume_/.test(v)) delete p.step; v === '' || v == null || v === false ? delete p[k] : p[k] = v; did() };
 const lab = (t, c, flat) => el('label', { className: flat ? 'flat' : '' }, el('span', {}, t), c);
 function field(p, x) {
   if (Array.isArray(x) && x[0] == 'of') return [ofField(p, x)];
@@ -261,9 +261,11 @@ function field(p, x) {
     case 'color': return [colorField(p)];
     case 'watch': return p.of ? [el('div', { className: 'f' }, el('span', {}, 'Follows'), things(p, 'of', PICK.show, 1))] : [];
     case 'press': return pressField(p);
+    case 'step': return [stepField(p)];
   }
   return [];
 }
+const stepField = p => lab('Goes in steps of', el('select', { id: 'p-step', title: 'Percent. What each screen has is chosen in its settings, under Gestures.', onchange: e => put(p, 'step', +e.target.value || e.target.value) }, ...[['', 'As the screen has it'], ...(p.kind == 'key' ? [] : [['dynamic', 'Dynamic: quick is 10%, slow is 1%']]), ...[1, 5, 10, 20, 25, 50].map(n => [n, n + '%'])].map(([v, n]) => el('option', { value: v, selected: v == (p.step ?? '') }, n))));
 const pageNames = () => Object.fromEntries(ed.doc.pages.filter(q => !isTall(q)).map(q => [q.name, q.name]));
 const sel = (p, k, t, o) => lab(t, el('select', { id: 'p-' + k, onchange: e => put(p, k, e.target.value) }, ...Object.entries(o).map(([v, n]) => el('option', { value: v, selected: v == (p[k] ?? '') }, n))));
 function colorField(p) {
@@ -286,7 +288,7 @@ function whenField(p) {
     k ? el('div', { className: 'things' }, ...arr(q.of).map(id => el('span', {}, el('span', {}, called(id)))), el('button', { onclick: () => choose('Choose', PICK.show, 12, arr(q.of), of => set(of.length ? k : '', of)) }, 'Add or remove')) : null);
 }
 function pressField(p) {
-  const how = p.run == 'now' ? 'now' : ['run', 'page', 'do', 'set', 'match'].find(k => p[k] != null) || 'run', clear = () => { for (const k of ['run', 'page', 'do', 'set', 'match', 'of', 'with']) delete p[k] };
+  const how = p.run == 'now' ? 'now' : ['run', 'page', 'do', 'set', 'match'].find(k => p[k] != null) || 'run', clear = () => { for (const k of ['run', 'page', 'do', 'set', 'match', 'of', 'with', 'step']) delete p[k] };
   const start = v => { // it is changed once there is something to do
     if (v == 'page') { clear(); p.page = Object.keys(pageNames())[0]; did() } else if (v == 'now') { clear(); p.run = 'now'; did() }
     else if (v == 'run') choose('Scene or script', PICK.run, 1, [], ([id]) => { clear(); p.run = id; p.name ||= called(id); did() }, () => frame());
@@ -299,6 +301,7 @@ function pressField(p) {
   if (how == 'do') {
     const id = arr(p.of)[0], d = String(p.do), o = Object.fromEntries(Object.entries(DO).filter(([, v]) => !id || v[1].includes(dom(id))).map(([k, v]) => [k, v[0]])); if (p.do === true) p.do = 'on'; if (p.do === false) p.do = 'off';
     out.push(el('div', { className: 'f' }, things(p, 'of', DO[d] && ['on', 'off', 'lock'].includes(d) ? DO[d][1] : [...new Set(Object.values(DO).flatMap(v => v[1]))], ['on', 'off', 'lock'].includes(d) ? 12 : 1)), sel(p, 'do', 'What', o));
+    if (/^volume_/.test(d)) out.push(stepField(p));
     if (DO[d]?.[2]) out.push(lab(DO[d][2], el('input', { type: 'text', id: 'p-with', value: p.with || '', onchange: e => put(p, 'with', e.target.value.trim()) })));
   }
   if (how == 'set') out.push(el('div', { className: 'things' }, ...Object.entries(p.set).map(([id, v]) => el('span', {}, el('span', {}, called(id)), el('input', { type: 'number', min: 0, max: 100, value: v, 'aria-label': 'Level of ' + called(id), onchange: e => { p.set[id] = Math.min(100, Math.max(0, +e.target.value || 0)); did() } }), '%')), el('button', { onclick: () => choose('Set which ones?', ['light', 'fan', 'media_player', 'switch', 'input_boolean'], 20, Object.keys(p.set), of => { if (of.length) p.set = Object.fromEntries(of.map(i => [i, p.set[i] ?? 100])); did() }) }, 'Add or remove')));

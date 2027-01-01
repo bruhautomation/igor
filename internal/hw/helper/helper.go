@@ -15,6 +15,7 @@ package helper
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -43,6 +44,7 @@ type hello struct {
 	ID      string   `json:"id"`
 	Maker   string   `json:"maker"`
 	Model   string   `json:"model"`
+	Short   string   `json:"short"`  // what people call it, if that is something else
 	Screen  [2]int   `json:"screen"` // as large as it is drawn, the way the panel is made
 	Has     []string `json:"has"`    // light, motion, battery, buzzer, mic, speaker, memory, announce
 	Buttons []string `json:"buttons"`
@@ -195,7 +197,7 @@ func Open(at string) (*hw.Device, error) {
 	}
 	_ = c.SetReadDeadline(time.Time{})
 	has := func(w string) bool { return slices.Contains(h.Has, w) }
-	d := &hw.Device{ID: h.ID, Maker: h.Maker, Model: h.Model, Host: l, Buttons: h.Buttons}
+	d := &hw.Device{ID: h.ID, Maker: h.Maker, Model: h.Model, Short: cmp.Or(h.Short, h.Model), Host: l, Buttons: h.Buttons}
 	if h.Screen[0] > 0 && h.Screen[1] > 0 {
 		s, err := openPicture(l, h.Screen[0], h.Screen[1], has("memory"))
 		if err != nil {
@@ -429,7 +431,7 @@ type motion struct{ l *Link }
 
 func (m motion) Held() (hw.Turn, bool) {
 	if p := m.l.pull.Load(); p != nil {
-		return hw.Upright(p[0], p[1])
+		return hw.Lies(p[0], p[1])
 	}
 	return 0, false
 }

@@ -1,0 +1,57 @@
+# Amazon Echo Show 5, 1st generation (2019). Nobody has run Igor on one yet. All of this is what others published: see notes.md.
+format: 1
+id: amazon-checkers
+name: Echo Show 5 1st generation
+maker: Amazon
+model: H23K37
+known_as: { file: /proc/idme/device_type_id, is: A4ZP7ZC4PI6TO }
+seen_as:
+  model: [AEOCH]                   # what its fastboot and its system say
+  product: [checkers]
+  label: [H23K37]
+not_the_same_as: [C76N8S, C7H6N3]  # Show 5 2nd generation, Show 8 1st generation: their unlock files stop it from starting
+chip: mt8163
+cpu: arm64
+memory_mb: unknown
+storage_gb: unknown
+
+route: echo
+status: described
+needs_soldering: false             # true for one with the bootloader of 2019: see notes.md
+erases_everything: true
+way_back:
+  possible: unknown                # nobody describes one back to Amazon's software
+  how: unknown
+  tested: unknown
+  never: write lk, tee1 or the preloader with anything but the unlock for this very model
+
+screen:
+  known_by: reported
+  size: [960, 480]                 # no driver here yet: which way the kernel gives it is unknown
+  diagonal_in: 5.5
+backlight: unknown
+touch: { known_by: unknown }
+
+speaker: { known_by: reported }    # RT5616 and an amplifier that is on when its switch says off; a 3.5 mm jack
+microphone:
+  known_by: reported
+  path: /dev/snd/pcmC0D22c         # four channels at 16 kHz: two microphones, then what the speaker plays
+  count: 2
+sensors: unknown                   # light: JSA1214
+buttons:
+  known_by: reported
+  names: [gpio-keys]
+  keys: { 115: volume-up, 114: volume-down }
+mute: { known_by: reported }       # a latch in hardware. Software can switch the microphones off, only the button on
+lights: none
+vibration: none
+camera: { known_by: reported }     # OV9734, 1280x720, with a cover
+
+wifi:
+  known_by: reported
+  firmware: per-unit               # MT7668
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: high
+badges: []

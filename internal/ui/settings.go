@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
@@ -26,14 +27,17 @@ func (s *Shell) open(group string) {
 	}
 	s.roll, s.fling = 0, 0
 	s.setting.to, s.panel.to = 1, 0
-	s.unfold = ""
+	s.unfold, s.typing = "", nil
 }
 
 // OpenSettings is open for others.
 func (s *Shell) OpenSettings(group string) { s.Wake(); s.open(group) }
 
 func (s *Shell) back() {
-	s.click(.4)
+	if s.typing != nil {
+		s.unwrite()
+		return
+	}
 	if !s.wide() && s.group != "" {
 		s.group, s.roll, s.fling = "", 0, 0
 		return
@@ -42,7 +46,7 @@ func (s *Shell) back() {
 }
 
 func (s *Shell) hasGroup(id string) bool {
-	if id == "about" || id == "sensors" && s.Do.Measure != nil {
+	if id == "about" || id == "battery" || id == "sensors" && s.Do.Measure != nil {
 		return true
 	}
 	return slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Group == id })
@@ -61,6 +65,9 @@ func clockOf(m float64, day bool) string {
 }
 
 func (s *Shell) drawSettings() []image.Rectangle {
+	if s.typing != nil {
+		return s.drawWriting()
+	}
 	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
 	var parts []part
 	headH := 96 * u
@@ -138,11 +145,14 @@ func (s *Shell) drawSettings() []image.Rectangle {
 			}}, 0)
 			y += 102 * u
 		}
+		if s.group == "battery" {
+			y += s.powerRows(x, y, rw, row)
+		}
 		if s.group == "sensors" {
 			y += s.senseRows(x, y, rw, row)
 		}
 		for _, d := range s.Set.Defs() {
-			if (d.Group == s.group || s.group == "sensors" && d.Uses != "" && s.hasSense(d.Uses)) && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
+			if d.Group == s.group && s.Set.Shown(d) && !(d.Kind == settings.Choice && len(d.Options) < 2) {
 				y += s.settingRow(d, x, y, rw, row) + 14*u
 			}
 		}
@@ -199,7 +209,11 @@ func (s *Shell) drawSettings() []image.Rectangle {
 func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float32)) float32 {
 	k, u := s.look, s.u
 	id := d.Key
-	set := func(v any) { _ = s.Set.Set(id, v); s.click(.5) }
+	set := func(v any) {
+		if _ = s.Set.Set(id, v); d.Sound != "" && s.Do.Try != nil {
+			s.Do.Try(id)
+		}
+	}
 	card := func(c *paint.Canvas, h float32) {
 		c.Round(x, y, w, h, 26*u, s.press_(k.card, id))
 	}
@@ -255,10 +269,12 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		say := d.Say(v)
 		row(part{id: id, r: s.box(x, y, w, h), key: key(v), slide: func(p hw.Phase, px, _ float32) {
 			was := s.Set.Num(id)
-			_ = s.Set.Set(id, d.At(float64((px-sx)/sw)))
-			if is := s.Set.Num(id); is != was {
-				s.click(map[bool]float64{true: 1, false: .3}[is == d.Min || is == d.Max])
+			to := d.At(float64((px - sx) / sw))
+			if id == "sound.level" || id == "bright.level" {
+				to = max(s.snap(was/100, to/100)*100, d.Min)
 			}
+			_ = s.Set.Set(id, to)
+			s.notches(d.Along(was), d.Along(s.Set.Num(id)))
 		}, draw: func(c *paint.Canvas) {
 			card(c, h)
 			name(c, w-230*u)
@@ -300,6 +316,18 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 			}
 			return v == is
 		}
+		if len(d.Options) == 0 { // it is not known yet what there is
+			h, told := 96*u, "None there yet"
+			if !s.Signed {
+				told = "Sign in on the web page"
+			}
+			row(part{id: id, r: s.box(x, y, w, h), key: key(told), draw: func(c *paint.Canvas) {
+				card(c, h)
+				name(c, w*.5)
+				c.Text(plain, 26*u, paint.Fit(plain, 26*u, told, w*.45), x+w-28*u, y+h/2, 1, k.dim)
+			}}, 0)
+			return h
+		}
 		// Many choices are folded away behind the one that is made.
 		fold := len(d.Options) > 8 && d.Kind != settings.Color
 		if fold && s.unfold != id {
@@ -310,7 +338,18 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 					now = o.Name
 				}
 			}
-			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.click(.4); s.unfold = id }, draw: func(c *paint.Canvas) {
+			if d.Kind == settings.Many {
+				var l []string
+				for _, o := range d.Options {
+					if picked(o.Value) {
+						l = append(l, o.Name)
+					}
+				}
+				if now = strings.Join(l, ", "); now == "" {
+					now = "None"
+				}
+			}
+			row(part{id: id, r: s.box(x, y, w, h), key: key(now), tap: func() { s.unfold = id }, draw: func(c *paint.Canvas) {
 				card(c, h)
 				used := paint.Width(plain, 28*u, d.Name)
 				name(c, w*.6)
@@ -343,7 +382,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		h := cy + 82*u - y
 		whole := part{id: id, r: s.box(x, y, w, h), key: key(h), draw: func(c *paint.Canvas) { card(c, h); name(c, w-60*u) }}
 		if fold {
-			whole.tap = func() { s.click(.4); s.unfold = "" }
+			whole.tap = func() { s.unfold = "" }
 		}
 		row(whole, 0)
 		for _, p := range chips {
@@ -378,13 +417,13 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 		}
 		return h
 	}
-	// words: there is no keyboard here, but there is one in everybody's hand
+	// words
 	v := s.Set.Str(id)
 	if v == "" {
 		v = "Not set"
 	}
 	h := 96 * u
-	row(part{id: id, r: s.box(x, y, w, h), key: key(v), tap: func() { s.Say("info", "Change it at "+s.Address) }, draw: func(c *paint.Canvas) {
+	row(part{id: id, r: s.box(x, y, w, h), key: key(v), tap: func() { s.write(d) }, draw: func(c *paint.Canvas) {
 		card(c, h)
 		name(c, w*.5)
 		c.Text(plain, 26*u, paint.Fit(plain, 26*u, v, w*.42), x+w-28*u, y+h/2, 1, k.dim)
@@ -392,11 +431,7 @@ func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float
 	return h
 }
 
-func (s *Shell) hasSense(id string) bool {
-	return slices.ContainsFunc(s.Senses, func(o hw.Sense) bool { return o.ID == id })
-}
-
-// senseRows are what the device measures; what it does with that comes below.
+// senseRows are what the device measures.
 func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
 	k, u := s.look, s.u
 	from := y
@@ -417,11 +452,82 @@ func (s *Shell) senseRows(x, y, w float32, row func(part, float32)) float32 {
 		}}, 0)
 		y += h + 10*u
 	}
-	y0 := y
-	row(part{id: "senses", r: s.box(x, y0, w, 60*u), key: fmt.Sprint(y0), draw: func(c *paint.Canvas) {
-		c.Text(bold, 25*u, "What the device does with it", x+6*u, y0+32*u, 0, k.dim)
+	return y - from
+}
+
+// twice is a row whose first touch only asks. It answers how high it is.
+func (s *Shell) twice(x, y, w float32, id, icon, say, more, sureSay, sureMore string, until *time.Time, do func(), row func(part, float32)) float32 {
+	k, u, sure := s.look, s.u, s.now.Before(*until)
+	if sure {
+		say, more = sureSay, sureMore
+	}
+	h, at := 104*u, x+28*u
+	if icon != "" {
+		at = x + 84*u
+	}
+	row(part{id: id, r: s.box(x, y, w, h), key: fmt.Sprint(y, say, more, s.lit(id)), tap: func() {
+		if s.now.Before(*until) {
+			*until = time.Time{}
+			do()
+			return
+		}
+		*until = s.now.Add(6 * time.Second)
+	}, draw: func(c *paint.Canvas) {
+		c.Round(x, y, w, h, 24*u, s.press_(k.card, id))
+		if icon != "" {
+			c.Icon(icon, x+46*u, y+h/2, 36*u, k.accent)
+		}
+		c.Text(plain, 27*u, paint.Fit(plain, 27*u, say, x+w-28*u-at), at, y+38*u, 0, k.text)
+		c.Text(plain, 21*u, paint.Fit(plain, 21*u, more, x+w-28*u-at), at, y+74*u, 0, k.dim)
 	}}, 0)
-	return y + 64*u - from
+	return h
+}
+
+// powerRows are the battery's level, and starting the device again or switching it off.
+func (s *Shell) powerRows(x, y, w float32, row func(part, float32)) float32 {
+	k, u, from := s.look, s.u, y
+	if b := s.Battery; b != nil {
+		y0, h := y, 112*u
+		say, more := fmt.Sprintf("%d%%", b.Percent), "On battery"
+		if b.Percent < 0 {
+			say = fmt.Sprintf("%.2f V", b.Volts)
+		}
+		switch {
+		case b.Charging:
+			more = "Charging"
+		case b.Care == "held":
+			more = "Plugged in, held at a gentle level"
+		case b.Plugged:
+			more = "Plugged in"
+		}
+		full := k.accent
+		if s.empty() {
+			full = k.hot
+		}
+		row(part{id: "level", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, say, more, b.Charging, s.empty()), draw: func(c *paint.Canvas) {
+			c.Round(x, y0, w, h, 26*u, k.card)
+			s.drawBattery(c, b, x+76*u, y0+h/2, 92*u, k.text, full)
+			c.Text(bold, 36*u, say, x+146*u, y0+40*u, 0, k.text)
+			c.Text(plain, 22*u, paint.Fit(plain, 22*u, more, w-180*u), x+146*u, y0+80*u, 0, k.dim)
+		}}, 0)
+		y += h + 14*u
+	}
+	y += s.twice(x, y, w, "restart", "restart", "Restart", "Takes about a minute.", "Touch again to restart", "It is back in about a minute.", &s.anew, func() {
+		s.Say("restart", "Restarting")
+		s.Do.Again()
+	}, row) + 14*u
+	if s.Do.Off != nil {
+		more, sure := "To start it again, hold its power button.", "It stays off until somebody holds its power button."
+		if b := s.Battery; b != nil && b.Plugged {
+			more = "Unplug it first, or it starts again by itself."
+			sure = more
+		}
+		y += s.twice(x, y, w, "poweroff", "power", "Power off", more, "Touch again to power off", sure, &s.surest, func() {
+			s.Say("power", "Powering off")
+			s.Do.Off()
+		}, row) + 14*u
+	}
+	return y - from
 }
 
 func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
@@ -440,7 +546,7 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	if !s.House {
 		house = "Not connected"
 	}
-	signed := "Signed in"
+	signed := "Connected"
 	if !s.Signed {
 		signed = "Sign in on the web page"
 	}
@@ -453,13 +559,15 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	for _, f := range s.Facts {
 		line(f[0], f[1])
 	}
-	line("OpenIgor", s.Version)
-	y0, h := y, 88*u
-	row(part{id: "restart", r: s.box(x, y0, w, h), key: fmt.Sprint(y0, s.lit("restart")), tap: func() { s.Say("restart", "Restarting"); s.Do.Again() }, draw: func(c *paint.Canvas) {
-		c.Round(x, y0, w, h, 24*u, s.press_(k.card, "restart"))
-		c.Icon("restart", x+48*u, y0+h/2, 36*u, k.accent)
-		c.Text(plain, 27*u, "Restart", x+84*u, y0+h/2, 0, k.text)
-	}}, 0)
-	y += h + 12*u
+	line("Igor", s.Version)
+	twice := func(id, say, more, sureSay, sureMore string, until *time.Time, do func()) {
+		y += s.twice(x, y, w, id, "", say, more, sureSay, sureMore, until, do, row) + 12*u
+	}
+	if s.Paired && s.Do.Forget != nil {
+		twice("forget", "Forget Home Assistant", "To add this device again. Its settings stay.", "Touch again to forget it", "Home Assistant loses this device until somebody adds it.", &s.sure, s.Do.Forget)
+	}
+	if s.Do.Erase != nil {
+		twice("erase", "Factory reset", "Erases the Wi-Fi, Home Assistant and all settings.", "Touch again to erase everything", "It starts again as if it were new.", &s.surer, s.Do.Erase)
+	}
 	return y - from + float32(math.Ceil(float64(4*u)))
 }

@@ -70,7 +70,7 @@ public final class SetupActivity extends Activity {
     private void draw() {
         page.removeAllViews();
         page.setPadding(px(20), px(28), px(20), px(28));
-        page.addView(text("OpenIgor", 28, TEXT, true));
+        page.addView(text("Igor", 28, TEXT, true));
         page.addView(space(text("What Android lets this app do. Everything can be changed later in Android's settings.", 15, SOFT, false), 4, 20));
 
         boolean mic = IgorService.mic(this);

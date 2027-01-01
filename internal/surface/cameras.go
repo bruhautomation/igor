@@ -21,6 +21,9 @@ type cameras struct {
 }
 
 func (l *look) addCameras(e Elem, b box) {
+	if len(e.List) == 0 { // nothing to show
+		return
+	}
 	u, n := l.u, len(e.List)
 	whole := func(b box) box { return box{math.Round(b.x), math.Round(b.y), math.Round(b.w), math.Round(b.h)} }
 	p := &cameras{still: still{b.rect()}, e: e}

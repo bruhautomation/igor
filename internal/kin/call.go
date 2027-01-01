@@ -3,8 +3,8 @@ package kin
 import (
 	"context"
 	"encoding/binary"
-	"io"
 	"log/slog"
+	"math"
 	"sync"
 	"time"
 )
@@ -47,8 +47,6 @@ const (
 
 const (
 	frame   = 320 // samples of 16 kHz sound in a message
-	first   = 3   // messages to wait for before the first is heard
-	most    = 9   // that may wait; more is let go, or the voice would lag behind
 	longest = 90 * time.Second
 	patient = 35 * time.Second // that it rings
 	lost    = 6 * time.Second  // without a sign of the other
@@ -59,19 +57,22 @@ type Call struct {
 	Tell func(CallState)       // it changed
 	Ask  func(all bool) Answer // what to do with one that comes
 	Deaf func() bool           // the microphone is off
-	// Voice plays what comes from the other, until read ends; over is told when it could not go on.
-	Voice func(read func([]float32) (int, error), over func())
+	// Voice plays what comes from the other: it asks for the next 20 ms when they are due, until next says false. over is
+	// told when it could not go on.
+	Voice func(next func([]float32) bool, over func())
 
-	kin   *Kin
-	mu    sync.Mutex
-	is    CallState
-	id    uint32
-	since time.Time
-	sign  time.Time // of the other's
-	quiet time.Time // when this one last said that it is there
-	to    []Peer    // who hears this one
-	in    *queue
-	past  uint32 // the last one that ended: whoever still asks for it did not hear so
+	kin           *Kin
+	mu            sync.Mutex
+	is            CallState
+	id            uint32
+	since         time.Time
+	sign          time.Time // of the other's
+	quiet         time.Time // when this one last said that it is there
+	to            []Peer    // who hears this one
+	in            *queue
+	line          line
+	gaps, dropped int    // of the sound that came, in pieces: too late, and too many at once
+	past          uint32 // the last one that ended: whoever still asks for it did not hear so
 }
 
 // State is where it is now.
@@ -90,6 +91,8 @@ func (c *Call) set(s CallState) {
 	}
 	if s.Phase == Off {
 		c.to, c.past = nil, c.id
+	} else if s.Phase.On() {
+		c.line.begin(s.Phase == Telling || c.kin.ID < s.With.ID, s.Phase == Hearing)
 	}
 	c.mu.Unlock()
 	if old != nil {
@@ -163,13 +166,14 @@ func (c *Call) accept() { // has c.mu
 }
 
 func (c *Call) open() *queue {
-	c.in = &queue{more: make(chan struct{}, 1), over: make(chan struct{})}
+	c.gaps, c.dropped = 0, 0
+	c.in = newQueue()
 	return c.in
 }
 
 func (c *Call) play(q *queue) {
 	if c.Voice != nil {
-		c.Voice(q.read, func() {
+		c.Voice(q.next, func() {
 			c.mu.Lock()
 			mine := c.in == q
 			c.mu.Unlock()
@@ -204,15 +208,37 @@ func (c *Call) end(note string) {
 	}
 }
 
-// Say sends what the microphone hears, 20 ms at a time, when there is somebody to hear it.
-func (c *Call) Say(s []int16) {
+// Loudness is how loud the voices of this call, or of the last one, are: at the microphone, as sent, and as they come.
+func (c *Call) Loudness() map[string]int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	l := &c.line
+	return map[string]int{"room": int(l.here.floor), "hiss": int(l.hiss.floor), "mic": int(l.talks.level), "sent": int(l.goes.level), "came": int(l.comes.level),
+		"turned_down": int(100 * l.gain), "gaps": c.gaps, "dropped": c.dropped}
+}
+
+// Say takes what the microphone hears, 20 ms at a time, always: without the speaker's own sound, as it was,
+// and how loud the device's voice and chimes were then. It is sent when there is somebody to hear it and it
+// is this one's turn; otherwise silence is, which says that the line is there.
+func (c *Call) Say(s, raw []int16, played float64) {
 	c.mu.Lock()
 	id, to := c.id, c.to
+	if !c.is.Phase.On() {
+		c.line.idle(s)
+	} else if len(s) == frame {
+		s = c.line.say(s, raw, played)
+	}
 	if c.is.Phase != Talking && c.is.Phase != Telling || len(s) != frame {
 		c.mu.Unlock()
 		return
 	}
+	how, tells := c.line.tells()
 	c.mu.Unlock()
+	if tells {
+		for _, p := range to {
+			c.kin.send(p, clarity, binary.BigEndian.AppendUint32(body(id), math.Float32bits(float32(how))))
+		}
+	}
 	b := body(id)
 	for _, v := range s {
 		b = binary.LittleEndian.AppendUint16(b, uint16(v))
@@ -302,8 +328,17 @@ func (c *Call) hear(p Peer, what byte, b []byte) {
 			c.Tell(s)
 		}
 		return
+	case what == clarity && c.is.Phase == Talking && len(b) == 4:
+		c.line.hears(float64(math.Float32frombits(binary.BigEndian.Uint32(b))))
 	case what == sound && c.in != nil && len(b) == 2*frame:
-		c.in.put(b)
+		f := make([]float32, frame)
+		for i := range f {
+			f[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
+		}
+		c.line.waits = c.in.waits()
+		c.line.hear(f, c.Deaf != nil && c.Deaf())
+		c.in.put(f)
+		c.gaps, c.dropped = c.in.counts()
 	}
 	c.mu.Unlock()
 }
@@ -350,57 +385,3 @@ func (c *Call) run(ctx context.Context) {
 		}
 	}
 }
-
-// queue evens out how the network brings the sound.
-type queue struct {
-	mu    sync.Mutex
-	wait  [][]float32
-	flows bool
-	more  chan struct{}
-	over  chan struct{}
-	once  sync.Once
-}
-
-func (q *queue) put(b []byte) {
-	f := make([]float32, len(b)/2)
-	for i := range f {
-		f[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
-	}
-	q.mu.Lock()
-	if q.wait = append(q.wait, f); len(q.wait) > most {
-		q.wait = q.wait[len(q.wait)-first:]
-	}
-	q.mu.Unlock()
-	select {
-	case q.more <- struct{}{}:
-	default:
-	}
-}
-
-// read waits for the next piece.
-func (q *queue) read(out []float32) (int, error) {
-	for {
-		q.mu.Lock()
-		if len(q.wait) == 0 {
-			q.flows = false
-		}
-		if q.flows || len(q.wait) >= first {
-			q.flows = true
-			n := copy(out, q.wait[0])
-			if q.wait[0] = q.wait[0][n:]; len(q.wait[0]) == 0 {
-				q.wait = q.wait[1:]
-			}
-			q.mu.Unlock()
-			return n, nil
-		}
-		q.mu.Unlock()
-		select {
-		case <-q.over:
-			return 0, io.EOF
-		case <-q.more:
-		}
-	}
-}
-
-// Close ends it.
-func (q *queue) Close() { q.once.Do(func() { close(q.over) }) }

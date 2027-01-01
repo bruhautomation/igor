@@ -27,6 +27,8 @@ type Timed interface {
 
 const piece = hw.Piece * 2 // samples in one Write, both channels
 
+var quiet = make([]int16, piece)
+
 // stream reads ahead of what is heard.
 type stream struct {
 	buf    chan []int16
@@ -80,16 +82,19 @@ type Mixer struct {
 	over atomic.Bool
 
 	music, speech *stream
+	talk          *talk
 	timed         Timed
 	timedGain     float64
 	timedBuf      []int16
 	effects       [][]int16
+	trial         []int16 // what somebody tries
 	loop          []int16 // an alarm, for as long as it is there
 	loopAt        int
 	duck          float64 // music's share while somebody talks
 	ducked        bool
 	level         float64 // how loud speech is this moment, for the face
 	busyTill      time.Time
+	said          float64 // how loud the piece in the making is without music
 
 	heard []heardPiece
 	next  time.Time
@@ -97,8 +102,9 @@ type Mixer struct {
 }
 
 type heardPiece struct {
-	at time.Time
-	s  [hw.Piece / 3]int16 // 16 kHz mono
+	at   time.Time
+	s    [hw.Piece / 3]int16 // 16 kHz mono
+	said float64
 }
 
 // New starts a mixer. out may be nil: then sound is taken and goes nowhere.
@@ -177,18 +183,23 @@ func (m *Mixer) Speech(s Source, done func(whole bool)) {
 	m.mu.Lock()
 	old := m.speech
 	m.speech = newStream(s, 40, done)
+	t := m.talk
+	m.talk = nil
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 	m.nudge()
 }
 
-// Talker plays a voice as it comes, with next to nothing read ahead, in place of speech.
-func (m *Mixer) Talker(s Source, done func(whole bool)) {
+// Talker plays a voice as it comes, in place of speech: next gives 20 ms of 16 kHz sound when they are due, until it
+// answers false.
+func (m *Mixer) Talker(next func([]float32) bool, done func(whole bool)) {
 	m.mu.Lock()
-	old := m.speech
-	m.speech = newStream(s, 2, done)
+	old, t := m.speech, m.talk
+	m.speech, m.talk = nil, &talk{next: next, done: done}
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 	m.nudge()
 }
 
@@ -213,10 +224,11 @@ func (m *Mixer) StopMusic() {
 
 func (m *Mixer) StopSpeech() {
 	m.mu.Lock()
-	old := m.speech
-	m.speech = nil
+	old, t := m.speech, m.talk
+	m.speech, m.talk = nil, nil
 	m.mu.Unlock()
 	stopped(old)
+	t.stopped()
 }
 
 // Effect plays a short sound at once.
@@ -228,6 +240,9 @@ func (m *Mixer) Effect(s []int16) {
 	m.mu.Unlock()
 	m.nudge()
 }
+
+// Try plays a sound in place of the one that was tried before.
+func (m *Mixer) Try(s []int16) { m.mu.Lock(); m.trial = s; m.mu.Unlock(); m.nudge() }
 
 // Alarm repeats a sound until it is given nil.
 func (m *Mixer) Alarm(s []int16) {
@@ -251,6 +266,8 @@ func (m *Mixer) run() {
 	out := make([]int16, piece)
 	mix := make([]float32, piece)
 	silent := 0
+	c, constant := m.out.(hw.Constant)
+	constant = constant && c.Constant()
 	for !m.over.Load() {
 		some := m.fill(mix)
 		if !some {
@@ -259,6 +276,11 @@ func (m *Mixer) run() {
 				m.mu.Lock()
 				m.level = 0
 				m.mu.Unlock()
+				if constant { // some amplifiers would miss the beginning of the next sound
+					at, _ := m.out.Write(quiet)
+					m.remember(quiet, at, false)
+					continue
+				}
 				<-m.wake
 				silent = 0
 				continue
@@ -291,6 +313,7 @@ func (m *Mixer) fill(mix []float32) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	some := false
+	own := 0.
 	if s := m.speech; s != nil {
 		select {
 		case b, ok := <-s.buf:
@@ -300,6 +323,7 @@ func (m *Mixer) fill(mix []float32) bool {
 					mix[i] += float32(v)
 					sum += float64(v) * float64(v)
 				}
+				own += sum
 				m.level += (min(math.Sqrt(sum/float64(len(b)))/6000, 1) - m.level) * .5
 			} else {
 				m.speech, m.level = nil, 0
@@ -311,9 +335,22 @@ func (m *Mixer) fill(mix []float32) bool {
 		}
 		some = true
 	}
+	if t := m.talk; t != nil {
+		if sum, on := t.add(mix); on {
+			own += sum
+			m.level += (min(math.Sqrt(sum/float64(len(mix)))/6000, 1) - m.level) * .5
+		} else {
+			m.talk, m.level = nil, 0
+			if t.done != nil {
+				go t.done(true)
+			}
+		}
+		some = true
+	}
+	talks := m.speech != nil || m.talk != nil
 	if s := m.music; s != nil && !s.paused {
 		want := 1.
-		if m.ducked || m.speech != nil || m.loop != nil {
+		if m.ducked || talks || m.loop != nil {
 			want = m.duck
 		}
 		select {
@@ -345,7 +382,7 @@ func (m *Mixer) fill(mix []float32) bool {
 			want := 1.
 			if m.music != nil && !m.music.paused {
 				want = 0
-			} else if m.ducked || m.speech != nil || m.loop != nil {
+			} else if m.ducked || talks || m.loop != nil {
 				want = m.duck
 			}
 			g, step := m.timedGain, (want-m.timedGain)/float64(piece)*.35
@@ -364,6 +401,7 @@ func (m *Mixer) fill(mix []float32) bool {
 		n := min(len(e), len(mix))
 		for j, v := range e[:n] {
 			mix[j] += float32(v)
+			own += float64(v) * float64(v)
 		}
 		if m.effects[i] = e[n:]; n == len(e) {
 			m.effects = append(m.effects[:i], m.effects[i+1:]...)
@@ -371,13 +409,23 @@ func (m *Mixer) fill(mix []float32) bool {
 		}
 		some = true
 	}
+	if n := min(len(m.trial), len(mix)); n > 0 {
+		for j, v := range m.trial[:n] {
+			mix[j] += float32(v)
+			own += float64(v) * float64(v)
+		}
+		m.trial, some = m.trial[n:], true
+	}
 	if len(m.loop) > 0 {
 		for j := range mix {
-			mix[j] += float32(m.loop[m.loopAt])
+			v := m.loop[m.loopAt]
+			mix[j] += float32(v)
+			own += float64(v) * float64(v)
 			m.loopAt = (m.loopAt + 1) % len(m.loop)
 		}
 		some = true
 	}
+	m.said = math.Sqrt(own / float64(len(mix)))
 	return some
 }
 
@@ -411,7 +459,13 @@ func (m *Mixer) remember(out []int16, at time.Time, some bool) {
 	}
 	m.next = at.Add(time.Second / 50)
 	p := heardPiece{at: at}
+	if some {
+		p.said = m.said
+	}
 	for i := range p.s {
+		if !some {
+			break
+		}
 		sum := float32(0)
 		for k, h := range low {
 			if j := i*3 + k - 12; j >= 0 && j < hw.Piece {
@@ -449,4 +503,16 @@ func (m *Mixer) Played(ref []int16, end time.Time) bool {
 		}
 	}
 	return some
+}
+
+// Said is how loud voices and chimes were, without music, in the 20 ms that end then.
+func (m *Mixer) Said(end time.Time) (loud float64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, p := range m.heard {
+		if d := end.Sub(p.at); d > 0 && d < time.Second/25 {
+			loud = max(loud, p.said)
+		}
+	}
+	return
 }

@@ -1,7 +1,6 @@
 # MediaTek MT8516 in Amazon's Echo Dot 3
 
-**Nobody has run OpenIgor on this chip.** These are the TECHO5 project's findings (MIT License,
-github.com/HuskerMinion/techo5). Check each before relying on it.
+**Nobody has run Igor on this chip.** These are others' findings. Check each before relying on it.
 
 - **There is no way in below the bootloader. A bad write to the start-up parts is permanent.**
 - The 2019 board has raw flash, written through UBI. Tools for ordinary storage do not work on it.

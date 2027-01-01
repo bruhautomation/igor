@@ -2,6 +2,7 @@
 format: 1
 id: vizio-xr6m10
 name: XR6M10 tablet remote
+short: Vizio tablet
 maker: Vizio
 not_the_same_as: [XR6P10]        # looks alike, different firmware
 chip: msm8916                    # an APQ8016, the version without a phone modem
@@ -71,6 +72,8 @@ buttons:
 vibration: { driver: input, name: vib, least_ms: 42 }   # under 40 ms nothing is felt
 lights: none
 camera: none
+
+bluetooth: { driver: kernel }
 
 wifi:
   known_by: measured

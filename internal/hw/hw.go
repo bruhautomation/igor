@@ -6,7 +6,9 @@
 package hw
 
 import (
+	"context"
 	"image"
+	"io"
 	"math"
 	"time"
 )
@@ -19,6 +21,7 @@ type Device struct {
 	ID    string // the profile's folder name
 	Maker string
 	Model string
+	Short string // what people call it, for the name it has until somebody gives it one
 
 	Screen    Screen
 	Stands    string // the way the picture goes when nothing measures it, one of Ways
@@ -34,9 +37,14 @@ type Device struct {
 	Buzzer    Buzzer
 	Ring      Ring
 	Shutter   Shutter
-	Host      Host                          // the system that stays on the device, where this program is only a guest
+	Host      Host // the system that stays on the device, where this program is only a guest
+	Camera    Camera
+	Behind    Camera // a second one, on the back
+	Bluetooth *Radio
+	Jack      func() bool                   // whether something is plugged into the headphone jack
 	Signal    func() (dbm float64, ok bool) // how well the Wi-Fi is heard, where the kernel does not say
 	Others    func() []Sense                // what else it measures
+	Near      func() (float64, bool)        // higher the closer something is to the screen
 	Boost     func(why string, on bool)     // the processor at full speed for as long as there is a reason
 }
 
@@ -117,6 +125,12 @@ type Speaker interface {
 	Close() error
 }
 
+// Constant is a Speaker that wants silence too while nothing plays, because its amplifier takes too long to begin.
+type Constant interface {
+	Constant() bool
+	Late() int // how often sound came too late for it, since the start
+}
+
 // Rate and Piece are the speaker's: samples a second, and the samples per channel in one Write.
 const (
 	Rate  = 48000
@@ -176,6 +190,20 @@ type Keeper interface {
 	Rests() bool
 }
 
+// Camera takes pictures. It is on only while somebody asks for them, and a few seconds longer.
+type Camera interface {
+	Picture(ctx context.Context) (*image.RGBA, error)
+	On() bool
+	// Stop turns it off at once.
+	Stop()
+}
+
+// Upright is a Camera whose pictures stand still while the device is turned.
+type Upright interface {
+	// Upright is how far its pictures have to be turned to the right while the screen is held so.
+	Upright(held Turn) Turn
+}
+
 // Buzzer shakes the device.
 type Buzzer interface{ Buzz(d time.Duration) }
 
@@ -199,9 +227,9 @@ type Host interface {
 	Close() error
 }
 
-// Upright is which edge points up, when one clearly does: tilted more than 30 degrees from flat, and not
+// Lies is which edge points up, when one clearly does: tilted more than 30 degrees from flat, and not
 // near a corner. right and top are what pulls to the panel's right and to its top, in g.
-func Upright(right, top float64) (Turn, bool) {
+func Lies(right, top float64) (Turn, bool) {
 	x, y := math.Abs(right), math.Abs(top)
 	if hi, lo := max(x, y), min(x, y); hi < .5 || lo*7 > hi*4 {
 		return 0, false
@@ -223,4 +251,10 @@ type Ring interface {
 	Count() int
 	// Set shows one color for each light.
 	Set(colors [][3]uint8) error
+}
+
+// Radio is Bluetooth.
+type Radio struct {
+	Open    func() (io.ReadWriteCloser, error) // the line to it: whole packets, both ways
+	Address string                             // the unit's own, when the radio does not know it by itself
 }

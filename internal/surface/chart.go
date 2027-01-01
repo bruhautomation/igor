@@ -78,6 +78,9 @@ type chart struct {
 }
 
 func (l *look) addChart(e Elem, b box) {
+	if len(e.Views) == 0 { // nothing to draw
+		return
+	}
 	u := l.u
 	p := &chart{still: still{b.rect()}, e: e, at: -1, icons: map[string][]stroke{}, view: -1}
 	top := 0.0

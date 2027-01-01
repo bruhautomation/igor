@@ -77,7 +77,9 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		}
 	}
 	for k, v := range kept {
-		if d := s.def(k); d == nil {
+		if Retired(k) {
+			continue
+		} else if d := s.def(k); d == nil {
 			s.is[k] = v // of a newer version, or of hardware that is away: keep it
 		} else if v, err := d.clean(v); err == nil {
 			s.is[k] = v
@@ -88,6 +90,14 @@ func Open(dir string, has func(string) bool, buttons ...string) (*Store, error) 
 		s.is["look.ground"] = "light"
 	}
 	s.saved = s.text()
+	// These were the same by day and by night once.
+	for _, k := range []string{"aurora.speed", "aurora.strength", "stars.speed", "stars.strength"} {
+		if d := s.def(k); d != nil && kept["night."+k] == nil && s.def("night."+k) != nil {
+			if s.is["night."+k] = d.Default; s.is[k] != nil {
+				s.is["night."+k] = s.is[k]
+			}
+		}
+	}
 	return s, nil
 }
 
@@ -138,6 +148,15 @@ func (s *Store) Default(key string) any {
 		return d.Default
 	}
 	return nil
+}
+
+// Begin gives a setting another default, for what only the device itself knows.
+func (s *Store) Begin(key string, v any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d := s.def(key); d != nil {
+		d.Default = v
+	}
 }
 
 // near is the stop closest to a number.
@@ -218,7 +237,10 @@ func (d *Def) clean(v any) (any, error) {
 		return min(max(n, d.Min), d.Max), nil
 	case Choice:
 		if v, ok := v.(string); ok {
-			if len(d.Options) == 0 {
+			if now, was := d.Was[v]; was {
+				v = now
+			}
+			if len(d.Options) == 0 || d.Sound != "" && d.Sound != Theme && OwnSound(v) { // an own sound may still be on its way
 				return v, nil
 			}
 			for _, o := range d.Options {
@@ -241,6 +263,15 @@ func (d *Def) clean(v any) (any, error) {
 			return v, nil
 		}
 	case Many:
+		if v, ok := v.(string); ok && d.Open {
+			var out []string
+			for _, p := range strings.Split(v, ",") {
+				if p = strings.TrimSpace(p); p != "" && len(p) <= 120 && len(out) < 40 && !slices.Contains(out, p) {
+					out = append(out, p)
+				}
+			}
+			return strings.Join(out, ","), nil
+		}
 		if v, ok := v.(string); ok {
 			var out []string
 			for _, o := range d.Options {
@@ -278,6 +309,29 @@ func (s *Store) Get(key string) any {
 func (s *Store) Is(key string) bool     { v, _ := s.Get(key).(bool); return v }
 func (s *Store) Num(key string) float64 { v, _ := s.Get(key).(float64); return v }
 func (s *Store) Str(key string) string  { v, _ := s.Get(key).(string); return v }
+
+// Stride is what sliders go in, in percent; 0 is dynamic for lights, and 1 as fine as each is.
+func (s *Store) Stride() float64 {
+	n, _ := strconv.ParseFloat(s.Str("touch.step"), 64)
+	return n
+}
+
+// Nudge is one step up or down from a number of percent: by as much as is usual, or to the next of the
+// steps somebody chose.
+func (s *Store) Nudge(v, usual float64, up bool) float64 {
+	step := s.Stride()
+	switch {
+	case step > 1 && up:
+		v = math.Floor(v/step+1.01) * step
+	case step > 1:
+		v = math.Ceil(v/step-1.01) * step
+	case up:
+		v += usual
+	default:
+		v -= usual
+	}
+	return min(max(v, 0), 100)
+}
 
 func rgb(v string) (c [3]uint8, ok bool) {
 	if len(v) != 7 || v[0] != '#' {
@@ -324,22 +378,29 @@ func (s *Store) Nightfall(on bool) {
 	s.tell("night.now")
 }
 
-// Dusk is the lux below which a room is dark, and Dawn those above which it is light again. They are apart,
+// Dusk is the lux up to which a room is dark, and Dawn those above which it is light again. They are apart,
 // so that a room in between does not go back and forth.
-func (s *Store) Dusk() float64 { return max(s.Num("night.dark"), 1) }
-func (s *Store) Dawn() float64 { return max(s.Dusk()*2, s.Dusk()+9) }
+func (s *Store) Dusk() float64 { return s.Num("night.dark") }
+func (s *Store) Dawn() float64 { d := s.Dusk(); return d + max(d, min(9, 2+4*d)) }
 
 // Gloom is told how light the room is, again and again, and decides whether it is dark: once it has been
 // so for as long as the settings say.
 func (s *Store) Gloom(lux float64, now time.Time) {
-	least, most, long := s.Dusk(), s.Dawn(), time.Duration(s.Num("night.dark.for"))*time.Second
+	least, most := s.Dusk(), s.Dawn()
+	until := func(key string) time.Duration { return time.Duration(s.Num(key) * float64(time.Second)) }
+	long, bright := until("night.dark.for"), until("night.light.for")
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	turns := lux < least && !s.dark || lux > most && s.dark
+	if s.dark {
+		long = bright
+	}
+	lux = math.Round(lux*10) / 10 // as it is shown
+	turns := lux <= least && !s.dark || lux > most && s.dark
 	if s.since.IsZero() || !turns {
 		s.since = now
-	} else if now.Sub(s.since) >= long {
-		s.dark, s.since = !s.dark, now
+	}
+	if turns && now.Sub(s.since) >= long {
+		s.dark, s.since, turns = !s.dark, time.Time{}, false
 	}
 	s.turns = time.Time{}
 	if turns {
@@ -438,7 +499,7 @@ func (s *Store) SetAll(all map[string]any) map[string]string {
 		}
 	}
 	for k := range all {
-		if s.def(k) == nil {
+		if s.def(k) == nil && !Retired(k) {
 			bad[k] = "this device has no such setting"
 		}
 	}
@@ -473,7 +534,8 @@ func (s *Store) Shown(d Def) bool {
 	if up := s.def(key); up != nil && !s.Shown(*up) {
 		return false
 	}
-	return slices.Contains(strings.Split(want, "|"), fmt.Sprint(s.Get(key)))
+	is := fmt.Sprint(s.Get(key))
+	return want == "*" && is != "" || slices.Contains(strings.Split(want, "|"), is)
 }
 
 func (s *Store) text() string {

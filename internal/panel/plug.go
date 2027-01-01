@@ -35,6 +35,8 @@ type Held struct {
 	Low     int    `json:"low"`
 	High    int    `json:"high"`
 	Words   string `json:"words"` // the automation as text, for who would rather paste it
+
+	name string // the device's
 }
 
 const lowest, highest = 40, 80 // what is offered at first; a battery lives longest in between
@@ -50,7 +52,7 @@ func hold(name, battery, plug string, low, high int) map[string]any {
 	}
 	return map[string]any{
 		"alias":       "Battery of " + name,
-		"description": "Holds the battery between two levels with the plug its charger is in. Made by OpenIgor.",
+		"description": "Holds the battery between two levels with the plug its charger is in. Made by Igor.",
 		"mode":        "single",
 		"triggers": []any{
 			map[string]any{"trigger": "state", "entity_id": battery},
@@ -105,6 +107,7 @@ func (h House) Held(ctx context.Context, device string) (o Held, err error) {
 		of[d.ID] = d
 	}
 	me := of[device]
+	o.name = cmp.Or(me.NameByUser, me.Name)
 	area, not := map[string]string{}, map[string]bool{}
 	for _, e := range entities {
 		area[e.EntityID] = cmp.Or(e.Area, of[e.Device].Area)
@@ -136,7 +139,7 @@ func (h House) Held(ctx context.Context, device string) (o Held, err error) {
 	} else if code == http.StatusOK {
 		o.read(b)
 	}
-	b, err := yaml.Marshal(hold(cmp.Or(me.NameByUser, me.Name), cmp.Or(o.Battery, "sensor.the_battery"), cmp.Or(o.Plug, "switch.the_plug"), o.Low, o.High))
+	b, err := yaml.Marshal(hold(o.name, cmp.Or(o.Battery, "sensor.the_battery"), cmp.Or(o.Plug, "switch.the_plug"), o.Low, o.High))
 	o.Words = string(b)
 	return o, err
 }
@@ -206,13 +209,7 @@ func (h House) Hold(ctx context.Context, device, plug string, low, high int) err
 	if o.Battery == "" {
 		return errors.New("Home Assistant has no battery sensor for this device")
 	}
-	name := strings.TrimSuffix(o.Battery, "_battery")
-	if all, err := h.Find(ctx); err == nil {
-		if i := slices.IndexFunc(all, func(f Found) bool { return f.ID == device }); i >= 0 {
-			name = all[i].Name
-		}
-	}
-	b, code, err := h.rest(ctx, http.MethodPost, at, hold(name, o.Battery, plug, low, high))
+	b, code, err := h.rest(ctx, http.MethodPost, at, hold(o.name, o.Battery, plug, low, high))
 	if err == nil && code != http.StatusOK {
 		err = fmt.Errorf("Home Assistant said %d: %.200s", code, b)
 	}

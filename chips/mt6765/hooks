@@ -1,0 +1,40 @@
+# Sourced by the first program, on the maker's 4.9 kernel: early before storage is used, late once it is there.
+# How the bootloader started this: 0 the ordinary way, 2 from recovery.
+ordinary() { hexdump -s 8 -n 1 -e '"%d"' /proc/device-tree/chosen/atag,boot 2>/dev/null; }
+early() {
+  # Started from the recovery partition: it stays so until bootset has copied this to the boot partition.
+  for i in $(seq 1 40); do M=$(part para || part misc) && break; sleep .25; done; mdev -s
+  [ "$(ordinary)" = 0 ] || [ "$(head -c 32 "$M" | tr -cd 'a-z-')" = boot-recovery ] || { { printf boot-recovery; head -c 32 /dev/zero; } | head -c 32 | dd of=$M bs=32 count=1 conv=notrunc 2>/dev/null; sync; }
+  printf 'null 0:0 666\nzero 0:0 666\nfull 0:0 666\nrandom 0:0 666\nurandom 0:0 666\ntty 0:0 666\nptmx 0:0 666\nstpbt 1000:1000 660\n' > /etc/mdev.conf
+}
+# The sensors sit behind a processor of their own, awake only after an ordinary start. Each has its number there:
+# 0 motion, 4 light, 7 what is close. First how often in nanoseconds, then on: the motion sensor
+# alone wants to be told so without its number.
+sensors() {
+  mkdir -p /run/sensors; X=/sys/bus/platform/drivers      # these are only there when what they give is true
+  ln -s $X/gsensor/sensordata /run/sensors/motion; ln -s $X/als_ps/als /run/sensors/light; ln -s $X/als_ps/ps /run/sensors/near
+  S=/sys/class/sensor; for i in $(seq 1 20); do [ -d $S/m_als_misc ] && break; sleep 1; done
+  echo 0,0,200000000,0 > $S/m_acc_misc/accbatch; echo 1 > $S/m_acc_misc/accactive
+  echo 4,0,200000000,0 > $S/m_als_misc/alsbatch; echo 4,1 > $S/m_als_misc/alsactive
+  echo 7,0,200000000,0 > $S/m_ps_misc/psbatch; echo 7,1 > $S/m_ps_misc/psactive
+}
+# A version that is no longer on trial moves from the recovery to the boot partition, see bootset.
+move() {
+  sleep 60; [ -s /data/igor-os/try ] || [ -e /data/igor-os/arrived ] && return
+  i=0; until mkdir /run/data.lock 2>/dev/null; do i=$((i+1)); [ $i -gt 60 ] && return; sleep 1; done
+  mount -o remount,rw /data; bootset good; sync; mount -o remount,ro /data; rmdir /run/data.lock
+}
+# The radio's drivers and software are the maker's, on the partition they came on, which nothing here writes to.
+late() {
+  [ "$(ordinary)" = 0 ] && { sensors 2>/dev/null & } || move &
+  R=/run/radio; mkdir -p /vendor $R/nv
+  mount -t ext4 -o ro,noload $(part vendor) /vendor && [ -s /vendor/lib/modules/wmt_drv.ko ] || { say "the radio's software is not on this unit: no Wi-Fi"; return; }
+  ln -s /vendor/firmware/* $R/; ln -s /vendor/lib/modules $R/modules; printf /vendor/firmware > /sys/module/firmware_class/parameters/path
+  # This unit's own calibration and addresses, from its factory.
+  if mount -t ext4 -o ro,noload $(part nvdata) $R/nv; then
+    cp $R/nv/APCFG/APRDEB/WIFI $R/calibration
+    A=$(head -c 6 $R/nv/APCFG/APRDEB/BT_Addr | hexdump -v -e '5/1 "%02x:" 1/1 "%02x"'); case $A in 00:00:00:00:00:00|ff:ff:ff:ff:ff:ff|'') ;; *) echo "$A" > $R/address; chmod 644 $R/address;; esac
+    umount $R/nv
+  else say "this unit's calibration cannot be read"; fi
+  (igorstart radio $R > /run/radio.log 2>&1; say "the radio's helper ended: $(tail -1 /run/radio.log)") &
+}

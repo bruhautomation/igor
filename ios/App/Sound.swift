@@ -31,7 +31,7 @@ final class Sound {
     /// How the microphone is, for people.
     var state: String {
         if muted { return "Off" }
-        if !Sound.allowed { return "Not allowed: Settings, OpenIgor" }
+        if !Sound.allowed { return "Not allowed: Settings, Igor" }
         return locked { wrong } ?? "Allowed"
     }
 

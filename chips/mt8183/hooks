@@ -1,0 +1,18 @@
+# Sourced by the first program: early before storage is used, late once it is there, address before Wi-Fi is.
+early() {
+  # What the bootloader was told for this one start must not hold for the next. The record of who starts how
+  # often, which some unlocks keep behind it, is left alone.
+  dd if=/dev/zero of=$(part misc) bs=32 count=1 conv=notrunc 2>/dev/null
+  echo 4 > /proc/sys/kernel/printk
+  # Calmer than the kernel's own choice: listening for the wake word takes half the time, at the same warmth.
+  for p in /sys/devices/system/cpu/cpufreq/policy*; do echo ondemand > $p/scaling_governor; echo 80 > $p/ondemand/up_threshold; done 2>/dev/null
+}
+# The driver gives every unit the same address. Its own comes from its maker, by way of the bootloader.
+address() {
+  case "$(cat /sys/class/net/wlan0/address)" in 00:0c:43:*) ;; *) return;; esac
+  A=$(tr -dc '0-9A-Fa-f' < /proc/device-tree/idme/mac_addr/value)
+  case ${#A}$A in 12000000000000|12?[13579bdfBDF]*) ;; 12*) ifconfig wlan0 hw ether $(echo $A | sed 's/../&:/g; s/:$//') && return;; esac
+  say "this unit's own Wi-Fi address was not found"
+}
+# The sound and the light behind the screen come up seconds after everything else.
+late() { for i in $(seq 1 40); do [ -e /dev/snd/controlC0 ] && [ -e /sys/class/backlight/backlight-lcd0 ] && return; sleep .5; done; say "the sound or the screen's light did not come up"; }

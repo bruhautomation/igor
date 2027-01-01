@@ -15,7 +15,7 @@ struct FirstPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("OpenIgor").font(.largeTitle.bold())
+                Text("Igor").font(.largeTitle.bold())
                 Text("What this app may do. Everything can be changed later in Settings.").foregroundColor(FirstPage.soft).padding(.bottom, 10)
 
                 row("Microphone", "To hear its wake word. While it is off, the panel works without a voice.",
@@ -26,7 +26,7 @@ struct FirstPage: View {
                     }
                 }
                 row("Local network", "So that Home Assistant finds this device. The system asks when the panel opens for the first time.", act: "Settings", settings)
-                row("Stay in front", "OpenIgor listens only while it is in front. Turn on Guided Access in Settings, under Accessibility. Then open the panel and press the top or side button three times.",
+                row("Stay in front", "Igor listens only while it is in front. Turn on Guided Access in Settings, under Accessibility. Then open the panel and press the top or side button three times.",
                     done: guided ? "On" : nil, act: "Settings", settings)
 
                 Button(action: open) {

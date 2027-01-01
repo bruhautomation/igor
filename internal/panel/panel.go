@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"maps"
@@ -23,6 +24,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/pages"
 	"github.com/bruhautomation/openigor/internal/settings"
@@ -33,16 +36,17 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js plug.js words.js icon.svg
+//go:embed style.css app.js panels.js plug.js words.js search.js house.js sounds.js news.js icon.svg
 var files embed.FS
 
 // Panel is it.
 type Panel struct {
-	Dir  string // where it keeps what lets it in, and the saved sets
+	Dir  string // where it keeps what lets it in
 	Find func(context.Context) ([]Found, error)
-	New  func(context.Context) ([]New, []Room, error)       // what could be added; nil when nothing can
-	Add  func(ctx context.Context, id, room string) error   // adds it
-	Held func(ctx context.Context, id string) (Held, error) // what holds a device's battery; see plug.go
+	New  func(context.Context) ([]New, []Room, error)                  // what could be added; nil when nothing can
+	Add  func(ctx context.Context, id, room string, afresh bool) error // adds it
+	Key  func(ctx context.Context, entry string) (string, error)       // what locks the line between it and Home Assistant
+	Held func(ctx context.Context, id string) (Held, error)            // what holds a device's battery; see plug.go
 	Hold func(ctx context.Context, id, plug string, low, high int) error
 	From string // the only address it answers, Home Assistant's own; "" is any
 	// Rename gives a device a name and a room, and answers what the room is called.
@@ -51,33 +55,48 @@ type Panel struct {
 	Photos func(ctx context.Context, folder string, most int) ([][]byte, error)
 	Choose func(ctx context.Context, entity, option string) error // sets a choice Home Assistant keeps
 	Lists  func(context.Context) (Lists, error)                   // what settings can be chosen from
+	Agenda func(ctx context.Context, ids []string) (*ha.Agenda, error)
 
 	Version  string      // of the app, and so of the programs it brings
 	Programs string      // the folder they are in
+	News     string      // the file that says what is new in each version
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
 	mu      sync.Mutex
 	kept    kept
 	known   map[string]Found
+	nodes   map[string]string // what Home Assistant calls a device, by its name on the network
 	http    *http.Client
 	slow    *http.Client      // for what takes long: a new version
 	told    map[string]string // what a device was told of the house last
 	when    map[string]time.Time
-	going   map[string]string // devices a new version is on its way to
+	going   map[string]string    // devices a new version is on its way to
+	changed string               // the newest version with something new for the devices
+	brings  string               // and what that is, in a few words
+	wishes  map[string]*wish     // Install was pressed in Home Assistant
+	based   map[string]time.Time // when a device was sent a system
 	seen    previews
 	kick    chan struct{} // look after the devices now
 	lists   Lists
 	listsAt time.Time
+	plans   map[string]*ha.Agenda // for previews, by which calendars
+	plansAt time.Time
 	words   words
+	tunes   tunes
+	shelf   *audio.Library // the sounds that come with Igor
+	pause   time.Duration  // between two tries to add a device; 0 is the usual one
 }
 
 type kept struct {
-	Keys    map[string]string         `json:"keys"`              // by device
-	Sets    map[string]map[string]any `json:"sets"`              // settings put by, under a name
-	Kin     string                    `json:"kin"`               // the key the devices talk to each other with
-	Brain   string                    `json:"brain,omitempty"`   // the key another app shows; see brain.go
-	Trainer string                    `json:"trainer,omitempty"` // the key of the computer that trains wake words
-	Gone    []string                  `json:"gone,omitempty"`    // wake words that were deleted
+	Keys    map[string]string `json:"keys"`              // by device
+	Kin     string            `json:"kin"`               // the key the devices talk to each other with
+	Brain   string            `json:"brain,omitempty"`   // the key another app shows; see brain.go
+	Trainer string            `json:"trainer,omitempty"` // the key of the computer that trains wake words
+	Gone    []string          `json:"gone,omitempty"`    // wake words that were deleted
+	Hushed  []string          `json:"hushed,omitempty"`  // and sounds
+	House   map[string]any    `json:"house,omitempty"`   // how every device should be set; see standard.go
+	Loose   []string          `json:"loose,omitempty"`   // what every device sets for itself, though a house begins with it
+	Mine    map[string]string `json:"mine,omitempty"`    // the keys again, by hardware address: that stays when a device leaves Home Assistant
 }
 
 // Setup reads what was kept.
@@ -88,6 +107,8 @@ func (p *Panel) Setup() error {
 	p.http, p.slow = &http.Client{Timeout: 6 * time.Second, CheckRedirect: stay}, &http.Client{Timeout: 15 * time.Minute, CheckRedirect: stay}
 	p.kick = make(chan struct{}, 1)
 	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
+	p.brings = told(p.News)
+	p.changed, p.wishes, p.based = changed(p.News), map[string]*wish{}, map[string]time.Time{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {
 		err = json.Unmarshal(b, &p.kept)
@@ -96,9 +117,6 @@ func (p *Panel) Setup() error {
 	}
 	if p.kept.Keys == nil {
 		p.kept.Keys = map[string]string{}
-	}
-	if p.kept.Sets == nil {
-		p.kept.Sets = map[string]map[string]any{}
 	}
 	if len(p.kept.Kin) != 64 && err == nil {
 		k := make([]byte, 32)
@@ -116,7 +134,8 @@ func (p *Panel) Setup() error {
 		p.kept.Trainer = k
 		p.keep()
 	}
-	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")))
+	p.shelf = audio.Shelf("")
+	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")), p.tunes.open(filepath.Join(p.Dir, "sounds")))
 }
 
 func (p *Panel) path() string { return filepath.Join(p.Dir, "panel.json") }
@@ -250,7 +269,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				out[i].Problem, out[i].Is = err.Error(), nil
 				if errors.Is(err, errClosed) && f.Code == "" {
-					out[i].Problem = "its OpenIgor is too old for this panel"
+					out[i].Problem = "its Igor is too old for this panel"
 				}
 				return
 			}
@@ -263,7 +282,6 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 	}
 	p.mu.Lock()
 	p.known = known
-	sets := maps.Clone(p.kept.Sets)
 	p.mu.Unlock()
 	var tabs []string // in their order
 	lines := map[string]string{}
@@ -277,7 +295,7 @@ func (p *Panel) devices(w http.ResponseWriter, r *http.Request) {
 			order = append(order, k)
 		}
 	}
-	answer(w, map[string]any{"devices": out, "sets": sets, "pages": tabs, "lines": lines, "order": order, "version": p.Version})
+	answer(w, map[string]any{"devices": out, "pages": tabs, "lines": lines, "order": order, "version": p.Version, "house": p.standards(), "usual": usual()})
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -381,32 +399,6 @@ func (p *Panel) sensors(w http.ResponseWriter, r *http.Request) {
 	answer(w, out)
 }
 
-// sets puts settings by under a name, or with none of them forgets the name.
-func (p *Panel) sets(w http.ResponseWriter, r *http.Request) {
-	var q struct {
-		Name string
-		Set  map[string]any
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	q.Name = strings.TrimSpace(q.Name)
-	if q.Name == "" || len(q.Name) > 60 {
-		http.Error(w, "A name of up to 60 letters is needed.", http.StatusBadRequest)
-		return
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if len(q.Set) == 0 {
-		delete(p.kept.Sets, q.Name)
-	} else if len(p.kept.Sets) < 100 {
-		p.kept.Sets[q.Name] = q.Set
-	}
-	p.keep()
-	answer(w, p.kept.Sets)
-}
-
 // ring answers with what a ring would show, picture by picture, 30 a second: made by the very code
 // that drives the real ones.
 func (p *Panel) ring(w http.ResponseWriter, r *http.Request) {
@@ -447,12 +439,23 @@ func murmur(t float64) float64 {
 // Handler is the page and all it needs.
 func (p *Panel) Handler() http.Handler {
 	mux := http.NewServeMux()
+	first := bytes.ReplaceAll(page, []byte("{{version}}"), []byte(html.EscapeString(p.Version)))
+	mux.HandleFunc("GET /CHANGELOG.md", func(w http.ResponseWriter, _ *http.Request) {
+		b, err := os.ReadFile(p.News)
+		if err != nil {
+			http.Error(w, "What is new could not be read.", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(page)
+		_, _ = w.Write(first)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "words.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -492,6 +495,7 @@ func (p *Panel) manage(mux *http.ServeMux) {
 	p.paging(mux)
 	p.wording(mux)
 	p.plugging(mux)
+	p.sounding(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
 	mux.HandleFunc("GET /api/device/{id}", p.look)
 	mux.HandleFunc("POST /api/name/{id}", p.name)
@@ -510,18 +514,10 @@ func (p *Panel) manage(mux *http.ServeMux) {
 		}
 		answer(w, map[string]any{"new": all, "rooms": rooms})
 	})
-	mux.HandleFunc("POST /api/add", func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ ID, Room string }
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1000)).Decode(&q) != nil || p.Add == nil {
-			http.Error(w, "That could not be read.", http.StatusBadRequest)
-			return
-		}
-		if err := p.Add(r.Context(), q.ID, q.Room); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		}
-	})
+	p.adding(mux)
 	mux.HandleFunc("POST /api/apply", p.apply)
-	mux.HandleFunc("POST /api/sets", p.sets)
+	mux.HandleFunc("GET /api/house", p.house)
+	mux.HandleFunc("POST /api/house", p.house)
 	mux.HandleFunc("GET /api/sensors", p.sensors)
 	mux.HandleFunc("POST /api/ring", p.ring)
 	mux.HandleFunc("GET /api/screen/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -534,6 +530,41 @@ func (p *Panel) manage(mux *http.ServeMux) {
 			}
 		}
 		http.NotFound(w, r)
+	})
+	mux.HandleFunc("GET /api/camera/{id}", func(w http.ResponseWriter, r *http.Request) {
+		f, ok := p.device(r.PathValue("id"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		b, err := p.ask(r.Context(), f, http.MethodGet, "/api/camera.jpg", nil)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(b)
+	})
+	// Where to sign a device in to Home Assistant: the page is Home Assistant's own.
+	mux.HandleFunc("POST /api/signin/{id}", func(w http.ResponseWriter, r *http.Request) {
+		f, ok := p.device(r.PathValue("id"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		var q struct{ URL string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000)).Decode(&q) != nil {
+			http.Error(w, "That could not be read.", http.StatusBadRequest)
+			return
+		}
+		b, err := p.ask(r.Context(), f, http.MethodPost, "/api/signin", map[string]any{"url": q.URL, "back": true})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("POST /api/find/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := p.device(r.PathValue("id"))

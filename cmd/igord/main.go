@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -35,6 +36,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/profile"
 	"github.com/bruhautomation/openigor/internal/sendspin"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/setup"
 	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/ui"
 	"github.com/bruhautomation/openigor/internal/voice"
@@ -46,6 +48,7 @@ var Version = "0.1.0-dev"
 
 // igor is the parts and how they are joined.
 type igor struct {
+	joins joins
 	ctx   context.Context
 	stop  context.CancelFunc
 	dev   *hw.Device
@@ -53,7 +56,11 @@ type igor struct {
 	id    *ha.Identity
 	house *ha.Device
 	line  *ha.Client
+	plans atomic.Pointer[context.CancelFunc] // ends asking for the calendars
 	mix   *audio.Mixer
+	woke  sync.Once
+	shelf *audio.Library
+	radio radio
 	ears  *voice.Engine
 	shell *ui.Shell // nil without a screen
 	album *photos.Album
@@ -67,9 +74,13 @@ type igor struct {
 	timers   []ui.Timer
 	dry      atomic.Int64 // until when what a finger does stays on the glass
 	ringing  atomic.Bool
-	hushed   atomic.Bool // the speaker is muted
+	signs    atomic.Bool  // the screen says that the camera is on
+	held     atomic.Int32 // the turn the device was last held in, and one more; 0 is not known
+	hushed   atomic.Bool  // the speaker is muted
 	farAgain chan struct{}
-	away     atomic.Bool // Home Assistant is not there
+	rootless bool         // nobody is there who does what only root may do
+	reboot   func() error // has root start the device again; nil on a system that cannot be asked
+	away     atomic.Bool  // Home Assistant is not there
 	rang     time.Time
 	music    struct {
 		stop   context.CancelFunc
@@ -82,12 +93,20 @@ type igor struct {
 	say    map[string]*esphome.TextSensor
 	num    map[string]*esphome.Sensor
 	screen *esphome.Switch
+	near   *esphome.BinarySensor
+	jack   *esphome.BinarySensor
+	close  atomic.Bool // something is in front of the screen
 	night  *esphome.Switch
 	events map[string]*esphome.Event
 	lights *lights.Lights
 	renew  renewal
 	began  time.Time
 	port   string // of the web page, ":8080", or "" for the usual one
+	low    bool   // the battery is, and that was said
+	gone   struct {
+		wait *time.Timer
+		said bool
+	}
 }
 
 func main() {
@@ -100,6 +119,8 @@ func main() {
 	music := flag.String("music", ":8928", "where it listens for Music Assistant; nowhere when empty")
 	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
 	app := flag.String("helper", "", "where the app listens that does the hardware, on a device that keeps its own system")
+	over := flag.Bool("watch", false, "bring the device into a Wi-Fi network when it knows none, and take it back to how it came when the volume buttons are held: runs as root")
+	lends := flag.Bool("radio", false, "lend the kernel's Bluetooth radio to the program, which is an ordinary user: the only thing here that needs root")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
 	version := flag.Bool("version", false, "say the version")
 	base := flag.String("base", "", "the folder of the system this is part of")
@@ -118,6 +139,15 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	}
+	if *over {
+		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
+		slog.Error("Nobody brings it into a network or erases it any more", "err", watchOver(*device, *state, *in))
+		os.Exit(1)
+	}
+	if *lends {
+		slog.Error("The Bluetooth radio is not lent any more", "err", lend())
+		os.Exit(1)
 	}
 	if *needs {
 		f, err := profile.Read(*device)
@@ -172,7 +202,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		}
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil}
 	if d.Host != nil {
 		has["guest"], has[d.ID] = true, true
 	}
@@ -184,8 +214,11 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		return err
 	}
 	defer func() { _ = g.set.Save() }()
-	if g.id, err = ha.WhoAmI(state, g.set.Str("device.name")); err != nil {
+	if g.id, err = ha.WhoAmI(state, d.Short, address); err != nil {
 		return err
+	}
+	if g.id.First != "" {
+		g.set.Begin("device.name", g.id.First)
 	}
 	g.zone(state)
 
@@ -194,14 +227,29 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		defer g.mix.End()
 		g.mix.Volume(g.loud())
 		g.mix.Duck(g.set.Num("sound.duck") / 100)
+		g.shelve(state)
 	}
-	g.renewals(base, in)
+	g.renewals(base, in, d.ID)
 	g.line = ha.NewClient(state)
 	g.house = ha.NewDevice(g.id, g.set)
 	ha.Peer = g.house.Peer
 	g.web = &web.Server{Set: g.set, Name: func() string { return g.set.Str("device.name") }, Node: g.id.Node, Model: d.Maker + " " + d.Model, Version: Version,
-		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, SignIn: g.line.SignIn, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
+		Up: func() bool { return g.house.Sat.Subscribed() }, House: g.line.Base, Through: g.line.Through, SignIn: g.line.SignIn, Forget: g.forget, Here: g.here, More: g.bench(), Kin: portOf(near), Can: has,
 		Family: g.houseTold, Renew: g.receive, Renewal: g.renew.state, Senses: g.senses}
+	if g.shelf != nil {
+		g.web.Sounds = tunes{g}
+	}
+	if c, ok := d.Speaker.(hw.Constant); ok && c.Constant() {
+		g.web.Late = c.Late
+	}
+	if d.Screen == nil && d.Keys != nil {
+		g.web.Press = &web.Press{Show: g.asks}
+	}
+	if sim == "" {
+		g.web.Door, g.web.Erase, g.web.Off = g.door(), g.root(in, setup.AskErase), g.root(in, setup.AskOff)
+		g.reboot = g.root(in, setup.AskRestart)
+		g.web.Again = func() { time.AfterFunc(700*time.Millisecond, g.restart) }
+	}
 	if err := g.web.Setup(state); err != nil {
 		return err
 	}
@@ -209,7 +257,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	g.album.Setup()
 
 	if d.Mic != nil && d.Speaker != nil {
-		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told}
+		g.ears = &voice.Engine{Set: g.set, Mix: g.mix, Sat: g.house.Sat, Full: g.full, Alarm: g.ringing.Load, Quiet: g.quiet, Tell: g.told, Chime: g.chime, Intro: g.intro}
 		g.ears.Setup(models, filepath.Join(state, "models"))
 		g.web.Words = words{g}
 		g.house.Sat.OnTimer = g.timer
@@ -218,6 +266,12 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	if d.Screen != nil {
 		do := g.hands()
 		do.Live = g.watchLive()
+		if g.web.Erase != nil {
+			do.Erase = func() { _ = g.web.Erase() }
+		}
+		if g.web.Off != nil {
+			do.Off = func() { _ = g.web.Off() }
+		}
 		g.shell = ui.New(d, g.set, do)
 		g.shell.Version, g.shell.Paired, g.shell.Code, g.shell.Signed = Version, g.id.Paired(), g.web.Code(), g.line.Base() != ""
 		if g.ears != nil {
@@ -226,16 +280,24 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		g.shell.Zone = time.Local
 		g.web.Shot, g.web.Glass = g.shell.Shot, g.shell.Glass
 	}
+	if d.Camera != nil {
+		g.web.Eye = g.picture
+	}
+	g.bluetooth(state)
 	g.family(state, near)
 	if err := g.entities(); err != nil {
 		return err
 	}
 	g.set.Watch(g.changed)
-	g.guest()
+	g.hosted()
 	defer g.speaker(state, music)()
 	g.house.Up = func(up bool) {
 		g.away.Store(!up && g.id.Paired())
+		g.linked(up)
 		g.shine(g.lit)
+		if up {
+			g.awake()
+		}
 		g.post(func(s *ui.Shell) {
 			s.House = up
 			s.Paired = s.Paired || up && g.id.Paired()
@@ -243,11 +305,21 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	}
 	g.line.Up = g.lined
 
+	if !g.id.Paired() { // Home Assistant does not know it yet, and it waits for being added
+		g.awake()
+	}
+	if sim == "" {
+		go g.setups()
+	}
 	go g.line.Run(g.ctx)
 	go g.house.Run(g.ctx)
 	go g.album.Run(g.ctx)
 	go g.kin.Run(g.ctx)
 	go g.watch()
+	go g.dusk()
+	if g.dev.Near != nil {
+		go g.nearby()
+	}
 	go func() {
 		srv := &http.Server{Addr: port, Handler: g.web.Handler(), ReadHeaderTimeout: 5 * time.Second}
 		context.AfterFunc(g.ctx, func() { _ = srv.Close() })
@@ -294,12 +366,46 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 	return nil
 }
 
+// address is that of the Wi-Fi. On the first start of a device its radio may take a while, and some drivers give every
+// unit the same one until the start-up system has put that right: it says when it has.
+func address() string {
+	for range 60 {
+		if b, err := os.ReadFile("/run/igor.mac"); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+		if _, err := os.Stat("/run/igor.on"); err != nil {
+			return "" // not on a device
+		}
+		time.Sleep(time.Second)
+	}
+	if i, err := net.InterfaceByName("wlan0"); err == nil {
+		return i.HardwareAddr.String()
+	}
+	return ""
+}
+
 // here shows which device it is.
 func (g *igor) here() {
 	if g.lights != nil {
 		g.lights.Here()
 	}
 	g.post(func(s *ui.Shell) { s.Wake(); s.Say("info", "This is "+g.set.Str("device.name")) })
+}
+
+// forget lets go of Home Assistant, so that it can be added again.
+func (g *igor) forget() error {
+	if err := g.house.Forget(); err != nil {
+		return err
+	}
+	g.post(func(s *ui.Shell) { s.Say("check", "Ready to be added again") })
+	return nil
+}
+
+// asks is the device waiting for somebody to hold a button, or no longer.
+func (g *igor) asks(on bool) {
+	if g.lights != nil {
+		g.lights.Ask(on)
+	}
 }
 
 func (g *igor) post(f func(*ui.Shell)) {
@@ -311,10 +417,10 @@ func (g *igor) post(f func(*ui.Shell)) {
 // full makes one of Home Assistant's own addresses whole.
 func (g *igor) full(u string) string {
 	if strings.HasPrefix(u, "/") {
-		if b := g.line.Base(); b != "" {
-			return b + u
+		if g.line.Base() != "" && !g.line.Through() {
+			return g.line.Full(u)
 		}
-		if p := g.house.Peer(); p != "" {
+		if p := g.house.Peer(); p != "" { // what is to be heard comes the shortest way
 			return "http://" + p + ":8123" + u
 		}
 	}
@@ -384,27 +490,72 @@ func (g *igor) lined(up bool) {
 			slog.Warn("No weather", "from", of, "err", err)
 		}
 	}
+	g.calendars()
+}
+
+// calendars follows the chosen ones, and lets go of those before.
+func (g *igor) calendars() {
+	if g.shell == nil {
+		return
+	}
+	ctx, stop := context.WithCancel(g.ctx)
+	if was := g.plans.Swap(&stop); was != nil {
+		(*was)()
+	}
+	var ids []string
+	if of := g.set.Str("calendar.of"); of != "" {
+		ids = strings.Split(of, ",")
+	} else {
+		g.post(func(s *ui.Shell) { s.Agenda = nil })
+	}
+	go g.line.Follow(ctx, ids, func() *time.Location { return time.Local }, func(all []ha.Calendar) {
+		var o []settings.Option
+		for _, c := range all {
+			o = append(o, settings.Option{Value: c.ID, Name: c.Name, Color: c.Color})
+		}
+		slices.SortFunc(o, func(a, b settings.Option) int { return strings.Compare(a.Name, b.Name) })
+		g.set.Offer("calendar.of", o)
+	}, func(a *ha.Agenda) {
+		g.post(func(s *ui.Shell) {
+			if ctx.Err() == nil {
+				s.Agenda = a
+			}
+		})
+	})
 }
 
 // hands is what the screen may do.
 func (g *igor) hands() ui.Do {
-	effect := func(b []int16) {
-		if g.mix != nil {
-			g.mix.Effect(b)
-		}
-	}
-	soft := make([][]int16, 11)
-	for i := range soft { // a key's click, by how hard
-		soft[i] = make([]int16, len(audio.Tick))
-		for j, v := range audio.Tick {
-			soft[i][j] = int16(int(v) * i / 10)
-		}
-	}
 	return ui.Do{
+		Forget: func() {
+			go func() {
+				if err := g.forget(); err != nil {
+					slog.Error("Home Assistant could not be forgotten", "err", err)
+					g.post(func(s *ui.Shell) { s.Say("info", "That did not work") })
+				}
+			}()
+		},
 		Measure: func() {
 			go func() {
 				all := g.senses().All
 				g.post(func(s *ui.Shell) { s.Senses = all })
+			}()
+		},
+		Rooms: func() {
+			go func() {
+				if all, err := g.line.Rooms(g.ctx); err == nil {
+					g.post(func(s *ui.Shell) { s.Rooms = all })
+				}
+			}()
+		},
+		Named: func() {
+			go func() {
+				icon, say := "check", "Home Assistant has it too"
+				if err := g.line.Rename(g.ctx, g.id.MAC, g.set.Str("device.name"), g.set.Str("device.room")); err != nil {
+					slog.Warn("Home Assistant did not take the name and the room", "err", err)
+					icon, say = "info", "Saved here, but Home Assistant did not take it"
+				}
+				g.post(func(s *ui.Shell) { s.Say(icon, say) })
 			}()
 		},
 		Talk: func() {
@@ -421,18 +572,20 @@ func (g *igor) hands() ui.Do {
 		Act:   g.actOn,
 		Call:  func(what, who string) { go g.call(what, who) },
 		Music: func(w string) { go g.command(w) },
-		Tick:  func(k float64) { effect(soft[int(min(max(k, 0), 1)*10)]) },
-		Sound: func(string) { effect(audio.Hello) },
+		Tick:  g.touched,
+		Lift:  g.lift,
+		Sound: g.chime,
+		Try:   func(key string) { go g.try(g.set.Sound(key), g.set.Kind(key)) },
 		Level: func() float64 {
 			if g.ears == nil {
 				return 0
 			}
 			if p := g.kin.Call.State().Phase; p == kin.Talking {
-				return max(g.mix.Level(), g.ears.Level())
+				return max(g.mix.Level(), g.ears.Voice())
 			} else if g.ears.State().Phase == voice.Replying || p == kin.Hearing {
 				return g.mix.Level()
 			}
-			return g.ears.Level()
+			return g.ears.Voice()
 		},
 		Photo: func(w, h int) *ui.Photo {
 			if r := g.album.Next(w, h); r != nil {
@@ -451,13 +604,33 @@ func (g *igor) hands() ui.Do {
 				l.Send(v)
 			}
 		},
-		Again: func() { time.AfterFunc(700*time.Millisecond, g.again) },
+		Join: func(c setup.Choice) { go g.tell("/setup/join", c) },
+		Networks: func(look bool) {
+			if look {
+				go g.tell("/setup/look", nil)
+			} else {
+				go g.networks()
+			}
+		},
+		Again: func() { time.AfterFunc(700*time.Millisecond, g.restart) },
 		Awake: func(on bool) {
 			if g.screen != nil {
 				g.screen.Set(on)
 			}
 		},
 	}
+}
+
+// restart starts the whole device again, or at least the program on a system that cannot be asked for more.
+func (g *igor) restart() {
+	if g.reboot != nil {
+		err := g.reboot()
+		if err == nil {
+			return
+		}
+		slog.Warn("The device could not be started again", "err", err)
+	}
+	g.again()
 }
 
 // again starts the program anew; what started it does the rest.
@@ -489,10 +662,20 @@ func (g *igor) changed(k string) {
 		g.nightly()
 	}
 	g.speakerSet(k)
-	g.guestSet(k)
+	g.hostSet(k)
+	g.sounded(k)
 	switch k {
+	case "bluetooth.lend", "bluetooth.play", "bluetooth.pair", "bluetooth.forget", "device.name":
+		g.radio.changed()
+	case "camera.on", "voice.mute":
+		if g.dev.Camera != nil && g.sees() != nil {
+			g.blind()
+		}
+	case "camera.which":
+		g.blind()
 	case "sound.level":
 		if g.mix != nil {
+			g.radio.level(g.set.Num(k) / 100)
 			g.mute(false)
 			v := g.set.Num(k) / 100
 			if !g.ringing.Load() {
@@ -520,6 +703,12 @@ func (g *igor) changed(k string) {
 	case "cast.at":
 		if g.pages.change != nil {
 			g.pages.again()
+		}
+	case "calendar.of":
+		if g.line.Base() != "" {
+			g.calendars()
+		} else if g.set.Str(k) == "" {
+			g.post(func(s *ui.Shell) { s.Agenda = nil })
 		}
 	case "weather.of", "weather.on":
 		go func() {
@@ -615,7 +804,7 @@ func (g *igor) ring(name string) {
 	g.ringing.Store(true)
 	g.hurry()
 	g.mix.Volume(g.set.Num("sound.ring") / 100)
-	g.mix.Alarm(audio.Ring)
+	g.mix.Alarm(g.sound("sound.timer"))
 	g.post(func(s *ui.Shell) { s.Ringing = name })
 	g.shine(func(s *lights.State) { s.Ringing = true })
 	time.AfterFunc(10*time.Minute, g.quiet) // nobody is there
@@ -658,11 +847,36 @@ func (g *igor) wifi() (float64, bool) {
 	return 0, false
 }
 
+// dusk looks when it is night: twice a second where the room's light says so, so that it can be at once.
+func (g *igor) dusk() {
+	was := false
+	for {
+		wait := 5 * time.Second
+		if g.dev.Light != nil && g.set.Is("night.on") && g.set.Str("night.by") == "dark" {
+			wait = 500 * time.Millisecond
+		}
+		if g.dev.Light != nil {
+			if v, err := g.dev.Light.Lux(); err == nil {
+				g.set.Gloom(v, time.Now())
+			}
+		}
+		if is := g.set.Night(time.Now()); is != was {
+			was = is
+			g.nightly()
+		}
+		select {
+		case <-g.ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
 // watch looks at what changes slowly.
 func (g *igor) watch() {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
-	wasNight, tend := false, &care{}
+	tend := &care{}
 	for i := 0; ; i++ {
 		ips := ha.Addresses()
 		at := "http://" + g.id.Node + ".local" + g.port
@@ -699,15 +913,6 @@ func (g *igor) watch() {
 				s.Address, s.NoNetwork, s.Battery, s.Facts, s.Paired = at, len(ips) == 0, bat, facts, paired
 			})
 		}
-		if g.dev.Light != nil {
-			if v, err := g.dev.Light.Lux(); err == nil {
-				g.set.Gloom(v, time.Now())
-			}
-		}
-		if is := g.set.Night(time.Now()); is != wasNight {
-			wasNight = is
-			g.nightly()
-		}
 		if i%6 == 0 {
 			if heard {
 				g.num["wifi_signal"].Set(float32(sig))
@@ -717,7 +922,16 @@ func (g *igor) watch() {
 					g.num["lux"].Set(float32(v))
 				}
 			}
+			if g.jack != nil {
+				g.jack.Set(g.dev.Jack())
+			}
+			if g.dev.Near != nil {
+				if v, ok := g.dev.Near(); ok {
+					g.num["proximity"].Set(float32(v))
+				}
+			}
 			if bat != nil {
+				g.drained(bat.Percent, bat.Plugged)
 				g.num["battery"].Set(float32(max(bat.Percent, 0)))
 				if g.num["battery_voltage"] != nil {
 					g.num["battery_voltage"].Set(float32(bat.Volts))

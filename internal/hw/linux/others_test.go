@@ -34,11 +34,19 @@ func TestOthers(t *testing.T) {
 		put(at+"in_anglvel_"+a+"_raw", "0")
 	}
 	put(at+"in_anglvel_scale", ".001")
+	if near := OpenNear(root); near == nil {
+		t.Error("the proximity sensor was not found")
+	} else if v, ok := near(); v != 12 || !ok {
+		t.Errorf("proximity is %v, %v", v, ok)
+	}
+	if OpenNear(t.TempDir()) != nil {
+		t.Error("a proximity sensor where there is none")
+	}
 	got := map[string]string{}
 	for _, s := range Others(root, map[string]string{"chip": "Power chip", "dull": "-"})() {
 		got[s.Name] = s.Say
 	}
-	want := map[string]string{"Processor 0-1": "41 °C", "Power chip": "38 °C", "Proximity": "12", "Motion sensor temperature": "30 °C", "Turning": "Still"}
+	want := map[string]string{"Processor 0-1": "41 °C", "Power chip": "38 °C", "Motion sensor temperature": "30 °C", "Turning": "Still"}
 	if len(got) != len(want) {
 		t.Errorf("got %v", got)
 	}

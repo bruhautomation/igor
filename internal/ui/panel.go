@@ -8,6 +8,7 @@ import (
 
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/openigor/internal/surface"
 )
 
 // The quick panel comes down from the top edge, over whatever is there.
@@ -43,8 +44,28 @@ func (s *Shell) slider(id, icon string, x, y, w float32, v float64, to func(v fl
 		c.Text(bold, 28*u, say, x+w-30*u, y+h/2, 1, col)
 	}, slide: func(p hw.Phase, px, _ float32) {
 		s.pressed = id
-		to(min(max(float64((px-x)/w), 0), 1), p == hw.Up)
+		if p == hw.Down {
+			s.slid = v
+		}
+		was := s.slid
+		s.slid = s.snap(was, float64((px-x)/w))
+		if p != hw.Down { // press has made the sound of taking hold of it
+			s.notches(was, s.slid)
+		}
+		to(s.slid, p == hw.Up)
 	}}
+}
+
+// notches is what a slider feels like on its way from one place to another, the same as those on a dashboard.
+func (s *Shell) notches(from, to float64) {
+	a, b := math.Round(from*100/surface.Fine), math.Round(to*100/surface.Fine)
+	switch {
+	case a == b:
+	case to <= 0 || to >= 1:
+		s.click(surface.Notch, 1)
+	default:
+		s.click(surface.Notch, .5)
+	}
 }
 
 type tile struct {
@@ -82,7 +103,7 @@ func (s *Shell) drawPanel() []image.Rectangle {
 		parts = append(parts, s.slider("volume", "volume", vx, vy, sw, s.Set.Num("sound.level")/100, func(v float64, done bool) {
 			_ = s.Set.Set("sound.level", v*100)
 			if done {
-				s.click(1)
+				s.stepped()
 			}
 		}))
 	}

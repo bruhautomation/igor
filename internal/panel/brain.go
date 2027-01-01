@@ -39,7 +39,7 @@ func (p *Panel) Brain() http.Handler {
 		is, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		a, b := sha256.Sum256([]byte(is)), sha256.Sum256([]byte(key))
 		if !ok || key == "" || subtle.ConstantTimeCompare(a[:], b[:]) != 1 {
-			refuse(w, http.StatusUnauthorized, "The key is missing or wrong. It is OpenIgor's option brain_key.")
+			refuse(w, http.StatusUnauthorized, "The key is missing or wrong. It is Igor's option brain_key.")
 			return
 		}
 		if !strings.HasPrefix(r.URL.Path, "/api/") {

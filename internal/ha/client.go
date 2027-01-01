@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +29,7 @@ type access struct {
 	URL      string `json:"url"`
 	ClientID string `json:"client_id"`
 	Refresh  string `json:"refresh_token"`
+	Key      string `json:"key,omitempty"` // instead of a sign-in: what the Igor app lets this device in with
 }
 
 // Client is the signed-in line. It keeps itself connected.
@@ -115,12 +117,45 @@ func (c *Client) SignIn(base, clientID, code string) error {
 	return nil
 }
 
+// Given is the Igor app saying that it passes on what the device asks Home Assistant, so that nobody has to
+// sign it in. A sign-in somebody made is kept. An empty key takes back what was given.
+func (c *Client) Given(base, key string) error {
+	c.mu.Lock()
+	if c.acc.Refresh != "" || c.acc.URL == base && c.acc.Key == key || key == "" && c.acc.Key == "" {
+		c.mu.Unlock()
+		return nil
+	}
+	acc := access{URL: base, Key: key}
+	if key == "" {
+		acc = access{}
+	}
+	b, _ := json.Marshal(acc)
+	if err := settings.Write(c.path, b); err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	c.acc, c.token = acc, ""
+	conn := c.conn
+	c.mu.Unlock()
+	if conn != nil {
+		conn.Close()
+	}
+	select {
+	case c.kick <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
 func (c *Client) bearer() (access, string, error) {
 	c.mu.Lock()
 	acc, token, until := c.acc, c.token, c.until
 	c.mu.Unlock()
 	if acc.URL == "" {
 		return acc, "", errors.New("nobody signed in to Home Assistant yet")
+	}
+	if acc.Key != "" {
+		return acc, acc.Key, nil
 	}
 	if token != "" && time.Now().Before(until) {
 		return acc, token, nil
@@ -358,11 +393,19 @@ func (c *Client) Fetch(ctx context.Context, id string) ([]byte, error) {
 
 // Full makes one of Home Assistant's own addresses whole.
 func (c *Client) Full(u string) string {
-	if strings.HasPrefix(u, "/") {
-		return c.Base() + u
+	if !strings.HasPrefix(u, "/") {
+		return u
 	}
-	return u
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.acc.Key != "" {
+		return c.acc.URL + "/" + c.acc.Key + u
+	}
+	return c.acc.URL + u
 }
+
+// Through says whether the Igor app passes everything on, and nobody signed this device in.
+func (c *Client) Through() bool { c.mu.Lock(); defer c.mu.Unlock(); return c.acc.Key != "" }
 
 // Hour and Day are pieces of a forecast.
 type Hour struct {
@@ -503,30 +546,91 @@ func (c *Client) Stream(ctx context.Context, camera string) (string, error) {
 	return c.Full(r.URL), nil
 }
 
-// Title is the name of what the device with this hardware address plays, as Home Assistant knows it.
-func (c *Client) Title(ctx context.Context, mac string) string {
+// own is what Home Assistant calls the device with this hardware address, for itself.
+func (c *Client) own(ctx context.Context, mac string) (string, error) {
 	var devices []struct {
-		ID    string      `json:"id"`
-		Conns [][2]string `json:"connections"`
+		ID    string     `json:"id"`
+		Conns [][]string `json:"connections"`
 	}
 	b, err := c.Call(ctx, map[string]any{"type": "config/device_registry/list"}, nil)
-	if err != nil || json.Unmarshal(b, &devices) != nil {
-		return ""
+	if err == nil {
+		err = json.Unmarshal(b, &devices)
 	}
-	own := ""
+	if err != nil {
+		return "", err
+	}
 	for _, d := range devices {
 		for _, k := range d.Conns {
-			if k[0] == "mac" && strings.EqualFold(k[1], mac) {
-				own = d.ID
+			if len(k) == 2 && k[0] == "mac" && strings.EqualFold(k[1], mac) {
+				return d.ID, nil
 			}
 		}
+	}
+	return "", errors.New("Home Assistant does not have this device")
+}
+
+type area struct {
+	ID   string `json:"area_id"`
+	Name string `json:"name"`
+}
+
+func (c *Client) areas(ctx context.Context) (out []area, err error) {
+	b, err := c.Call(ctx, map[string]any{"type": "config/area_registry/list"}, nil)
+	if err == nil {
+		err = json.Unmarshal(b, &out)
+	}
+	return out, err
+}
+
+// Rooms are the names of the rooms Home Assistant has.
+func (c *Client) Rooms(ctx context.Context) (out []string, err error) {
+	all, err := c.areas(ctx)
+	for _, a := range all {
+		out = append(out, a.Name)
+	}
+	slices.Sort(out)
+	return out, err
+}
+
+// Rename tells Home Assistant what the device with this hardware address is called and which room it is in.
+// A room it does not have yet is made.
+func (c *Client) Rename(ctx context.Context, mac, name, room string) error {
+	own, err := c.own(ctx, mac)
+	if err != nil {
+		return err
+	}
+	q := map[string]any{"type": "config/device_registry/update", "device_id": own, "name_by_user": name, "area_id": nil}
+	if room != "" {
+		all, err := c.areas(ctx)
+		if err != nil {
+			return err
+		}
+		is := area{}
+		if i := slices.IndexFunc(all, func(a area) bool { return strings.EqualFold(a.Name, room) }); i >= 0 {
+			is = all[i]
+		} else if b, err := c.Call(ctx, map[string]any{"type": "config/area_registry/create", "name": room}, nil); err != nil {
+			return err
+		} else if err := json.Unmarshal(b, &is); err != nil {
+			return err
+		}
+		q["area_id"] = is.ID
+	}
+	_, err = c.Call(ctx, q, nil)
+	return err
+}
+
+// Title is the name of what the device with this hardware address plays, as Home Assistant knows it.
+func (c *Client) Title(ctx context.Context, mac string) string {
+	own, err := c.own(ctx, mac)
+	if err != nil {
+		return ""
 	}
 	var ents []struct {
 		Entity string `json:"entity_id"`
 		Device string `json:"device_id"`
 	}
-	b, err = c.Call(ctx, map[string]any{"type": "config/entity_registry/list"}, nil)
-	if err != nil || own == "" || json.Unmarshal(b, &ents) != nil {
+	b, err := c.Call(ctx, map[string]any{"type": "config/entity_registry/list"}, nil)
+	if err != nil || json.Unmarshal(b, &ents) != nil {
 		return ""
 	}
 	for _, e := range ents {

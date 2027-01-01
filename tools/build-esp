@@ -1,0 +1,24 @@
+#!/bin/bash
+# Builds Igor for a device whose processor is a microcontroller:
+#   tools/build-esp devices/<id> <out folder> [version]
+# It leaves igor-<id>.bin, for a device's first time over USB, and program-<id>.igor, for the network.
+# Needs Go and ESPHome (pip install esphome), which fetches the compiler by itself the first time.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. tools/env.sh
+device=${1:?which device folder?}; out=$(mkdir -p "${2:?where to?}" && cd "$2" && pwd)
+id=$(basename "$device"); version=${3:-$(cat VERSION)}
+work=${IGOR_ESP_WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/igor-esp}/$id
+esphome=${ESPHOME:-esphome}
+mkdir -p "$work/components"
+rm -rf "$work/components/igor" "$work/gen"
+cp -r base/esp/components/igor "$work/components/"
+cp "$device/firmware.yaml" "$work/"
+go run ./cmd/igoresp "$device" "$work/gen"
+"$esphome" -q -s version "$version" compile "$work/firmware.yaml"
+built=$(find "$work/.esphome/build" -name firmware.factory.bin -printf '%T@ %h\n' | sort -n | tail -1 | cut -d' ' -f2-)
+cp "$built/firmware.factory.bin" "$out/igor-$id.bin"
+cp "$built/firmware.ota.bin" "$out/program-$id.igor"
+# A device takes only a program that carries its name. The compiler has thrown that line away before.
+grep -aqF "IGOR-FIRMWARE:$id:" "$out/program-$id.igor" || { echo "the program does not say which device it is for: no device would take it" >&2; exit 1; }
+( cd "$out" && sha256sum "igor-$id.bin" "program-$id.igor" )

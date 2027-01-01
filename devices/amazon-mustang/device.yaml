@@ -1,0 +1,49 @@
+# Fire 7 (2019), codename mustang. Nobody has run Igor on one yet. What is here comes from the unlock's authors and from Amazon's spec page: see notes.md.
+format: 1
+id: amazon-mustang
+name: Fire 7 (2019)
+maker: Amazon
+model: KFMUWI
+known_as: unknown                  # read from the first one; its vendor Android calls itself mustang
+seen_as:
+  model: [mustang]
+  label: [KFMUWI]
+not_the_same_as: [KFKAWI, KFDOWI, KFGIWI]
+chip: mt8163
+cpu: arm64
+memory_mb: 1024
+storage_gb: 16
+
+route: android
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write Amazon's software again in the chip's emergency mode, from the unlock's thread
+  tested: reported
+  never: write the preloader, tee1 or lk with anything but the unlock's own files; do not take an over-the-air update before unlocking
+
+screen:
+  known_by: reported
+  size: [1280, 800]
+  diagonal_in: 7
+backlight: unknown
+touch: {'known_by: reported'}
+speaker: {'known_by: unknown'}    # ALSA or the closed /dev/eac: not known on this kernel. See notes.md
+microphone: {'known_by: reported'}
+sensors: unknown                   # a light sensor is reported
+buttons: {'known_by: reported'}
+mute: none
+lights: none
+vibration: none
+camera: {'known_by: reported'}
+
+wifi:
+  known_by: reported
+  firmware: per-unit
+  power_saving: unknown
+  prefer: unknown
+battery: {'present: true'}     # a tablet: it holds charge at 60-80 percent where Igor can set it
+storage_care: normal
+badges: []

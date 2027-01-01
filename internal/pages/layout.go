@@ -50,13 +50,13 @@ var (
 
 	shape  = []string{"at", "of", "color", "alpha", "show", "turn", "spin"}
 	fields = map[string][]string{
-		"header": {"at", "name", "date"}, "fader": {"at", "of", "name", "page"}, "dial": {"at", "of", "name"},
-		"blind": {"at", "of", "name"}, "slide": {"at", "of", "name"}, "switches": {"at", "of", "names"},
+		"header": {"at", "name", "date"}, "fader": {"at", "of", "name", "page", "step"}, "dial": {"at", "of", "name", "step"},
+		"blind": {"at", "of", "name", "step"}, "slide": {"at", "of", "name"}, "switches": {"at", "of", "names"},
 		"key": {"at", "name", "sub", "main", "color", "run", "page", "do", "of", "with", "lamp", "icon", "size", "set", "match",
-			"wait", "does", "over"},
+			"wait", "does", "over", "step"},
 		"whites": {"at", "of", "names", "across"}, "thermostats": {"at", "of", "names"}, "chart": {"at", "rooms", "heating", "weather"},
-		"cameras": {"at", "of", "names"}, "control": {"at", "of", "name", "run", "page", "do", "with"},
-		"weather": {"at", "of", "name", "days"}, "calendar": {"at", "of", "name", "names", "colors", "days"}, "media": {"at", "of", "name"},
+		"cameras": {"at", "of", "names"}, "control": {"at", "of", "name", "run", "page", "do", "with", "step"},
+		"weather": {"at", "of", "name", "days"}, "calendar": {"at", "of", "name", "names", "colors", "days"}, "media": {"at", "of", "name", "step"},
 		"box": append([]string{"round", "look"}, shape...), "circle": append([]string{"look"}, shape...),
 		"arc": append([]string{"from", "to", "wide"}, shape...), "line": append([]string{"wide"}, shape...),
 		"path": append([]string{"path", "view"}, shape...), "icon": append([]string{"icon"}, shape...),
@@ -692,6 +692,20 @@ func (m *maker) piece(kind string, made elem, d *dict) elem {
 	m.only(d, fields[is])
 	out := elem{"kind": is, "at": m.at(d, false)}
 	has := func(k string) bool { return d.is[k] != nil }
+	if has("step") {
+		step := surface.Dynamic
+		if d.is["step"] != "dynamic" {
+			if step = m.number(d.is["step"], "step", 1, 50); !slices.Contains(surface.Strides, step) {
+				m.no("`step` is dynamic, or one of 1, 5, 10, 20, 25 and 50, in percent")
+			}
+		} else if is == "key" {
+			m.no("only what is slid or turned can have `step: dynamic`")
+		}
+		if do := d.is["do"]; is == "key" && do != "volume_up" && do != "volume_down" {
+			m.no("`step` belongs to a key with `do: volume_up` or `do: volume_down`, and to what is slid or turned")
+		}
+		out["step"] = step
+	}
 	all := reach{level: true, warm: true}
 	switch is {
 	case "control":

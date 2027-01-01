@@ -4,15 +4,15 @@ O=${1:-/opt/igor}; S=${2:-/run/igor}; U=igor
 ID=$$; echo $ID > /run/igor.on; on() { [ "$(cat /run/igor.on 2>/dev/null)" = $ID ]; }
 say() { echo "igor: $*" > /dev/kmsg; }
 grep -q "^$U:" /etc/passwd || { echo "$U:x:1000:1000:OpenIgor:$S:/bin/sh" >> /etc/passwd; echo "$U:x:1000:" >> /etc/group; }
+grep -q "^inet:" /etc/group || echo "inet:x:3003:$U" >> /etc/group    # the only ones an Android kernel lets on the network
 mkdir -p $S; chmod 700 $S; IN=/run/igor-in; mkdir -p $IN; chown 1000:1000 $IN; chmod 755 $IN; export O S
 sh $O/keep load $S; chown -R 1000:1000 $S
 [ -e /usr/share/zoneinfo ] || ln -s $O/zoneinfo /usr/share/zoneinfo
 [ -r $O/device/setup ] && . $O/device/setup       # this device's sound, sensors and the like
 # The text console must not draw over the screen.
 for v in /sys/class/vtconsole/vtcon*; do grep -q 'frame buffer' $v/name && echo 0 > $v/bind; done 2>/dev/null
-for f in $($O/igord -device $O/device -needs); do [ -e "$f" ] && chown 1000 "$f"; done   # sound, buttons, lights
 for d in /dev/fb0 /dev/dri/card*; do [ -e $d ] && chown 1000 $d; done
-for b in /sys/class/backlight/*; do chown 1000 $b/brightness $b/bl_power; done 2>/dev/null
+for b in /sys/class/backlight/* /sys/class/leds/lcd-backlight; do chown 1000 $b/brightness $b/bl_power; done 2>/dev/null
 # The processor's speed is raised while somebody touches the screen.
 for p in /sys/devices/system/cpu/cpufreq/policy*; do cat $p/cpuinfo_min_freq > $p/scaling_min_freq; chown 1000 $p/scaling_min_freq; done 2>/dev/null
 # An ordinary user may open port 80, or on older kernels something hands on to it what comes there.
@@ -20,10 +20,19 @@ P=/proc/sys/net/ipv4/ip_unprivileged_port_start; WEB=80; if [ -e $P ]; then echo
 grep -q ' /data ' /proc/mounts && sh $O/keep watch $S &
 grep -q ' /data ' /proc/mounts && sh $O/update watch $WEB > /run/igor-update.log 2>&1 &   # new versions over the network
 sh $O/alive $S/alive.log &
+# Without a Wi-Fi network it opens one of its own to be told of one; and holding the volume buttons erases everything.
+grep -q ' /data ' /proc/mounts && ([ -r /etc/igor/device.env ] && . /etc/igor/device.env; export AIR AIR_ON
+  while on; do $O/igord -watch -device $O/device -state $S -in $IN >> /run/igor-watch.log 2>&1; sleep 10; done) &
+# A kernel with Bluetooth of its own keeps the radio for itself: this lends it to the program.
+[ -d /sys/class/bluetooth ] && (while on; do $O/igord -radio >> /run/igor-radio.log 2>&1; sleep 10; done) &
 quick=0
 while on; do
   t=$(cut -d. -f1 /proc/uptime)
   P=$(sh $O/update program); D=$P/devices/$(sed -n 's/^id: *\([a-z0-9-]*\).*/\1/p' $O/device/device.yaml); [ -f $D/device.yaml ] || D=$O/device
+  # Sound, buttons, lights: what this version of the program and its description of the device ask for. Never a disk.
+  for f in $(su $U -s /bin/sh -c "exec $P/igord -device $D -needs"); do
+    case $f in *..*) ;; /dev/*|/sys/*|/proc/*) [ -e "$f" ] && [ ! -b "$f" ] && chown 1000 "$f";; esac
+  done
   (ulimit -e 31; exec su $U -s /bin/sh -c "cd $S && HOME=$S exec $P/igord -device $D -state $S -models $P/models -base $O -in $IN -web :$WEB") > /run/igor.log 2>&1
   e=$?; cp /run/igor.log /run/igor.last
   on || break

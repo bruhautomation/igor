@@ -52,7 +52,7 @@ func TestStore(t *testing.T) {
 		set, get any
 	}{
 		{"saver.after", 7.4, 7.}, {"saver.after", 900., 180.}, {"saver.kind", "stars", "stars"}, {"saver.mix", "stars,nonsense,photos", "photos,stars"},
-		{"night.from", -30., 1410.}, {"device.name", "  Lab ", "Lab"}, {"saver.on", false, false},
+		{"night.from", -30., 1410.}, {"device.name", "  Lab ", "Lab"}, {"sound.tap", "wood", "thock"}, {"sound.theme", "wood", "wood"}, {"saver.on", false, false},
 	} {
 		if err := s.Set(c.key, c.set); err != nil || s.Get(c.key) != c.get {
 			t.Errorf("%s: set %v, got %v %v", c.key, c.set, s.Get(c.key), err)
@@ -61,7 +61,7 @@ func TestStore(t *testing.T) {
 	if s.Set("saver.kind", "nonsense") == nil || s.Set("nonsense", 1.) == nil || s.Set("saver.on", 3.) == nil {
 		t.Error("nonsense was taken")
 	}
-	if want := 8; strings.Count(told, " ") != want-1 {
+	if want := 10; strings.Count(told, " ") != want-1 {
 		t.Errorf("told of %q", told)
 	}
 	for _, d := range s.Defs() {
@@ -79,6 +79,15 @@ func TestStore(t *testing.T) {
 	again, err := Open(dir, nil)
 	if err != nil || again.Str("saver.kind") != "stars" || again.Num("saver.after") != 180 {
 		t.Error("not kept", err)
+	}
+	// A setting that is gone is left behind without a word, one of a newer version is kept.
+	_ = os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"gesture.wake":"panel","night.touch":"talk","of.tomorrow":1,"gesture.tap":"play"}`), 0o600)
+	old, err := Open(dir, nil)
+	if err != nil || old.Str("gesture.tap") != "play" || old.Get("gesture.wake") != nil || old.Get("night.touch") != nil || old.Get("of.tomorrow") == nil {
+		t.Error("the old settings", err, old.is)
+	}
+	if bad := old.SetAll(map[string]any{"gesture.wake": "talk", "gesture.tap": "mute"}); len(bad) != 0 || old.Str("gesture.tap") != "mute" {
+		t.Error("an old setting is no mistake", bad)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{half"), 0o600)
 	if s, err := Open(dir, nil); err == nil || s.Str("saver.kind") != "photos" {
@@ -132,6 +141,32 @@ func TestNight(t *testing.T) {
 			t.Errorf("after %d seconds, at %v lux, dark is %v", sec, c.lux, !c.dark)
 		}
 	}
+	// Each way has a wait of its own, and none is none.
+	_ = s.Set("night.dark.for", 0.)
+	_ = s.Set("night.light.for", 120.)
+	for _, c := range []struct {
+		sec  int
+		lux  float64
+		dark bool
+	}{{200, 2, true}, {210, 80, true}, {329, 80, true}, {331, 80, false}} {
+		s.Gloom(c.lux, at(12).Add(time.Duration(c.sec)*time.Second))
+		if s.Night(at(12)) != c.dark {
+			t.Errorf("after %d seconds, at %v lux, dark is %v", c.sec, c.lux, !c.dark)
+		}
+	}
+	// 0 is no light at all, and a little light ends it.
+	_ = s.Set("night.dark", 0.)
+	for i, c := range []struct {
+		lux  float64
+		dark bool
+	}{{.2, false}, {0, true}, {.04, true}, {1.5, true}, {2.5, false}, {.5, false}} {
+		if s.Gloom(c.lux, at(13).Add(time.Duration(i)*5*time.Minute)); c.lux > 2 {
+			s.Gloom(c.lux, at(13).Add(time.Duration(i)*5*time.Minute+150*time.Second))
+		}
+		if s.Night(at(13)) != c.dark {
+			t.Errorf("0 lux wanted: at %v lux dark is %v", c.lux, !c.dark)
+		}
+	}
 	_ = s.Set("night.dark", 20.)
 	if s.Dusk() != 20 || s.Dawn() != 40 {
 		t.Error("the threshold is not the one that was set")
@@ -179,5 +214,39 @@ func TestGuests(t *testing.T) {
 		if got := strings.Join(is, " "); got != want || plug != (system != "") {
 			t.Errorf("%q: %s, and the plug %v", system, got, plug)
 		}
+	}
+}
+
+// The aurora and the stars keep at night how they were by day, until night gets its own.
+func TestNightPace(t *testing.T) {
+	dir := t.TempDir()
+	all := func(string) bool { return true }
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"stars.speed":30,"stars.strength":50}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir, all)
+	if err != nil || s.Num("night.stars.speed") != 30 || s.Num("night.stars.strength") != 50 || s.Num("night.aurora.speed") != 100 {
+		t.Fatal(s.Num("night.stars.speed"), s.Num("night.stars.strength"), s.Num("night.aurora.speed"), err)
+	}
+	_ = s.Set("stars.speed", 200.)
+	_ = s.Set("night.stars.strength", 20.)
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if s, err = Open(dir, all); err != nil || s.Num("night.stars.speed") != 30 || s.Num("night.stars.strength") != 20 || s.Num("stars.speed") != 200 {
+		t.Error(s.Num("night.stars.speed"), s.Num("night.stars.strength"), err)
+	}
+}
+
+// Where fingers slide, the two swipes along that line are out of the way.
+func TestSlidesHideSwipes(t *testing.T) {
+	s := Memory(map[string]any{"gesture.three": "volume", "gesture.three.up": "talk"})
+	for k, want := range map[string]bool{"gesture.three.up": false, "gesture.three.down": false, "gesture.three.left": true, "gesture.two.up": false, "gesture.three.tap": true} {
+		if got := s.Shown(*s.def(k)); got != want {
+			t.Errorf("%s is shown: %v", k, got)
+		}
+	}
+	if _ = s.Set("gesture.three", "swipe"); !s.Shown(*s.def("gesture.three.up")) || s.Str("gesture.three.up") != "talk" {
+		t.Error("the swipe did not come back as it was")
 	}
 }

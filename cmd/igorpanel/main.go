@@ -23,16 +23,17 @@ func main() {
 	port := flag.String("web", ":8099", "the address it answers at")
 	dir := flag.String("data", "/data", "where it keeps its file")
 	programs := flag.String("programs", "/programs", "the folder of the programs for the devices")
+	news := flag.String("news", "/CHANGELOG.md", "the file that says what is new")
 	pretend := flag.String("devices", "", "for work on the panel, without Home Assistant: name=address=code,...")
 	house := flag.String("house", "", "for work on the panels, without Home Assistant: a file with a made-up house")
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN")}
-	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Held: h.Held, Hold: h.Hold, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Version: Version, Programs: *programs,
+	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Key: h.Key, Held: h.Held, Hold: h.Hold, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
 		From: "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
-		p.From, p.Add, p.Photos, p.Sun = "127.0.0.1", nil, nil, nil
+		p.From, p.Add, p.Key, p.Photos, p.Sun = "127.0.0.1", nil, nil, nil, nil
 		if *house != "" {
 			var err error
 			if l, err = pages.Pretend(*house); err != nil {
@@ -40,9 +41,11 @@ func main() {
 			}
 		}
 		names, chosen := map[string][2]string{}, map[string]string{}
+		p.Agenda = nil
 		p.Choose = func(_ context.Context, entity, option string) error { chosen[entity] = option; return nil }
 		p.Lists = func(context.Context) (panel.Lists, error) {
-			return panel.Lists{"weather.of": {{Value: "weather.forecast_home", Name: "Home"}, {Value: "weather.cabin", Name: "The cabin"}},
+			return panel.Lists{"calendar.of": {{Value: "calendar.family", Name: "Family", Color: "#5b8def"}, {Value: "calendar.school", Name: "School", Color: "#f2b84b"}, {Value: "calendar.work", Name: "Work", Color: "#4fc4ae"}},
+				"weather.of":  {{Value: "weather.forecast_home", Name: "Home"}, {Value: "weather.cabin", Name: "The cabin"}},
 				"photos.from": {{Value: "photos", Name: "photos"}, {Value: "photos/summer", Name: "photos / summer"}}}, nil
 		}
 		p.Rename = func(_ context.Context, id, name, room string) (string, error) {
@@ -97,6 +100,9 @@ func main() {
 			door := http.NewServeMux()
 			door.Handle("/", p.Pages.Handler())
 			door.Handle("/train/", p.Trainer())
+			if *pretend == "" {
+				door.Handle("/line/", p.Line(h))
+			}
 			s := &http.Server{Addr: fmt.Sprint(":", panel.PagesPort), Handler: door, ReadHeaderTimeout: 10 * time.Second}
 			slog.Error("The panels ended", "err", s.ListenAndServe())
 		}()

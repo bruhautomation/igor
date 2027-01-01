@@ -1,4 +1,4 @@
-# OpenIgor: design
+# Igor: design
 
 ## 1. The goal
 
@@ -77,7 +77,7 @@ The contract is the fixed list of things a device can offer. The core asks what 
 | Sensors | Light, motion, temperature, presence, which way it is held |
 | Power | Plugged in, battery level and temperature, allow or stop charging |
 | Camera | Still pictures, video, lens cover |
-| Radios | Wi-Fi state, Bluetooth |
+| Radios | Wi-Fi state, Bluetooth: the line to the radio, `internal/bt` does the rest |
 | Vibration | Short pulses |
 
 Two things fulfil the contract:
@@ -101,7 +101,30 @@ For the Linux and Echo routes, and the PC image:
 - Settings are written rarely, only when they change. Old flash storage is often near the end of its life.
 - Where storage is badly worn, the whole system runs from memory.
 - Wi-Fi reconnects by itself. The device restarts if it is stuck.
+- A device that knows no network, or finds none it knows within three minutes of its start, opens one of its own (`internal/setup`).
+  Losing the Wi-Fi later opens nothing: a router that is off for an hour is no reason to let strangers choose another.
 - Any battery device needs charging limits in its profile. Old batteries kept full and warm can swell.
+
+How a device starts Igor (`base/`):
+
+- **`init`** runs from memory: a small Alpine with Wi-Fi, a firewall and nothing else. It mounts the system read-only and starts it.
+- **The system** is one image with the program and all it reads. The first and every newer one lie beside the settings, two at most.
+  **`pick`** chooses: a new one is on trial for two starts, and one that does not answer within seven minutes is given up.
+- **`takeover`** puts Igor on a device that runs anything else, from a root shell there. It changes nothing but the start-up
+  partition, of which it keeps a copy, so a device on which Igor does not run starts what it had before.
+- **`settle`** comes a minute after Igor was accepted: it writes the system into the system partition and clears what the other
+  system left. Only then is that gone.
+- What a chip needs besides is in `chips/<id>/`: `hooks` for the start, `bootset` for where its bootloader looks, `chip` for what
+  has to be saved from the unit first.
+
+**Setup and factory reset** belong to `igord -watch`, a small part that runs as root beside the program. It has the radio while the
+device's own network is open, serves the page that asks for the Wi-Fi, and lets a phone reach nothing else. It also watches the volume
+buttons and does the reset, so both work when the program does not. It tells the program what it does in `/run/igor-setup/state.json`.
+A touch screen lists the networks itself, and asks that same page for them over a socket, so there is one way in for both.
+The reset removes the settings, what Home Assistant and apps left, and the Wi-Fi. The maker's files for the radio and the sound stay, and
+so does the system: it never writes to a system or start-up partition.
+
+`install.py` does all of that over a cable, and `tools/virtual.py` rehearses it on a device that is not there.
 
 ### 3.4 Kernels
 
@@ -128,7 +151,8 @@ integration then does the work. It gives us:
 Our name and the device model appear in Home Assistant, not "ESPHome", through the protocol's project name
 field.
 
-**Why not build with ESPHome itself?** It is made for microcontrollers. On Linux we found no speaker or
+**Why not build with ESPHome itself?** On a microcontroller we do: there Igor is a component of ESPHome's firmware (`base/esp`).
+But it is made for those. On Linux we found no speaker or
 microphone support, its wake word engine is for ESP32 chips only, and its updates replace one program, not a
 system. Its device code is also GPLv3, which would then apply to ours. We use the published protocol, not that
 code.
@@ -144,9 +168,18 @@ ESPHome's connection doesn't carry everything. A companion app for Home Assistan
 - dashboards drawn on the server and sent to devices too weak to draw them
 - an overview of all devices: versions, health, battery wear
 
-The OpenIgor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
+The Igor app (`homeassistant/`) is the third of these. It lists all devices, adds new ones with their room, and
 changes any setting on many of them at once. It finds them through Home Assistant and speaks to each device's own
 settings page, with the code the device gives to Home Assistant. It also serves the panels and has their editor.
+
+**One connection, set up once.** Photos, calendars, the weather and live video are not in ESPHome's protocol. A device used to
+sign in to Home Assistant a second time for them. Now the app passes these questions on (`/line/` on port 8098), with a key it
+gives each device by itself. It lets through only what devices ask for: a short list of requests, and of all states only those of media
+players. A device that somebody signed in by hand keeps that.
+
+**Keys are nobody's work.** Home Assistant makes a device's encryption key and keeps it. When it has lost it, the device has to forget it
+too, or nobody gets in. So a device forgets its key when its owner says so: on its screen, on its page, or through the app. The app proves
+that it may ask by the cookie it has from before, by the code on the device's screen, or by a button held for five seconds.
 
 Everything basic must work without a companion: voice, clock, timers, media, sensors and updates. That is why the
 app does not take the place of ESPHome's connection: an app cannot give Home Assistant a voice satellite, a media
@@ -204,10 +237,20 @@ working. This comes after the first devices work.
 
 An update is one of two kinds, so that a change to the program doesn't mean rebuilding every device:
 
-- **Program:** OpenIgor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
+- **Program:** Igor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
   so app and devices have one version. It takes seconds, without a restart of the device.
-- **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. It is built on the
-  owner's own computer, because it holds the maker's firmware and the unit's calibration, which nobody may publish.
+- **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. Images
+  to install come with each release on GitHub. The app can carry them too, for the devices named in `homeassistant/systems.txt`. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
+  tuning, is never in them: the installer takes it from the unit itself, and there it stays.
+
+On a device with a ring of lights, `base/init` shows the start from its first moment with `igorstart ring`, in the owner's color as soon as the
+settings can be read, and `igord` goes on with the same picture until the device can answer (`internal/lights/start`). Its end moves with Igor's own sound, `sound.start`, as the splash does on a screen: who changes the times in one changes them in all three. What the ring shows before
+that is the bootloader's, which stays as it is. A maker's kernel may have a show of its own: `chips/mt8163/bootset` takes the order
+for it out of the device tree (`igorstart bootimage -without`). A new start-up system is put in by the one before it, so the new one looks
+again when it is accepted (`igorstart without`): one update is enough, and the show is gone from the start after that.
+
+Nobody has to know the difference. A device shows one version, the program's, and one button brings what it needs: the system first when that is
+newer, then the program. An update is offered only when a part called Devices in the changelog is newer than the device.
 
 Rules:
 
@@ -258,11 +301,11 @@ This is our own project, but some things took others years to get right.
 | Need | Starting point | License |
 |---|---|---|
 | Wake word models | microWakeWord models | Apache 2.0 |
-| Wake word engine in Go | The microWakeWord package TECHO5 includes | MIT |
+| Wake word engine in Go | zserge/microwakeword | MIT |
 | Echo cancellation | SpeexDSP's method | BSD |
-| Echo hardware knowledge | TECHO5, EchoLocal, echo-dot-assist | MIT |
+| Echo hardware knowledge | What others have published, see NOTICE | MIT |
 | Bootloader for older Qualcomm chips | lk2nd | MIT, BSD and GPL-2.0 parts |
-| Room pages | Our own room controls, once separated from TECHO5's code | Ours |
+| Room pages | Our own room controls | Ours |
 | Linux voice reference | Open Home Foundation's Linux Voice Assistant | Apache 2.0 |
 
 Rules for reuse: check the license first, keep the author's notice, write down where it came from, and copy
@@ -282,7 +325,7 @@ Each stage ends with something that can be shown. Don't start the next one befor
 | **6. Proof** | A third device, added by a fresh Claude session using only the skill | It works with no change to shared code |
 | **7. Open it** | Installer, website list, contribution checks | Someone else adds a device |
 | **8. Android app** | The contract, fulfilled by Android | A stock tablet works without unlocking |
-| **9. Echos** | Ring lights, several microphones, no screen | It is at least as good as TECHO5 on the same Echo |
+| **9. Echos** | Ring lights, several microphones, no screen | An Echo runs Igor and nothing else, and goes back by itself when it does not work |
 
 **Good third device:** a Samsung Galaxy Tab A 9.7 (SM-T550). Its chip is from the same family as the Vizio's,
 and lk2nd lists it. Stage 6 tests the format and the skill, not a new chip.
@@ -293,7 +336,6 @@ If stage 6 needs changes to shared code, the design is wrong somewhere. Fix that
 
 | Risk | What we do |
 |---|---|
-| Matching today's TECHO5 takes a long time | Do voice, panel and porting very well first. Leave the rest out. |
 | Voice quality is worse than expected | Test it in stage 1 with music playing, before building on it |
 | Each Linux device adds upkeep | Share kernels by chip family. A device with nobody to test it is marked "unmaintained". |
 | Someone breaks a device | Backups first, clear warnings, and a way back tested where one exists |
@@ -308,6 +350,5 @@ If stage 6 needs changes to shared code, the design is wrong somewhere. Fix that
 - [Home Assistant voice satellites](https://developers.home-assistant.io/docs/core/entity/assist-satellite)
 - [Glassworks device folders](https://github.com/GlassworksHQ/glassworks/blob/main/frames/README.md)
 - [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
-- [TECHO5](https://github.com/HuskerMinion/techo5)
 - [lk2nd's device list](https://github.com/msm8916-mainline/lk2nd/blob/main/Documentation/devices.md)
 - [postmarketOS device files](https://gitlab.postmarketos.org/postmarketOS/pmaports)

@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,15 +12,12 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/update"
 	"github.com/bruhautomation/openigor/internal/web"
 )
 
@@ -29,6 +27,7 @@ import (
 type house struct {
 	kin.House
 	Latest string    `json:"latest,omitempty"`
+	News   string    `json:"news,omitempty"` // what that brings
 	Rise   time.Time `json:"rise,omitzero"`
 	Set    time.Time `json:"set,omitzero"`
 	Zone   string    `json:"zone,omitempty"`
@@ -36,6 +35,10 @@ type house struct {
 		Port int    `json:"port,omitempty"`
 		Key  string `json:"key,omitempty"`
 	} `json:"pages"`
+	Line struct {
+		Port int    `json:"port"`
+		Key  string `json:"key"`
+	} `json:"line,omitzero"`
 }
 
 // Run looks after the devices until ctx is done.
@@ -74,10 +77,19 @@ func (p *Panel) round(ctx context.Context) {
 	}
 	wg.Wait()
 	p.mu.Lock()
+	if p.nodes == nil {
+		p.nodes = map[string]string{}
+	}
+	for i, f := range all {
+		if s := is[i]; s != nil && s.Node != "" {
+			p.nodes[s.Node] = f.ID
+		}
+	}
 	p.known = known
+	p.own(all)
 	key := p.kept.Kin
 	p.mu.Unlock()
-	h := house{Latest: p.Version}
+	h := house{}
 	h.Key = key
 	if p.Sun != nil {
 		h.Rise, h.Set, h.Zone, _ = p.Sun(ctx)
@@ -98,6 +110,11 @@ func (p *Panel) round(ctx context.Context) {
 			continue
 		}
 		to := h
+		n, more := p.next(s)
+		to.Latest = s.Version // Home Assistant is told of an update only when this device gets something from it
+		if more {
+			to.Latest, to.News = p.Version, p.brings
+		}
 		to.Peers = []kin.Peer{}
 		for _, q := range peers {
 			if q.ID != s.Node {
@@ -105,12 +122,16 @@ func (p *Panel) round(ctx context.Context) {
 			}
 		}
 		to.Pages.Port, to.Pages.Key = p.paged(s.Node)
+		if p.Pages != nil && !s.Alone {
+			to.Line.Port, to.Line.Key = PagesPort, p.Pages.Key(s.Node)
+		}
 		wg.Go(func() { p.tell(ctx, f, to) })
 		wg.Go(func() { p.agree(ctx, f, s) })
 		wg.Go(func() { p.share(ctx, f, s) })
-		if s.Update.Wants && p.newer(s) {
+		wg.Go(func() { p.tune(ctx, f, s.Sounds) })
+		if p.wished(f.ID, s.Update, more) {
 			wg.Go(func() {
-				if err := p.bring(ctx, f, s); err != nil {
+				if err := p.bring(ctx, f, n); err != nil {
 					slog.Warn("A new version could not be brought", "to", f.Name, "err", err)
 				}
 			})
@@ -137,39 +158,14 @@ func (p *Panel) tell(ctx context.Context, f Found, h house) {
 	p.mu.Unlock()
 }
 
-func (p *Panel) program(arch string) string {
-	if p.Programs == "" || arch == "" || strings.ContainsAny(arch, `/\.`) {
-		return ""
-	}
-	at := filepath.Join(p.Programs, "program-"+arch+".igor")
-	if _, err := os.Stat(at); err != nil {
-		return ""
-	}
-	return at
-}
-
-func (p *Panel) newer(s *web.State) bool {
-	return s.Update.Can && update.Newer(p.Version, s.Version) && p.program(s.Update.Arch) != ""
-}
-
 // fresh says what there is to say about its version.
 func (p *Panel) fresh(o *one) {
-	if o.Is != nil && p.newer(o.Is) {
-		o.Newer = p.Version
+	if n, ok := p.next(o.Is); ok {
+		o.Newer = n.Version
 	}
 	p.mu.Lock()
 	o.Going = p.going[o.ID]
 	p.mu.Unlock()
-}
-
-// bring sends a device the program for its kind of processor.
-func (p *Panel) bring(ctx context.Context, f Found, s *web.State) error {
-	b, err := os.ReadFile(p.program(s.Update.Arch))
-	if err != nil {
-		return errors.New("this app has no program for it")
-	}
-	sum := sha256.Sum256(b)
-	return p.send(ctx, f, strings.NewReader(string(b)), int64(len(b)), hex.EncodeToString(sum[:]))
 }
 
 // send passes a new version on as it comes. What it is, the device finds out and checks.
@@ -231,20 +227,6 @@ func (p *Panel) look(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (p *Panel) renew(w http.ResponseWriter, r *http.Request) {
-	f, s, ok := p.reach(w, r)
-	if !ok {
-		return
-	}
-	if !p.newer(s) {
-		http.Error(w, "There is nothing newer for it.", http.StatusConflict)
-		return
-	}
-	if err := p.bring(context.WithoutCancel(r.Context()), f, s); err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
-	}
-}
-
 func (p *Panel) system(w http.ResponseWriter, r *http.Request) {
 	f, s, ok := p.reach(w, r)
 	if !ok {
@@ -254,7 +236,24 @@ func (p *Panel) system(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "It takes no updates over the network yet.", http.StatusConflict)
 		return
 	}
-	if err := p.send(r.Context(), f, r.Body, r.ContentLength, ""); err != nil {
+	body, size, sum := io.Reader(r.Body), r.ContentLength, ""
+	// A small device wants to know the sum before; a whole system is too large to keep. Home Assistant passes a file on
+	// without saying how large it is, so that is found out by reading.
+	const small = 16 << 20
+	if size <= small {
+		b, err := io.ReadAll(io.LimitReader(r.Body, small+1))
+		if err != nil || size > 0 && int64(len(b)) != size {
+			http.Error(w, "It did not arrive whole.", http.StatusBadRequest)
+			return
+		}
+		if body = bytes.NewReader(b); len(b) <= small {
+			is := sha256.Sum256(b)
+			size, sum = int64(len(b)), hex.EncodeToString(is[:])
+		} else {
+			body = io.MultiReader(body, r.Body)
+		}
+	}
+	if err := p.send(r.Context(), f, body, size, sum); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/settings"
 	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/openigor/internal/web"
 )
 
 const (
@@ -108,11 +109,25 @@ func (g *igor) buttons(events map[string]*esphome.Event) {
 		g.act(p.does(b, kind))
 	}
 	timer := time.NewTimer(time.Hour)
+	held := map[string]*time.Timer{}
 	for {
 		select {
 		case <-g.ctx.Done():
 			return
 		case k := <-g.dev.Keys:
+			if t := held[k.Name]; t != nil {
+				t.Stop()
+				delete(held, k.Name)
+			}
+			if k.Down && g.web.Press != nil && g.web.Press.Waiting() { // it was asked whose it is; held long enough, that is the answer
+				hushed[k.Name] = true
+				held[k.Name] = time.AfterFunc(web.Held, func() {
+					if g.web.Press.Pressed() {
+						_ = g.forget()
+					}
+				})
+				continue
+			}
 			// While something rings, any button is the one that stops it.
 			if k.Down {
 				if hushed[k.Name] = g.ringing.Load(); hushed[k.Name] {
@@ -169,8 +184,8 @@ func (g *igor) actOn(what string) {
 	case "mute":
 		_ = g.set.Set("voice.mute", !g.set.Is("voice.mute"))
 	case "volume-up", "volume-down":
-		by := map[string]float64{"volume-up": 5, "volume-down": -5}[what]
-		_ = g.set.Set("sound.level", min(max(g.set.Num("sound.level")+by, 0), 100))
+		_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, what == "volume-up"))
+		g.chime("sound.step")
 	case "play":
 		g.mu.Lock()
 		to := "pause"
@@ -188,7 +203,7 @@ func (g *igor) actOn(what string) {
 			}
 		}()
 	case "restart":
-		g.again()
+		g.restart()
 	}
 }
 

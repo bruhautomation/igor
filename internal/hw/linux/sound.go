@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"os"
 	"sync"
@@ -23,6 +24,8 @@ type pcm struct {
 	f     *os.File
 	size  int // the driver's buffer, in frames
 	frame int // bytes in one
+
+	constant bool // it does not stop when it runs dry
 }
 
 // The kernel's structures have numbers as wide as the processor's.
@@ -120,7 +123,19 @@ func openPCM(path string, w Wire) (*pcm, error) {
 	putWord(at(2), bound)                                                 // start_threshold: we start it ourselves
 	putWord(at(3), uint64(p.size))                                        // stop_threshold
 	putWord(at(6), bound)                                                 // boundary
-	if err := ctl(p.f, iowr('A', 0x13, uintptr(swParamsSize)), unsafe.Pointer(&sw[0])); err != nil {
+	setup := func() error { return ctl(p.f, iowr('A', 0x13, uintptr(swParamsSize)), unsafe.Pointer(&sw[0])) }
+	if w.Constant { // it goes on when nothing comes in time, and the driver fills in silence
+		putWord(at(3), bound)
+		putWord(at(5), bound) // silence_size: all that is not written
+		if p.constant = setup() == nil; !p.constant {
+			putWord(at(3), uint64(p.size))
+			putWord(at(5), 0)
+		}
+	}
+	if p.constant {
+		return p, p.prepare()
+	}
+	if err := setup(); err != nil {
 		p.f.Close()
 		return nil, fmt.Errorf("setting up %s: %w", path, err)
 	}
@@ -135,6 +150,12 @@ func (p *pcm) delay() (int, error) {
 	var n int // as wide as the kernel's
 	err := ctl(p.f, 2<<30|uintptr(word)<<16|'A'<<8|0x21, unsafe.Pointer(&n))
 	return n, err
+}
+
+// skip leaves out frames that should have been heard already.
+func (p *pcm) skip(frames int) error {
+	n := uint(frames)
+	return ctl(p.f, 1<<30|uintptr(word)<<16|'A'<<8|0x49, unsafe.Pointer(&n))
 }
 
 type xfer struct {
@@ -201,6 +222,29 @@ type speaker struct {
 	going           bool
 	at              time.Time
 	turned          time.Time
+	dry             int // how often nothing had come in time
+	jack            *Jack
+}
+
+// Constant says that it wants silence too. Some amplifiers are set up anew each time sound begins, which takes
+// longer than a short sound.
+func (s *speaker) Constant() bool { return s.wire.Constant }
+
+// Late is how often sound came too late.
+func (s *speaker) Late() int { s.mu.Lock(); defer s.mu.Unlock(); return s.dry }
+
+// catchUp goes on after sound came too late, without the stop that would have the amplifier set up anew. behind is
+// how many frames of silence were heard in its place.
+func (s *speaker) catchUp(behind, piece int) (int, error) {
+	if s.dry++; s.dry == 1 || s.dry%50 == 0 {
+		slog.Info("Sound came late", "ms", behind*1000/s.wire.Rate, "times", s.dry)
+	}
+	if err := s.p.skip(behind); err != nil {
+		return 0, err
+	}
+	pad := make([]byte, max(s.queue-2*piece, piece)*s.p.frame)
+	_, err := s.p.write(pad)
+	return len(pad) / s.p.frame, err
 }
 
 // OpenSpeaker plays on a sound card's output. With no card there the sound is taken at the same pace
@@ -269,8 +313,12 @@ func (s *speaker) pack(b []int16) []byte {
 
 // began turns what must wait until sound runs, as an amplifier that would click.
 func (s *speaker) began() {
-	if len(s.playing) > 0 {
-		go turn(s.vol.Card, s.playing)
+	knobs := s.playing
+	if s.jack != nil && s.jack.In() {
+		knobs = s.jack.Plugged
+	}
+	if len(knobs) > 0 {
+		go turn(s.vol.Card, knobs)
 	}
 }
 
@@ -300,6 +348,9 @@ func (s *speaker) Write(b []int16) (time.Time, error) {
 	waits := 0
 	for s.going {
 		q, err := s.p.delay()
+		if err == nil && q < 0 && s.p.constant {
+			q, err = s.catchUp(-q, piece)
+		}
 		if late = err != nil; late || q <= s.queue-piece {
 			waits = q
 			break

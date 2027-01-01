@@ -127,3 +127,50 @@ func TestRun(t *testing.T) {
 		t.Error("they stay on after the end")
 	}
 }
+
+// The start goes on until the device is ready, ends by itself, and gives way to whatever there is to say.
+func TestStart(t *testing.T) {
+	color := [3]uint8{14, 240, 120}
+	now := time.Now()
+	begin := func(ago time.Duration) (*Lights, State) {
+		l := &Lights{}
+		l.Setup()
+		l.Start(now.Add(-ago))
+		s := dressed("steady", color)
+		return l, s
+	}
+	l, s := begin(20 * time.Second)
+	if f := l.starting(now, s, false, 12); lit(f) < 10 {
+		t.Errorf("after 20 s it shows %v", f)
+	}
+	l.ready = now
+	if f := l.starting(now.Add(1400*time.Millisecond), s, false, 12); lit(f) != 12 {
+		t.Errorf("when it is ready it shows %v", f)
+	}
+	if l.starting(now.Add(3*time.Second), s, false, 12) != nil || l.starting(now, s, false, 12) != nil {
+		t.Error("it does not end, or begins again")
+	}
+	for what, change := range map[string]func(*State){
+		"a conversation":      func(s *State) { s.Phase = voice.Listening },
+		"an alarm":            func(s *State) { s.Ringing = true },
+		"microphones off":     func(s *State) { s.Muted = true },
+		"lights that are off": func(s *State) { s.Bright = 0 },
+	} {
+		l, s := begin(20 * time.Second)
+		change(&s)
+		if l.starting(now, s, false, 12) != nil {
+			t.Errorf("%s: it still shows the start", what)
+		}
+	}
+	if l, s := begin(20 * time.Second); l.starting(now, s, true, 12) != nil {
+		t.Error("it hides the volume")
+	}
+	if l, s := begin(76 * time.Second); lit(l.starting(now, s, false, 12)) == 0 || l.starting(now.Add(3*time.Second), s, false, 12) != nil {
+		t.Error("nothing gets ready, and it does not end")
+	}
+	l = &Lights{}
+	l.Setup()
+	if l.starting(now, s, false, 12) != nil {
+		t.Error("a program that begins anew shows a start")
+	}
+}

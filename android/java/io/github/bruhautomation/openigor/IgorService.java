@@ -109,7 +109,7 @@ public final class IgorService extends Service {
         PendingIntent mute = PendingIntent.getService(this, 2, new Intent(this, IgorService.class).setAction(MUTE), flag());
         PendingIntent set = PendingIntent.getActivity(this, 3, new Intent(this, SetupActivity.class), flag());
         Notification.Builder b = builder(this, STAYS, "Running", NotificationManager.IMPORTANCE_LOW)
-            .setContentTitle(!mic ? "OpenIgor cannot listen" : off ? "The microphone is off" : "OpenIgor is listening for its wake word")
+            .setContentTitle(!mic ? "Igor cannot listen" : off ? "The microphone is off" : "Igor is listening for its wake word")
             .setContentText(!mic ? "It may not use the microphone" : null)
             .setOngoing(true).setShowWhen(false);
         if (mic) b.addAction(new Notification.Action.Builder(null, off ? "Microphone on" : "Microphone off", mute).build());
@@ -121,7 +121,7 @@ public final class IgorService extends Service {
     /** Asks for a tap, where Android lets the app do no more after a restart. */
     static void invite(Context c) {
         Notification n = builder(c, CALLS, "After a restart", NotificationManager.IMPORTANCE_HIGH)
-            .setContentTitle("Tap to start OpenIgor").setContentText("It could not open by itself.").setAutoCancel(true).build();
+            .setContentTitle("Tap to start Igor").setContentText("It could not open by itself.").setAutoCancel(true).build();
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).notify(2, n);
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests a running OpenIgor device over the network and writes down the results.
+"""Tests a running Igor device over the network and writes down the results.
 
 selftest.py --at <address> --key <file with the web key> --device devices/<id> [--quiet-hours] [--no-questions]
 """
@@ -138,7 +138,7 @@ p = os.path.join(out, now + '.md'); n = 2
 while os.path.exists(p):
     p = os.path.join(out, f'{now}-{n}.md'); n += 1
 with open(p, 'w', encoding='utf-8', newline='\n') as f:
-    f.write(f"# Test on {now}\n\nOpenIgor {h['version']}. {ok} passed, {bad} failed, {left} not tested.\n\n| Test | Result | How it is known |\n|---|---|---|\n")
+    f.write(f"# Test on {now}\n\nIgor {h['version']}. {ok} passed, {bad} failed, {left} not tested.\n\n| Test | Result | How it is known |\n|---|---|---|\n")
     for what, r, how in rows:
         f.write(f"| {what} | { {True: 'passed', False: '**failed**', None: 'not tested'}[r] } | {how.replace('|', '/')} |\n")
 print(f'\n{ok} passed, {bad} failed, {left} not tested. Written to {p}')

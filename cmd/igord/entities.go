@@ -13,6 +13,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 
 	"github.com/bruhautomation/openigor/internal/audio"
+	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/hw"
 	"github.com/bruhautomation/openigor/internal/ui"
 )
@@ -26,6 +27,9 @@ func (g *igor) entities() error {
 	}
 	g.house.Info = esphome.Info{Name: g.id.Node, FriendlyName: name, MACAddress: g.id.MAC, Manufacturer: "OpenIgor", Model: d.Maker + " " + d.Model,
 		Version: Version, SuggestedArea: g.set.Str("device.room"), ProjectName: "OpenIgor." + d.ID, WebserverPort: uint16(web)}
+	if d.Bluetooth != nil && g.set.Is("bluetooth.lend") {
+		g.house.Info.BluetoothFeatures = ha.RadioCan
+	}
 	if g.ears != nil {
 		// Replies come as addresses, not as sound over the line: those the mixer fetches itself.
 		g.house.Info.VoiceFeatures = esphome.FeatureVoiceAssistant | esphome.FeatureAPIAudio | esphome.FeatureTimers | esphome.FeatureAnnounce | esphome.FeatureStartConversation
@@ -55,7 +59,7 @@ func (g *igor) entities() error {
 	g.say["settings_code"].Set(g.web.Code())
 	num("wifi_signal", "Wifi signal", "mdi:wifi", "dBm", "signal_strength", 0, diag)
 	num("processor_temperature", "Processor temperature", "mdi:thermometer", "°C", "temperature", 0, diag)
-	button("restart", "Restart", "mdi:restart", g.again, esphome.CategoryConfig)
+	button("restart", "Restart", "mdi:restart", g.restart, esphome.CategoryConfig)
 	ents = append(ents, g.updateEntity(&esphome.Update{Base: base("firmware", "Firmware", "mdi:package-up", esphome.CategoryConfig)}))
 
 	text("last_heard", "Last heard", "mdi:ear-hearing")
@@ -66,6 +70,17 @@ func (g *igor) entities() error {
 	g.say["next_timer"].Set("None")
 	if d.Light != nil {
 		num("lux", "Lux", "mdi:brightness-5", "lx", "illuminance", 0)
+	}
+	if d.Jack != nil {
+		g.jack = &esphome.BinarySensor{Base: base("headphone_jack", "Headphone jack", "mdi:headphones"), DeviceClass: "plug"}
+		g.jack.Set(d.Jack())
+		ents = append(ents, g.jack)
+	}
+	if d.Near != nil {
+		num("proximity", "Proximity", "mdi:hand-wave-outline", "", "", 0)
+		g.near = &esphome.BinarySensor{Base: base("something_close", "Something close", "mdi:hand-wave"), DeviceClass: "occupancy"}
+		g.near.Set(false)
+		ents = append(ents, g.near)
 	}
 	if d.Power != nil {
 		num("battery", "Battery", "", "%", "battery", 0, diag)
@@ -117,7 +132,13 @@ func (g *igor) entities() error {
 			})
 		}}
 		g.screen.Set(true)
-		ents = append(ents, g.screen, &esphome.Camera{Base: esphome.Base{ObjectID: "screen", Name: "Screen", Icon: "mdi:monitor", DisabledByDefault: true, Category: diag}, Image: func() ([]byte, error) {
+		ents = append(ents, g.screen)
+	}
+	// Home Assistant knows one camera for a device: its own when it has one, or else its screen.
+	if g.dev.Camera != nil {
+		ents = append(ents, &esphome.Camera{Base: base("camera", "Camera", "mdi:camera"), Image: g.picture})
+	} else if g.shell != nil {
+		ents = append(ents, &esphome.Camera{Base: esphome.Base{ObjectID: "screen", Name: "Screen", Icon: "mdi:monitor", DisabledByDefault: true, Category: diag}, Image: func() ([]byte, error) {
 			m := g.shell.Shot()
 			if m == nil {
 				return nil, errors.New("no picture")
@@ -126,10 +147,12 @@ func (g *igor) entities() error {
 			err := jpeg.Encode(&b, m, &jpeg.Options{Quality: 85})
 			return b.Bytes(), err
 		}})
+	}
+	if g.shell != nil {
 		button("slideshow_screensaver_show", "Show screensaver", "mdi:play-box", func() { g.post((*ui.Shell).Saver) })
 		button("slideshow_screensaver_hide", "Hide screensaver", "mdi:close-box", func() { g.post((*ui.Shell).Wake) })
 		err := g.house.Ents.AddActions(
-			&esphome.Action{Name: "show_page", Description: "Turns the screen to a page: home, weather, room or settings.", Args: []esphome.Arg{{Name: "page"}}, Run: func(c esphome.Call) (any, error) {
+			&esphome.Action{Name: "show_page", Description: "Turns the screen to a page: home, weather, calendar, room or settings.", Args: []esphome.Arg{{Name: "page"}}, Run: func(c esphome.Call) (any, error) {
 				p := strings.ToLower(strings.TrimSpace(c.String("page")))
 				g.post(func(s *ui.Shell) {
 					if p == "settings" {
@@ -143,6 +166,7 @@ func (g *igor) entities() error {
 			&esphome.Action{Name: "show_message", Description: "Shows a short message on the screen.", Args: []esphome.Arg{{Name: "message"}}, Run: func(c esphome.Call) (any, error) {
 				m := c.String("message")
 				g.post(func(s *ui.Shell) { s.Wake(); s.Say("info", m) })
+				g.chime("sound.note")
 				return nil, nil
 			}})
 		if err != nil {
@@ -199,9 +223,9 @@ func (g *igor) player_(c esphome.MediaCommand) {
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_UNMUTE:
 			g.mute(false)
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_UP:
-			_ = g.set.Set("sound.level", min(g.set.Num("sound.level")+5, 100))
+			_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, true))
 		case api.MediaPlayerCommand_MEDIA_PLAYER_COMMAND_VOLUME_DOWN:
-			_ = g.set.Set("sound.level", max(g.set.Num("sound.level")-5, 0))
+			_ = g.set.Set("sound.level", g.set.Nudge(g.set.Num("sound.level"), 5, false))
 		}
 	}
 }

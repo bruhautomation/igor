@@ -1,5 +1,4 @@
-# Amazon Echo Dot, 2nd generation (2016). Most of these facts were found by the TECHO5 project (MIT License),
-# github.com/HuskerMinion/techo5
+# Amazon Echo Dot, 2nd generation (2016).
 format: 1
 id: amazon-biscuit
 name: Echo Dot 2nd generation
@@ -53,6 +52,20 @@ speaker:
     - { name: HP Driver Gain Volume, value: 6 }        # 0 dB; more than 12 is too much
   once_playing:
     - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }   # it clicks, and hisses when idle
+  jack:                            # reported by the maker's own sound settings, nobody has listened yet
+    state: /sys/class/switch/h2w/state
+    plugged:
+      - { name: Ext_Speaker_Amp_Switch, value: "Off" }
+      - { name: Ignore Ramp Up, value: "On" }
+      - { name: HP Driver Gain Volume, value: 11 }
+      - { name: Audio_DacMux_Setting, value: "On" }
+      - { name: Right Channel Only, value: "Off" }
+    unplugged:
+      - { name: Audio_DacMux_Setting, value: "Off" }
+      - { name: Right Channel Only, value: "On" }
+      - { name: Ignore Ramp Up, value: "Off" }
+      - { name: HP Driver Gain Volume, value: 6 }
+      - { name: Ext_Speaker_Amp_Switch, value: "On", wait_ms: 60 }
 microphone:
   known_by: measured
   driver: alsa
@@ -114,10 +127,14 @@ mute:                              # the button cuts the microphones by itself, 
     - { file: /sys/devices/soc/10010000.keypad/amz_privacy/shutdown_dialog_state, value: "0" }
 never_read:
   - /sys/devices/soc/10010000.keypad/amz_privacy/power_button_state   # restarts the device
-sensors:                           # it has a light sensor, one of two kinds; no driver here for it yet
+sensors:
+  light: { driver: file, path: "/sys/bus/i2c/devices/0-0029/iio:device0/calibrated_lux" }   # with the factory's own calibration, in steps of 9 when it is dark
+  or_light: [/sys/bus/i2c/devices/0-0039/als_lux]   # units with the other sensor
   names: { mtktscpu: Processor, mtktswmt: Wi-Fi chip, mtktspmic: Power supply, tmp103: Circuit board, mtkts1: "-", mtkts2: "-", mtkts3: "-", mtkts4: "-", mtkts5: "-" }
 vibration: none
 camera: none
+
+bluetooth: { driver: file, path: /dev/stpbt, address: /proc/idme/bt_mac_addr }
 
 wifi:
   known_by: measured

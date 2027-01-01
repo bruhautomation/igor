@@ -79,7 +79,7 @@ final class Igor: Hardware {
     /* what the program asks, on threads of its lines */
 
     func hello() -> [String: Any] {
-        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": senses.model, "screen": size,
+        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": senses.model, "short": senses.model.hasPrefix("iPhone") ? "iPhone" : "iPad", "screen": size,
          "has": senses.has + ["speaker", "mic", "announce"], "buttons": [String]()]
     }
 

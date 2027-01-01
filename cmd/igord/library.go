@@ -26,7 +26,7 @@ var library struct {
 	over chan struct{}
 }
 
-// OpenIgorStart runs OpenIgor until OpenIgorStop. at is where the app listens, a path; state is the folder for
+// OpenIgorStart runs Igor until OpenIgorStop. at is where the app listens, a path; state is the folder for
 // settings, models the one with the wake words, and zone the clock's zone, such as Europe/Paris. When it ends
 // by itself, because the app closed its line or a person asked for that, it begins anew.
 //
@@ -51,7 +51,7 @@ func OpenIgorStart(at, state, models, zone *C.char) {
 		for wait := time.Second; ctx.Err() == nil; {
 			began := time.Now()
 			if err := run(ctx, "", a, s, m, ":8080", ":6054", ":8928", "", "", ""); err != nil {
-				slog.Error("OpenIgor could not start", "err", err)
+				slog.Error("Igor could not start", "err", err)
 			}
 			if wait = min(2*wait, 30*time.Second); time.Since(began) > time.Minute {
 				wait = time.Second

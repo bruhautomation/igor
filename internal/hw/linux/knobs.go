@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -14,6 +16,7 @@ import (
 type Knob struct {
 	Name     string `yaml:"name"`
 	Value    any    `yaml:"value"`
+	From     string `yaml:"from"`        // a file with the bytes, for what is each unit's own or its maker's
 	Wait     int    `yaml:"wait_ms"`     // before it
 	Twice    bool   `yaml:"twice"`       // the other way first: some chips are only told of a change
 	Optional bool   `yaml:"if_there_is"` // not every kernel has it
@@ -21,6 +24,12 @@ type Knob struct {
 
 // Check finds a value that no control takes.
 func (k Knob) Check() error {
+	if k.From != "" {
+		if k.Value != nil {
+			return fmt.Errorf("%q: a value and a file to take it from", k.Name)
+		}
+		k.Value = 0
+	}
 	switch v := k.Value.(type) {
 	case int, bool, string:
 	case []any:
@@ -65,7 +74,34 @@ func element(name string, size int) []byte {
 	return b
 }
 
+// bytesIn reads numbers from 0 to 255 with spaces between them.
+func bytesIn(file string) ([]any, error) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	var out []any
+	for _, w := range strings.Fields(string(b)) {
+		n, err := strconv.ParseUint(w, 10, 8)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, int(n))
+	}
+	if len(out) == 0 || len(out) > 512 {
+		return nil, fmt.Errorf("%d bytes in %s", len(out), file)
+	}
+	return out, nil
+}
+
 func (k Knob) turn(f *os.File) error {
+	if k.From != "" {
+		v, err := bytesIn(k.From)
+		if err != nil {
+			return fmt.Errorf("%q: %w", k.Name, err)
+		}
+		k.Value = v
+	}
 	b := element(k.Name, elemSize) // id (64 bytes), a flag, 128 numbers, reserved
 	at := b[72:]
 	set := func() error {

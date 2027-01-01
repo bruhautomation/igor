@@ -209,8 +209,8 @@ func (l *look) tile(on *image.RGBA, b box, r float64, picked bool) {
 
 // tapped is a finger on something that only takes a tap.
 func (s *Surface) tapped(do func()) *finger {
-	s.Click(1)
-	return &finger{tap: do, up: func() { s.Click(.35) }}
+	s.Click(Tap, 1)
+	return &finger{tap: do, up: func() { s.Lift() }}
 }
 
 func (s *Surface) alight(id string) bool {
@@ -505,7 +505,7 @@ func (p *sheet) step(s *Surface, _ float64) bool {
 func (s *Surface) start() {
 	c := s.count
 	c.done, c.till = true, s.now+doneFor
-	s.Click(1)
+	s.Click(Tap, 1)
 	s.press(c.e)
 }
 

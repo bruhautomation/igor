@@ -1,0 +1,54 @@
+# Lenovo Smart Display 8 (2018), once a Google Assistant display. Nobody has run Igor on one yet. What is here comes from people who put
+# Android on it: see notes.md.
+format: 1
+id: lenovo-sd-8501f
+name: Smart Display 8
+maker: Lenovo
+model: SD-8501F
+known_as: unknown                  # what it calls itself is to be read from the first one
+seen_as:
+  product: [amber]
+  label: [SD-8501F]
+not_the_same_as: [SD-X701B, SD-X501F, CD-17302F, CD-18781Y]   # the 10 inch one, Japan's, the 7 inch one, the ThinkSmart View
+chip: msm8953
+cpu: arm64
+memory_mb: unknown
+storage_gb: unknown
+
+route: linux
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write the copy taken before in Qualcomm emergency mode, then lock its verified start again
+  tested: reported
+  never: write sbl1, aboot, tz, rpm, devinfo, persist or the partition table; never lock verified start while another system is on it
+
+screen:
+  known_by: reported
+  size: [800, 1280]                # the panel is upright, the device stands on its long side
+  stands: landscape                # which of the two ways is up is to be checked
+  diagonal_in: 8
+backlight: unknown
+touch: { known_by: reported }      # Himax HX83100A
+
+speaker: { known_by: reported }
+microphone: { known_by: reported }
+sensors: unknown                   # there are ones for light, proximity and movement
+buttons:
+  known_by: reported
+  keys: { 115: volume-up, 114: volume-down }
+mute: { known_by: reported }       # a slide
+lights: none
+vibration: none
+camera: { known_by: reported }     # with a slide in front of it
+
+wifi:
+  known_by: reported
+  firmware: per-unit
+  power_saving: unknown
+  prefer: unknown
+battery: { present: false }
+storage_care: normal
+badges: []

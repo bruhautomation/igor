@@ -1,6 +1,6 @@
-# Managing OpenIgor from another app
+# Managing Igor from another app
 
-OpenIgor's app answers other apps on Home Assistant's own app network, at port 8097. Every request carries
+Igor's app answers other apps on Home Assistant's own app network, at port 8097. Every request carries
 `Authorization: Bearer <key>`; the key is the app's option `brain_key`, which the Supervisor shows to apps
 that may manage others. Bodies and answers are JSON. A refusal is `{"error": "a sentence"}`.
 
@@ -9,11 +9,12 @@ that may manage others. Bodies and answers are JSON. A refusal is `{"error": "a 
 - `GET /api/devices`: every device with `id`, `name`, `room`, `is` (its version, its settings `all` with their values and choices, `node`) and `why` when it cannot be reached.
 - `GET /api/device/{id}`: one of them, asked now.
 - `POST /api/apply` `{"devices": {"<id>": {"<setting>": value}}}`: changes settings, of many at once.
+- `GET /api/house`, `POST /api/house` `{"set": {"<setting>": value}}`: the house settings, how the owner wants every device to be; `null` lets one go. They change no device by themselves: the page marks those that differ. Use `apply` to bring one back.
 - `POST /api/name/{id}` `{"name": "Kitchen", "room": "<area id>"}`: its name and room.
 - `POST /api/find/{id}`: it chimes or lights up, to tell which one it is.
 - `POST /api/update/{id}`: brings it the version of the app. It goes on when you stop waiting.
 - `GET /api/screen/{id}`: a PNG of what its screen shows.
-- `GET /api/new`, `POST /api/add` `{"id": "…", "room": "<area id>"}`: devices waiting to be added.
+- `GET /api/new`, `POST /api/add` `{"id": "…", "room": "<area id>"}`: devices waiting to be added. 423 with `{"needs": "code"}` means that it belonged to a Home Assistant before: send the access code on its screen as `code` too. With `{"needs": "button"}` somebody holds a button on it for 5 seconds; follow `GET /api/mine/<id>` until `state` is `done`, then send `"held": true`.
 
 ## Panels
 
@@ -66,13 +67,13 @@ stands upright, in the same units. Parts drawn later are on top.
 |---|---|
 | `header` | `name`, `date: true`: the title, the date and the clock |
 | `key` | `name`, `sub`, `icon`, `main: true`, `color`, `size`, `lamp`, and one of: `run: scene.x` or `script.x`; `page: Name`; `do: verb` with `of:` (and `with:`); `set: {light.x: 40}`; `match: [lights]`. `wait: 10` counts down first |
-| `fader` | `of`: 1 to 12 of light, fan, media_player, cover, climate; `name`; `page` a tap on the name opens |
-| `dial` | `of`: one of the same; `name` |
+| `fader` | `of`: 1 to 12 of light, fan, media_player, cover, climate; `name`; `page` a tap on the name opens; `step` |
+| `dial` | `of`: one of the same; `name`; `step` |
 | `switches` | `of`: 1 to 6 of switch, input_boolean, light, fan; `names` |
-| `blind` | `of`: a cover |
+| `blind` | `of`: a cover; `step` |
 | `slide` | `of`: a lock or an alarm: slid, so that it is not done by accident |
 | `thermostats` | `of`: 1 to 3 climates; `names`. At least 340 by 480 |
-| `media` | `of`: one media_player; `name`. At least 340 by 170 |
+| `media` | `of`: one media_player; `name`; `step`. At least 340 by 170 |
 | `weather` | `of`: a weather; `days`: 0 to 7. At least 260 by 170 |
 | `calendar` | `of`: 1 to 8 calendars; `names`; `days`: 1 to 31. At least 260 by 170 |
 | `cameras` | `of`: 1 to 8 cameras; `names` |
@@ -83,6 +84,7 @@ stands upright, in the same units. Parts drawn later are on top.
 | `box`, `circle`, `arc`, `line` | shapes: `round`, `look: raised` or `sunk`, `wide`, `color` |
 
 `do` is one of toggle, on, off, play_pause, next, previous, stop, volume_up, volume_down, source, open, close,
-press, lock, arm, send. Any part can have `when: {any: [entities]}` or `when: {none: [entities]}`: it shows
+press, lock, arm, send. `step` is `dynamic` (10 percent under a quick finger, 5, and 1 under a slow one or below 10), or 1, 5, 10, 20, 25 or 50: the percent a control goes in, also for a key with `do: volume_up` or
+`volume_down`. Without it, the screen's own setting `touch.step` holds. Any part can have `when: {any: [entities]}` or `when: {none: [entities]}`: it shows
 while one of them is on, or while none is. Colors are names (text, quiet, accent, main, key, plate, hole,
 good, bad, heat, cool) or `"#rrggbb"`.

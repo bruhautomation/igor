@@ -54,10 +54,14 @@ type Engine struct {
 	Sat   *esphome.VoiceSatellite
 	Full  func(url string) string // makes one of Home Assistant's own addresses whole
 	Tell  func(State)
-	Alarm func() bool // whether a timer rings now
-	Quiet func()      // stops it
+	Alarm func() bool        // whether a timer rings now
+	Quiet func()             // stops it
+	Chime func(key string)   // plays the sound that was chosen for a moment, by its setting
+	Intro func() (done bool) // plays the owner's own sound before an announcement; false when it is to be Home Assistant's
 
-	Tap   func([]int16)                   // gets what the microphone hears, 20 ms at a time, without the speaker's own sound
+	// Tap gets what the microphone hears, 20 ms at a time: without the speaker's own sound, and as it was;
+	// and how loud the speaker was then with anything but music.
+	Tap   func(s, raw []int16, played float64)
 	Taken func() bool                     // somebody talks through the device: no wake word now
 	Rival func(score float64) <-chan bool // asks the other devices who answers; nil when there is nobody to ask
 	Mine  func(said string) bool          // takes what was said for itself: Home Assistant is told to stop
@@ -79,6 +83,7 @@ type Engine struct {
 	halt   *ear
 	remake bool
 	level  float64
+	voice  vivid
 	erle   float64
 	said   func() // what to do once the reply was heard
 	last   string
@@ -155,6 +160,9 @@ func (e *Engine) Phrase() string {
 func (e *Engine) State() State   { e.mu.Lock(); defer e.mu.Unlock(); return e.is }
 func (e *Engine) Level() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.level }
 
+// Voice is how strongly somebody speaks now, 0 to 1, whatever the microphone is like.
+func (e *Engine) Voice() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.voice.now }
+
 // Health is what the listening costs and how well the echo goes, for the about page.
 func (e *Engine) Health() (share, echo float64, best map[string]float64) {
 	e.mu.Lock()
@@ -219,7 +227,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		next = end.Add(n * time.Second / hw.MicRate)
 		if e.Set.Is("voice.mute") {
 			e.mu.Lock()
-			e.level = 0
+			e.level, e.voice.now = 0, 0
 			e.mu.Unlock()
 			continue
 		}
@@ -241,10 +249,11 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		loudness.add(math.Sqrt(sum / n))
 		loud := min(math.Sqrt(sum/n)/4000, 1)
 		if e.Tap != nil {
-			e.Tap(in)
+			e.Tap(in, b, e.Mix.Said(end))
 		}
 		e.mu.Lock()
 		e.level += (loud - e.level) * .4
+		e.voice.hear(math.Sqrt(sum / n))
 		if e.remake {
 			e.remake, e.ears = false, nil
 			for _, w := range e.words {
@@ -420,11 +429,17 @@ func (e *Engine) start(phrase string, follow bool) {
 	e.mu.Unlock()
 	tell()
 	if e.chimes() {
-		e.Mix.Effect(audio.Heard)
+		e.chime("sound.heard")
 	}
 	if err := e.Sat.StartTurn(phrase, &api.VoiceAssistantAudioSettings{NoiseSuppressionLevel: 2, AutoGain: 15, VolumeMultiplier: 1}); err != nil {
 		slog.Warn("A turn could not begin", "err", err)
 		e.fail("No connection to Home Assistant")
+	}
+}
+
+func (e *Engine) chime(key string) {
+	if e.Chime != nil {
+		e.Chime(key)
 	}
 }
 
@@ -470,7 +485,7 @@ func (e *Engine) fail(why string) {
 		return
 	}
 	slog.Warn("The conversation ended", "why", why)
-	e.Mix.Effect(audio.Sorry)
+	e.chime("sound.sorry")
 	time.AfterFunc(4*time.Second, func() { e.idle(n) })
 }
 
@@ -510,7 +525,7 @@ func (e *Engine) event(ev esphome.PipelineEvent) {
 		}
 		do(e.change(func(s *State) { s.Phase, s.Heard = Thinking, ev.Data["text"] }))
 		if e.chimes() {
-			do(func() { e.Mix.Effect(audio.Done) })
+			do(func() { e.chime("sound.done") })
 		}
 	case api.VoiceAssistantEvent_VOICE_ASSISTANT_INTENT_END:
 		e.again = ev.Data["continue_conversation"] == "1"
@@ -599,7 +614,7 @@ func (e *Engine) announce(a esphome.Announce) {
 		e.mu.Unlock()
 		tell()
 		ok := true
-		if a.PreannounceMediaID != "" {
+		if a.PreannounceMediaID != "" && (e.Intro == nil || !e.Intro()) {
 			ok = e.play(a.PreannounceMediaID)
 		}
 		e.mu.Lock()

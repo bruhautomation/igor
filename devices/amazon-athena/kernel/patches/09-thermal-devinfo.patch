@@ -1,0 +1,44 @@
+diff --git a/drivers/thermal/mediatek/auxadc_thermal.c b/drivers/thermal/mediatek/auxadc_thermal.c
+index 9ee2e7283..67e96829c 100644
+--- a/drivers/thermal/mediatek/auxadc_thermal.c
++++ b/drivers/thermal/mediatek/auxadc_thermal.c
+@@ -1070,6 +1070,29 @@ static int mtk_thermal_extract_efuse_v3(struct mtk_thermal *mt, u32 *buf)
+ 	return 0;
+ }
+ 
++/* athena: devinfo calibration. Amazon's secure firmware hides the efuse
++ * from Linux (it reads as zeros), but LK copies it into /chosen as
++ * "atag,devinfo": little-endian words, a size and a tag, then the efuse.
++ * The thermal calibration is in words 101-103 of the property.
++ */
++#define ATHENA_DEVINFO_THERMAL	101
++
++static void mtk_thermal_devinfo_calibration(struct device *dev, u32 *buf)
++{
++	const __le32 *w;
++	int len;
++
++	if (!of_chosen)
++		return;
++	w = of_get_property(of_chosen, "atag,devinfo", &len);
++	if (!w || len < (ATHENA_DEVINFO_THERMAL + 3) * (int)sizeof(u32))
++		return;
++	buf[0] = le32_to_cpu(w[ATHENA_DEVINFO_THERMAL]);
++	buf[1] = le32_to_cpu(w[ATHENA_DEVINFO_THERMAL + 1]);
++	buf[2] = le32_to_cpu(w[ATHENA_DEVINFO_THERMAL + 2]);
++	dev_info(dev, "efuse reads as zeros, using the bootloader's devinfo copy\n");
++}
++
+ static int mtk_thermal_get_calibration_data(struct device *dev,
+ 					    struct mtk_thermal *mt)
+ {
+@@ -1106,6 +1129,9 @@ static int mtk_thermal_get_calibration_data(struct device *dev,
+ 		goto out;
+ 	}
+ 
++	if (!buf[0] && !buf[1] && !buf[2])
++		mtk_thermal_devinfo_calibration(dev, buf);
++
+ 	switch (mt->conf->version) {
+ 	case MTK_THERMAL_V1:
+ 		ret = mtk_thermal_extract_efuse_v1(mt, buf);

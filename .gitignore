@@ -6,3 +6,6 @@
 *.new
 .DS_Store
 homeassistant/programs/
+backups/
+__pycache__/
+.claude/worktrees/

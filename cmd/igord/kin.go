@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/lights"
 	"github.com/bruhautomation/openigor/internal/settings"
@@ -40,15 +39,7 @@ func (g *igor) family(state, at string) {
 		}
 		return map[string]kin.Answer{"ask": kin.Ask, "auto": kin.AtOnce, "off": kin.Never}[g.set.Str("intercom.answer")]
 	}
-	k.Call.Voice = func(read func([]float32) (int, error), over func()) {
-		s, err := audio.Live(read)
-		if err != nil {
-			slog.Error("The call has no sound", "err", err)
-			over()
-			return
-		}
-		g.mix.Talker(s, func(bool) { over() })
-	}
+	k.Call.Voice = func(next func([]float32) bool, over func()) { g.mix.Talker(next, func(bool) { over() }) }
 	g.ears.Tap = k.Call.Say
 	g.ears.Mine = func(said string) bool {
 		if !g.set.Is("intercom.words") {
@@ -92,20 +83,18 @@ func (g *igor) others() {
 // called is told how the intercom goes.
 func (g *igor) called(c kin.CallState) {
 	g.hurry()
-	chime := !(g.set.Is("night.quiet") && g.set.Night(time.Now()))
+	g.mix.Hush(c.Phase == kin.Telling) // whatever plays here would be heard everywhere; a voice hushes it by itself
 	switch c.Phase {
 	case kin.Ringing:
-		g.mix.Alarm(audio.Call)
-	case kin.Hearing, kin.Talking:
+		g.mix.Alarm(g.sound("sound.call"))
+	case kin.Hearing, kin.Talking, kin.Telling: // for the one who speaks to all it says: now
 		g.mix.Alarm(nil)
-		if chime && !c.Deaf {
-			g.mix.Effect(audio.Heard)
+		if !c.Deaf {
+			g.chime("sound.open")
 		}
 	case kin.Off:
 		g.mix.Alarm(nil)
-		if chime {
-			g.mix.Effect(audio.Done)
-		}
+		g.chime("sound.close")
 	}
 	g.shine(func(l *lights.State) {
 		l.Ringing = c.Phase == kin.Ringing || g.ringing.Load()
@@ -160,7 +149,7 @@ func (g *igor) call(what, who string) {
 
 func (g *igor) sorry(why string) {
 	slog.Info("The intercom did not begin", "why", why)
-	g.mix.Effect(audio.Sorry)
+	g.chime("sound.sorry")
 	g.post(func(s *ui.Shell) { s.Say("call", why) })
 }
 
@@ -185,6 +174,7 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 	var h struct {
 		kin.House
 		Latest string    `json:"latest"` // the newest version there is
+		News   string    `json:"news"`   // and what it brings
 		Rise   time.Time `json:"rise"`
 		Set    time.Time `json:"set"`
 		Zone   string    `json:"zone"`
@@ -192,6 +182,10 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 			Port int    `json:"port"`
 			Key  string `json:"key"`
 		} `json:"pages"` // the panel it is to show
+		Line *struct {
+			Port int    `json:"port"`
+			Key  string `json:"key"`
+		} `json:"line"` // where the app passes on what is asked of Home Assistant; nil from an app that does not
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 100000)).Decode(&h); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -200,7 +194,7 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 	if err := g.kin.Told(h.House); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	}
-	g.renew.told(h.Latest)
+	g.renew.told(h.Latest, h.News)
 	g.zoned(h.Zone)
 	if !h.Rise.IsZero() && !h.Set.IsZero() {
 		minute := func(t time.Time) float64 { t = t.In(time.Local); return float64(t.Hour()*60 + t.Minute()) }
@@ -208,5 +202,14 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := g.paneled(r, h.Pages.Port, h.Pages.Key); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+	}
+	if h.Line != nil {
+		at, err := doorOf(r, h.Line.Port, h.Line.Key)
+		if err == nil {
+			err = g.line.Given("http://"+at+"/line", h.Line.Key)
+		}
+		if err != nil {
+			slog.Warn("The app's line to Home Assistant could not be kept", "err", err)
+		}
 	}
 }

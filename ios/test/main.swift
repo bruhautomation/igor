@@ -37,7 +37,7 @@ final class Pretend: Hardware {
     }
 
     func hello() -> [String: Any] {
-        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": "iPad0,0", "screen": [w, h], "has": ["motion", "battery", "mic", "speaker", "announce"], "buttons": [String]()]
+        ["hello": Door.version, "id": "ios", "maker": "Apple", "model": "iPad0,0", "short": "iPad", "screen": [w, h], "has": ["motion", "battery", "mic", "speaker", "announce"], "buttons": [String]()]
     }
     func standing() -> [String: Any] {
         ["pull": [0.0, 1.0, 0.0], "battery": ["percent": 80, "plugged": true, "charging": false] as [String: Any], "muted": false,

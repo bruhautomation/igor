@@ -1,0 +1,37 @@
+# Sourced by the first program, on the maker's 3.18 kernel: early before storage is used, late once it is there.
+early() {
+  # The bootloader starts this partition only when told so, and forgets most messages when it reads them. One of
+  # them it keeps, in the version named here; others stop at that one. An empty message starts Fire OS.
+  M=$(part misc); W=boot-recovery
+  head -c 2097152 $(part expdb) | tr '\000' '\n' | grep -qF "2.0.0-g7673aa2" && W=boot-fastboot
+  [ "$(head -c 32 $M | tr -cd 'a-z-')" = $W ] || { { printf $W; head -c 32 /dev/zero; } | head -c 32 | dd of=$M bs=32 count=1 conv=notrunc 2>/dev/null; sync; }
+  printf 'null 0:0 666\nzero 0:0 666\nfull 0:0 666\nrandom 0:0 666\nurandom 0:0 666\ntty 0:0 666\nptmx 0:0 666\n' > /etc/mdev.conf
+}
+# This kernel's own way to be a serial port, on USB.
+gadget() {
+  G=/sys/class/android_usb/android0; echo 1 > /sys/devices/platform/mt_usb/cmode 2>/dev/null
+  echo 0 > $G/enable; echo 18d1 > $G/idVendor; echo 4ee7 > $G/idProduct; echo 02 > $G/bDeviceClass
+  echo Igor > $G/iManufacturer; echo "$NAME" > $G/iProduct; unit; printf '%s' "$SN" > $G/iSerial
+  echo 1 > $G/f_acm/instances; echo acm > $G/functions; echo 1 > $G/enable
+}
+# The radio's software and the speaker's filter are the maker's: taken once from the Fire OS on this very unit.
+collect() {
+  F=/data/firmware; mount -o remount,rw /data; mkdir -p $F /mnt
+  for p in system_b system_a; do
+    mount -t ext4 -o ro,noload $(part $p) /mnt 2>/dev/null || continue
+    for t in /mnt/system /mnt; do for d in $t/vendor/firmware $t/etc/firmware; do
+      [ -s $d/WIFI_RAM_CODE_8163 ] && [ -s $d/WMT_SOC.cfg ] || continue
+      cp $d/*_hdr.bin $d/WMT_SOC.cfg $F/ && cp $d/WIFI_RAM_CODE_8163 $F/new && { [ ! -s $t/etc/audio_device.xml ] || cp $t/etc/audio_device.xml $F/; } && sync && mv $F/new $F/WIFI_RAM_CODE_8163
+      say "the radio's software comes from $p"; break 2
+    done; done
+    umount /mnt; [ -s $F/WIFI_RAM_CODE_8163 ] && break
+  done
+  sync; mount -o remount,ro /data
+}
+late() {
+  F=/data/firmware; [ -s $F/WIFI_RAM_CODE_8163 ] || collect
+  [ -s $F/WIFI_RAM_CODE_8163 ] || { say "the radio's software is not on this unit: no Wi-Fi"; return; }
+  # The driver looks for its files in all of these, and brings the kernel down when one is missing.
+  mkdir -p /system/vendor /vendor /lib/firmware; for d in /system/vendor/firmware /vendor/firmware /etc/firmware; do ln -sfn $F $d; done; ln -sf $F/* /lib/firmware/
+  (igorstart radio $F > /run/radio.log 2>&1; say "the radio's helper ended: $(tail -1 /run/radio.log)") &
+}

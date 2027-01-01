@@ -1,13 +1,17 @@
-OpenIgor contains work by others. Their licenses are kept beside their code, and tools/build puts every
+Igor contains work by others. Their licenses are kept beside their code, and tools/build puts every
 library's license on the device, in /opt/igor/licenses.
 
 devices/vizio-xr6m10/kernel: changes to the Linux kernel and to lk2nd
   GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. The panel's driver was
   made with linux-mdss-dsi-panel-driver-generator.
 
-devices/amazon-*, chips/mt*: facts about Amazon's devices
-  Found out by the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License. The system on an Echo
-  is the one TECHO5 makes, with OpenIgor in the place of its program (base/echo/image.py).
+devices/amazon-athena/kernel: changes to the Linux kernel
+  GPL-2.0-only, like the kernel they change, and not under this repository's MIT License. Most of them come from the
+  TECHO5 project.
+
+devices/amazon-*, chips/mt*, internal/hw/linux/{camera,develop}.go: how Amazon's devices and their cameras work
+  Learned in part from the TECHO5 project, https://github.com/HuskerMinion/techo5, MIT License, Copyright (c) 2026
+  Yuri Gelfand and the TECHO5 contributors.
 
 internal/third_party/microwakeword: the wake word engine
   github.com/zserge/microwakeword by Serge Zaitsev, MIT License, with changes made by the TECHO5
@@ -32,6 +36,9 @@ internal/third_party/microwakeword: the wake word engine
     EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
     EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+rsc.io/qr, in the program: the code to scan on the setup page
+  https://github.com/rsc/qr, Copyright (c) 2009 The Go Authors. All rights reserved. BSD 3-Clause License.
 
 internal/third_party/aec: the echo canceller
   From TECHO5 (MIT License, Copyright (c) 2026 TECHO5 contributors), which ported it to Go from
@@ -67,8 +74,7 @@ internal/third_party/aec: the echo canceller
   POSSIBILITY OF SUCH DAMAGE.
 
 internal/third_party/sendspin: the encrypted connection with Music Assistant
-  From TECHO5, https://github.com/HuskerMinion/techo5, MIT License, Copyright (c) 2026 Yuri Gelfand and
-  the TECHO5 contributors. Unchanged. How internal/sendspin does the rest was learned there too.
+  From TECHO5, MIT License, Copyright (c) 2026 Yuri Gelfand and the TECHO5 contributors. Unchanged.
 
 github.com/Sendspin/sendspin-go: the clock that keeps speakers in step
   Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Unchanged, used as a library.
@@ -78,14 +84,45 @@ base/models: the wake word models okay_nabu, hey_jarvis, hey_mycroft, alexa and 
   Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
 base/models: the wake word model hey_igor
-  Trained for OpenIgor with wakesmith on computer voices only. PERSONAL, NON-COMMERCIAL USE ONLY: some of
+  Trained for Igor with wakesmith on computer voices only. PERSONAL, NON-COMMERCIAL USE ONLY: some of
   the talk it learned to ignore (the speech, dinner party and no-speech sets of microWakeWord) is under
   CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
   Voices: Piper en_US-libritts-high and en_US-libritts_r-medium (MIT), from LibriTTS and LibriTTS-R (CC BY 4.0).
   Background: MUSAN and Google FLEURS, English (CC BY 4.0); room echoes from MIT (no license is stated).
+
+base/esp, devices/nabucasa-voice-pe: Igor as firmware for microcontrollers
+  Built with ESPHome, https://github.com/esphome/esphome. Its C++ part is under the GNU General Public License 3.0
+  and its Python part under the MIT License. A firmware image made with it is under the GPL 3.0 as a whole; the
+  source is here and there.
+  The wiring in devices/nabucasa-voice-pe/firmware.yaml comes from
+  https://github.com/esphome/home-assistant-voice-pe (MIT License for its YAML), Copyright (c) Nabu Casa, Inc. The
+  build takes its component voice_kit from there. The sound processor keeps the firmware it came with: none
+  is here, and none is written.
+
+internal/audio/sounds: the sounds of the devices. All were cut, brought to the same loudness and converted.
+  tones/wake, note, pair, rising, triple, off, on and bell: Home Assistant Voice Preview Edition sounds,
+  https://github.com/esphome/home-assistant-voice-pe, Copyright (c) 2024 Clayton Charles Tapp, Creative Commons
+  Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  tones/open, close, low, ariel, carme, europa, io, rhea, tethys, salacia, titan, carbon, krypton, osmium, oxygen, beeps, drip, nudge,
+  rise, luna, phobos, ganymede, umbriel and atria: from the Android Open Source Project (frameworks/base, data/sounds), Apache
+  License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+  tones/pop, marimba, glass, celesta, cabin and sparkle: freesound.org 878606, 879785, 879786, 879801, 879806 and 878601 by
+  Qvantor; tones/doorbell: 834128 by Froey_. All CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  themes: made for Igor. The marimba, woodblock, piano, kalimba, hand chimes and tubular glockenspiel in them are recordings of
+  the Versilian Community Sample Library by Versilian Studios, https://github.com/sgossner/VCSL, CC0 1.0; the keys in
+  mechanical are the clicky and smooth ones below; soft, the swipes and the touches of chimes and in part of felt are computed.
+  keys: recordings from freesound.org, all CC0 1.0: 382057 by EricsSoundschmiede (clicky), 450282 by stu556
+  (tactile), 815614 by Techrul (thock), 665075 by zrrion (cream), 583085 by IRF1010N (smooth), 489423 by SamsterBirdies (spring),
+  224012 by secretmojo (typewriter), 565645 by khenshom (laptop), 456505 by Jeff.Sergeant (button), 556632 by cookies+policy (switch).
 
 internal/paint/fonts/inter: the typeface Inter
   Copyright (c) 2016 The Inter Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).
 
 internal/surface/fonts: the typeface Barlow Semi Condensed
   Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1 (OFL.txt beside it).
+
+In the images for devices, beside Igor: Alpine Linux's packages busybox (GPL-2.0-only), wpa_supplicant (BSD-3-Clause), e2fsprogs
+  (GPL-2.0-or-later), iw (ISC), iptables (GPL-2.0-or-later), musl (MIT), OpenSSL (Apache-2.0) and what they need. Unchanged; their sources
+  are at https://gitlab.alpinelinux.org/alpine/aports. For devices with a screen also FFmpeg (LGPL-3.0-or-later), built by
+  tools/ffmpeg from its unchanged sources, and MediaTek's Wi-Fi software from linux-firmware (LICENCE.mediatek there), which may be
+  passed on but not changed.

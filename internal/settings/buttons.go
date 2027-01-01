@@ -12,6 +12,7 @@ var acts = []action{
 	{"panel", "Quick panel", "screen"},
 	{"home", "Go home", "screen"},
 	{"weather", "Weather", "screen"},
+	{"calendar", "Calendar", "screen"},
 	{"room", "Room page", "screen"},
 	{"next", "Next page", "screen"},
 	{"previous", "Page before", "screen"},
@@ -32,6 +33,7 @@ var acts = []action{
 	{"volume-down", "Quieter", "speaker"},
 	{"play", "Play or pause", "speaker"},
 	{"stop", "Stop all sound", "speaker"},
+	{"power-menu", "Restart or power off", "screen"},
 	{"restart", "Restart", ""},
 }
 

@@ -116,8 +116,8 @@ func (s *Shell) drawCall() []image.Rectangle {
 			title, line, phase = name, "to everyone", voice.Replying
 		}
 		s.lively = true
-		s.bars.step(s.dt, phase, s.level, false)
 		s.glow.step(s.dt, phase, s.level, false)
+		s.bars.step(s.dt, phase, &s.glow, false)
 		parts = append(parts, s.talking(k, s.Set.Str("voice.look"), w/2, h*.3, 180*u)...)
 		parts = append(parts,
 			part{id: "words", r: s.box(40*u, h*.53-50*u, w-80*u, 140*u), key: title + "\n" + line, draw: func(c *paint.Canvas) {

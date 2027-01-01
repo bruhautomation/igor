@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -38,9 +39,15 @@ type event struct {
 
 func decode(b []byte) (out []event) {
 	size := int(unsafe.Sizeof(unix.Timeval{})) + 8
+	now := time.Now()
 	for ; len(b) >= size; b = b[size:] {
-		e := b[size-8:]
-		out = append(out, event{at: time.Now(), kind: binary.LittleEndian.Uint16(e), code: binary.LittleEndian.Uint16(e[2:]), value: int32(binary.LittleEndian.Uint32(e[4:]))})
+		e, at := b[size-8:], now
+		var tv unix.Timeval // when it happened. How fast a finger is depends on it, and this may be read much later
+		copy(unsafe.Slice((*byte)(unsafe.Pointer(&tv)), size-8), b)
+		if late := now.Sub(time.Unix(int64(tv.Sec), int64(tv.Usec)*1000)); late > 0 && late < time.Second {
+			at = now.Add(-late)
+		}
+		out = append(out, event{at: at, kind: binary.LittleEndian.Uint16(e), code: binary.LittleEndian.Uint16(e[2:]), value: int32(binary.LittleEndian.Uint32(e[4:]))})
 	}
 	return out
 }
@@ -75,15 +82,22 @@ func (a Axes) put(x, y int) (int, int) {
 
 // OpenTouch reads a multi-touch panel by the name the kernel gives it. It keeps looking when the panel
 // is not there yet or goes away.
-func OpenTouch(name string, a Axes) <-chan hw.Touch {
+func OpenTouch(names []string, a Axes) <-chan hw.Touch {
 	out := make(chan hw.Touch, 128)
+	var reading sync.Map // each by itself: a kernel can list one that never says anything
 	go func() {
 		for {
-			for _, path := range Inputs(name) {
-				if f, err := os.Open(path); err == nil {
-					readTouch(f, a, out)
-					f.Close()
+			for _, path := range Inputs(names...) {
+				if _, there := reading.LoadOrStore(path, true); there {
+					continue
 				}
+				go func() {
+					defer reading.Delete(path)
+					if f, err := os.Open(path); err == nil {
+						readTouch(f, a, out)
+						f.Close()
+					}
+				}()
 			}
 			time.Sleep(time.Second)
 		}
@@ -250,5 +264,15 @@ func number(path string) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
+	s := strings.TrimSpace(string(b))
+	if h, ok := strings.CutPrefix(s, "0x"); ok {
+		return hexadecimal(h)
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+// hexadecimal reads a number as some drivers print it: 32 bits, the highest of them the sign.
+func hexadecimal(s string) (float64, error) {
+	v, err := strconv.ParseUint(s, 16, 32)
+	return float64(int32(v)), err
 }

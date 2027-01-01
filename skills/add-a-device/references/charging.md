@@ -13,7 +13,7 @@ optional.
    things running, before and after 15 minutes. The current must cover the running device as well.
 6. See it stop: when full, when too warm, when too cold.
 
-A helper such as `battery watch` is started by the `late` part of the device's `hooks`. When OpenIgor runs from
+A helper such as `battery watch` is started by the `late` part of the device's `hooks`. When Igor runs from
 memory on a system that is not ours, nobody starts it: start it by hand, or the program knows no battery.
 
 If the kernel has a battery driver, `driver: sysfs`. If only something of ours knows, `driver: report` and the

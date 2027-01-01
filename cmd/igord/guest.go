@@ -6,14 +6,14 @@ import (
 	"time"
 )
 
-// guest is for a device that keeps its own system: the app there is told the settings that are its business,
+// hosted is for a device that keeps its own system: the app there is told the settings that are its business,
 // and this program does not outlive it.
-func (g *igor) guest() {
+func (g *igor) hosted() {
 	if g.dev.Host == nil {
 		return
 	}
 	for _, d := range g.set.Defs() {
-		g.guestSet(d.Key)
+		g.hostSet(d.Key)
 	}
 	go func() {
 		select {
@@ -26,7 +26,7 @@ func (g *igor) guest() {
 	}()
 }
 
-func (g *igor) guestSet(k string) {
+func (g *igor) hostSet(k string) {
 	if g.dev.Host == nil || !strings.HasPrefix(k, "app.") {
 		return
 	}

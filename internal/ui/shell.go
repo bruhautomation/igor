@@ -18,6 +18,7 @@ import (
 	"github.com/bruhautomation/openigor/internal/kin"
 	"github.com/bruhautomation/openigor/internal/paint"
 	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/openigor/internal/setup"
 	"github.com/bruhautomation/openigor/internal/surface"
 	"github.com/bruhautomation/openigor/internal/voice"
 )
@@ -48,37 +49,52 @@ type Model struct {
 	Paired    bool // and has been at some time
 	Signed    bool // somebody signed in, for photos and the weather
 	Weather   *ha.Weather
+	Agenda    *ha.Agenda // what the chosen calendars hold
 	Media     Media
 	Timers    []Timer
 	Ringing   string // the name of what rings, or ""
 	Voice     voice.State
 	Battery   *hw.Battery
 	NoNetwork bool
+	Joins     setup.State     // how it comes into a network, while it has none
+	Nets      []setup.Network // which there are
+	Watched   bool            // the device's own camera is on
 	Call      kin.CallState
 	Others    []kin.Peer  // whom the intercom can call
 	Facts     [][2]string // more lines for the about page
 	Senses    []hw.Sense  // what it measures, while somebody looks at that
+	Rooms     []string    // Home Assistant's, while somebody chooses one
 }
 
 // Do is what the screen asks of the rest.
 type Do struct {
-	Talk    func()
-	Cancel  func()
-	Quiet   func() // the alarm
-	Music   func(what string)
-	Tick    func(k float64)
-	Sound   func(name string)
-	Level   func() float64
-	Photo   func(w, h int) *Photo // the next one, or nil when there is none yet
-	Warm    func(w, h int) bool   // has one made ahead, and says whether it is ready
-	Turn    func(back bool) bool  // has the one before, or the one after, be the next
-	Cast    func(v any)
-	Live    func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
-	Again   func()                        // starts the device again
-	Awake   func(bool)
-	Call    func(what, who string)
-	Measure func()            // has Senses made anew
-	Act     func(what string) // what needs no screen: talk, mute, play, stop, restart
+	Talk   func()
+	Cancel func()
+	Quiet  func() // the alarm
+	Music  func(what string)
+	// Tick is a finger that did something to be heard: surface.Tap or Swipe.
+	Tick     func(what string, k float64)
+	Lift     func(after time.Duration) // the key comes up again
+	Sound    func(name string)         // the sound of a moment, by its setting
+	Try      func(key string)          // what was just chosen for one, to hear it
+	Level    func() float64
+	Photo    func(w, h int) *Photo // the next one, or nil when there is none yet
+	Warm     func(w, h int) bool   // has one made ahead, and says whether it is ready
+	Turn     func(back bool) bool  // has the one before, or the one after, be the next
+	Cast     func(v any)
+	Live     func(camera string, w, h int) // whose video to show, or ""; nil when there is none to be had
+	Again    func()                        // starts the device again
+	Off      func()                        // switches it off; nil where that cannot be done
+	Forget   func()                        // lets go of Home Assistant, so that it can be added again
+	Erase    func()                        // takes it back to how it came; nil where that cannot be done
+	Awake    func(bool)
+	Call     func(what, who string)
+	Measure  func()             // has Senses made anew
+	Rooms    func()             // has Rooms made anew
+	Named    func()             // tells Home Assistant the name and the room, which were changed here
+	Act      func(what string)  // what needs no screen: talk, mute, play, stop, restart
+	Join     func(setup.Choice) // brings it into a network; nil where that cannot be done
+	Networks func(look bool)    // has Nets made anew, and looks for them once more before
 }
 
 // Photo is one ready to be shown.
@@ -137,13 +153,21 @@ type Shell struct {
 	strip     glide               // in pages
 	snaps     map[int]*image.RGBA // the room's pages as they were last seen, for while a new one is made
 
-	home, weather, sheet, sets, talk, calls view
-	under                                   [7]*paint.Canvas
-	underNo                                 int
+	home, weather, calendar, sheet, sets, talk, calls view
+	under                                             [7]*paint.Canvas
+	underNo                                           int
+	plan                                              planner
+	visit                                             bool // the calendar was asked for, though it has no page of its own
 
 	panel, setting, voiced, saved, called glide
 	picking                               bool // whom to call
-	sleeping                              bool // the screen is off
+	later                                 bool // somebody does not want to bring it into a network now
+	typing                                *writing
+	nearAt                                int     // which page of the networks is up
+	many                                  many    // fingers that are down together
+	nap                                   nap     // what they woke the screen from
+	slid                                  float64 // where a finger has a slider of the quick panel, 0 to 1
+	sleeping                              bool    // the screen is off
 	touched                               time.Time
 	forced                                bool // the screensaver was asked for
 	saver                                 saver
@@ -154,28 +178,36 @@ type Shell struct {
 	glass                                 atomic.Pointer[[2]int]
 	splash                                *splash
 
-	bars     bars
-	glow     light
-	spare    *paint.Canvas
-	warm     int    // how much has been drawn ahead
-	warmed   string // in which colors
-	hurried  bool
-	live     string // the camera whose video is coming
-	liveWant string // and the one asked for
-	liveAt   time.Time
-	unfold   string // the setting whose many choices are open
-	lively   bool   // something moves by itself
-	fingers  map[int]*finger
-	pressed  string
-	lastTap  time.Time
-	hud      hud
-	group    string // the settings page that is up
-	roll     float64
-	rollMost float64
-	fling    float64
+	bars      bars
+	glow      light
+	spare     *paint.Canvas
+	warm      int    // how much has been drawn ahead
+	warmed    string // in which colors
+	hurried   bool
+	live      string // the camera whose video is coming
+	liveWant  string // and the one asked for
+	liveAt    time.Time
+	unfold    string // the setting whose many choices are open
+	lively    bool   // something moves by itself
+	fingers   map[int]*finger
+	pressed   string
+	lastTap   time.Time
+	hud       hud
+	group     string // the settings page that is up
+	roll      float64
+	rollMost  float64
+	fling     float64
+	touchedAt glow_   // what lights up on the home page
+	landing   *finger // one that is just being put down
+	due       *due    // the press it will have been, if it does not go anywhere
+	struck    bool    // a press was heard, and nothing yet of its coming up
 
 	light     lamp
 	measured  time.Time
+	sure      time.Time // until then a second touch forgets Home Assistant
+	surer     time.Time // and until then one erases everything
+	surest    time.Time // and until then one switches it off
+	anew      time.Time // and until then one starts it again
 	motionAt  time.Time
 	motionWas hw.Turn
 	level     float64
@@ -183,7 +215,7 @@ type Shell struct {
 }
 
 type page struct {
-	kind string // weather, home or room
+	kind string // calendar, weather, home or room
 	n    int
 }
 
@@ -242,7 +274,7 @@ type pace struct {
 }
 
 // Splash shows how it starts again.
-func (s *Shell) Splash() { s.Wake(); s.splash = newSplash(s.clock(), false) }
+func (s *Shell) Splash() { s.Wake(); s.splash = newSplash(s.clock()) }
 
 // Finger is a touch from elsewhere, in the picture's own pixels.
 func (s *Shell) Finger(t hw.Touch) { s.touches <- t }
@@ -275,10 +307,11 @@ func (s *Shell) size(pw, ph int, t hw.Turn) {
 	s.glass.Store(&[2]int{pw, ph})
 	s.mixed = paint.New(pw, ph)
 	s.surf = surface.New(pw, ph)
-	s.surf.Click = func(k float64) { s.click(k) }
+	s.surf.Heard, s.surf.Lift = s.click, func() { s.lift(0) }
+	s.surf.Stride = s.Set.Stride()
 	s.surf.Send = func(c surface.Command) { s.Do.Cast(c) }
 	s.snaps, s.under = map[int]*image.RGBA{}, [7]*paint.Canvas{}
-	s.home, s.weather, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}
+	s.home, s.weather, s.calendar, s.sheet, s.sets, s.talk, s.calls = view{}, view{}, view{}, view{}, view{}, view{}, view{}
 	s.saver, s.spare, s.warm = nil, nil, 0
 	s.roll = 0
 	s.fingers = map[int]*finger{}
@@ -310,9 +343,44 @@ func (s *Shell) wide() bool           { return s.w > s.h }
 // takes the device's motor to be felt at all.
 var buzzes = map[string][2]float64{"light": {0, 25}, "medium": {12, 36}, "strong": {30, 48}}
 
-func (s *Shell) click(k float64) {
-	if s.Set.Is("sound.click") && !(s.night && s.Set.Is("night.quiet")) {
-		s.Do.Tick(k)
+// loudly says whether a touch may be heard.
+func (s *Shell) loudly() bool {
+	return s.Set.Is("sound.click") && !(s.night && s.Set.Is("night.quiet"))
+}
+
+// lift is a key that comes up again, after a while when it only just went down.
+func (s *Shell) lift(after time.Duration) {
+	if s.struck && s.loudly() && s.Do.Lift != nil {
+		s.Do.Lift(after)
+	}
+	s.struck = false
+}
+
+// stepped lets somebody hear how loud it is now.
+func (s *Shell) stepped() {
+	s.struck = false // that is the sound of letting go
+	if s.Set.Str("sound.step") == "tap" {
+		s.click(surface.Tap, .6)
+	} else {
+		s.Do.Sound("sound.step")
+	}
+}
+
+// click is one of surface.Tap, Grip, Notch and Swipe, 0 to 1 strong. A slider is heard as it is taken and let go; on the way it is
+// only felt.
+func (s *Shell) click(what string, k float64) {
+	if what == surface.Grip { // from here on it is like a key
+		what = surface.Tap
+	}
+	if what == surface.Tap {
+		if s.landing != nil { // it may be the beginning of a swipe: see due
+			s.due, s.struck = &due{s.landing, k, s.clock()}, false
+			return
+		}
+		s.struck = true
+	}
+	if what != surface.Notch && s.loudly() {
+		s.Do.Tick(what, k)
 	}
 	if b, ok := buzzes[s.Set.Str("sound.buzz")]; ok && s.dev.Buzzer != nil {
 		s.dev.Buzzer.Buzz(time.Duration(b[0]+b[1]*k*k) * time.Millisecond)
@@ -321,6 +389,8 @@ func (s *Shell) click(k float64) {
 
 func (s *Shell) changed(k string) {
 	switch {
+	case k == "touch.step" && s.surf != nil:
+		s.surf.Stride = s.Set.Stride()
 	case k == "look.turn":
 		pw, ph := s.dev.Screen.Size()
 		s.size(pw, ph, s.wantTurn())
@@ -379,7 +449,7 @@ func (s *Shell) Run(ctx context.Context) {
 	s.now = s.clock()
 	s.touched = s.now
 	if s.splash == nil {
-		s.splash = newSplash(s.now, !s.Paired)
+		s.splash = newSplash(s.now)
 	}
 	beat := time.NewTicker(200 * time.Millisecond)
 	defer beat.Stop()
@@ -510,10 +580,10 @@ func (s *Shell) beat() {
 	if busy {
 		s.touched = now
 	}
-	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 {
-		s.panel.to, s.setting.to, s.picking = 0, 0, false
+	if after := time.Duration(s.Set.Num("home.after") * float64(time.Minute)); !busy && idle > after && s.saved.to == 0 && !s.joining() {
+		s.panel.to, s.setting.to, s.picking, s.plan = 0, 0, false, planner{}
 		if to := s.Set.Str("home.page"); to != "stay" && s.strip.to == math.Trunc(s.strip.to) {
-			kind := map[string]string{"clock": "home", "room": "room"}[to]
+			kind := map[string]string{"clock": "home", "calendar": "calendar", "room": "room"}[to]
 			for i, p := range s.pages {
 				if p.kind == kind && s.at().kind != kind {
 					s.strip.to = float64(i)
@@ -521,6 +591,9 @@ func (s *Shell) beat() {
 				}
 			}
 		}
+	}
+	if s.visit && s.at().kind != "calendar" && s.strip.v == s.strip.to { // it is left, and goes
+		s.visit = false
 	}
 	s.warmPhotos(idle)
 	if !s.waits.IsZero() { // the screensaver is to start, and waits for its photo
@@ -530,7 +603,7 @@ func (s *Shell) beat() {
 			s.sleep(s.forced)
 		}
 	}
-	if s.Set.Is("saver.on") && !busy && s.saved.to == 0 && s.waits.IsZero() && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
+	if s.Set.Is("saver.on") && !busy && !(s.joining() && !s.Joins.Known) && s.saved.to == 0 && s.waits.IsZero() && idle > time.Duration(s.Set.Num("saver.after")*float64(time.Minute)) {
 		s.sleep(false)
 	}
 	if off := s.Set.Num("saver.off_after"); s.saved.to == 1 && off > 0 && idle > time.Duration((off+s.Set.Num("saver.after"))*float64(time.Minute)) {
@@ -577,7 +650,7 @@ func (s *Shell) sleep(forced bool) {
 	s.waits = time.Time{}
 	s.forced, s.saver = forced, nil
 	s.saved.to = 1
-	s.panel.to, s.setting.to = 0, 0
+	s.panel.to, s.setting.to, s.plan = 0, 0, planner{}
 	if s.kind() == "dark" && !forced {
 		s.power(false)
 	}
@@ -658,10 +731,14 @@ func (s *Shell) Asleep() bool { return s.sleeping }
 // Off puts the screen out until it is touched.
 func (s *Shell) Off() { s.saved.to = 1; s.power(false) }
 
-// Show turns to a page by name: home, weather, room or a number.
+// Show turns to a page by name: home, weather, calendar, room or a number.
 func (s *Shell) Show(kind string) {
 	s.Wake()
 	s.panel.to, s.setting.to = 0, 0
+	if kind == "calendar" && !s.planned() {
+		s.visit = true
+		s.list()
+	}
 	for i, p := range s.pages {
 		if p.kind == kind {
 			s.strip.to = float64(i)
@@ -669,6 +746,9 @@ func (s *Shell) Show(kind string) {
 		}
 	}
 }
+
+// planned says whether the calendar is one of the pages to swipe to.
+func (s *Shell) planned() bool { return s.Agenda != nil && s.Set.Is("calendar.page") }
 
 // Saver starts the screensaver now.
 func (s *Shell) Saver() { s.sleep(true) }
@@ -684,6 +764,9 @@ func (s *Shell) at() page {
 // list makes the row of pages, and stays on the one that is up.
 func (s *Shell) list() {
 	var p []page
+	if s.planned() || s.visit {
+		p = append(p, page{"calendar", 0})
+	}
 	if s.Set.Is("weather.on") && s.Weather != nil {
 		p = append(p, page{"weather", 0})
 	}
@@ -783,12 +866,12 @@ func (s *Shell) frame(now time.Time) (*image.RGBA, []image.Rectangle, time.Durat
 		moving = g.step(s.dt, 13) || moving
 	}
 	moving = s.voiced.step(s.dt, 12) || moving
-	moving = s.saved.step(s.dt, 5) || moving
+	moving = s.lingers() || s.saved.step(s.dt, 5) || moving
 	s.scroll()
 	s.level = s.Do.Level()
-	s.bars.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
 	if s.Call.Phase == kin.Off {
 		s.glow.step(s.dt, s.Voice.Phase, s.level, s.Ringing != "")
+		s.bars.step(s.dt, s.Voice.Phase, &s.glow, s.Ringing != "")
 	}
 	s.lively = false
 
@@ -945,9 +1028,14 @@ func (s *Shell) base() (*image.RGBA, []image.Rectangle, bool) {
 func (s *Shell) page(i int, up bool) (*image.RGBA, []image.Rectangle, bool) {
 	p := s.pages[i]
 	switch p.kind {
+	case "calendar":
+		return s.calendar.outOf(s.drawCalendar())
 	case "weather":
 		return s.weather.outOf(s.drawWeather())
 	case "home":
+		if s.joining() {
+			return s.home.outOf(s.drawJoin())
+		}
 		return s.home.outOf(s.drawHome())
 	}
 	if up {

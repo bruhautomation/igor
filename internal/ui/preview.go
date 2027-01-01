@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/bruhautomation/openigor/internal/ha"
@@ -22,7 +23,7 @@ type Preview struct {
 }
 
 // Shows are what a preview can be of.
-var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "think", "reply", "weather"}
+var Shows = []string{"home", "saver", "night", "nightsaver", "panel", "talk", "think", "reply", "weather", "calendar"}
 
 type sheetGlass struct{ w, h int }
 
@@ -37,22 +38,36 @@ type noLamp struct{}
 func (noLamp) Set(float64) error { return nil }
 
 // NewPreview makes one of a screen this large. photo is where the screensaver's pictures come from.
-func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, photo func(w, h int) *Photo) *Preview {
+func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weather *ha.Weather, agenda *ha.Agenda, photo func(w, h int) *Photo) *Preview {
 	if show == "night" || show == "nightsaver" {
 		set.Nightfall(true)
 	} else {
 		set.Nightfall(false)
 	}
 	no := func(string) {}
-	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Awake: func(bool) {}, Photo: photo}
+	do := Do{Act: no, Talk: func() {}, Cancel: func() {}, Quiet: func() {}, Music: no, Tick: func(string, float64) {}, Sound: no, Cast: func(any) {}, Again: func() {}, Off: func() {}, Awake: func(bool) {}, Photo: photo}
 	p := &Preview{show: show, at: now, last: now}
-	do.Level = func() float64 { t := p.at.Sub(now).Seconds(); return .45 + .3*math.Sin(t*5) + .2*math.Sin(t*13) }
+	do.Level = func() float64 { // it waits for a moment, then somebody speaks
+		t := p.at.Sub(now).Seconds()
+		if show == "talk" && math.Mod(t, 7) < 2.2 {
+			return 0
+		}
+		return spoken(t)
+	}
 	s := New(&hw.Device{Screen: sheetGlass{w, h}, Backlight: noLamp{}}, set, do)
 	s.clock = func() time.Time { return p.at }
 	s.now, s.touched, s.Zone = now, now, now.Location()
 	s.House, s.Paired, s.Signed, s.Phrase, s.Weather = true, true, true, "Hey Igor", weather
 	if weather == nil {
 		s.Weather = sampleWeather(now)
+	}
+	if agenda != nil {
+		s.Agenda = agenda
+	} else if set.Str("calendar.of") != "" || show == "calendar" || s.kind() == "calendar" || plans(set.Str("home.style")) {
+		s.Agenda = sampleAgenda(now)
+	}
+	if slices.ContainsFunc(set.Defs(), func(d settings.Def) bool { return d.Key == "battery.show" }) {
+		s.Battery = &hw.Battery{Volts: 3.9, Percent: 76, Celsius: 26, Plugged: true}
 	}
 	p.s, s.waited = s, true
 	s.beat()
@@ -69,14 +84,19 @@ func NewPreview(set *settings.Store, show string, w, h int, now time.Time, weath
 		s.Voice = voice.State{Phase: voice.Thinking, Heard: "Turn on the lights in the kitchen"}
 	case "reply":
 		s.Voice = voice.State{Phase: voice.Replying, Heard: "Turn on the lights in the kitchen", Reply: "The kitchen lights are on."}
-	case "weather":
-		s.Show("weather")
+	case "weather", "calendar":
+		s.Show(show)
 		s.strip.set(s.strip.to)
 	default:
 		s.Show("home")
 		s.strip.set(s.strip.to)
 	}
 	return p
+}
+
+// spoken is how loud a sentence is: syllables, and words between short pauses.
+func spoken(t float64) float64 {
+	return math.Pow(math.Abs(math.Sin(t*11)), 1.5) * (.55 + .45*math.Sin(t*2.7)) * (.8 + .2*math.Sin(t*17))
 }
 
 // Frame is how it looks now. Between two of them its clock goes as fast as ours, up to half a second.
@@ -101,7 +121,7 @@ func (p *Preview) Frame(now time.Time) *image.RGBA {
 	}
 	out := image.NewRGBA(m.Rect)
 	copy(out.Pix, m.Pix)
-	if p.show != "home" && p.show != "weather" { // darker, the way it would be, yet still to be seen
+	if p.show != "home" && p.show != "weather" && p.show != "calendar" { // darker, the way it would be, yet still to be seen
 		if v := s.lampFor(p.show); v < 1 {
 			paint.On(out).Fill(out.Rect, paint.Hex(0).At(float32((1-v)*.5)))
 		}

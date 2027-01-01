@@ -456,7 +456,7 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 		if c != nil && c.gone && !press {
 			return nil
 		}
-		s.Click(1)
+		s.Click(Tap, 1)
 		s.down = m
 		return &finger{
 			tap: func() {
@@ -464,10 +464,10 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 					s.press(m.e)
 				} else if c != nil {
 					s.lit = ""
-					s.set(c, c.other())
+					s.set(c, c.other(s.stride(m.e)))
 				}
 			},
-			up: func() { s.Click(.4); s.down = nil },
+			up: func() { s.Lift(); s.down = nil },
 		}
 	}
 	if m.e.Warm {
@@ -476,22 +476,22 @@ func (m *made) grab(s *Surface, x, y float64) *finger {
 	var f *finger
 	switch run := m.e.Span * m.kx; m.e.By {
 	case "turn":
-		f = s.turner(c, m.cx, m.cy, x, y)
+		f = s.turner(c, m.cx, m.cy, x, y, s.stride(m.e))
 	case "up":
-		f = s.slider(c, run, math.Inf(1))
+		f = s.slider(c, run, math.Inf(1), s.stride(m.e))
 	case "down":
-		f = s.slider(c, -run, math.Inf(1))
+		f = s.slider(c, -run, math.Inf(1), s.stride(m.e))
 	default: // sideways is up and down for a finger that has turned its head
 		if m.e.By == "left" {
 			run = -run
 		}
-		if f = s.slider(c, run, math.Inf(1)); f != nil {
+		if f = s.slider(c, run, math.Inf(1), s.stride(m.e)); f != nil {
 			move := f.move
 			f.move = func(dx, _, x, y float64) { move(0, -dx, x, y) }
 		}
 	}
 	if f != nil && press {
-		f.tap = func() { s.Click(.9); s.press(m.e) }
+		f.tap = func() { s.Click(Tap, .9); s.press(m.e) }
 	}
 	return f
 }
@@ -501,7 +501,7 @@ func (m *made) warmth(s *Surface, c *control, x, y float64) *finger {
 	if c.gone || !c.Warm {
 		return nil
 	}
-	s.Click(.35)
+	s.Click(Grip, .8)
 	c.held++
 	w0, prev, turn := c.w, math.Atan2(y-m.cy, x-m.cx), 0.0
 	run := m.e.Span * m.kx
@@ -525,7 +525,7 @@ func (m *made) warmth(s *Surface, c *control, x, y float64) *finger {
 				by = dx / run
 			}
 			w := min(max(w0+by, 0), 1)
-			s.ticks(c.w*100, w*100, 12.5, 100)
+			s.ticks(c.w*100, w*100, 0)
 			s.setWarmth(c, w)
 		},
 		up: func() { c.held--; c.calm = s.now + quiet },

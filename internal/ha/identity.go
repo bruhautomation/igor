@@ -22,17 +22,26 @@ type Identity struct {
 	Node string `json:"node"` // the name on the network
 	MAC  string `json:"mac"`
 	Key  string `json:"key"` // "" until Home Assistant has set one
+	// What it is called until somebody names it: its model and the end of its address, so that two of a kind can be
+	// told apart. "" for one that was there before this, which stays what it was.
+	First string `json:"first,omitempty"`
 
 	path string
 	mu   sync.Mutex
 }
 
-// WhoAmI reads the identity kept in dir, or makes one.
-func WhoAmI(dir, name string) (*Identity, error) {
+// WhoAmI reads the identity kept in dir, or makes one, for a device of this model. mac says the address of its
+// Wi-Fi, and is asked only when there is no identity yet; "" when it does not know.
+func WhoAmI(dir, model string, mac func() string) (*Identity, error) {
 	id := &Identity{path: filepath.Join(dir, "identity.json")}
 	if b, err := os.ReadFile(id.path); err == nil {
 		if err := json.Unmarshal(b, id); err != nil {
 			return nil, err
+		}
+	}
+	if id.MAC == "" && mac != nil {
+		if a, err := net.ParseMAC(mac()); err == nil && len(a) == 6 {
+			id.MAC = strings.ToUpper(a.String())
 		}
 	}
 	if id.MAC == "" {
@@ -54,10 +63,17 @@ func WhoAmI(dir, name string) (*Identity, error) {
 		}
 	}
 	if id.Node == "" {
-		end := strings.ToLower(strings.ReplaceAll(id.MAC, ":", ""))[6:]
-		id.Node = strings.Trim(cut(Slug(name), 24)+"-"+end, "-")
+		end := strings.ReplaceAll(id.MAC, ":", "")[6:]
+		id.Node = strings.Trim(strings.Trim(cut(Slug(model), 24), "-")+"-"+strings.ToLower(end), "-")
+		id.First = FirstName(model, id.MAC)
 	}
 	return id, id.save()
+}
+
+// FirstName is what a device of this model is called until somebody names it: two of a kind have different addresses.
+func FirstName(model, mac string) string {
+	end := strings.ToUpper(strings.ReplaceAll(mac, ":", ""))
+	return strings.TrimSpace(model + " " + end[max(len(end)-4, 0):])
 }
 
 func cut(s string, n int) string { return s[:min(len(s), n)] }
@@ -107,4 +123,17 @@ func (id *Identity) take(k esphome.PSK) error {
 	}
 	id.Key = k.String()
 	return id.save()
+}
+
+// forget lets go of the Home Assistant that added the device, so that one can add it afresh.
+func (id *Identity) forget() error {
+	id.mu.Lock()
+	defer id.mu.Unlock()
+	was := id.Key
+	id.Key = ""
+	if err := id.save(); err != nil {
+		id.Key = was
+		return err
+	}
+	return nil
 }

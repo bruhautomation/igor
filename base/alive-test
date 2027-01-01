@@ -1,16 +1,19 @@
 #!/bin/sh
 # Tries alive with a program that goes on, one that stops and comes back, and one that stays stuck.
-cd "$(dirname "$0")" || exit 1; d=$(mktemp -d); bad=0; SH=${SH:-sh}
+cd "$(dirname "$0")" || exit 1; all=$(mktemp -d); SH=${SH:-sh}
+# The four run side by side. Six seconds each is well past the restart, at 13 looks of .3 seconds; one that should
+# be restarted gets longer, for a busy computer.
 try() { # name, how the file changes, killed?, restarted?
-  rm -f $d/*; : > $d/off
-  ALIVE_EVERY=.1 ALIVE_OFF=$d/off ALIVE_LOG=$d/log ALIVE_KILL="touch $d/killed" $SH ./alive $d/beat & p=$!
-  i=0; while [ $i -lt 24 ]; do eval "$2"; i=$((i+1)); sleep .1; done
+  d=$(mktemp -d $all/XXXXXX); : > $d/off
+  ALIVE_EVERY=.3 ALIVE_OFF=$d/off ALIVE_LOG=$d/log ALIVE_KILL="touch $d/killed" $SH ./alive $d/beat & p=$!
+  i=0; while [ $i -lt 60 ] || { [ $4 = yes ] && [ ! -s $d/off ] && [ $i -lt 300 ]; }; do eval "$2"; i=$((i+1)); sleep .1; done
   kill $p; wait $p 2>/dev/null
   k=no; [ -e $d/killed ] && k=yes; o=no; [ -s $d/off ] && o=yes
-  [ "$k $o" = "$3 $4" ] || { echo "WRONG $1: ended $k, restarted $o"; bad=1; }
+  [ "$k $o" = "$3 $4" ] || echo "WRONG $1: ended $k, restarted $o" | tee -a $all/bad
 }
-try "goes on" 'echo $i > $d/beat' no no
-try "comes back after it was ended" '{ [ $i -lt 3 ] || [ -e $d/killed ]; } && echo $i > $d/beat' yes no
-try "stays stuck" '[ $i -lt 3 ] && echo $i > $d/beat' yes yes
-try "never began" : no no
-rm -r $d; [ $bad = 0 ] && echo "alive: all right"; exit $bad
+try "goes on" 'echo $i > $d/beat' no no &
+try "comes back after it was ended" '{ [ $i -lt 3 ] || [ -e $d/killed ]; } && echo $i > $d/beat' yes no &
+try "stays stuck" '[ $i -lt 3 ] && echo $i > $d/beat' yes yes &
+try "never began" : no no &
+wait; bad=0; [ ! -e $all/bad ] || bad=1
+rm -r $all; [ $bad = 0 ] && echo "alive: all right"; exit $bad

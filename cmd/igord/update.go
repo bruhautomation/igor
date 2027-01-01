@@ -30,9 +30,11 @@ type renewal struct {
 	in   string // where a parcel is left; "" where nobody would pick it up
 	is   string // the version of the system
 	app  bool   // it comes with an app, and new versions do too
+	id   string // the kind of device
 
 	mu     sync.Mutex
 	latest string // the newest there is, as the panel says
+	news   string // what it brings
 	wants  bool   // Home Assistant's Install was pressed: the panel brings it
 	since  time.Time
 	busy   bool
@@ -66,9 +68,9 @@ func take(parcel, kind, to, device string) error {
 	return err
 }
 
-func (g *igor) renewals(base, in string) {
+func (g *igor) renewals(base, in, id string) {
 	r := &g.renew
-	r.base, r.in, r.is, r.app = base, in, Version, g.dev.Host != nil
+	r.base, r.in, r.id, r.is, r.app = base, in, id, Version, g.dev.Host != nil
 	if b, err := os.ReadFile(filepath.Join(base, "version")); err == nil {
 		r.is = strings.TrimSpace(string(b))
 	}
@@ -82,7 +84,7 @@ func (g *igor) renewals(base, in string) {
 func (r *renewal) state() web.Update {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	u := web.Update{Arch: runtime.GOARCH, System: r.is, Can: r.in != "", App: r.app, Wants: r.wants && time.Since(r.since) < 10*time.Minute}
+	u := web.Update{Arch: runtime.GOARCH, Device: r.id, System: r.is, Can: r.in != "", App: r.app, Wants: r.wants && time.Since(r.since) < 10*time.Minute}
 	if r.in != "" {
 		b, _ := os.ReadFile(filepath.Join(r.in, "said"))
 		u.Said = strings.TrimSpace(string(b))
@@ -91,17 +93,17 @@ func (r *renewal) state() web.Update {
 }
 
 // told is the panel saying what the newest version is.
-func (r *renewal) told(latest string) {
+func (r *renewal) told(latest, news string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if latest == "" || r.show == nil {
 		return
 	}
-	r.latest = latest
+	r.latest, r.news = latest, news
 	if !update.Newer(latest, Version) || r.in == "" {
-		latest = Version
+		latest, news = Version, ""
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "OpenIgor", InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
+	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "Igor", ReleaseSummary: news, ReleaseURL: releases + latest, InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
 }
 
 func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
@@ -113,13 +115,16 @@ func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
 		}
 		r.mu.Lock()
 		r.wants, r.since = true, time.Now()
-		l := r.latest
+		l, n := r.latest, r.news
 		r.mu.Unlock()
-		r.told(l)
+		r.told(l, n)
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "OpenIgor"})
+	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "Igor"})
 	return r.show
 }
+
+// releases is where it says what is new in a version.
+const releases = "https://github.com/bruhautomation/igor/releases/tag/v"
 
 const parcelMost = 400 << 20
 

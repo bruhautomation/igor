@@ -1,6 +1,5 @@
-# Amazon Echo Show 8, 2nd generation (2021). Nobody has run OpenIgor on one yet. These facts were gathered
-# by the TECHO5 project (MIT License) and hold for its own 6.18 kernel, not for the maker's:
-# github.com/HuskerMinion/techo5
+# Amazon Echo Show 8, 2nd generation (2021). One runs Igor since December 2026. What is here holds for Igor's own kernel
+# (kernel/), not for the maker's.
 format: 1
 id: amazon-athena
 name: Echo Show 8 2nd generation
@@ -14,7 +13,7 @@ memory_mb: 2048
 storage_gb: 8
 
 route: echo
-status: described
+status: experimental
 needs_soldering: false
 erases_everything: true
 way_back:
@@ -24,7 +23,7 @@ way_back:
   never: write tee1, lk or the preloader, it destroys the device for good
 
 screen:
-  known_by: reported
+  known_by: measured
   size: [800, 1280]                # the panel is upright; the device stands on its long side
   stands: landscape
   driver: drm
@@ -38,19 +37,20 @@ touch:
   flip: x                          # to be checked: touch the four corners
 
 speaker:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D0p
   rate: 96000
   swap: true                       # the first channel is the right one
-  volume: { card: /dev/snd/controlC0, range_db: 45 }
+  never_stops: true                # each start sends the amplifier its whole tuning again, and it is silent until then
+  volume: { card: /dev/snd/controlC0, range_db: 38 }
   before_opening:                  # without the first two it does not open
     - { name: I2S1_CH1 DL1_CH1, value: 1 }
     - { name: I2S1_CH2 DL1_CH2, value: 1 }
     - { name: Master Playback Volume, value: 110 }     # 0 dB; it starts at 0, which is silent
   # The amplifier needs the unit's own tuning, which protects the speaker. Without it, leave it off.
 microphone:
-  known_by: reported
+  known_by: measured
   driver: alsa
   path: /dev/snd/pcmC0D2c
   format: s32
@@ -84,7 +84,16 @@ sensors:
   light: { driver: iio, name: tcs3400 }   # it counts colors; the lux are not calibrated
   names: { cpu-thermal: Processor }
 vibration: none
-camera: present                    # not used here
+camera:                            # its parts are V4L2 nodes of their own; the numbers are the ov13855's
+  driver: raw
+  sensor: ov13855
+  behind_it: [.seninf, .camsv]
+  size: [2112, 1568]
+  first_colors: bggr
+  longest_exposure: 3200           # lines, a tenth of a second at the most
+  gain_of_one: 128
+  most_gain: 15.5
+  black: 64
 
 wifi:
   known_by: reported

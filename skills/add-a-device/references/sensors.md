@@ -14,6 +14,7 @@ and leave the rest `unknown`; the program then leaves it alone.
   Lay it flat, stand it on each side, and read `in_accel_{x,y,z}_raw`: the direction that shows about +1 g
   points up. The picture then turns as the device is turned. Ask the person to try all four sides.
 - **Light:** cover it and shine a lamp at it. `lux` in `/bench/health` must follow.
+- A driver that gives the lux in a file of its own, outside `/sys/bus/iio`: `driver: file` and its `path`.
 - A sensor that answers once and then never again often has a driver that gave up at the start. Letting go of it
   and taking it again (`unbind`, `bind`) helps.
 
@@ -35,6 +36,6 @@ volume runs clockwise.
 ## A mute button that is wired to the microphones
 
 `driver: files`. `path` holds 1 while they are cut off. `cut` and `listen` are what a program writes to do it.
-**On many devices only the button can give them back.** Then leave `listen` out: OpenIgor shows the truth.
+**On many devices only the button can give them back.** Then leave `listen` out: Igor shows the truth.
 
 **Never read every file under `/sys`.** Some restart the device when they are read. List them in `never_read`.

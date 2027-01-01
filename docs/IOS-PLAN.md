@@ -3,7 +3,7 @@
 What Apple's systems allow, what the app is because of it, and what is left to do. The app is begun and has run in simulators only:
 [ios](../ios/README.md) says where it stands. The Android app came first because Android allows more.
 
-**In short:** an iPad on the wall, with OpenIgor always in front, can do nearly everything. An app in the
+**In short:** an iPad on the wall, with Igor always in front, can do nearly everything. An app in the
 background, or a phone in a pocket, cannot be a dependable voice assistant. Build it for the wall.
 
 ## What Apple allows

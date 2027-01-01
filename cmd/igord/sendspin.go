@@ -7,6 +7,7 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/bruhautomation/openigor/internal/audio"
 	"github.com/bruhautomation/openigor/internal/ha"
 	"github.com/bruhautomation/openigor/internal/sendspin"
 	"github.com/bruhautomation/openigor/internal/ui"
@@ -33,7 +34,7 @@ func (g *igor) speaker(state, at string) (stop func()) {
 		},
 	})
 	g.far.Delay(time.Duration(g.set.Num("music.delay")) * time.Millisecond)
-	g.mix.Timed(g.far)
+	g.mix.Timed(audio.Either{&g.radio.loose, g.far})
 	g.farAgain = make(chan struct{}, 1)
 	over := make(chan struct{})
 	go func() {
@@ -83,7 +84,7 @@ func (g *igor) speakerSet(k string) {
 
 // playing shows what Music Assistant plays here, unless there is music of another kind.
 func (g *igor) playing() {
-	if g.far == nil {
+	if g.phone() || g.far == nil {
 		return
 	}
 	if music, _ := g.mix.Has(); music {
@@ -111,6 +112,9 @@ func (g *igor) playing() {
 
 // farther hands play, pause and stop to Music Assistant when it is its music that is meant.
 func (g *igor) farther(what string) bool {
+	if g.press(what) {
+		return true
+	}
 	if g.far == nil {
 		return false
 	}

@@ -287,12 +287,12 @@ func (s *session) fresh(ctx context.Context) error {
 	b.mu.Unlock()
 	var is *made
 	if k == nil {
-		about["problem"] = "Choose this screen's panel in the OpenIgor app"
+		about["problem"] = "Choose this screen's panel in the Igor app"
 	} else if b.l.known() {
 		var err error
 		if is, err = b.made(k, s.old); err != nil {
 			slog.Error("A panel cannot be shown", "device", s.device, "why", err)
-			about["problem"] = "This screen's panel cannot be shown. Look at it in the OpenIgor app"
+			about["problem"] = "This screen's panel cannot be shown. Look at it in the Igor app"
 		}
 	} else if s.is != nil {
 		is = s.is
@@ -421,7 +421,7 @@ func (s *session) asked(ctx context.Context, raw []byte) {
 			s.sorry("", errNotHere)
 			return
 		}
-		go s.press(context.WithoutCancel(ctx), p)
+		go s.press(context.WithoutCancel(ctx), p, line.Step)
 	default:
 		by := s.is.moves[line.ID]
 		if by == nil {
@@ -458,8 +458,9 @@ func (r *reach) lets(want asked) error {
 	return nil
 }
 
-// press does what the layout says a key does.
-func (s *session) press(ctx context.Context, p press) {
+// press does what the layout says a key does. step is how much louder or quieter, or 0 for as much as the
+// player does by itself.
+func (s *session) press(ctx context.Context, p press, step float64) {
 	l := s.b.l
 	if p.now == nil {
 		for _, id := range p.of { // it may have become something else since
@@ -468,7 +469,13 @@ func (s *session) press(ctx context.Context, p press) {
 				return
 			}
 		}
-		if err := l.call(ctx, p.action, p.data, p.of...); err != nil {
+		action, data := p.action, p.data
+		if louder := action == "media_player.volume_up"; (louder || action == "media_player.volume_down") && slices.Contains(surface.Strides, step) && len(p.of) == 1 {
+			if v, ok := num(l.thing(p.of[0]).a["volume_level"]); ok {
+				action, data = "media_player.volume_set", map[string]any{"volume_level": rounded(surface.Next(v*100, step, louder)/100, 2)}
+			}
+		}
+		if err := l.call(ctx, action, data, p.of...); err != nil {
 			s.sorry("", err)
 		}
 		return

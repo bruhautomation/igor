@@ -1,31 +1,124 @@
-# OpenIgor
+# Igor
 
-A page in the side bar for all your OpenIgor devices.
+A page in the side bar for all your Igor devices.
 
 ## Adding a device
 
-1. Put OpenIgor on the device and connect it to your Wi-Fi. A device that runs TECHO5 can
-   [move over Wi-Fi](https://github.com/bruhautomation/openigor/blob/main/docs/MOVING-FROM-TECHO5.md).
+1. Put Igor on the device: plug it into your computer, open [Claude Code](https://claude.com/claude-code) and say *"Clone
+   https://github.com/bruhautomation/igor and install Igor on the device I plugged in."* Or run its
+   [installer](https://github.com/bruhautomation/igor#get-started) yourself.
 2. Open **Igor** in the side bar. The device shows up under **New on your network**.
-3. Choose its room and press **Add**. Home Assistant gives it an encryption key of its own.
+3. Choose its room and press **Add**. That is all: Home Assistant gives it an encryption key of its own, and photos, calendars and the
+   weather come to its screen through this app. Nobody types a key or signs a device in.
+
+### In another house, or on another Wi-Fi
+
+A device that does not find a network it knows opens one of its own after three minutes. A new one does so at once.
+
+**On a touch screen**, choose your Wi-Fi from the list and type its password. **Another network** is for one that hides its name.
+
+**Without one**, or if you would rather use your phone:
+
+1. On your phone, open the Wi-Fi settings and join the network with the device's name, such as **Echo Dot 4F2A**. It has no password. A
+   screen shows a code to scan instead.
+2. A page opens by itself. If not, open `http://192.168.4.1`.
+3. Choose your Wi-Fi, type its password, and select **Connect**. The device's own network goes away as it joins yours.
+
+If the password was wrong, the list comes back and says so.
+
+Then add the device to that house's Home Assistant. The networks it knew before are kept, so it also works again where it came from.
+
+If your router is off for a while, nothing opens: that happens only after a start. A Voice Preview Edition is the exception: it opens its
+network whenever it has been without one for three minutes, joins yours again by itself, and its page looks different.
+
+### Factory reset
+
+This erases everything on the device: its name, settings, networks and its link to Home Assistant. Igor itself stays.
+
+- **By hand:** hold both volume buttons for twelve seconds. After two seconds the screen or the ring counts down. Let go to stop. On a
+  device with one button, hold that one: 25 seconds on most, 15 on a Voice Preview Edition.
+- **On its screen:** Settings, About, **Factory reset**, touched twice.
+- **In a browser:** open the device's own address, **About**, **Factory reset**.
+
+It starts again and opens a network of its own. In Home Assistant, remove the old entry under Settings, Devices & services.
+
+### Adding one again
+
+Remove a device from Home Assistant, or move to a new Home Assistant, and it shows up under **New on your network** again. Press
+**Add** as before. If Home Assistant does not know its key any more, the device lets go of it and gets a new one:
+
+- One this app has known before does that by itself.
+- One with a screen asks for the **access code** on its screen, under **Settings**, **About**.
+- One without a screen asks you to **hold any button on it for 5 seconds**. Its lights show that it waits.
+
+Its settings stay. You can also start from the device: **Forget Home Assistant** on its screen under **Settings**, **About**, or on
+its own web page.
+
+**Encryption key** under **About** shows the key of a device, should you want a copy. This app does not need it.
 
 Two devices look the same? Press **Find** and the one you mean lights up.
 
 ## Changing settings
 
-Choose one device, several, or all of them. Everything you change is collected first and sent when you press
+The list of devices can be sorted by room, name, model or status, which puts those that need attention first. Your browser
+remembers it. Choose one device, several, or all of them. Everything you change is collected first and sent when you press
 **Apply**.
 
+- **Search** at the top finds a setting by its name or by what it does, and you change it right in the results. It finds devices,
+  panels and wake words too. **/** starts it, **Esc** closes it.
 - The small **i** beside a setting says what it does.
 - Settings are in sections: those that all the chosen devices have, then those only some have, such as devices with a
   screen or with a light ring.
 - **Mixed** means that the devices differ. What you do not touch stays different. The small button beside a setting opens
   it for each device by itself.
-- **Save as a set** keeps your changes under a name, to use again later.
+- **House settings**, at the top of the list, are how every device should be set. They begin with Igor's defaults, and you change them on
+  the same pages as a device. That is saved at once and changes no device. The small house beside a setting there says that it is the same for all of them; click it
+  to let each device have its own. Names and rooms are never house settings, and the volume, the microphone, the camera and where things come from only are
+  when you make them so.
+- **A device that differs** says so in the list, such as **1 setting differs**. Click that to see which, and what it would become. **Use house
+  settings** sets it at once, and **Undo** at the bottom takes it back.
+- **Compare devices**, below the list, shows where a device is set differently from another one, or from most of them, and takes over what you
+  leave ticked. That is the quick way to bring a new device into line. Names and rooms are left alone, and what depends on the
+  place, such as the volume or a microphone that is off, is not ticked beforehand.
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Click it for full size.
 
 **About** has each device's name and room, which change in Home Assistant too, its version, and updates.
+
+## Home screen
+
+**Style** under **Home screen** chooses what a device with a screen shows when nothing else is going on: Clock, Big clock, Clock in the
+corner, Clock and events, Clock and weather, Clock, weather and events, Today's plan, or The week. The weather is the one the device
+gets from Home Assistant, the events are from the calendars below, and timers and music show up in every style. Touch the date to open
+the calendar, and the weather for the forecast.
+
+## Calendars
+
+Choose Home Assistant's calendars under **Calendar**, for the screens that should show them. Each keeps its color from Home
+Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
+**Next events** under **Home screen** puts the next ones on the home screen, in the styles without a list of their own. Under **Screensaver**, they can be the screensaver, or
+the next event a line on another one. They come through this app. The device looks for changes
+every few minutes, and does not change events.
+
+## Gestures
+
+Under **Gestures** you choose what taps with one to four fingers, a finger that stays, and swipes do. It is the same on the
+clock, on the screensaver and at night. On a screen that rests, a touch wakes it too and presses nothing that is below; when
+the screen was off, one tap only turns it on.
+
+Two, three and four fingers can also slide: choose **Slide: volume** or **Slide: brightness** for up and down, or for left and
+right, and the value follows your fingers. About the whole screen is all of it. With **Swipe: an action each way**, two more
+settings say what each direction does.
+
+## Sliders
+
+Light sliders are **dynamic**: how fast you slide says how exact you want to be. A quick finger goes in steps of 10%, one that takes its time in
+5%, and a slow one goes one percent at a time, with more room for each. Below 10% it is always one percent at a time. So slide to about
+where you want the light, slow down, and dial it in without letting go.
+
+For fixed steps, choose 1, 5, 10, 20, 25 or 50% under **Gestures**, **Sliders and knobs go in steps of**. Lights, blinds and volumes on that screen
+then snap to them, and so do its own volume and brightness. In the panel editor, a slider, a dial, a blind, a player or a volume button can have
+steps of its own under **Goes in steps of**, and each of them but the button can be dynamic.
 
 ## Sensors
 
@@ -34,9 +127,9 @@ Wi-Fi. Under each sensor are the settings that use it.
 
 ## Night mode
 
-Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means below** is the
-light, in lux, under which the room counts as dark. It has to stay that dark for as long as **Wait before changing** says.
-It ends when the light has stayed at least 9 lux above that, or twice as bright if that is more, for as long. The
+Night mode starts at set times, at sunset, always, or when the room is dark. For the last, **Dark means at most** is
+the light, in lux, up to which the room counts as dark. 0 is no light at all. How long it has to stay dark, and then bright again,
+are two settings of their own. It ends when it is clearly brighter than that; the page says from how much. The
 **Night** page shows the light in the room now, on a bar with the dark part marked, and says what changes at night.
 
 ## Voice
@@ -47,12 +140,28 @@ voice and a character of its own.
 
 **Listening display** is what a screen shows while it listens, thinks and answers.
 
+## Sounds
+
+**Sound theme** sets everything at once: Mechanical, Felt piano, Wood, Kalimba, Chimes or Soft. A theme is one instrument: one press sound
+that every button has, and the short tunes that belong to it. The triangle plays a little of it.
+
+Below it is a line for each moment in which a device makes a sound, such as a press, a start, a timer that ends, or the intercom. Each follows
+the theme until you choose something else. Click its name to hear the others and choose one. The line under the theme brings back those
+that do not follow it.
+
+A slider is heard as you take hold of it and as you let go. The home page is silent: what you touch lights up. **Play on** plays the sounds
+on a device instead of in your browser, which tells you best how they will sound.
+
+**Add your own sound** takes any file your browser can play, such as an MP3 or a WAV, up to 30 seconds. It is made as loud as the
+others, silence at its ends is cut off, and every device gets it. Then you can choose it for any moment. Your sounds stay in this app and
+on your devices.
+
 ## Wake words
 
 Under **Wake words** you make one of your own. Write the phrase, press **Record** and choose a device: it chimes, shows the
 phrase, and records you saying it. Twenty recordings by everybody who will use it, from near and far, are a good start.
 **Train** then hands them to a PC in your house, and the finished wake word goes to every device by itself. Choose it under
-**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
+**Settings**, **Voice**. [What the PC needs, and how long it takes](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
 
 The recordings are kept in this app, so they are part of Home Assistant's backups. **Delete** removes a wake word and its
 recordings, and takes it off the devices.
@@ -77,31 +186,53 @@ yourself, where you want them.
 
 The **Intercom** page of the settings says how each device starts a call, and lets you give it to a button or a swipe.
 By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
-device, encrypted.
+device, encrypted. Wait for the tone before you speak. A voice arrives about as loud as a reply, from near and from across the room; the volume of the
+device that plays it sets the rest. Devices take turns, so that they do not hear themselves, and get quieter when they stand in the same room.
 
 ## Music
 
 With Music Assistant, each device shows up there as a player by itself, and keeps time with the other players of a
 group. If Music Assistant asks, allow it once. Whatever Music Assistant can play or receive reaches the devices this
-way. An Echo Dot needs the 0.3.0 **system** for this. If a device is behind or ahead of other speakers, set **Play later
+way. If a device is behind or ahead of other speakers, set **Play later
 by** on the **Sound** page, or turn the player off there.
+
+## Bluetooth
+
+A device with Bluetooth is a **Bluetooth proxy** for Home Assistant: thermometers, plant sensors, locks and the like that are near
+it show up in Home Assistant under **Settings > Devices & services**. There is nothing to set up. To stop it, turn off **Bluetooth for
+Home Assistant** on the **Bluetooth** page.
+
+**To play music from a phone**, turn on **Let a phone pair** on the same page, then choose the device in the phone's Bluetooth settings.
+The phone's volume buttons work here. New phones find the device only while the switch is on, for three minutes at most. **Forget all
+phones** removes those that are paired.
+
+## Power
+
+On a device's screen, **Settings**, **Power** has **Restart**, and on tablets **Power off** and the battery's level. Both ask once more before they
+do it. They are on the device's own web page too, and **Restart or power off** can be given to a button or a swipe.
+
+Unplug a tablet before you power it off: on the cable, it starts again by itself. To start it, hold its power button.
+
+**Battery on the home screen** chooses what the corner shows: an icon, the percentage, both, or only when it runs low.
+
+### Batteries
+
+A tablet on the wall is always plugged in, and a battery that is kept full ages fast. Charging pauses while the battery is warm. On a device
+that can run from the cable meanwhile, you also set where charging stops and starts again. The Vizio remote cannot, so its charger holds the
+battery at about 80% instead. The device's own safety limits always hold, whatever is set here, and a battery that is low is always charged.
 
 ## Updates
 
-This app brings its own version to the devices: press **Update** or **Update all**, or use Home Assistant's update page. A device tries the
-new version, and goes back to the one before by itself when it does not start properly.
+Each device has one version. When something is new for it, the list says so: press **Update** or **Update all**, or use Home Assistant's update page.
+That brings everything the device needs. Most updates take seconds; one of the system under Igor restarts the device. A device tries what is new, and goes back to
+what it had by itself when that does not start properly. After an app version that changed nothing on the devices, there is nothing to update.
 
-A whole new **system** for a device is built and signed on your own computer, since it holds files that cannot be
-given away. Send it with **Install a system file**, under **About**.
+**The version beside the name** at the top of the page opens **What's new**: the version of the app and of every device, and what changed.
 
-## Batteries
+The Vizio remote gets a new system only from who built it, because the maker's own files are in it. Who builds Igor themselves signs one and
+sends it with **Install a file you built**, under **About**.
 
-A tablet on the wall is always plugged in, and a battery that is kept full ages fast. The **Battery** page
-pauses charging while the battery is warm. On a device that can run from the cable meanwhile, it also sets where
-charging stops and starts again. The Vizio remote cannot, so its charger holds the battery at about 80% instead. The device's own safety limits always hold,
-whatever is set here, and a battery that is low is always charged.
-
-An Android tablet or phone, or an iPad or iPhone, with OpenIgor's app decides about its charging by itself, and no app can change that. For
+An Android tablet or phone, or an iPad or iPhone, with the Igor app decides about its charging by itself, and no app can change that. For
 those, the page offers a **smart plug** instead: choose the plug the charger is in and two levels, and it makes an automation
 in Home Assistant that turns the plug on below the one and off above the other. If the device says nothing for ten
 minutes, the plug is turned on. You find the automation in Home Assistant's own list, and **Remove** takes it away.
@@ -123,5 +254,8 @@ The screens get their panels from this app at port 8098, each with a key of its 
 ## When a device is not reached
 
 - **It does not answer:** it is off, or on a network Home Assistant cannot reach.
-- **Its OpenIgor is too old for this panel:** put a newer OpenIgor on the device.
+- **It is on, but Home Assistant asks for its encryption key**, or shows everything on it as unavailable: the two no longer have the same key.
+  On the device's screen, or on its own page in a browser, choose **About**, **Forget Home Assistant**. Then reload the device in Home
+  Assistant under Settings, Devices & services, ESPHome. It gets a new key by itself, and keeps its settings and its place in Home Assistant.
+- **Its Igor is too old for this panel:** put a newer one on the device.
 - **Its address is not known:** Home Assistant has no connection to it at the moment.

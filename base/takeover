@@ -1,0 +1,68 @@
+#!/bin/sh
+# Puts Igor on a device that runs something else, whatever that is: the recovery system an unlock brings, the
+# maker's own system, any Linux. It needs root, and brings everything else it uses.
+#   takeover [a file with Wi-Fi settings, as wpa_supplicant has them]
+# Beside it lie system.img.gz, initrd, for some a kernel, busybox, igorstart, bootset, chip, device.env, version, ids and sums.
+# What was on the device is touched only once Igor has shown that it runs (base/settle). If it does not, the
+# device starts what it had before.
+umask 022      # some recovery systems let everybody write to what they make
+P=$(cd "$(dirname "$0")" && pwd); B=$P/busybox; T=/dev/.igor; WIFI=$1
+fail() { echo "FAILED: $*"; [ -n "$MOUNTED" ] && "$B" umount $T/data; exit 1; }
+"$B" true || { echo "FAILED: these files are for another processor"; exit 1; }
+"$B" rm -rf /dev/.igor/bin /dev/.igor/dev; "$B" mkdir -p $T/bin $T/dev $T/data && "$B" --install -s $T/bin && cp "$P/igorstart" "$P/bootset" $T/bin/ && chmod 755 $T/bin/igorstart $T/bin/bootset || fail "there is no room in memory"
+export PATH=$T/bin DEV=$T/dev; . "$P/device.env"
+[ "$(id -u)" = 0 ] || fail "this needs root"
+(cd "$P" && sha256sum -c sums > /dev/null 2>&1) || fail "the files did not arrive whole: send them again"
+for d in /sys/class/block/*; do IFS=: read -r a b < $d/dev && mknod -m 600 $DEV/${d##*/} b $a $b; done 2>/dev/null
+part() { for d in /sys/class/block/*; do grep -qsx "PARTNAME=$1" $d/uevent && { echo ${d##*/}; return; }; done; return 1; }
+who() { :; }; fits() { :; }; aim() { :; }; [ -f "$P/chip" ] && . "$P/chip"      # what is this chip's own affair
+if [ -s "$P/ids" ]; then
+  for f in /proc/idme/device_type_id /proc/device-tree/idme/device_type_id/value; do I=$(tr -d '\0\n ' < $f) 2>/dev/null; [ -n "$I" ] && break; done
+  [ -n "$I" ] || I=$(who); grep -qx "$I" "$P/ids" || fail "this is not $NAME: it says it is ${I:-nothing}"
+fi
+Y=$(part "$SETTINGS") || fail "there is no partition called $SETTINGS"
+# The same storage must not be mounted twice in two ways: use it where it is.
+N=$(cat /sys/class/block/$Y/dev); DATA=$(awk -v n=$N '$3 == n && $4 == "/" { print $5; exit }' /proc/self/mountinfo)
+if [ -n "$DATA" ]; then mount -o remount,rw "$DATA" 2>/dev/null
+else
+  DATA=$T/data; e2fsck -p $DEV/$Y > /dev/null 2>&1
+  mount -t ext4 $DEV/$Y $DATA || fail "$Y cannot be read: format it in the recovery system (Wipe, Format Data), then try again"
+  MOUNTED=1
+fi
+export DATA; O=$DATA/igor-os
+touch "$DATA/.igor" && rm -f "$DATA/.igor" || fail "$Y cannot be written to"
+# The Wi-Fi: as told, or as the device knows it already.
+wifi() {
+  [ -s "$DATA/wifi/wpa.conf" ] && [ -z "$WIFI" ] && return
+  mkdir -p "$DATA/wifi" && chmod 700 "$DATA/wifi"
+  for f in "$WIFI" "$DATA"/*/wpa_supplicant.conf "$DATA"/*/*/wpa_supplicant.conf "$DATA"/misc/wifi/wpa_supplicant.conf "$DATA"/misc/wifi/WifiConfigStore.xml /etc/wpa_supplicant/wpa_supplicant.conf; do
+    [ -s "$f" ] && grep -q '^[[:space:]]*network=' "$f" || continue
+    (umask 077; { echo "ctrl_interface=/run/wpa_supplicant"; sed -n '/^[[:space:]]*network=/,/^[[:space:]]*}/p' "$f"; } | tr -d '\r' > "$DATA/wifi/wpa.conf"); break
+  done
+}
+# Igor itself is what runs: this is an update, and goes the way of every update, with its trial.
+if [ -f /opt/igor/device/install ] && [ ! -e "$O/arrived" ]; then
+  V=$(cat "$P/version"); [ "$(cat /opt/igor/version)" = "$V" ] && fail "it runs Igor $V already"
+  echo "Igor $(cat /opt/igor/version) is on it already and is updated"; wifi
+  gunzip -c "$P/system.img.gz" > "$P/system.img" && [ "$(sha256sum < "$P/system.img" | cut -c1-64)" = "$(cut -c1-64 "$P/system.img.sum")" ] || { rm -f "$P/system.img"; fail "the system could not be copied"; }
+  R=$(PATH=/usr/sbin:/usr/bin:/sbin:/bin sh /opt/igor/device/install new "$P" "$V" 2>&1) || { rm -f "$P/system.img"; fail "$R"; }
+  { echo "DONE: $NAME starts Igor $V next, and goes back when it does not run."; rm -rf "${P:?}"; sync; [ -n "$STAY" ] || { (sleep 2; reboot) > /dev/null 2>&1 & }; exit 0; }
+fi
+free=$(df -k "$DATA" | awk 'END { print $(NF-2) }'); [ "$free" -gt 230000 ] || fail "there are only $((free / 1024)) MB free on $Y, and 225 are needed"
+W=$(fits) || fail "$W"
+rm -rf "$DATA/igor-os"; mkdir -p "$O" || fail "$Y cannot be written to"
+# An older Igor writes its settings down first.
+[ -f /opt/igor/keep ] && [ -d /run/igor ] && KEEP_DIR=$DATA/igor KEEP_LOG=/dev/null sh /opt/igor/keep now /run/igor
+wifi
+[ -s "$DATA/wifi/wpa.conf" ] || echo "no Wi-Fi settings: it opens a network of its own, to be told of one with a phone"
+echo "copying the system"
+gunzip -c "$P/system.img.gz" > "$O/a" && sync || fail "the system could not be copied"
+echo 3 > /proc/sys/vm/drop_caches
+[ "$(sha256sum < "$O/a" | cut -c1-64)" = "$(cut -c1-64 "$P/system.img.sum")" ] || fail "the storage gave back something else than was written"
+cp "$P/version" "$O/a.version"; : > "$O/arrived"; : > "$O/boot-try"; echo "a 0" > "$O/try"; sync
+echo "putting the start-up system in"
+sh $T/bin/bootset new "$P" "$(cat "$P/version")" || { rm -rf "$DATA/igor-os"; sync; fail "the start-up system could not be put in; nothing has changed"; }
+aim      # what this chip's bootloader has to be told
+sync; [ -n "$MOUNTED" ] && umount $DATA
+echo "DONE: $NAME starts Igor $(cat "$P/version") next. The first start takes two or three minutes."
+[ -n "$STAY" ] || { (sleep 2; sync; reboot -f) > /dev/null 2>&1 & }

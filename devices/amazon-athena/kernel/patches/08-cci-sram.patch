@@ -1,0 +1,14 @@
+diff --git a/drivers/devfreq/mtk-cci-devfreq.c b/drivers/devfreq/mtk-cci-devfreq.c
+index 4c22be728..52158daa7 100644
+--- a/drivers/devfreq/mtk-cci-devfreq.c
++++ b/drivers/devfreq/mtk-cci-devfreq.c
+@@ -412,6 +412,9 @@ static const struct mtk_ccifreq_platform_data mt8183_platform_data = {
+ 	.min_volt_shift = 100000,
+ 	.max_volt_shift = 200000,
+ 	.proc_max_volt = 1150000,
++	/* athena: sram limits, as mediatek-cpufreq's mt8183 data */
++	.sram_min_volt = 0,
++	.sram_max_volt = 1150000,
+ };
+ 
+ static const struct mtk_ccifreq_platform_data mt8186_platform_data = {

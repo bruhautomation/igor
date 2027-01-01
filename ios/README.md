@@ -1,9 +1,9 @@
 # The app for iPad and iPhone
 
-One app for both. It makes the device an OpenIgor device for as long as the app is in front, and leaves the device
+One app for both. It makes the device an Igor device for as long as the app is in front, and leaves the device
 as it is. The program is the same as everywhere else, and Apple's system does the hardware for it.
 
-> **A beginning. Xcode builds it, and its panel opens in the simulators of an iPad and an iPhone. It has not run on a real
+> **A beginning. It builds, and its panel opens in the simulators of an iPad and an iPhone. It has not run on a real
 > one yet.** What was tested, and what was not, is in the table below.
 
 ## What it is made of
@@ -17,6 +17,20 @@ as it is. The program is the same as everywhere else, and Apple's system does th
 An app may not start other programs on Apple's systems. So the program is built as a library
 (`cmd/igord/library.go`) and runs inside the app. The two talk in the same way as on Android, which is described
 in `internal/hw/helper/helper.go`.
+
+## Put it on a device
+
+Nothing is in Apple's store. GitHub's Macs build the app as a file, `Igor-<version>.ipa`, which is not signed: your own Apple account
+does that, through a program for sideloading on a PC or a Mac.
+
+1. Open the newest run of [the build](https://github.com/bruhautomation/igor/actions/workflows/ios.yml), signed in to GitHub, and download
+   **app**. Unpack it.
+2. Connect the iPad or iPhone, unlock it, and choose **Trust**.
+3. Open the file in a sideloading program, such as [Sideloadly](https://sideloadly.io), and sign in there with your Apple account.
+4. On the device, allow your account under Settings, General, **VPN & Device Management**. From version 16 on, also turn on
+   **Developer Mode** under Settings, Privacy & Security.
+
+With a free account, the app stops after seven days and is put on again the same way. Its settings stay.
 
 ## Build it
 
@@ -56,9 +70,9 @@ button three times. After a restart of the device, both have to be done again.
 - **Hiding the orange dot.** The system shows it while an app listens.
 - **Starting after a restart,** except in Single App Mode, which needs a supervised device.
 - **Stopping the charging.** Some iPads have a limit of 80% in their own settings. For others, the smart plug that the
-  OpenIgor app in Home Assistant can set up works as on Android.
+  Igor app in Home Assistant can set up works as on Android.
 - **The light sensor, the battery's voltage and temperature, the Wi-Fi's strength.** An app is not told.
-- **The device's volume, and its buttons.** OpenIgor's volume is a share of the device's own.
+- **The device's volume, and its buttons.** Igor's volume is a share of the device's own.
 - **Turning the screen off.** It becomes black and as dark as it can be, and a touch wakes it.
 
 ## What was tested

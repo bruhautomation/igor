@@ -69,6 +69,9 @@ func leaks(dir string) (found []string, err error) {
 		for n := 1; s.Scan(); n++ {
 			line := public.ReplaceAllString(s.Text(), "")
 			for _, k := range private {
+				if k.what == "an e-mail address" && strings.HasSuffix(name, ".patch") {
+					continue // the authors of the code that is changed, whose names have to stay
+				}
 				if k.is.MatchString(line) {
 					found = append(found, fmt.Sprintf("%s, line %d: it looks like %s", name, n, k.what))
 				}

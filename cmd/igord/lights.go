@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"math"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 
 	"github.com/bruhautomation/openigor/internal/lights"
+	"github.com/bruhautomation/openigor/internal/lights/start"
 )
 
 // light sets up the lights of a device that has some.
@@ -20,7 +22,38 @@ func (g *igor) light() {
 	g.lights = &lights.Lights{Ring: g.dev.Ring, Level: g.hands().Level}
 	g.lights.Setup()
 	g.lights.Is(g.lit)
+	// Later than this it is the program that begins anew, and not the device.
+	if on, ok := start.On(); ok && time.Since(on) < start.Longest {
+		g.lights.Start(on)
+	}
+	start.Take()
 	go g.lights.Run(g.ctx)
+}
+
+// awake says that the device is there for whoever wants something of it. The ring says so, with its sound; on a
+// screen that is the splash.
+func (g *igor) awake() {
+	g.woke.Do(func() {
+		go func() {
+			// The time comes over the network a moment later than all else, and says whether to be quiet and dim.
+			for i := 0; i < 60 && g.shell == nil && g.timeless(time.Now()); i++ {
+				time.Sleep(100 * time.Millisecond)
+			}
+			if g.lights != nil {
+				g.lights.Is(g.lit)
+				g.lights.Ready()
+			}
+			on, ok := start.On()
+			if !ok || time.Since(on) >= start.Longest { // the program began anew, and not the device
+				return
+			}
+			slog.Info("The device is ready", "after", time.Since(on).Round(100*time.Millisecond))
+			if g.shell == nil {
+				time.Sleep(time.Duration(start.Sound * float64(time.Second)))
+				g.chime("sound.start")
+			}
+		}()
+	})
 }
 
 func (g *igor) shine(f func(*lights.State)) {

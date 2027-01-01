@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Igor</title>
+<style>
+:root{--bg:#0f1111;--card:#191c1b;--line:#2a2e2d;--text:#f3f5f4;--dim:#98a09d;--accent:#4fd6a0;--on:#05140e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,sans-serif;min-height:100vh}
+main{max-width:30rem;margin:0 auto;padding:2rem 1.1rem 4rem}h1{font-size:1.7rem;margin:0 0 .3rem}p{margin:.3rem 0 1rem;color:var(--dim)}[role=alert]{color:#ffb35c}
+button,input{font:inherit;color:inherit;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:.9rem 1rem;margin:.3rem 0;text-align:left}
+button{display:flex;align-items:center;gap:.8rem;cursor:pointer}button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button svg{flex:none;color:var(--dim)}
+button.go{background:var(--accent);color:var(--on);border:0;font-weight:600;justify-content:center}button.back{background:none;border:0;color:var(--dim);justify-content:center}
+label{display:block;margin-top:.8rem;color:var(--dim);font-size:.95rem}label.show{display:flex;gap:.6rem;align-items:center}label.show input{width:1.2rem;height:1.2rem;margin:0;accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style><main id="m"></main><script>
+const m=document.getElementById('m'),el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k in e?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c.filter(x=>x!=null));return e};
+const bars=(n)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',22);s.setAttribute('height',18);s.setAttribute('role','img');s.setAttribute('aria-label',['weak','fair','good','strong'][n-1]);
+ for(let i=0;i<4;i++){const r=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const[k,v]of Object.entries({x:i*6,y:13-i*4,width:4,height:5+i*4,rx:1,fill:'currentColor',opacity:i<n?1:.25}))r.setAttribute(k,v);s.append(r)}return s};
+let s={near:[]};
+function list(){m.replaceChildren(el('h1',{},'Choose your Wi-Fi'),el('p',{},s.name+' joins the network you choose.'),s.trouble?el('p',{role:'alert'},s.trouble):null,
+ ...s.near.map(n=>el('button',{type:'button',onclick:()=>ask(n)},el('span',{},n.name),bars(n.signal>-55?4:n.signal>-67?3:n.signal>-78?2:1))),
+ el('button',{type:'button',onclick:()=>ask(null)},el('span',{},'Another network')))}
+function ask(n){const name=el('input',{autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:32,id:'n'}),word=el('input',{type:'password',autocapitalize:'none',autocomplete:'off',spellcheck:false,maxLength:64,id:'w'}),bad=el('p',{role:'alert'});
+ const go=async e=>{e.preventDefault();const to=n?n.name:name.value;bad.textContent='';
+  try{const r=await fetch('/setup/join',{method:'POST',headers:{'Content-Type':'application/json','X-Igor':'1'},body:JSON.stringify({Name:to,Password:word.value})});if(r.ok)done(to);else bad.textContent=await r.text()}catch{bad.textContent='The device did not answer. Is this phone still in its network?'}};
+ m.replaceChildren(el('h1',{},n?n.name:'Another network'),el('form',{onsubmit:go},...(n?[]:[el('label',{htmlFor:'n'},'Name of the network'),name]),
+  ...(n&&!n.lock?[el('p',{},'This network has no password.')]:[el('label',{htmlFor:'w'},n?'Password':'Password (empty for none)'),word,el('label',{className:'show'},el('input',{type:'checkbox',onchange:e=>word.type=e.target.checked?'text':'password'}),'Show it')]),bad,
+  el('button',{className:'go'},'Connect'),el('button',{type:'button',className:'back',onclick:list},'Back')));(n?word:name).focus()}
+function done(to){m.replaceChildren(el('h1',{},'Joining '+to),el('p',{},s.name+' leaves its own network now, and your phone goes back to its usual one. A minute later Home Assistant finds the device by itself: look under Settings, Devices & services.'),el('p',{},'If the network “'+s.name+'” comes back, something was not right. Join it again to see what.'))}
+fetch('/setup/state').then(r=>r.json()).then(x=>{s=x;s.near=s.near||[];list()}).catch(()=>m.replaceChildren(el('h1',{},'Igor'),el('p',{},'The device did not answer. Load this page again.')))
+</script></html>

@@ -1,0 +1,55 @@
+# Lenovo ThinkSmart View (2020), a desk display for Microsoft Teams. Nobody has run Igor on one yet. What is here comes from its board file
+# in msm8953-mainline and from people who put Android or a Linux of their own on it: see notes.md.
+format: 1
+id: lenovo-cd-18781y
+name: ThinkSmart View
+maker: Lenovo
+model: CD-18781Y
+known_as: unknown                  # what it calls itself is to be read from the first one
+seen_as:
+  label: [CD-18781Y]
+not_the_same_as: [SD-8501F, SD-X701B, CD-17302F]   # Lenovo's Smart Displays, with Google's system: other files, other unlock
+chip: msm8953
+cpu: arm64
+memory_mb: 2048
+storage_gb: unknown
+
+route: linux
+status: described
+needs_soldering: false
+erases_everything: true
+way_back:
+  possible: true
+  how: write the copy taken before, or Lenovo's own software, in Qualcomm emergency mode
+  tested: reported
+  never: write sbl1, aboot, tz, rpm or the partition table; do not unlock its bootloader
+
+screen:
+  known_by: listed
+  size: [800, 1280]                # the panel is upright, the device stands on its long side
+  stands: landscape                # which of the two ways is up is to be checked
+  diagonal_in: 8
+backlight: unknown
+touch: { known_by: listed }        # Himax HX83100A or FocalTech FT8201, by unit
+
+speaker: { known_by: listed }      # TAS5782M amplifier; it needs a file with its settings
+microphone:
+  known_by: listed
+  count: 2
+sensors: unknown                   # movement: BMA253. Light: VCNL4200, see the warning in notes.md
+buttons:
+  known_by: listed
+  keys: { 115: volume-up, 114: volume-down }
+mute: { known_by: listed }         # a slide that cuts the microphones by itself
+lights: none
+vibration: none
+camera: { known_by: reported }     # with a slide in front of it
+
+wifi:
+  known_by: listed
+  firmware: per-unit               # QCA9379
+  power_saving: false              # reported to drop off the network with it
+  prefer: unknown
+battery: { present: false }
+storage_care: normal
+badges: []
