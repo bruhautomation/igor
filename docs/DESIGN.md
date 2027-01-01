@@ -201,7 +201,8 @@ is tested against current and beta Home Assistant versions.
 
 ### 5.1 Voice
 
-1. The microphone's sound is cleaned of whatever the device itself is playing.
+1. The microphone's sound is cleaned of whatever the device itself is playing. While it plays nothing, several microphones
+   turn towards whoever speaks: see [MICROPHONES.md](MICROPHONES.md).
 2. The wake word is recognized on the device. Nothing is sent before that.
 3. The question goes to Home Assistant.
 4. The answer is played, and the screen shows it if there is one.

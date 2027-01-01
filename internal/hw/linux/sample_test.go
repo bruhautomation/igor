@@ -98,3 +98,35 @@ func TestWire(t *testing.T) {
 		}
 	}
 }
+
+// Each microphone of several is told apart, at the device's rate and at a higher one, and together they give their
+// average. A channel that is no microphone is left out.
+func TestArray(t *testing.T) {
+	for _, by := range []int{1, 6} {
+		m := &mic{wire: Wire{Format: S32, Rate: 16000 * by, Channels: 3, Use: []int{0, 2}}, gain: 1, ears: make([]ear, 2), each: make([][]float32, 2)}
+		for i := range m.ears {
+			m.ears[i].sieve = newSieve(by)
+		}
+		a, z := tone(500, 16000*by, 3200*by), tone(1500, 16000*by, 3200*by)
+		raw := make([]byte, 12*len(a))
+		for i := range a {
+			S32.put(raw[12*i:], a[i]/2)
+			S32.put(raw[12*i+4:], .9)
+			S32.put(raw[12*i+8:], z[i]/4)
+		}
+		for ; len(raw) > 0; raw = raw[min(len(raw), 12*160*by):] {
+			m.unpack(raw[:min(len(raw), 12*160*by)])
+		}
+		b := make([]int16, 3200)
+		m.take(b)
+		one, two := loud(m.Each()[0][200:])/32768, loud(m.Each()[1][200:])/32768
+		if math.Abs(one-.5) > .02 || math.Abs(two-.25) > .02 || m.waiting() != 0 || m.Count() != 2 {
+			t.Errorf("at %d times the rate they give %.3f and %.3f", by, one, two)
+		}
+		for i, v := range b {
+			if want := (m.Each()[0][i] + m.Each()[1][i]) / 2; math.Abs(float64(float32(v)-want)) > 1 {
+				t.Fatalf("sample %d is %d, not %v", i, v, want)
+			}
+		}
+	}
+}

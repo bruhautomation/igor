@@ -136,6 +136,7 @@ var tips = map[string]string{
 	"voice.word":   "What you say to get its attention.",
 	"voice.word2":  "Another one that works as well.",
 	"voice.sense":  "More easily hears you from further away, but wakes by mistake more often. Less easily is for rooms with a television.",
+	"voice.focus":  "Its microphones work together to hear whoever speaks to it, and less of a television or a fan. While it makes sound itself, they only listen side by side.",
 	"voice.one":    "When several devices hear you, they agree on the one that heard you best, and only that one answers.",
 	"voice.sound":  "Plays a short sound when it starts to listen, and another when it has heard you.",
 	"voice.follow": "When the assistant asks you something, you can answer without the wake word.",

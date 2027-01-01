@@ -416,10 +416,17 @@ type mic struct {
 	raw    []byte
 	card   string
 	before []Knob
-	one    []float32
-	sieve  *sieve
-	ready  []float32
-	rest   float32 // what the chip gives in silence
+	ears   []ear // each of its microphones
+	each   [][]float32
+}
+
+// ear is one microphone of a mic.
+type ear struct {
+	raw   []float32
+	sieve *sieve
+	ready []float32
+	rest  float32 // what the chip gives in silence
+	out   []float32
 }
 
 // OpenMic listens on a sound card's input. skip is how long the chip thumps after it is started, and
@@ -434,29 +441,55 @@ func OpenMic(path string, w Wire, gain float64, skip time.Duration, card string,
 			w.Use = append(w.Use, c)
 		}
 	}
-	return &mic{path: path, wire: w, gain: float32(max(gain, 1)), skip: skip, card: card, before: before, sieve: newSieve(w.Rate / hw.MicRate)}, nil
+	m := &mic{path: path, wire: w, gain: float32(max(gain, 1)), skip: skip, card: card, before: before, ears: make([]ear, len(w.Use)), each: make([][]float32, len(w.Use))}
+	for i := range m.ears {
+		m.ears[i].sieve = newSieve(w.Rate / hw.MicRate)
+	}
+	return m, nil
 }
 
 // unpack adds frames in the device's form to what is ready.
 func (m *mic) unpack(b []byte) {
 	w := m.wire
 	size := w.Format.bytes()
-	k := 1 / float32(len(w.Use))
-	m.one = m.one[:0]
-	for i := 0; i+size*w.Channels <= len(b); i += size * w.Channels {
-		v := float32(0)
-		for _, c := range w.Use {
-			v += w.Format.value(b[i+c*size:])
+	for n, c := range w.Use {
+		e := &m.ears[n]
+		e.raw = e.raw[:0]
+		for i := 0; i+size*w.Channels <= len(b); i += size * w.Channels {
+			e.raw = append(e.raw, w.Format.value(b[i+c*size:]))
 		}
-		m.one = append(m.one, v*k)
-	}
-	had := len(m.ready)
-	m.ready = m.sieve.down(m.one, m.ready)
-	for i, v := range m.ready[had:] {
-		m.rest += (v - m.rest) * .002
-		m.ready[had+i] = (v - m.rest) * m.gain
+		had := len(e.ready)
+		e.ready = e.sieve.down(e.raw, e.ready)
+		for i, v := range e.ready[had:] {
+			e.rest += (v - e.rest) * .002
+			e.ready[had+i] = (v - e.rest) * m.gain * (1 << 15)
+		}
 	}
 }
+
+// waiting is how much is ready to be read.
+func (m *mic) waiting() int { return len(m.ears[0].ready) }
+
+// take gives the average of the next len(b) samples, and keeps what each microphone heard of them.
+func (m *mic) take(b []int16) {
+	for n := range m.ears {
+		e := &m.ears[n]
+		e.out = append(e.out[:0], e.ready[:len(b)]...)
+		e.ready = e.ready[:copy(e.ready, e.ready[len(b):])]
+		m.each[n] = e.out
+	}
+	k := 1 / float32(len(m.each))
+	for i := range b {
+		v := float32(0)
+		for _, e := range m.each {
+			v += e[i]
+		}
+		b[i] = int16(max(min(v*k, 1<<15-1), -1<<15))
+	}
+}
+
+func (m *mic) Count() int        { return len(m.ears) }
+func (m *mic) Each() [][]float32 { return m.each }
 
 func (m *mic) Read(b []int16) (time.Time, error) {
 	if m.p == nil {
@@ -471,10 +504,13 @@ func (m *mic) Read(b []int16) (time.Time, error) {
 			p.f.Close()
 			return time.Now(), err
 		}
-		m.p, m.drop, m.ready = p, int(m.skip*time.Duration(m.wire.Rate)/time.Second), m.ready[:0]
+		m.p, m.drop = p, int(m.skip*time.Duration(m.wire.Rate)/time.Second)
+		for n := range m.ears {
+			m.ears[n].ready = m.ears[n].ready[:0]
+		}
 		m.raw = make([]byte, p.frame*m.wire.Rate/100) // 10 ms
 	}
-	for len(m.ready) < len(b) {
+	for m.waiting() < len(b) {
 		n, err := m.p.read(m.raw)
 		switch {
 		case errors.Is(err, unix.EAGAIN):
@@ -494,13 +530,10 @@ func (m *mic) Read(b []int16) (time.Time, error) {
 		}
 		m.unpack(m.raw[:n*m.p.frame])
 	}
-	for i := range b {
-		b[i] = int16(max(min(m.ready[i]*(1<<15), 1<<15-1), -1<<15))
-	}
-	m.ready = m.ready[:copy(m.ready, m.ready[len(b):])]
+	m.take(b)
 	left, _ := m.p.delay()
-	behind := time.Duration(max(left, 0))*time.Second/time.Duration(m.wire.Rate) + time.Duration(len(m.ready))*time.Second/hw.MicRate
-	if m.sieve.by > 1 {
+	behind := time.Duration(max(left, 0))*time.Second/time.Duration(m.wire.Rate) + time.Duration(m.waiting())*time.Second/hw.MicRate
+	if m.ears[0].sieve.by > 1 {
 		behind += reach * time.Second / hw.MicRate
 	}
 	return time.Now().Add(-behind), nil
