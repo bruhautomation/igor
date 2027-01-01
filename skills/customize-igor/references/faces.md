@@ -27,7 +27,8 @@ come later lie on top. A word it does not know is an error, so that a typing mis
 anybody may turn the device.
 
 **Keep free on a home screen:** the corner at the top right (from 980, down to 84) has the battery and the signs, and the middle of the lowest 40
-units the dots of the pages. Timers, music and messages lie on top of the face from 640 down, while there are any. `signs` is the color of battery
+units the dots of the pages. Timers, music and messages lie on top of the face from 640 down, while there are any. Something may be there, as long as it may be
+covered for a while: not the time. `signs` is the color of battery
 and dots, for a background where gray would be lost.
 
 A screensaver has none of these. All of it moves by a few units every minute, so that no pixel is always lit. Leave 20 at the edges, except for a
@@ -65,7 +66,7 @@ All take `kind`, `at`, `color`, `when` and `opens`. What is in brackets may be l
 | `events` | the calendar's next days | (`size`: 26) |
 | `days` | the weather of the next days | |
 
-A text that is too long for its box gets smaller, and is not cut. Give it a box with room, and look with `--at 22:58`.
+A text that is too long for its box gets smaller, and is not cut. Give it a box with room, and look with `--at 12:58`.
 
 **Words** for `text`, in braces: `time` `hour` `minute` `second` `ampm` `weekday` `day_short` `day` `month` `month_short` `month_number` `date` `year`
 `week` · `temp` `high` `low` `sky` `humidity` `rain` `wind` · `event` `event_when` · `playing` · `timer` `timer_name` · `battery` · `name`.
@@ -92,4 +93,5 @@ An old Echo draws this with a slow processor. What is at the front of the list a
 - One thing is large, the rest is small. Two or three sizes, two typefaces at most.
 - Few colors, and one that stands out. Quiet things are gray, not small.
 - Things line up at the same edges. Room around them is part of the picture.
-- It still looks right at 1:11, at 22:58, without weather, and with a long name of an event.
+- It still looks right at 1:11 and at 12:58. The picture always has weather and events, and a real home may have neither: read through the parts and see what
+  would be left alone without them. A long name of an event gets smaller in its box, so make that one wide.

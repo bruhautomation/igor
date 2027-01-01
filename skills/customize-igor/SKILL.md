@@ -45,7 +45,8 @@ Show the picture first (`gallery/<kind>/<id>/screenshot.png`). `--home` or `--sa
 
 ## 3. Make one
 
-1. Look at the [gallery](../../gallery/README.md) and begin with the closest one. `igor.py new face sunday-clock --from poster` copies it.
+1. Look at the [gallery](../../gallery/README.md) and begin with the closest one. `igor.py new face sunday-clock --from poster` copies it
+   to `gallery/faces/sunday-clock`. Any other folder does as well: every command takes an id of the gallery or a path. `about.json` in it is only for sharing.
 2. Write what the person described. Big things first: what has to be read from across the room, and then one or two smaller things. A face with five
    things on it is better than one with fifteen.
 3. Look at it. Every time, with your own eyes: open the file it writes.
@@ -54,11 +55,11 @@ Show the picture first (`gallery/<kind>/<id>/screenshot.png`). `--home` or `--sa
    igor.py picture sunday-clock
    ```
 
-   It changes nothing on the device. An error says which part is wrong and what would be right.
+   It writes `screenshot.png` into the folder, or what `-o` says, and changes nothing on the device. The picture has a made-up home with a 12-hour clock. An error says which part is wrong and what would be right.
 4. Is a text cut, too small, too close to another? Is the battery's corner free? Change it and look again. Then look at the rest:
 
    ```
-   igor.py picture sunday-clock --at 22:58 -o /tmp/late.png           # the widest time there is
+   igor.py picture sunday-clock --at 12:58 -o /tmp/wide.png           # one of the widest times
    igor.py picture sunday-clock --size 800x1280 -o /tmp/tall.png      # upright
    igor.py picture sunday-clock --size 1280x480 -o /tmp/low.png       # a low, wide screen
    igor.py picture sunday-clock --show night -o /tmp/night.png        # at night, in warm colors

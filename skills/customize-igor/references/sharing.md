@@ -22,7 +22,7 @@ The pages of the gallery, with a picture of everything, are written by the same 
 
 1. Take the screenshot: `igor.py picture <folder>`. It shows a made-up home, as large as it should be. Open it: it has to show what the thing looks
    like today. A photo of the device is welcome too, when nothing of the home is on it, as a second picture in the pull request.
-2. Ask the person what name to put under `by`, and for a license. CC0-1.0 means: do with it what you like. CC-BY-4.0: name me. Theirs to choose.
+2. The check cannot tell whether you asked. Ask the person what name to put under `by`, and for a license. CC0-1.0 means: do with it what you like. CC-BY-4.0: name me. Theirs to choose.
 3. Check:
 
    ```
