@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // Jack is a headphone jack that the sound chip has to be told about: what is plugged in there plays instead of the

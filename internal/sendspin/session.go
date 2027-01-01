@@ -17,7 +17,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // The server's clock is asked in bursts, and of each only the answer that was quickest counts.

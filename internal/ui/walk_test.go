@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // The i walks in, and the word is whole at the end. With WALK set to a folder every picture is kept there.

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // The battery shows in the corner the way somebody chose, and stays clear of what else is there.

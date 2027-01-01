@@ -1,4 +1,4 @@
-// Package linux is OpenIgor's standard drivers: one for each kind of hardware the way Linux presents it.
+// Package linux is Igor's standard drivers: one for each kind of hardware the way Linux presents it.
 // A device's profile says which to use and with what numbers. None of them knows a device's name.
 package linux
 
@@ -8,7 +8,7 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // page is one buffer of a panel, and what has changed since it was last painted.

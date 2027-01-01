@@ -5,9 +5,9 @@
 
 It needs Linux, or Windows with WSL, and wakesmith (https://github.com/HuskerMinion/wakesmith), whose own instructions
 say how to install it and get its data: about 60 GB, and a graphics card of NVIDIA's makes it much faster. wakesmith is
-free for uses that are not commercial, and so is what it makes. OpenIgor does not contain it.
+free for uses that are not commercial, and so is what it makes. Igor does not contain it.
 
-The recordings are fetched from the Igor page and stay in ~/.local/share/openigor-trainer. The model goes back to the
+The recordings are fetched from the Igor page and stay in ~/.local/share/igor-trainer. The model goes back to the
 page, which gives it to every device. Nothing leaves the house. Stop it with Ctrl+C: a training that was cut short
 goes on where it can the next time.
 """
@@ -76,7 +76,7 @@ def train(app, id, phrase, keep, quick):
                 (here / 'takes' / n).write_bytes(z.read(n))
                 counts[m[1]] += n.endswith('.wav')
     # A new name for it, so that a project of the owner's own is never touched.
-    project = 'openigor_' + id
+    project = 'igor_' + id
     data = pathlib.Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share') / 'wakesmith' / 'projects' / project
     if not (data / 'project.yaml').exists():
         r = subprocess.run(command('new', phrase, '--name', project), capture_output=True, text=True)
@@ -154,7 +154,7 @@ def main():
         socket.getaddrinfo(host, None)
     except OSError:
         sys.exit('This computer cannot find %s. Use the numbers of its address instead: http://<numbers>:8098' % host)
-    app, keep, was = App(a.address, a.key), HOME / '.local/share/openigor-trainer', None
+    app, keep, was = App(a.address, a.key), HOME / '.local/share/igor-trainer', None
     print('Ready. Press Train on the Igor page, under Wake words.')
     while True:
         try:

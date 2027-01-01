@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // Adding a device takes one touch, also when it was in Home Assistant before. Home Assistant locks its line to

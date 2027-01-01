@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // Each listening display flares up, waits, moves with the voice, and shows that it thinks: four things that look

@@ -13,8 +13,8 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Wake words of the owner's own: recording what they are trained from, and taking in what came of it.

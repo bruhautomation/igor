@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // Every sign a password can have is on the keyboard.

@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // The kernel's own display interface, without a library: two buffers, shown in turn, each swapped in

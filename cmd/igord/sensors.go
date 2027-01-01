@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // senses is everything the device measures, as it is now.

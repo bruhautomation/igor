@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// The icons are OpenIgor's own: strokes on a field of 24 by 24, in a little language.
+// The icons are Igor's own: strokes on a field of 24 by 24, in a little language.
 //
 //	M x y   go there          L x y ...   lines to
 //	O x y r a circle          A x y r a b an arc from a to b degrees, clockwise from the top

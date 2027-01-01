@@ -31,12 +31,12 @@ jobs:
       - uses: actions/cache@v4
         if: matrix.screen
         with:
-          path: ~/openigor-parts/${{ matrix.device }}
+          path: ~/igor-parts/${{ matrix.device }}
           key: parts-${{ matrix.device }}-${{ hashFiles(format('devices/{0}/kernel/**', matrix.device), 'tools/ffmpeg') }}
       - name: The kernel and the video decoder
         if: matrix.screen
         run: |
-          P=~/openigor-parts/${{ matrix.device }}
+          P=~/igor-parts/${{ matrix.device }}
           [ -s $P/kernel ] || bash devices/${{ matrix.device }}/kernel/build ~/work $P
           [ -s $P/ffmpeg ] || bash tools/ffmpeg ${{ matrix.screen }} ~/work-ff $P
       - run: bash tools/build ${{ matrix.device }} out

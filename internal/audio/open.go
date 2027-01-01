@@ -15,7 +15,7 @@ import (
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/mewkiz/flac"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // Formats Home Assistant is asked for are plain WAV, at the speaker's own rate. MP3 and FLAC are for

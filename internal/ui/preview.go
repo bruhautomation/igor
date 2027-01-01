@@ -6,11 +6,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // Preview is a screen that is nowhere: what a device would show with these settings, drawn by the very

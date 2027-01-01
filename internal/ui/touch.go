@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/surface"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/surface"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // What a finger turned out to be doing.

@@ -4,7 +4,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/hw/linux"
+	"github.com/bruhautomation/igor/internal/hw/linux"
 )
 
 func lineFor(path string) (io.ReadWriteCloser, error) {

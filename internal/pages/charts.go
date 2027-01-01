@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // What a chart, a forecast and a calendar on a screen are drawn from. Home Assistant has all of it. It is

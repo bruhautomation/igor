@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // What the panel does by itself: it tells the devices about each other, and brings them new versions.

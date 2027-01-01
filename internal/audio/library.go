@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // The sounds that come with Igor. In keys, a file is some takes of one key: down, up, down, up, each as long

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // planner is what somebody looks at on the calendar page. Left alone, it goes back to today.

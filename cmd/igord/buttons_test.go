@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 func TestPresses(t *testing.T) {

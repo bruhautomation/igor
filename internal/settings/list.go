@@ -346,9 +346,9 @@ var List = []Def{
 	{Key: "app.guided", Group: "app", Name: "Guided Access keeps it in front", Help: "Turn it on in the device's own settings, under Accessibility. Then, with Igor open, press the top or side button three times. Igor only listens while it is in front.", Kind: Note, Default: "", Needs: "ios"},
 
 	{Key: "bluetooth.lend", Group: "bluetooth", Name: "Bluetooth for Home Assistant", Help: "Home Assistant hears sensors near this device, and reaches devices through it", Kind: Switch, Default: true, Needs: "bluetooth"},
-	{Key: "bluetooth.play", Group: "bluetooth", Name: "Play music from phones", Help: "Phones and computers can use this device as a speaker", Kind: Switch, Default: true, Needs: "bluetooth&speaker"},
-	{Key: "bluetooth.pair", Group: "bluetooth", Name: "Let a phone pair", Help: "Then choose this device in the phone's Bluetooth settings. It turns off by itself after three minutes.", Kind: Switch, Default: false, HA: true, Needs: "bluetooth&speaker", When: "bluetooth.play=true"},
-	{Key: "bluetooth.forget", Group: "bluetooth", Name: "Forget all phones", Help: "None of them can play here until it is paired again", Kind: Switch, Default: false, Needs: "bluetooth&speaker", When: "bluetooth.play=true"},
+	{Key: "bluetooth.play", Group: "bluetooth", Name: "Play music from phones", Help: "Phones and computers can use this device as a speaker", Kind: Switch, Default: true, Needs: "phones&speaker"},
+	{Key: "bluetooth.pair", Group: "bluetooth", Name: "Let a phone pair", Help: "Then choose this device in the phone's Bluetooth settings. It turns off by itself after three minutes.", Kind: Switch, Default: false, HA: true, Needs: "phones&speaker", When: "bluetooth.play=true"},
+	{Key: "bluetooth.forget", Group: "bluetooth", Name: "Forget all phones", Help: "None of them can play here until it is paired again", Kind: Switch, Default: false, Needs: "phones&speaker", When: "bluetooth.play=true"},
 
 	{Key: "camera.on", Group: "camera", Name: "Camera", Help: "Pictures for Home Assistant and this page, only while somebody looks", Kind: Switch, Default: false, HA: true, Needs: "camera"},
 	{Key: "camera.which", Group: "camera", Name: "Which camera", Help: "The one Home Assistant and this page see", Kind: Choice, Default: "front", HA: true, Needs: "cameras", When: "camera.on=true",

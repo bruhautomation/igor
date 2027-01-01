@@ -18,7 +18,7 @@ package interpreter
 import (
 	"fmt"
 
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/model"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/model"
 )
 
 // plan is the operator's cached plan, built on its first run, keyed by subgraph and operator: an init

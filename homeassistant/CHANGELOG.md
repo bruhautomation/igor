@@ -348,7 +348,7 @@
 
 ### App
 
-- The logo and the names say Igor. OpenIgor is still the name of the project.
+- The logo and the names say Igor.
 - Buttons, colors and sliders no longer cover the names of the settings in narrow windows.
 
 ### Devices
@@ -385,7 +385,7 @@
 ### App
 
 - **Wake words** is a new page: record a phrase of your own on your devices, train it on a PC at home, and every device gets
-  it. A finished model from elsewhere can be added too. [How it works](https://github.com/bruhautomation/openigor/blob/main/docs/WAKE-WORDS.md).
+  it. A finished model from elsewhere can be added too. [How it works](https://github.com/bruhautomation/igor/blob/main/docs/WAKE-WORDS.md).
 
 ### Devices
 

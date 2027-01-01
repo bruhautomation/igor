@@ -57,7 +57,7 @@ def which(a):
             if head[:1] != b"\xe9" or head[0x20:0x24] != b"\x32\x54\xcd\xab":
                 continue
             names.append(head[0x50:0x70].split(b"\0")[0].decode(errors="replace"))
-            if names[-1].startswith("igor") and (m := re.search(rb"OpenIgor\.[a-z0-9-]+", read(at, 0x20000)[0])):
+            if names[-1].startswith("igor") and (m := re.search(rb"Igor\.[a-z0-9-]+", read(at, 0x20000)[0])):
                 names[-1] = m.group(0).decode()
                 break  # what the other half still holds is the firmware before it
     print("chip=" + (chip.group(0) if chip else ""))

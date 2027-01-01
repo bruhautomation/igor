@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // The splash: the bent i of the logo walks in, stops at its place and nods, and the rest of the word is

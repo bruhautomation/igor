@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/update"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/update"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 const newsOf = "# Changes\n\n## 0.5.1\n\n### App\n\n- a\n\n## 0.5.0\n\n### App\n\n- b\n\n### Devices\n\n- c\n"

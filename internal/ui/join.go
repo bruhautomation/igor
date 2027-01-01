@@ -7,8 +7,8 @@ import (
 
 	"rsc.io/qr"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // Setting is told how the device comes into a Wi-Fi network, or is taken back to how it came.

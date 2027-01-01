@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bruhautomation/openigor/internal/live"
-	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/igor/internal/live"
+	"github.com/bruhautomation/igor/internal/ui"
 )
 
 var decoder string

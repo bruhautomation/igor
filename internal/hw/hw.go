@@ -1,4 +1,4 @@
-// Package hw is OpenIgor's hardware contract: the fixed list of things a device can offer. The rest of
+// Package hw is Igor's hardware contract: the fixed list of things a device can offer. The rest of
 // the program sees only this. It asks what is there and adapts, and never learns which device it is on.
 //
 // Anything a device lacks is nil. Drivers live in packages below this one and are chosen by the

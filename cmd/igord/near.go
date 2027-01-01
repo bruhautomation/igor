@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/igor/internal/ui"
 )
 
 // rises are how far the reading has to go up before something counts as close.

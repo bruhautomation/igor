@@ -1,4 +1,4 @@
-// Command igorpanel is OpenIgor's page in Home Assistant's side bar.
+// Command igorpanel is Igor's page in Home Assistant's side bar.
 package main
 
 import (
@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/pages"
-	"github.com/bruhautomation/openigor/internal/panel"
+	"github.com/bruhautomation/igor/internal/pages"
+	"github.com/bruhautomation/igor/internal/panel"
 )
 
 // Version is the app's, and so that of the programs it brings the devices.

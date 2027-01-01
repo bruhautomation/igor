@@ -18,9 +18,9 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 	"github.com/ygelfand/go-esphome-device/api"
 
-	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/update"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/profile"
+	"github.com/bruhautomation/igor/internal/update"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // renewal is how a new version gets in. This program only receives it: base/update, which runs beside it

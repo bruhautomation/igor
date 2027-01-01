@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 func lit(f [][3]uint8) (n int) {

@@ -10,8 +10,8 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 	"github.com/ygelfand/go-esphome-device/api"
 
-	"github.com/bruhautomation/openigor/internal/lights"
-	"github.com/bruhautomation/openigor/internal/lights/start"
+	"github.com/bruhautomation/igor/internal/lights"
+	"github.com/bruhautomation/igor/internal/lights/start"
 )
 
 // light sets up the lights of a device that has some.

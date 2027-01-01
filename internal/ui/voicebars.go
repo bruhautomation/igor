@@ -3,8 +3,8 @@ package ui
 import (
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // bars are five strokes that show a conversation: they move with the voice while it listens and while

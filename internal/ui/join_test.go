@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // The first page says how to bring the device into a network, for as long as that is needed.

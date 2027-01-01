@@ -8,8 +8,8 @@ import (
 	"image/jpeg"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/ui"
 )
 
 // The device's own camera. It is off until somebody turns it on in the settings, on only while a picture

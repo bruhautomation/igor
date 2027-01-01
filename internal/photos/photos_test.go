@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // picture is red in its top left quarter and blue elsewhere, as a JPEG that says how it was held.

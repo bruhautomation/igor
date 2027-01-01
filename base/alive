@@ -1,5 +1,5 @@
 #!/bin/sh
-# Watches over a running OpenIgor: igord writes the time down every ten seconds, in alive.log. When that
+# Watches over a running Igor: igord writes the time down every ten seconds, in alive.log. When that
 # stops for three minutes it is ended, and started again by start. When even that does not help, the
 # kernel is stuck and the device restarts itself. Nothing in the loop needs the flash, which may be what
 # hangs.

@@ -81,7 +81,7 @@ function drawWords() {
     wsaid ? el('p', { className: 'bad', role: 'alert' }, wsaid) : null,
     ...lex.words.map(wordCard),
     el('section', { className: 'card word', 'aria-label': 'Training computer' }, el('header', {}, el('div', {}, el('h2', {}, 'Training computer'), el('small', {}, lex.trainer || 'None is connected')), el('span', { className: 'chip' + (lex.trainer ? ' on' : '') }, lex.trainer ? 'Connected' : 'Off')),
-      el('p', {}, 'Training is too heavy for the devices and for most Home Assistant machines. It runs on a PC with Linux, or Windows with WSL, and takes a couple of hours with a good graphics card. The PC needs OpenIgor’s source and wakesmith (github.com/HuskerMinion/wakesmith). Then leave this running there:'),
+      el('p', {}, 'Training is too heavy for the devices and for most Home Assistant machines. It runs on a PC with Linux, or Windows with WSL, and takes a couple of hours with a good graphics card. The PC needs Igor’s source and wakesmith (github.com/HuskerMinion/wakesmith). Then leave this running there:'),
       el('div', { className: 'cmd' }, el('code', {}, line), el('button', { className: 'small', onclick: e => { const r = document.createRange(); r.selectNodeContents(e.target.previousSibling); getSelection().removeAllRanges(); getSelection().addRange(r); let ok = false; try { ok = document.execCommand('copy') } catch {} e.target.textContent = ok ? 'Copied' : 'Selected' } }, 'Copy')))].filter(Boolean));
   for (const d of box.querySelectorAll('details')) if (opened.includes(d.closest('section').getAttribute('aria-label') + d.firstChild.textContent.split(' (')[0])) d.open = true;
 }

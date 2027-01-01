@@ -1,4 +1,4 @@
-// Package panel is OpenIgor in Home Assistant's side bar: every device's settings in one place, and the
+// Package panel is Igor in Home Assistant's side bar: every device's settings in one place, and the
 // same setting on many devices at once. What there is to set comes from the devices themselves.
 package panel
 
@@ -24,13 +24,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/lights"
-	"github.com/bruhautomation/openigor/internal/pages"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/voice"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/lights"
+	"github.com/bruhautomation/igor/internal/pages"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/voice"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 //go:embed page.html

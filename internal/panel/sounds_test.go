@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // player is a device as far as sounds go.

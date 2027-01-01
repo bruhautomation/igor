@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // What Home Assistant keeps stands among a device's settings, and what is set there goes to it.

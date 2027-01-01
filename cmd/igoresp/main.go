@@ -17,10 +17,10 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/profile"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // left are settings the firmware does not know how to follow yet.
@@ -95,6 +95,8 @@ func Defs(f *profile.File) ([]settings.Def, error) {
 			return f.Speaker.Driver != ""
 		case "ring":
 			return f.Lights.Driver != ""
+		case "bluetooth":
+			return f.Bluetooth.Driver != "" // for sensors: such a radio plays nothing from a phone
 		}
 		return false
 	}

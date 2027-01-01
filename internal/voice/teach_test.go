@@ -9,8 +9,8 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 const shipped = "../../base/models"

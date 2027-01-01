@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // Some light sensors count what they see through a red, a green and a blue filter and through none, and

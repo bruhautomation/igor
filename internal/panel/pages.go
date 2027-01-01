@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/bruhautomation/openigor/internal/pages"
+	"github.com/bruhautomation/igor/internal/pages"
 )
 
 // PagesPort is where the devices get their panels.

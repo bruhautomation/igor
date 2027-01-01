@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // Picture draws a page of a layout, the first of which is 1, as it would look on a glass of w by h now.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // House settings are how the owner wants every device to be. They begin with what Igor itself would choose, so

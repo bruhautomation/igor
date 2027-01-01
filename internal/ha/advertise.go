@@ -7,7 +7,7 @@ import (
 	"github.com/libp2p/zeroconf/v2"
 	"github.com/ygelfand/go-esphome-device/mdns"
 
-	"github.com/bruhautomation/openigor/internal/lan"
+	"github.com/bruhautomation/igor/internal/lan"
 )
 
 type ender struct{ *zeroconf.Server }

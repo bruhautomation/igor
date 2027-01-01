@@ -5,8 +5,8 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/third_party/aec"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/third_party/aec"
 )
 
 // A house without devices: rooms with walls, speakers that are late, microphones that clip. It goes the

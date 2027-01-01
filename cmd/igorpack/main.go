@@ -15,7 +15,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/update"
+	"github.com/bruhautomation/igor/internal/update"
 )
 
 func main() {

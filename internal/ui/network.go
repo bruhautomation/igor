@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // The network is chosen on the screen itself, where there is one to touch. What a phone can do in the device's own

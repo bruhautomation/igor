@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/lights"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/ui"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/lights"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/ui"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // family joins this device to the others of the house.

@@ -19,10 +19,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // Sounds of the owner's own. The page makes a plain WAV of whatever file somebody chooses, this keeps it, and

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // A layout made into what a screen draws, with every name, number and right in it checked.

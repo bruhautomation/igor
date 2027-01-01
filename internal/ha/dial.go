@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/lan"
+	"github.com/bruhautomation/igor/internal/lan"
 )
 
 // Peer, when it is set, gives an address to try for a name nobody answers to: Home Assistant's own, from

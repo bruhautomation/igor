@@ -20,7 +20,7 @@ import (
 	"time"
 	_ "time/tzdata" // the app's image need not have the time zones
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 const (

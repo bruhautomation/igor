@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // ether is a radio with one network, which wants one password.

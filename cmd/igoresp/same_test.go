@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/lights"
-	"github.com/bruhautomation/openigor/internal/lights/start"
-	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/lights"
+	"github.com/bruhautomation/igor/internal/lights/start"
+	"github.com/bruhautomation/igor/internal/profile"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // A microcontroller cannot run the program the other devices run, so a few things are written twice. Here

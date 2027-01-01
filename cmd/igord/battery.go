@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // care decides when a battery that is plugged in all the time is charged. A battery ages fastest while it is

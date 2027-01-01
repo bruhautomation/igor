@@ -8,6 +8,9 @@
 #include "esphome/core/preferences.h"
 
 #include <esp_heap_caps.h>
+#ifdef USE_ESP32_BLE
+#include "esphome/components/esp32_ble/ble.h"
+#endif
 #include <esp_random.h>
 
 #include <algorithm>
@@ -34,6 +37,8 @@ void Igor::setup() {
     for (size_t i = 0; i + 48 <= v.size(); i += 49)
       this->visitors_.push_back(v.substr(i, 48));
   }
+
+  this->set_timeout(8000, [this]() { this->lend_(); });  // once the Wi-Fi is there, which shares the antenna
 
   this->beep_ = bells(.42f, {{587.3f, 0, .09f, .22f}, {880, .085f, .12f, .24f}});
 
@@ -124,6 +129,8 @@ void Igor::changed_(const std::string &key) {
   } else if (key == "music.assistant" && this->sync_ != nullptr) {
     this->sync_->set_enabled(this->set.is("music.assistant"));
   }
+  if (key == "bluetooth.lend")
+    this->lend_();
   if (key == "night.by")
     this->hold_night_(false);
   if (key == "lights.on" || key.rfind("lights.idle", 0) == 0)
@@ -132,6 +139,15 @@ void Igor::changed_(const std::string &key) {
     this->loud_();
     this->dress_();
   }
+}
+
+void Igor::lend_() {
+#ifdef USE_ESP32_BLE
+  if (this->set.is("bluetooth.lend"))
+    esp32_ble::global_ble->enable();
+  else
+    esp32_ble::global_ble->disable();
+#endif
 }
 
 // By hand it stays night over a restart too.
@@ -149,6 +165,12 @@ void Igor::night_now(bool on) {
 }
 
 bool Igor::night() const { return this->forced_ ? this->forced_to_ : this->night_by_itself_(); }
+
+// Whether it is night depends on the time, and nobody has told it the time yet: then it starts without a sound.
+bool Igor::timeless_() const {
+  std::string by = this->set.str("night.by");
+  return (by == "clock" || by == "sun") && (this->clock_ == nullptr || !this->clock_->now().is_valid());
+}
 
 bool Igor::night_by_itself_() const {
   std::string by = this->set.str("night.by");
@@ -894,7 +916,7 @@ void Igor::loop() {
   }
   if (this->ready_ != 0 && !this->greeted_ && passed(now, this->ready_, uint32_t(START_SOUND * 1000))) {
     this->greeted_ = true;
-    if (!this->ringing_ && this->is_ == Phase::IDLE)
+    if (!this->ringing_ && this->is_ == Phase::IDLE && !this->timeless_())
       this->chime_("sound.start");
   }
   if (this->wants_start_ && !this->va_->is_running()) {

@@ -33,7 +33,7 @@ One is in use, since December 2026.
 
 ## Its kernel
 
-Linux 6.18 with a dozen changes, in [kernel/](kernel). `kernel/build <work folder> ~/openigor-parts/amazon-athena` makes it, and the
+Linux 6.18 with a dozen changes, in [kernel/](kernel). `kernel/build <work folder> ~/igor-parts/amazon-athena` makes it, and the
 releases are built that way. The Wi-Fi's software is MediaTek's own, from the linux-firmware collection.
 
 What the chip needs is in its [notes](../../chips/mt8183/notes.md).

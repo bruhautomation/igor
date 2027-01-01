@@ -583,4 +583,4 @@ func (h House) Add(ctx context.Context, id, room string, afresh bool) error {
 }
 
 // ours is whether a device says it runs Igor. One with a version before 0.9.9 says it in the old way.
-func ours(maker string) bool { return maker == "Igor" || maker == "OpenIgor" }
+func ours(maker string) bool { return maker == "Igor" || maker == "OpenIgor" } // the second up to 0.9.8, or they could not be updated

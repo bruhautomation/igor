@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
+	"github.com/bruhautomation/igor/internal/ha"
 )
 
 func (b *bench) tapOn(id string) {

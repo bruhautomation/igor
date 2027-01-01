@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // What Home Assistant knows is chosen here, and never typed: the assistants that answer, the weather,

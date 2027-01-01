@@ -16,8 +16,8 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 	"github.com/ygelfand/go-esphome-device/mdns"
 
-	"github.com/bruhautomation/openigor/internal/lan"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/lan"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Device is this device as Home Assistant sees it.

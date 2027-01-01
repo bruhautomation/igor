@@ -37,7 +37,7 @@ It needs a computer with [adb and fastboot](https://developer.android.com/tools/
 6. **Build Igor**, in Linux or WSL. The first line is for live video from cameras and can be left out:
 
    ```
-   tools/ffmpeg arm64 ~/work-ff ~/openigor-parts/lenovo-tb-x606f
+   tools/ffmpeg arm64 ~/work-ff ~/igor-parts/lenovo-tb-x606f
    tools/build lenovo-tb-x606f out
    ```
 

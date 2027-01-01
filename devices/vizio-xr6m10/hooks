@@ -1,6 +1,6 @@
 # Sourced by the first program. early runs before the drivers are loaded, late once storage is there.
 early() {
-  # Sound, touch and screen belong to OpenIgor's user, whenever mdev goes over the devices.
+  # Sound, touch and screen belong to Igor's user, whenever mdev goes over the devices.
   printf 'snd/.* 1000:1000 660\ninput/event.* 1000:1000 660\nfb0 1000:1000 660\ndri/card.* 1000:1000 660\n' > /etc/mdev.conf
   # The radio is calibrated tablet by tablet; that has to be in place before its driver loads.
   for i in $(seq 1 30); do unit; [ -n "$SN" ] && break; [ $i = 3 ] && modprobe -a -q sdhci-msm mmc_block 2>/dev/null; sleep 0.1; done

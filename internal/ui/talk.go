@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // drawVoice is the conversation: light or bars that move with it, and the words. A timer that rings has the same screen.

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // A panel can be drawn smaller and larger than it was made: its parts keep their places.

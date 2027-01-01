@@ -20,8 +20,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 func main() {

@@ -1,7 +1,7 @@
-// Package update reads and writes parcels: a new version of OpenIgor on its way to a device.
+// Package update reads and writes parcels: a new version of Igor on its way to a device.
 //
 // A parcel is a gzipped tar. It begins with manifest.json, which names every file that follows and what
-// it must add up to. There are two kinds. A "program" holds OpenIgor alone, runs as the ordinary user it
+// it must add up to. There are two kinds. A "program" holds Igor alone, runs as the ordinary user it
 // always is, and is taken from whoever the device lets in. A "system" replaces what runs as root, so it
 // is taken only with the signature of the key whose public half came with the system that runs now.
 package update
@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -51,7 +52,9 @@ type Manifest struct {
 	Parts   []Part `json:"parts"`
 }
 
-const domain = "OpenIgor system 1\n" // so that a signature made for anything else is none here
+// domain goes before what is signed, so that a signature made for anything else is none here. Devices up to 0.9.9 know
+// only the first of the two, so that one is still what gets signed; from the release after 0.9.10 it can be the other.
+var domain = [...]string{"OpenIgor system 1\n", "Igor system 1\n"}
 
 var version = regexp.MustCompile(`^\d{1,5}(\.\d{1,5}){2,3}$`)
 
@@ -142,7 +145,7 @@ func Write(w io.Writer, m Manifest, files map[string]string, order []string, key
 		if len(key) != ed25519.PrivateKeySize {
 			return errors.New("a system has to be signed")
 		}
-		if err := small("manifest.sig", []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(key, append([]byte(domain), about...))))); err != nil {
+		if err := small("manifest.sig", []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(key, append([]byte(domain[0]), about...))))); err != nil {
 			return err
 		}
 	}
@@ -223,7 +226,7 @@ func Take(r io.Reader, kind, to string, here Here) (m Manifest, err error) {
 			return m, err
 		}
 		s, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
-		if err != nil || len(here.Key) != ed25519.PublicKeySize || !ed25519.Verify(here.Key, append([]byte(domain), about...), s) {
+		if err != nil || len(here.Key) != ed25519.PublicKeySize || !slices.ContainsFunc(domain[:], func(d string) bool { return ed25519.Verify(here.Key, append([]byte(d), about...), s) }) {
 			return m, errors.New("the update is not signed with this device's key")
 		}
 		if m.Device != here.Device {

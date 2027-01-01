@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // A camera stays on for a moment after a picture, as the next one may be wanted soon.

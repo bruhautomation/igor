@@ -3,7 +3,7 @@
 
     python devices/vizio-xr6m10/flash.py <serial> <folder with system.img and cache.img>
 
-The tablet either runs OpenIgor already, or waits in lk2nd's fastboot. "fastboot" has to be on the path, or say
+The tablet either runs Igor already, or waits in lk2nd's fastboot. "fastboot" has to be on the path, or say
 where it is with FASTBOOT. The serial is asked for so that nothing else on this computer can be hit.
 """
 import glob, hashlib, os, pathlib, shutil, subprocess, sys, time

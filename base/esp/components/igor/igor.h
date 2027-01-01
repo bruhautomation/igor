@@ -269,7 +269,9 @@ class Igor final : public Component {
   uint32_t wanted_{0};
   double rise_{0}, sets_{0};
   bool night_by_itself_() const;
+  bool timeless_() const;
   void hold_night_(bool on);
+  void lend_();
   bool forced_{false}, forced_to_{false}, night_held_{false};
   uint32_t second_{0}, away_{0};
   bool up_{false};

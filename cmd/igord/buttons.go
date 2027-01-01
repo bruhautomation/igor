@@ -6,10 +6,10 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/ui"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/ui"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 const (

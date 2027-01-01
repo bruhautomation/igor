@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/third_party/aec"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/third_party/aec"
 )
 
 func makeWAV(rate, ch int, secs float64, size uint32) []byte {

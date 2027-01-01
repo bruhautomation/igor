@@ -3,8 +3,8 @@ package ui
 import (
 	"image"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // part is one thing on a view: where it is, words that change when it looks different, how it is drawn,

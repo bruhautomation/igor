@@ -3,7 +3,7 @@ package interpreter
 import (
 	"fmt"
 
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/model"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/model"
 )
 
 // tensorData holds the runtime data for a single tensor.

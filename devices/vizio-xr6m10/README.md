@@ -32,7 +32,7 @@ There are no ready files to download yet. Somebody comfortable with a terminal c
 
 1. Save the partitions in the chip's emergency mode, the calibration above all.
 2. Write lk2nd to `boot`. From then on the tablet starts in lk2nd's fastboot.
-3. Make the parts, in `~/openigor-parts/vizio-xr6m10`:
+3. Make the parts, in `~/igor-parts/vizio-xr6m10`:
    - `Image.gz`, `xr6m10.dtb` and the drivers: `kernel/build <work folder> <parts folder>`.
    - `root/`: Alpine's small root for aarch64 with wpa_supplicant, iw and alsa-utils, the drivers from above, and
      the radio's firmware (`wcnss*` from the tablet's own `modem` partition, the calibration from `persist`).

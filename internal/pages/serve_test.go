@@ -14,8 +14,8 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/bruhautomation/openigor/internal/cast"
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/cast"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // glass is a device's end of the line, by the code the devices have.

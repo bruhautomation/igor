@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // A voice from another device comes out as strong as it came in, and with nothing beside it.

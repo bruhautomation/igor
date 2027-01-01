@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // What a finger asks for, how a thing is shown, and a day's history come out as they did in BRUH Cast,

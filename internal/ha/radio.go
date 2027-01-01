@@ -12,7 +12,7 @@ import (
 	"github.com/ygelfand/go-esphome-device/api"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/bruhautomation/openigor/internal/bt"
+	"github.com/bruhautomation/igor/internal/bt"
 )
 
 // Links are how many Bluetooth devices can be connected at once for Home Assistant.

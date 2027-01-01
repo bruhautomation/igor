@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/update"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/update"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // A device has one version. What it needs to get to the newest one is the panel's business: usually Igor alone,

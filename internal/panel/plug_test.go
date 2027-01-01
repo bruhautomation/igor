@@ -22,7 +22,7 @@ func TestPlug(t *testing.T) {
 	var kept []byte
 	mux := http.NewServeMux()
 	mux.Handle("/ws", homeAssistant(answers))
-	mux.HandleFunc("/config/automation/config/openigor_battery_t", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/config/automation/config/igor_battery_t", func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Header.Get("Authorization") != "Bearer good":
 			w.WriteHeader(http.StatusUnauthorized)

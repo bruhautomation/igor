@@ -3,7 +3,7 @@ package ui
 import (
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // look is a set of colors: near-neutral ground, and one accent.

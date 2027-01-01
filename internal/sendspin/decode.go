@@ -10,7 +10,7 @@ import (
 	"github.com/mewkiz/flac/frame"
 	"github.com/pion/opus"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // format is one the server may send. The speaker takes 48 kHz stereo, so nothing else is offered.

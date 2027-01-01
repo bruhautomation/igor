@@ -50,6 +50,6 @@ jobs:
             CGO_ENABLED=0 GOARCH=$go go build -trimpath -ldflags "-s -w -X main.Version=$version" -o homeassistant/igorpanel-$go ./cmd/igorpanel
             docker buildx build --platform linux/$go --provenance=false --push -t "$image:$version" -t "$image:latest" \
               --label io.hass.version="$version" --label io.hass.type=app --label io.hass.arch=$ha \
-              --label org.opencontainers.image.source=https://github.com/bruhautomation/openigor \
+              --label org.opencontainers.image.source=https://github.com/bruhautomation/igor \
               --label org.opencontainers.image.licenses=MIT homeassistant
           done

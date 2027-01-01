@@ -6,7 +6,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // hud is a small pill over everything, for a moment: a level that changed, or a few words.

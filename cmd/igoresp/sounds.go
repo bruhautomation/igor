@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // moments are those the firmware has a sound for. It carries the themes, and no other sounds: there is no room for

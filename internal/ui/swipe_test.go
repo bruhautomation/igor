@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // How a page turns under a finger, on a device that is quick and on one that needs a while for each picture.

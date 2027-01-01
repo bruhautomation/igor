@@ -17,7 +17,7 @@ esphome:
   name_add_mac_suffix: true
   min_version: 2026.12.0
   project:
-    name: OpenIgor.nabucasa-voice-pe
+    name: Igor.nabucasa-voice-pe
     version: ${version}
   on_boot:
     priority: 375
@@ -80,6 +80,17 @@ api:
     - action: intercom_end
       then:
         - lambda: id(brain).hang_up();
+
+esp32_ble:                           # Home Assistant hears sensors near it; igor turns it on, as the setting says
+  enable_on_boot: false
+  use_psram: true
+
+esp32_ble_tracker:
+  scan_parameters: { active: false } # Home Assistant asks for more when it wants more
+
+bluetooth_proxy:
+  active: true
+  connection_slots: 3
 
 time:
   - platform: homeassistant

@@ -13,7 +13,7 @@ import getpass, hashlib, http.client, json, pathlib, sys, time
 if len(sys.argv) != 3:
     sys.exit(__doc__)
 host, file = sys.argv[1], pathlib.Path(sys.argv[2])
-kept = pathlib.Path.home() / ".config" / "openigor" / "devices.json"
+kept = pathlib.Path.home() / ".config" / "igor" / "devices.json"
 keys = json.loads(kept.read_text()) if kept.exists() else {}
 
 

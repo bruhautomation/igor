@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // Several fingers tap and swipe; two that slide set the brightness, and two that tap do not.

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Every moment has the sound that was chosen for it, or none; one of the owner's own can be chosen for any, and
@@ -59,9 +59,9 @@ func TestGreets(t *testing.T) {
 	day, night, unknown := time.Date(2026, 12, 31, 14, 0, 0, 0, time.Local), time.Date(2026, 12, 31, 3, 0, 0, 0, time.Local), time.Date(2010, 1, 1, 3, 0, 0, 0, time.Local)
 	for _, c := range []struct {
 		battery bool
-		by          string
-		at          time.Time
-		want        bool
+		by      string
+		at      time.Time
+		want    bool
 	}{
 		{false, "hand", night, true}, {false, "hand", unknown, true}, {false, "clock", day, true}, {false, "clock", night, false},
 		{false, "clock", unknown, false}, {true, "clock", unknown, true}, {true, "always", unknown, false}, {false, "dark", unknown, true},

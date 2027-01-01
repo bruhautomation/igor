@@ -65,7 +65,7 @@ def start(folder):
         say = lambda how: '\n'.join('- %s: %s' % (c[0], c[2]) for c in rows if len(c) > 2 and c[1].lower() == how)
         has['works'], has['tested'] = say('passed') or has['works'], 'The self-test of %s, and: <!-- what a person saw and heard -->' % tests[-1].stem
         has['fails'] = '\n'.join(x for x in (say('failed'), say('not tested') and 'Not tested:\n' + say('not tested')) if x) or has['fails']
-        has['igor'] = (re.findall(r'(?:Igor|OpenIgor) (\d[\w.]*\d)', r) or [has['igor']])[0]
+        has['igor'] = (re.findall(r'Igor (\d[\w.]*\d)', r) or [has['igor']])[0]
     to = ROOT / 'backups' / ('report-%s-%s.md' % (Path(folder).name, time.strftime('%Y%m%d-%H%M')))
     to.parent.mkdir(exist_ok=True)
     write(to, has)

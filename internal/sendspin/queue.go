@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // No two devices' sound cards run equally fast. So with every piece it is measured how far what is heard is

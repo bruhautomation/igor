@@ -18,8 +18,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/libp2p/zeroconf/v2"
 
-	"github.com/bruhautomation/openigor/internal/lan"
-	"github.com/bruhautomation/openigor/internal/third_party/sendspin/secure"
+	"github.com/bruhautomation/igor/internal/lan"
+	"github.com/bruhautomation/igor/internal/third_party/sendspin/secure"
 )
 
 const path = "/sendspin"

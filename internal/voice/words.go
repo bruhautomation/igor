@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	mww "github.com/bruhautomation/openigor/internal/third_party/microwakeword"
+	mww "github.com/bruhautomation/igor/internal/third_party/microwakeword"
 )
 
 // Word is a wake word there is a model for.

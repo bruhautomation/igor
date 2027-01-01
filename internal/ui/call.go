@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // Pick opens the list of whom to talk to.

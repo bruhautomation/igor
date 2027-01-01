@@ -6,9 +6,9 @@ import (
 	"math"
 	"slices"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 // The quick panel comes down from the top edge, over whatever is there.

@@ -3,7 +3,7 @@ package audio
 import (
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // talk is somebody's voice as it comes in from another device. Each piece is asked for when it is due, so whoever

@@ -4,7 +4,7 @@ These three come first: everything after them is easier.
 
 ## Console
 
-A root shell over the USB cable. With our own small system `base/init` makes one (`OpenIgor` appears as a serial
+A root shell over the USB cable. With our own small system `base/init` makes one (`Igor` appears as a serial
 port on the PC). If nothing appears: is a USB gadget driver there (`ls /sys/class/udc`), and does the kernel notice
 the cable at all? Until it works, a message on the screen or a restart after 30 seconds are signs of life too.
 

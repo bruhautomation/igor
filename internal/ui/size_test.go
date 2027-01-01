@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Smaller and larger than it was made, everything is still on the glass, on wide screens, on tall ones and on

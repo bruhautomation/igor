@@ -5,9 +5,9 @@ import (
 	"image"
 	"strings"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Words are written on the screen itself: a field, what there is to choose from, and a keyboard.

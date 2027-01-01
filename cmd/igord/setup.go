@@ -18,10 +18,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/setup"
-	"github.com/bruhautomation/openigor/internal/ui"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/setup"
+	"github.com/bruhautomation/igor/internal/ui"
 )
 
 // rootAsk is the file in the folder for root that asks for what only root may do: see setup.Watch.

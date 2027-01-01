@@ -26,10 +26,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/voice"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/voice"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // Wake words of the owner's own. The devices record people saying the phrase, a computer in the house that runs

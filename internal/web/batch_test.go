@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 func TestMany(t *testing.T) {

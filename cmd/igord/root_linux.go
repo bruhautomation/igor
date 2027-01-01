@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw/linux"
-	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/setup"
+	"github.com/bruhautomation/igor/internal/hw/linux"
+	"github.com/bruhautomation/igor/internal/profile"
+	"github.com/bruhautomation/igor/internal/setup"
 )
 
 // watchOver is what root runs beside the program: it brings the device into a network, and erases everything when

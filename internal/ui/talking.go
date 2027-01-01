@@ -5,8 +5,8 @@ import (
 	"image"
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/voice"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/voice"
 )
 
 // light is a conversation as moving light: a wave, an orb, or a glow along the edge of the screen. The

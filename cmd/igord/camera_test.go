@@ -7,8 +7,8 @@ import (
 	"image/jpeg"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // The camera gives nothing until it is turned on, nothing while the microphone is off, and stops at once.

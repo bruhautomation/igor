@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/paint"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Ready is a photo that fits a screen of one size.

@@ -85,6 +85,21 @@ func TestSystemNeedsItsKey(t *testing.T) {
 }
 
 // Whoever makes a parcel by hand must not reach outside its folder, nor bring what root would run.
+// A device takes what was signed in the old way and in the new.
+func TestBothSignatures(t *testing.T) {
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	was := domain
+	defer func() { domain = was }()
+	for _, first := range was {
+		domain[0] = first
+		b := parcel(t, Manifest{Kind: System, Version: "2.0.0", Device: "a"}, map[string]string{"system.img": "x"}, key)
+		domain = was
+		if _, err := Take(bytes.NewReader(b), System, filepath.Join(t.TempDir(), "a"), Here{Device: "a", Version: "1.0", Key: pub}); err != nil {
+			t.Errorf("%q: %v", first, err)
+		}
+	}
+}
+
 func TestNothingOutside(t *testing.T) {
 	for _, name := range []string{"../igord", "/etc/passwd", "start", "models/../../x.json", "models/x.sh", "device/setup"} {
 		var b bytes.Buffer

@@ -28,9 +28,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/audiofrontend"
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/interpreter"
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/model"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/audiofrontend"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/interpreter"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/model"
 )
 
 // Config holds the parameters for creating a [Detector].

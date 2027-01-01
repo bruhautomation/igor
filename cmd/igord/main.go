@@ -25,22 +25,22 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 	"github.com/ygelfand/go-esphome-device/api"
 
-	"github.com/bruhautomation/openigor/internal/audio"
-	"github.com/bruhautomation/openigor/internal/cast"
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/hw/helper"
-	"github.com/bruhautomation/openigor/internal/kin"
-	"github.com/bruhautomation/openigor/internal/lights"
-	"github.com/bruhautomation/openigor/internal/photos"
-	"github.com/bruhautomation/openigor/internal/profile"
-	"github.com/bruhautomation/openigor/internal/sendspin"
-	"github.com/bruhautomation/openigor/internal/settings"
-	"github.com/bruhautomation/openigor/internal/setup"
-	"github.com/bruhautomation/openigor/internal/surface"
-	"github.com/bruhautomation/openigor/internal/ui"
-	"github.com/bruhautomation/openigor/internal/voice"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/audio"
+	"github.com/bruhautomation/igor/internal/cast"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw/helper"
+	"github.com/bruhautomation/igor/internal/kin"
+	"github.com/bruhautomation/igor/internal/lights"
+	"github.com/bruhautomation/igor/internal/photos"
+	"github.com/bruhautomation/igor/internal/profile"
+	"github.com/bruhautomation/igor/internal/sendspin"
+	"github.com/bruhautomation/igor/internal/settings"
+	"github.com/bruhautomation/igor/internal/setup"
+	"github.com/bruhautomation/igor/internal/surface"
+	"github.com/bruhautomation/igor/internal/ui"
+	"github.com/bruhautomation/igor/internal/voice"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // Version is set when it is built.
@@ -202,7 +202,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		}
 	}
 	d := g.dev
-	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil}
+	has := map[string]bool{"screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil, "phones": d.Bluetooth != nil}
 	if d.Host != nil {
 		has["guest"], has[d.ID] = true, true
 	}

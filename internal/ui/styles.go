@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/ha"
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/ha"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // styles are the ways the home screen can be laid out. They are chosen by "home.style"; each is made of

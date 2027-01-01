@@ -1,4 +1,4 @@
-module github.com/bruhautomation/openigor
+module github.com/bruhautomation/igor
 
 go 1.27
 

@@ -16,8 +16,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/hw/linux"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw/linux"
 )
 
 // Firmware is the driver of what a microcontroller runs by itself.
@@ -70,7 +70,7 @@ type File struct {
 	CPU    string `yaml:"cpu"`
 	Route  string `yaml:"route"`
 
-	// Status is how far it is: described (nobody has run OpenIgor on one yet), experimental,
+	// Status is how far it is: described (nobody has run Igor on one yet), experimental,
 	// supported, unmaintained.
 	Status string   `yaml:"status"`
 	Badges []string `yaml:"badges"`
@@ -324,7 +324,7 @@ func (f *File) Check(folder string) error {
 	}
 	say(f.Behind.Driver == "" || f.Camera.Driver != "", "camera_behind: a device's only camera is its camera")
 	one("battery", f.Battery.Driver, "", "sysfs", "report")
-	one("bluetooth", f.Bluetooth.Driver, "", "file", "kernel")
+	one("bluetooth", f.Bluetooth.Driver, "", "file", "kernel", "firmware")
 	say(f.Bluetooth.Driver != "file" || f.Bluetooth.Path != "", "bluetooth: the path of its file is needed")
 	say(f.Battery.Driver != "report" || f.Battery.Path != "", "battery: the report's path is needed")
 	say(!f.Battery.Present || f.Battery.Driver != "", "battery: a device with one needs a driver for it")

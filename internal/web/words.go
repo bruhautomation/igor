@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // Words is what a device does about wake words of the owner's own.

@@ -8,7 +8,7 @@ import (
 	"os"
 	"sort"
 
-	"github.com/bruhautomation/openigor/internal/profile"
+	"github.com/bruhautomation/igor/internal/profile"
 )
 
 func main() {

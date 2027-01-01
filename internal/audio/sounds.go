@@ -3,7 +3,7 @@ package audio
 import (
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw"
 )
 
 // The device's own sounds are made here: soft bells, a little off, as he is.

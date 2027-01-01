@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/hw/linux"
-	"github.com/bruhautomation/openigor/internal/lights/start"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/hw/linux"
+	"github.com/bruhautomation/igor/internal/lights/start"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // strip reads what igorcheck -ring wrote when the system was built: the file, how many lights there are, which is

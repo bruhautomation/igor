@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/pages"
+	"github.com/bruhautomation/igor/internal/pages"
 )
 
 func TestBrain(t *testing.T) {

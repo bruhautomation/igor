@@ -1,4 +1,4 @@
-// Package paint draws OpenIgor's screens: smooth shapes, glows, words and icons, straight onto a canvas,
+// Package paint draws Igor's screens: smooth shapes, glows, words and icons, straight onto a canvas,
 // quick enough for an old tablet's processor without its graphics chip.
 package paint
 

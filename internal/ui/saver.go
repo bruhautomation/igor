@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/paint"
+	"github.com/bruhautomation/igor/internal/paint"
 )
 
 // saver is one screensaver. It draws on c, which has what it drew last, and answers where it drew and

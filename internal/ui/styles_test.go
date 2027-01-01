@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Every way to lay out the home screen fits, with whatever there is to show, and leads to the calendar.

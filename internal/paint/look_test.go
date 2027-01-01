@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// With OPENIGOR_SHOTS set, a picture of the icons is left there to be looked at.
+// With IGOR_SHOTS set, a picture of the icons is left there to be looked at.
 func TestLook(t *testing.T) {
 	c := New(1280, 720)
 	c.Fade(c.Rect, Hex(0x0b1714), Hex(0x050a0c))
@@ -19,7 +19,7 @@ func TestLook(t *testing.T) {
 	}
 	c.Text(Regular, 64, "Igor", 40, 665, 0, iris)
 	c.Arc(1200, 650, 40, 10, -130, 60, iris)
-	if dir := os.Getenv("OPENIGOR_SHOTS"); dir != "" {
+	if dir := os.Getenv("IGOR_SHOTS"); dir != "" {
 		f, err := os.Create(dir + "/icons.png")
 		if err != nil {
 			t.Fatal(err)

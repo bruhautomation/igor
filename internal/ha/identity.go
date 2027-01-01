@@ -12,8 +12,8 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
-	"github.com/bruhautomation/openigor/internal/lan"
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/lan"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // Identity is who this device is to Home Assistant. It never changes by itself: with another one Home

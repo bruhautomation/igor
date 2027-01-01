@@ -67,7 +67,7 @@ func hold(name, battery, plug string, low, high int) map[string]any {
 	}
 }
 
-func holdID(device string) string { return "openigor_battery_" + device }
+func holdID(device string) string { return "igor_battery_" + device }
 
 // Held says how it is, and what there is to choose from.
 func (h House) Held(ctx context.Context, device string) (o Held, err error) {

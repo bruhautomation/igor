@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/voice"
-	"github.com/bruhautomation/openigor/internal/web"
+	"github.com/bruhautomation/igor/internal/voice"
+	"github.com/bruhautomation/igor/internal/web"
 )
 
 // pupil is a device as far as wake words go.

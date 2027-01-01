@@ -2,10 +2,10 @@
 # The battery of tablets with this chip and its PM8916 power chip, whose kernel driver knows only the charger.
 #   battery          shows the battery and charger
 #   battery watch    runs all the time: allows charging only while the battery looks right, and writes
-#                    /run/battery.report for OpenIgor
+#                    /run/battery.report for Igor
 # The charger chip enforces voltage, current, time and hot/cold limits by itself; this only adds
 # checks on top, so nothing here can raise a limit. The device's own limits are in its device.env.
-# OpenIgor may ask for less: "hold <uptime>" in /run/igor/charge pauses charging, for as long as it keeps
+# Igor may ask for less: "hold <uptime>" in /run/igor/charge pauses charging, for as long as it keeps
 # asking and the battery is not low.
 [ -r "${BAT_ENV:-/etc/igor/device.env}" ] && . "${BAT_ENV:-/etc/igor/device.env}"
 COLD=${BAT_COLD:-10} HOT=${BAT_HOT:-45}          # degrees; warm again at 3 below hot
@@ -13,7 +13,7 @@ EMPTY=${BAT_EMPTY:-3400} LEAST=2800 MOST=${BAT_MOST:-4300}   # millivolts
 P=${BAT_P:-/sys/class/power_supply/pm8916-lbc-chgr}
 for d in ${BAT_A:-/sys/bus/iio/devices/iio:device*}; do [ -e $d/in_voltage48_raw ] && A=$d; done
 WANT=${BAT_WANT:-/run/igor/charge} HOLD=${BAT_HOLD:-3650}
-held() { # whether OpenIgor asked for it less than three minutes ago
+held() { # whether Igor asked for it less than three minutes ago
   [ -f "$WANT" ] && [ ! -L "$WANT" ] && [ "$V" -ge $HOLD ] || return 1
   head -c 40 "$WANT" 2>/dev/null | awk -v now="$(cut -d. -f1 ${BAT_UPTIME:-/proc/uptime})" 'NR==1{ok=($1=="hold" && $2~/^[0-9]+$/ && now-$2<180 && now-$2>=0)} END{exit !ok}'
 }

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/settings"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // BenchmarkTalking is how long one frame of each listening display takes. To know it of a device, build the

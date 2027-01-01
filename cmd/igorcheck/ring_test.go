@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/bruhautomation/openigor/internal/profile"
+	"github.com/bruhautomation/igor/internal/profile"
 )
 
 func TestRing(t *testing.T) {

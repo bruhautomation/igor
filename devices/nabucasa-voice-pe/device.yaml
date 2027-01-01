@@ -47,6 +47,7 @@ mute:                              # a slide on the side cuts the microphones by
 sensors: {}
 vibration: none
 camera: none
+bluetooth: { driver: firmware }     # for sensors only: this chip has no Bluetooth for music
 
 wifi:
   known_by: vendor

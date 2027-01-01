@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/hw"
-	"github.com/bruhautomation/openigor/internal/surface"
+	"github.com/bruhautomation/igor/internal/hw"
+	"github.com/bruhautomation/igor/internal/surface"
 )
 
 func crop(m *image.RGBA, r image.Rectangle) (out []byte) {

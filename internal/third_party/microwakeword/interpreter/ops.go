@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/bruhautomation/openigor/internal/third_party/microwakeword/model"
+	"github.com/bruhautomation/igor/internal/third_party/microwakeword/model"
 )
 
 // opFunc is the signature for all op implementations.

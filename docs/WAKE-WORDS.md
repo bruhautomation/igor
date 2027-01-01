@@ -49,6 +49,6 @@ choose the phrase under **Settings**, **Voice**, **Wake word**.
 ## What to know
 
 - wakesmith's license, and the data it learns from, allow personal, non-commercial use only. So do the models it makes.
-- The recordings are kept by the app in Home Assistant, and on the PC in `~/.local/share/openigor-trainer`.
+- The recordings are kept by the app in Home Assistant, and on the PC in `~/.local/share/igor-trainer`.
 - The key lets a computer on your network fetch the recordings of a phrase while its training was asked for, and hand in a
   model. Keep it to yourself.

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bruhautomation/openigor/internal/bt"
+	"github.com/bruhautomation/igor/internal/bt"
 )
 
 func TestPausedPhoneLeaves(t *testing.T) {
