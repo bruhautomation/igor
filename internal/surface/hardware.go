@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -135,24 +136,36 @@ func lamp(w float64) rgb {
 	return mix(middle, warm, w*2-1)
 }
 
+// shine is the color of these lights together: of those that say how warm they are, or else plain white.
+func shine(of []*control) rgb {
+	var sum [3]float64
+	n := 0.
+	for _, c := range of {
+		if c.Kind == "light" && c.Warm && !c.gone {
+			k := c.lamp(c.wx)
+			sum, n = [3]float64{sum[0] + float64(k.r), sum[1] + float64(k.g), sum[2] + float64(k.b)}, n+1
+		}
+	}
+	if n == 0 {
+		return rgb{240, 242, 244}
+	}
+	return rgb{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n)}
+}
+
 func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool, fine float64) {
 	v, h, one := f.now(s)
 	x := min(max(s.place(f.id).x, -2), 102)
-	color = rgb{255, 205, 140}
+	color = shine(f.of(s))
+	if of := f.of(s); len(of) > 0 && !slices.ContainsFunc(of, func(c *control) bool { return c.Kind == "light" }) {
+		color = s.look.t.hot
+	}
 	if h {
 		held = 1
 	}
 	if one != nil {
 		gone, text = one.gone, one.says()
-		switch {
-		case gone:
+		if gone {
 			text = "–"
-		case one.Kind == "light" && one.Warm:
-			color = one.lamp(one.wx)
-		case one.Kind == "light":
-			color = rgb{255, 214, 160}
-		default:
-			color = s.look.t.hot
 		}
 	} else if text = "Off"; v > 0 {
 		text = strconv.Itoa(max(int(v), 1)) + "%"

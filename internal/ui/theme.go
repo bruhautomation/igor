@@ -39,7 +39,7 @@ func lookOf(ground string, c [3]uint8) look {
 		for i := 0; i < 40 && is(a) > .17; i++ {
 			a = paint.Mix(a, black, .06)
 		}
-		return look{ink(0xf7f7f5), ink(0xeeeeeb), white, ink(0x1a1c1b).At(.08), ink(0x1c1f1e), ink(0x666d6a), a, white, ink(0xb3311d), ink(0xa85c00), true}
+		return look{ink(0xf7f8f8), ink(0xeeefef), white, ink(0x1a1c1b).At(.08), ink(0x1c1f1e), ink(0x666d6a), a, white, ink(0xb3311d), ink(0xa85c00), true}
 	}
 	for i := 0; i < 40 && is(a) < .24; i++ {
 		a = paint.Mix(a, white, .06)
