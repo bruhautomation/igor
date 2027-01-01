@@ -131,6 +131,10 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 
 | | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Your AI assistant changes its settings and panels while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Any AI agent can make its screens, themes and sounds | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Change many devices at once, from one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 |
+| Home Assistant's photos, calendars and weather, with no sign-in or token | ✅ | ➖ | ➖ | 🟡 | ➖ | ➖ | ➖ | ➖ |
 | Echo and Echo Dot, 2nd generation | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | ➖ |
 | Newer Echo Dots | ➖ | ✅ | ✅ | 🟡 | 🟡 | 🟡 | ➖ | ➖ |
 | Echo Show 8, 2nd generation | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
@@ -138,8 +142,6 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 | Voice Preview Edition | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 |
 | iPad and iPhone, as an app | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Android tablets, as an app | ✅ | ✅ | ➖ | ➖ | ➖ | ✅ | ➖ | ✅ |
-| AI agents make its screens, themes and sounds, with skills that come with it | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| AI changes its settings and panels while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Replaces Amazon's whole system | ✅ | ✅ | ➖ | ➖ | ✅ | 🟡 | ✅ | ➖ |
 | Two wake words, two assistants | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ➖ |
 | Its own pages, made in a visual editor | ✅ | 🟡 | ➖ | 🟡 | ➖ | ✅ | ➖ | ➖ |
@@ -148,12 +150,15 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 | Call another room | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
 | Wake-up alarms | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ | ✅ | 🟡 |
 | AirPlay | ➖ | ✅ | ➖ | 🟡 | ➖ | ✅ | ✅ | ➖ |
-| All devices on one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ➖ | 🟡 |
 | Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
 | Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
 
-**AI can change Igor while it runs.** Tell an AI agent what you want on the screen. It draws it, shows you a picture, puts it on the device over Wi-Fi, and
-can [take it back](skills/customize-igor/SKILL.md).
+What sets Igor apart:
+
+- **Your voice agent can change it.** Type to brAIn, the assistant that can also answer on Igor, and it changes settings and redraws panels while the screen is on. Out loud, it
+  answers questions about your devices for now.
+- **One manager for all your devices.** Choose several or all of them in Home Assistant, change what you like, and select **Apply** once. See which ones differ.
+- **No keys, tokens or sign-ins.** Choose a room and select **Add**. Home Assistant gives the device its own encryption key.
 
 [The full comparison](https://www.bruhautomation.com/igor/compare/) has every device and feature, and what Igor lacks.
 
