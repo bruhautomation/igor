@@ -128,3 +128,13 @@ In the images for devices, beside Igor: Alpine Linux's packages busybox (GPL-2.0
   passed on but not changed.
 
 In the Android app: FFmpeg (LGPL-2.1-or-later), a program of its own beside Igor, built by tools/ffmpeg from its unchanged sources.
+
+docs/pictures/compare: the logos in the README's comparison. They belong to their projects, and are there to name them.
+  - TECHO5, Copyright (c) 2026 TECHO5 contributors, MIT License, https://github.com/HuskerMinion/techo5. Unchanged.
+  - EchoLocal, Copyright (c) 2026 Yuri Gelfand, MIT License, https://github.com/ygelfand/echolocal. Cut to its edges and made smaller.
+  - EchoMuse, Copyright (c) 2026 Wil Bowes, MIT License, https://github.com/wilbowes/EchoMuse. Unchanged.
+  - Kiosk Satellite, Copyright (c) 2026 Xavier Larrea, CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/),
+    https://github.com/jxlarrea/kiosk-satellite. Unchanged.
+  - LibreEcho, Copyright (c) 2026 LibreEcho contributors, MIT License, https://github.com/aslater3/LibreEcho-UI. Unchanged.
+  - View Assist, by dinki, CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/), https://github.com/dinki/View-Assist. The one for
+    dark pages is white instead of black.
