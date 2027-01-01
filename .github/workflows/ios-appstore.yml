@@ -66,10 +66,12 @@ jobs:
           DEST=~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision
           python3 -c "import base64, os, sys; d = base64.b64decode(''.join(os.environ['PROFILE'].split())); open(sys.argv[1], 'wb').write(d); print('decoded', len(d), 'bytes')" "$DEST"
           [ -s "$DEST" ] || { echo "error: decoded profile is empty"; exit 1; }
-          file "$DEST"
           shasum -a 256 "$DEST"
           # expected: 1e6bdc9c49f16072c401ee15753d9fb4a3363f4725eb5844fdba0d768e49adb2
-          UUID=$(security cms -D -i "$DEST" | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
+          PLIST=/tmp/profile.plist
+          openssl smime -verify -inform DER -in "$DEST" -noverify -out "$PLIST" 2>/dev/null
+          UUID=$(plutil -extract UUID raw "$PLIST")
+          echo "profile UUID: $UUID"
           mv "$DEST" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
           ls ~/Library/MobileDevice/Provisioning\ Profiles/
       - name: Build number and export options
