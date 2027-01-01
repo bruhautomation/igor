@@ -69,7 +69,7 @@ nav i{position:absolute;top:-.3rem;right:-.15rem;min-width:1.15rem;height:1.15re
 /* what it will look like */
 #view{position:sticky;top:1rem;display:none}.seen #view{display:block}
 .look{padding:.8rem}.look header{display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem}.look header h2{flex:1}.look header select{padding:.25rem .45rem;font-size:.88rem;min-width:0}
-.stage{cursor:zoom-in}.glass{display:block;margin:0 auto;background:#000;border-radius:14px;overflow:hidden;border:6px solid #17191a;width:min(100%,calc((100vh - 13rem)*var(--r)))}.glass img{display:block;width:100%;height:100%}
+.stage{cursor:zoom-in}.glass{display:block;margin:0 auto;background:#000;border-radius:14px;overflow:hidden;border:6px solid #17191a;width:min(100%,calc((100vh - 13rem)*var(--r)))}.glass img{display:block;width:100%;height:100%}.glass img:not([src]),.pl img:not([src]){color:transparent}
 .look .chips{margin-top:.8rem;justify-content:center}.stage>svg{display:block;width:min(22rem,100%);margin:0 auto}
 #big{width:calc(100vw - 2rem);height:calc(100dvh - 2rem);max-width:none;max-height:none;padding:.6rem}#big .look{height:100%;display:flex;flex-direction:column;padding:.4rem}#big .stage{flex:1;min-height:0;display:grid;place-items:center;cursor:default}
 #big .glass{width:min(100%,calc((100dvh - 11rem)*var(--r)))}#big .stage>svg{width:min(100%,calc(100dvh - 11rem))}
