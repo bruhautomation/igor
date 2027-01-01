@@ -346,14 +346,6 @@ func (p *more) grab(s *Surface, x, y float64) *finger {
 
 // ------------------------------------------------------------ light colors
 
-// lamp is what a light looks like at w, by its own range where that is known.
-func (c *control) lamp(w float64) rgb {
-	if low, high := c.Kelvin[0], c.Kelvin[1]; high > low {
-		return glow(high - w*(high-low))
-	}
-	return lamp(w)
-}
-
 // glow is a color temperature as somebody sees it on a wall.
 func glow(k float64) rgb {
 	at := []struct {

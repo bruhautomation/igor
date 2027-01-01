@@ -1,9 +1,6 @@
 package surface
 
-import (
-	"math"
-	"testing"
-)
+import "testing"
 
 // The plates, keys and holes of the looks for the day are gray, not beige or brown, and can be read.
 func TestGray(t *testing.T) {
@@ -17,16 +14,19 @@ func TestGray(t *testing.T) {
 	}
 }
 
-// A fader has the color of its lights, and plain white when they do not say.
-func TestShine(t *testing.T) {
-	a, b := &control{wx: 0}, &control{wx: 1}
-	a.Kind, a.Warm, b.Kind, b.Warm = "light", true, "light", true
-	x, y, both := shine([]*control{a}), shine([]*control{b}), shine([]*control{a, b})
-	if x.b <= y.b || math.Abs(float64(both.b)-(float64(x.b)+float64(y.b))/2) > 1 {
-		t.Errorf("%v and %v together are %v", x, y, both)
+// What a light fills its fader with is gray too, however warm the light is.
+func TestGrayLight(t *testing.T) {
+	t.Parallel()
+	s, now := built(t, 1280, 800, Room{Theme: "medium", Things: []Item{{ID: "light.a", Kind: "light", Dim: true, Warm: true}}, Pages: []Page{{Name: "One", Parts: []Elem{{Kind: "fader", Name: "X", Of: []string{"light.a"}, At: [4]Num{num(100), num(100), num(165), num(446)}}}}}})
+	w := 1.
+	s.SetState("light.a", State{V: 60, W: &w})
+	for range 200 {
+		*now += .016
+		s.Step()
 	}
-	b.Warm, a.gone = false, true
-	if c := shine([]*control{a, b}); c.r > c.b {
-		t.Errorf("a light without a color is %v", c)
+	f := s.look.parts[0].(*fader)
+	c := s.Canvas.RGBAAt(int(f.slot.x+f.slot.w/2), int(f.slot.y+f.slot.h*.9))
+	if c.R > c.B+4 || c.R < 90 {
+		t.Errorf("it is %v", c)
 	}
 }

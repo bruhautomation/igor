@@ -8,7 +8,7 @@
 
 ### Devices
 
-- **The Day and Evening looks are gray**: a light gray for the day, a medium one for the evening. A light's slider has the color of the light, and is white for one that has none.
+- **The Day and Evening looks are gray**: a light gray for the day, a medium one for the evening. So are the sliders of lights. A light's color is on the color buttons.
 - **You see when a slider goes in steps of 1%**: it lights up and says so, as soon as your finger is beside it.
 - **Devices come back to Home Assistant by themselves**, also with another address or when the network does not pass their name on: a device that nobody connects to says where it is.
 - **You can enter Home Assistant's address on the device**, for when it is not found by itself: under **About** on its screen or its page, or while you choose its Wi-Fi.

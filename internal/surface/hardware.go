@@ -127,35 +127,10 @@ func (f *fader) step(s *Surface, dt float64) bool {
 	return s.place(f.id).go_(v, dt, held, 150) || more
 }
 
-// lamp is what a light of that warmth looks like in its slot.
-func lamp(w float64) rgb {
-	cool, middle, warm := rgb{214, 232, 255}, rgb{255, 224, 170}, rgb{255, 160, 72}
-	if w < .5 {
-		return mix(cool, middle, w*2)
-	}
-	return mix(middle, warm, w*2-1)
-}
-
-// shine is the color of these lights together: of those that say how warm they are, or else plain white.
-func shine(of []*control) rgb {
-	var sum [3]float64
-	n := 0.
-	for _, c := range of {
-		if c.Kind == "light" && c.Warm && !c.gone {
-			k := c.lamp(c.wx)
-			sum, n = [3]float64{sum[0] + float64(k.r), sum[1] + float64(k.g), sum[2] + float64(k.b)}, n+1
-		}
-	}
-	if n == 0 {
-		return rgb{240, 242, 244}
-	}
-	return rgb{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n)}
-}
-
 func (f *fader) state(s *Surface) (text string, foot int, color rgb, lit float64, held int, gone bool, fine float64) {
 	v, h, one := f.now(s)
 	x := min(max(s.place(f.id).x, -2), 102)
-	color = shine(f.of(s))
+	color = s.look.t.onSlot // light, whatever color it has: that is for the keys with colors
 	if of := f.of(s); len(of) > 0 && !slices.ContainsFunc(of, func(c *control) bool { return c.Kind == "light" }) {
 		color = s.look.t.hot
 	}

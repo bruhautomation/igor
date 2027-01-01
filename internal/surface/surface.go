@@ -54,7 +54,6 @@ type control struct {
 	text            string
 	media           *Media
 	gone            bool
-	wx              float64
 	held            int     // fingers on it
 	pull            float64 // how far it is turned towards its next step
 	slide           float64 // where a finger has its bolt, or -1
@@ -208,7 +207,7 @@ func (s *Surface) SetRoom(r Room) {
 	for _, it := range r.Things {
 		c := old[it.ID]
 		if c == nil {
-			c = &control{last: 60, w: .75, wx: .75, was: -1, slide: -1}
+			c = &control{last: 60, w: .75, was: -1, slide: -1}
 		}
 		c.Item = it
 		s.byID[it.ID] = c
@@ -328,12 +327,6 @@ func (s *Surface) Step() (dirty []image.Rectangle, more bool) {
 			s.apply(c, *c.later)
 		}
 		more = s.flush(c) || c.later != nil || more
-		if c.wx != c.w {
-			if c.wx += (c.w - c.wx) * .35; math.Abs(c.w-c.wx) < .004 {
-				c.wx = c.w
-			}
-			more = true
-		}
 	}
 	more = s.flushThermo() || more
 	if s.look == nil {

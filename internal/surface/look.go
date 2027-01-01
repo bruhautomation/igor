@@ -34,10 +34,10 @@ var themes = map[string]theme{
 	// Medium and dark are Morph's own.
 	"medium": {hex(0x2a2d31), hex(0x4d535a), hex(0x1b1d20), hex(0x1e2124), hex(0xf1f2f3), hex(0xb8bfc8), hex(0x41464d), hex(0x34383d), hex(0xa9b4f2),
 		hex(0xa9b4f2), hex(0x15120d), hex(0x2f3f5c), hex(0x7f8cb8), hex(0xdfe3f5), hex(0x1a1f30), hex(0xf1f2f3), 1, .2, 40,
-		hex(0xf5c27f), hex(0xf5c27f), hex(0xa7c8f2), hex(0x72cfc6), hex(0xf29c8c)},
+		hex(0xa9b4f2), hex(0xf5a552), hex(0xa7c8f2), hex(0x72cfc6), hex(0xf29c8c)},
 	"dark": {hex(0x0a0c0e), hex(0x2b3036), hex(0x000000), hex(0x040506), hex(0xedeff1), hex(0xa0a9b3), hex(0x20242a), hex(0x15181b), hex(0x9daaf5),
 		hex(0x9daaf5), hex(0x15120d), hex(0x0b1220), hex(0x26304d), hex(0xdfe3f5), hex(0x05070d), hex(0xedeff1), .8, .2, 40,
-		hex(0xf4b969), hex(0xf4b969), hex(0x9cc2f5), hex(0x63ccc2), hex(0xf2907f)},
+		hex(0x9daaf5), hex(0xf4b969), hex(0x9cc2f5), hex(0x63ccc2), hex(0xf2907f)},
 }
 
 // named is the theme's colors by the names a layout file calls them (layout.py has the same list).
