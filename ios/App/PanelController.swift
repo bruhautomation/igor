@@ -4,10 +4,18 @@ import UIKit
 final class PanelController: UIViewController {
     private static let longest = 1920.0 // more pixels than that only cost time
 
+    private let demo: Bool
     private let glass = Glass(Igor.shared.door.canvas)
     private var fingers: [UITouch: Int] = [:]
     private var was: CGFloat? // the brightness of the screen before, which other apps get back
     private var wide = 0, high = 0
+
+    init(demo: Bool) {
+        self.demo = demo
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -84,7 +92,7 @@ final class PanelController: UIViewController {
         }
         if was == nil { was = window.screen.brightness }
         UIApplication.shared.isIdleTimerDisabled = true
-        Igor.shared.start(wide: wide, high: high)
+        Igor.shared.start(wide: wide, high: high, demo: demo)
         light()
     }
 

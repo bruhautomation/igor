@@ -15,7 +15,7 @@
 #include <unistd.h>
 
 // The program, from cmd/igord/library.go.
-void IgorStart(const char *at, const char *state, const char *models, const char *zone);
+void IgorStart(const char *at, const char *state, const char *models, const char *zone, int demo);
 void IgorStop(void);
 const char *IgorVersion(void);
 char *IgorSaid(void);

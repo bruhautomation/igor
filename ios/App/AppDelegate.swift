@@ -14,6 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    private var demo = false // it ends when it is left; the first page is there again then
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
@@ -21,7 +22,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = w
         w.overrideUserInterfaceStyle = .dark
         // Its first page comes once, and again when it is asked for on the home screen.
-        show(panel: UserDefaults.standard.bool(forKey: "met") && options.shortcutItem == nil)
+        // Only the test in the simulator starts the app with "-demo YES".
+        if UserDefaults.standard.bool(forKey: "demo") {
+            show(panel: true, demo: true)
+        } else {
+            show(panel: UserDefaults.standard.bool(forKey: "met") && options.shortcutItem == nil)
+        }
         w.makeKeyAndVisible()
     }
 
@@ -30,20 +36,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         completionHandler(true)
     }
 
-    private func show(panel: Bool) {
+    private func show(panel: Bool, demo: Bool = false) {
+        self.demo = demo
         if panel {
-            window?.rootViewController = PanelController()
+            window?.rootViewController = PanelController(demo: demo)
             return
         }
         Igor.shared.stop()
-        window?.rootViewController = UIHostingController(rootView: FirstPage { [weak self] in
-            UserDefaults.standard.set(true, forKey: "met")
-            self?.show(panel: true)
+        window?.rootViewController = UIHostingController(rootView: FirstPage { [weak self] demo in
+            if !demo { UserDefaults.standard.set(true, forKey: "met") }
+            self?.show(panel: true, demo: demo)
         })
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) { (window?.rootViewController as? PanelController)?.begin() }
     func sceneDidBecomeActive(_ scene: UIScene) { Igor.shared.front() }
     /// Apple stops an app soon after it has left the front, wherever it is by then. So it ends in good order.
-    func sceneDidEnterBackground(_ scene: UIScene) { Igor.shared.stop() }
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        if demo { show(panel: false) } else { Igor.shared.stop() }
+    }
 }
