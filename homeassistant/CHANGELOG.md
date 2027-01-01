@@ -4,20 +4,14 @@
 
 ### App
 
-- **brAIn can make and change faces, themes and sounds**, also when you ask one of your voice assistants: it chooses from the gallery, changes a part of what is there,
-  or makes a new one, and looks at a picture first. This needs brAIn 5.13.0.
+- **Change faces, themes and sounds by voice**, with brAIn 5.13.0: take one from the gallery, change a part of it, or have a new one made. "Undo that" takes it back.
 
 ## 0.9.16
 
-### App
-
-- **The preview shows faces and themes of your own**, as soon as they are on a device.
-
 ### Devices
 
-- **Home screens, screensavers and color themes of your own.** An AI agent makes them from what you describe, shows you a picture, and puts them on a device. They need no
-  program, and a face that cannot be drawn is left out.
-- **A gallery to choose from**: faces, themes, sounds and panels, each with a picture, at
+- **Home screens, screensavers, color themes and sounds of your own.** An AI agent makes them from what you describe, shows you a picture, and puts them on a device.
+- **A gallery to choose from**, each with a picture, at
   [github.com/bruhautomation/igor/tree/main/gallery](https://github.com/bruhautomation/igor/tree/main/gallery). You can share yours there.
 
 ## 0.9.15
@@ -25,8 +19,7 @@
 ### Devices
 
 - **A swipe on the room page leads back to the clock**, from each of its pages. Those change with the buttons at the bottom.
-- **The Android app tells you about a newer Igor** when it starts, with the page to download it from. You can skip a version.
-- **The Android app can be tried without Home Assistant**: a button on its first page shows a made-up house.
+- **The Android app tells you about a newer Igor** when it starts, and can be tried without Home Assistant.
 
 ## 0.9.13
 
@@ -36,44 +29,38 @@
 
 ### Devices
 
-- **The Day and Evening looks are gray**: a light gray for the day, a medium one for the evening. So are the sliders of lights. A light's color is on the color buttons.
-- **You see when a slider goes in steps of 1%**: it lights up and says so, as soon as your finger is beside it.
-- **Devices come back to Home Assistant by themselves**, also with another address or when the network does not pass their name on: a device that nobody connects to says where it is.
-- **You can enter Home Assistant's address on the device**, for when it is not found by itself: under **About** on its screen or its page, or while you choose its Wi-Fi.
+- **The Day and Evening looks are gray**: a light gray for the day, a medium one for the evening.
+- **Devices come back to Home Assistant by themselves**, also with another address. When one does not, enter Home Assistant's address under **About**.
+- **A light's slider only sets how bright it is.** Use the color buttons of a panel for its color.
 - **The page of a Voice Preview Edition keeps answering** after days of use.
-- **A light's slider only sets how bright it is.** Sliding sideways no longer changes the color temperature: use the color buttons of a panel for that.
-- **A slider that is drawn sideways follows a finger that goes sideways**, also for a volume.
 
 ## 0.9.12
 
 ### Devices
 
-- **Sliders go in big steps, and in steps of 1% while your finger is a little to the side.** This holds for lights, blinds, volumes and knobs. It replaces the zoom and the speed sliders.
+- **Sliders go in big steps, and in steps of 1% while your finger is a little to the side.** This holds for lights, blinds, volumes and knobs, and replaces the earlier ways.
 - **A light that you tap off and on comes back exactly as it was.**
 
 ## 0.9.11
 
 ### App
 
-- **Wi-Fi settings.** See which network a device is in and how strong it is there, choose another one, or restart the Wi-Fi.
-- **Fewer settings pages, in alphabetical order.** Related pages are one page now, with headings.
+- **Fewer settings pages, in alphabetical order.**
 
 ### Devices
 
-- **Wi-Fi settings on the touch screen and on the device's own web page.** A network that does not work is given up, and the device goes back to the one it was in.
-- **A device moves to the strongest access point of its network by itself**, and joins anew when the router no longer answers.
+- **Wi-Fi settings**, in the app, on the touch screen and on the device's own web page: see how strong a network is, or choose another. When that one does not work, the
+  device goes back to the one it was in.
+- **A device moves to the strongest access point of its network by itself.**
 
 ## 0.9.10
 
 ### App
 
-- **Night mode has a fifth choice, Only by hand.** It never starts by itself, and the page keeps every setting for what night looks like.
-- A device's start sound is no longer listed as one that does not follow the theme.
+- **Night mode has a fifth choice, Only by hand.** It never starts by itself.
 
 ### Devices
 
-- **Light sliders zoom in below 20%.** The slider opens up: its whole height is now 0 to 20%, one percent at a time. Above 20% it is 0 to
-  100% again, in steps of 5%. Choose another way for a screen under **Gestures**, **How sliders move**, or for one slider in the panel editor.
 - **Bluetooth for Home Assistant on the Voice Preview Edition.**
 - **One Night mode switch in Home Assistant**, which is there whatever starts the night.
 - After an update of its system, a device keeps the new one only once it is back on the network.
