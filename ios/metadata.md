@@ -17,7 +17,7 @@ Voice assistant & wall panel
 ## Promotional text (170)
 
 ```text
-Give an iPad a new job. Say “Hey Igor”, slide a light, call the kitchen. A beautiful panel for every room, run by your own Home Assistant. Free, with no ads.
+More than a dashboard on a tablet. Igor hears you, calls the kitchen, turns into a picture frame, and lets you run every screen in the house from one place.
 ```
 
 ## Keywords (100)
@@ -31,44 +31,49 @@ smart,dashboard,kiosk,intercom,tablet,control,hub,display,automation,lights,hass
 ## Description (4000)
 
 ```text
-Put your home on the wall, and talk to it.
+Most wall tablets just show a web page. Igor makes the whole screen part of your home.
 
-Igor turns an iPad or iPhone into a voice assistant and touch panel for Home Assistant. Mount it in the kitchen, stand it by the bed, or give the old iPad in the drawer a job it is good at.
+It hears you from across the room and answers out loud. It calls the kitchen. It becomes a picture frame when nobody needs it. And you run every Igor screen and speaker in the house from one place, inside your own Home Assistant.
+
+Hang up an iPad, stand one by the bed, or give the old one in the drawer a job it is good at.
 
 JUST SAY “HEY IGOR”
-• The wake word is recognized on your device, with no cloud in between
+• The wake word is recognized on the device, with no cloud in between
 • Your own Home Assistant voice assistant answers, out loud and on the screen
 • Use two wake words for two different assistants
 
-A PAGE FOR EVERY ROOM
-• Lights, scenes, music, climate, blinds, locks and live cameras, with big controls made for fingers
-• Build pages by dragging, in a visual editor inside Home Assistant. Screens change within seconds
-• Sliders move in big steps, or 1% at a time with your finger to the side
-• Layouts for a wide iPad and for an upright iPhone
+CHANGE THE SCREEN BY TALKING TO IT
+“Add the porch light to this panel.” “Make the clock bigger.” “Undo that.”
+• Edit pages, settings, clock faces, colors and sounds by voice, and watch the screen change
+• Needs the separate brAIn app in Home Assistant as your assistant
+• Prefer your hands? Drag everything into place in a visual editor
+
+ONE PLACE FOR EVERY SCREEN
+• Choose one device, several or all of them, preview a change, and apply it once
+• See which ones are set differently
+• No walking from wall to wall to change a setting
+
+A PICTURE FRAME WHEN IT RESTS
+• A slideshow of your own photos from Home Assistant
+• Or northern lights, a night sky, a clock or your calendar
+• A night mode that goes dim and red
 
 ROOMS THAT TALK TO EACH OTHER
-• “Hey Igor, call the kitchen” starts an intercom call between two Igor devices
+• “Hey Igor, call the kitchen” starts an intercom call
 • Speak to every room at once
 • Works with the other tablets and speakers that run Igor
 
-BEAUTIFUL WHEN NOBODY IS TOUCHING IT
-• Eight home screens, from one big clock to the week’s plan
-• Screensavers with northern lights, a night sky or your own photos
-• Calendars and weather straight from Home Assistant, with no extra sign-in
-• A night mode that goes dim and red
+MADE FOR FINGERS
+• Lights, scenes, music, climate, blinds, locks and live cameras, with big controls
+• Sliders move in big steps, or 1% at a time with your finger to the side
+• Eight home screens, from one big clock to the week’s plan, with weather and calendars and no extra sign-in
 
-ONE PLACE TO RUN THEM ALL
-Set up one device, several or all of them from a single page in Home Assistant. Choose, preview, apply.
-
-PRIVATE BY DESIGN
-No Igor account. No ads. No analytics. No tracking. The app talks to your Home Assistant and your other Igor devices, and sends nothing to us. The camera is off until you turn it on.
-
-FREE AND OPEN SOURCE
-Read the code, report a bug or make a clock face of your own at github.com/bruhautomation/igor
+PRIVATE, FREE AND OPEN SOURCE
+No Igor account. No ads. No analytics. No tracking. The app talks to your Home Assistant and your other Igor devices, and sends nothing to us. The camera is off until you turn it on. Read the code at github.com/bruhautomation/igor
 
 BEFORE YOU INSTALL
 • You need your own Home Assistant on the same network. To look around first, there is a demo with a made-up house
-• Room pages need Home Assistant OS or Supervised, with the free Igor app installed there
+• Room pages, photos and managing devices together need Home Assistant OS or Supervised, with the free Igor app installed there
 • Voice needs a working voice assistant in Home Assistant. Where speech is processed depends on the one you choose
 • Igor listens, plays and takes calls while it is open on the screen. For a wall, use Guided Access to keep it there
 
