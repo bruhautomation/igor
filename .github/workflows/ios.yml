@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27 # Apple takes only builds of the iOS 27 SDK from April 2027 on
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
