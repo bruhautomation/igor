@@ -142,7 +142,7 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 <th align="center" width="84"><a href="https://github.com/jxlarrea/kiosk-satellite"><img src="docs/pictures/compare/kiosk-satellite.png" alt="" width="48"></a></th>
 <th align="center" width="84"><a href="https://github.com/aslater3/LibreEcho"><img src="docs/pictures/compare/libreecho.png" alt="" width="48"></a></th>
 <th align="center" width="84"><a href="https://github.com/dinki/View-Assist"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/compare/view-assist-dark.svg"><img src="docs/pictures/compare/view-assist-light.svg" alt="" width="58"></picture></a></th>
-<th align="center" width="84"></th>
+<th align="center" width="84" rowspan="2"><a href="https://github.com/Gamer92000/echo-dot-assist"><sub>echo-dot-assist</sub></a></th>
 </tr>
 <tr>
 <td align="center" valign="top"><sub><b>Igor</b></sub></td>
@@ -152,7 +152,6 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 <td align="center" valign="top"><a href="https://github.com/jxlarrea/kiosk-satellite"><sub><b>Kiosk Satellite</b></sub></a></td>
 <td align="center" valign="top"><a href="https://github.com/aslater3/LibreEcho"><sub><b>LibreEcho</b></sub></a></td>
 <td align="center" valign="top"><a href="https://github.com/dinki/View-Assist"><sub><b>View Assist</b></sub></a></td>
-<td align="center" valign="top"><a href="https://github.com/Gamer92000/echo-dot-assist"><sub><b>echo-dot-assist</b></sub></a></td>
 </tr>
 <tr><td colspan="9"><b>Igor's strengths</b></td></tr>
 <tr><td>Your voice agent changes it <sub>(typed, for now)</sub></td><td align="center"><picture><img src="docs/pictures/compare/yes.svg" alt="yes" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td><td align="center"><picture><img src="docs/pictures/compare/no.svg" alt="no" width="20"></picture></td></tr>
