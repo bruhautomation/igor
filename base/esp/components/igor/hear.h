@@ -56,6 +56,18 @@ struct Past {
   float is[N]{};
   uint32_t n{0};
   void add(float v) { this->is[this->n++ % N] = v; }
+  /// Whether the voice ended with a word heard AFTER pieces ago: "stop", and not "stop running".
+  static constexpr int AFTER = 20;
+  bool alone() const {
+    if (this->n < N)
+      return false;
+    double word = 0, then = 0;
+    for (int i = 1; i <= 55; i++) {
+      double v = this->is[(this->n - i) % N];
+      i <= AFTER ? then += v / AFTER : word = std::max(word, v);
+    }
+    return then < .3 * word;
+  }
   /// How far the last second's voice stands out of the room, in decibels.
   double score() const {
     int have = std::min<uint32_t>(this->n, N);

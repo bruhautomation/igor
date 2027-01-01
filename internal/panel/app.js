@@ -298,7 +298,8 @@ function intercom(all, sel) {
   const room = can.find(d => d.room)?.room || 'Kitchen';
   return el('section', { className: 'card how', 'aria-label': 'How to call' },
     el('section', {}, el('h2', {}, 'By voice'), speak.length ? el('p', {}, el('q', {}, phrase + ', call the ' + room.toLowerCase()), ' or ', el('q', {}, phrase + ', talk to everyone')) : el('p', { className: 'dim' }, 'Turned off below, under “Start a call by voice”.'),
-      speak.length ? el('small', {}, 'Any device or room name works.' + (speak.length < sel.length ? ' Turned on for ' + list(speak.map(nameOf)) + '.' : '')) : null),
+      speak.length ? el('small', {}, 'Any device or room name works.' + (speak.length < sel.length ? ' Turned on for ' + list(speak.map(nameOf)) + '.' : '')) : null,
+      sel.some(d => val(d, 'intercom.stop')) ? el('p', {}, 'To hang up, just say ', el('q', {}, 'stop'), '.') : null),
     pull.length ? el('section', {}, el('h2', {}, 'On the screen'), el('p', {}, 'Swipe down from the top and tap Intercom, then tap a room or Everyone.'), pull.length < sel.length ? el('small', {}, list(pull.map(nameOf))) : null) : null,
     may.length ? el('section', {}, el('h2', {}, 'With a button or a swipe'),
       has.length ? el('ul', {}, ...has.map(([m, a, l]) => el('li', {}, el('span', {}, m.def.name + ' → ' + CALLS[a], l.length < sel.length ? el('small', {}, ' ' + list(l.map(nameOf))) : null), el('button', { className: 'link', onclick: () => set(l, m.key, l.every(d => now(d, m.key) != a) ? undefined : 'nothing') }, 'Remove')))) : el('p', { className: 'dim' }, 'None yet. Choose one here:'),

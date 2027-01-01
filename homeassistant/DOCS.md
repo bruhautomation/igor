@@ -207,7 +207,13 @@ yourself, where you want them.
 ## Intercom
 
 The **Intercom** page of the settings says how each device starts a call, and lets you give it to a button or a swipe.
-By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*. Sound goes straight from device to
+By voice it is *"Hey Igor, call the kitchen"* or *"Hey Igor, talk to everyone"*.
+
+To end it, say *"stop"*. It needs no wake word, and it also ends what you say to everyone, or turns away a call that rings. Say nothing for a
+moment after it: in *"stop running"* it does not count. A press on the device or **Hang up** on the screen does the same. In a loud room, use
+those. **End a call by voice** turns it off.
+
+Sound goes straight from device to
 device, encrypted. Wait for the tone before you speak. A voice arrives about as loud as a reply, from near and from across the room; the volume of the
 device that plays it sets the rest. Devices take turns, so that they do not hear themselves, and get quieter when they stand in the same room.
 

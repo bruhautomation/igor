@@ -131,7 +131,8 @@ void Igor::words_apply_() {
 /// Home Assistant chooses wake words by turning models on and off: then the settings follow. And "stop" is only
 /// listened for while there is something to stop.
 void Igor::words_follow_() {
-  bool stops = this->ringing_ || this->is_ == Phase::REPLYING;
+  bool stops = this->ringing_ || this->is_ == Phase::REPLYING ||
+               (this->kin.state() != Call::OFF && this->set.is("intercom.stop"));
   std::vector<std::string> on;
   for (auto *m : this->mww_->get_wake_words()) {
     if (m->get_internal_only()) {

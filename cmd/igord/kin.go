@@ -57,6 +57,11 @@ func (g *igor) family(state, at string) {
 		return true
 	}
 	g.ears.Taken = func() bool { return k.Call.State().Phase != kin.Off }
+	g.ears.Ends = func() (is, talks bool) {
+		p := k.Call.State().Phase
+		return p != kin.Off && g.set.Is("intercom.stop"), p.On()
+	}
+	g.ears.Hang = func() { go g.call("end", "") }
 	g.ears.Rival = func(score float64) <-chan bool {
 		if !g.set.Is("voice.one") {
 			return nil
