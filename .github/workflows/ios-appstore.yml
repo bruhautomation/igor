@@ -1,0 +1,85 @@
+# Builds the iPad and iPhone app as a signed Release .ipa and uploads it to App Store Connect (TestFlight).
+# From there, Apple's system lets the owner submit it for App Store review. Runs only on workflow_dispatch:
+# nothing goes to the store by itself. Needs four secrets:
+#   IOS_TEAM_ID              the ten-character developer team identifier
+#   IOS_ASC_KEY_ID           an App Store Connect API key's Key ID
+#   IOS_ASC_ISSUER_ID        the same key's Issuer ID
+#   IOS_ASC_KEY_P8           the same key's private .p8 file, whole content
+name: ios-appstore
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What is new, for TestFlight"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Write the App Store Connect API key
+        env:
+          P8: ${{ secrets.IOS_ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+        run: |
+          [ -n "$P8" ] || { echo "error: secret IOS_ASC_KEY_P8 is empty"; exit 1; }
+          [ -n "$KEY_ID" ] || { echo "error: secret IOS_ASC_KEY_ID is empty"; exit 1; }
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          chmod 600 ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+      - name: Build number and export options
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          [ -n "$TEAM_ID" ] || { echo "error: secret IOS_TEAM_ID is empty"; exit 1; }
+          # Every commit is a new build number, so TestFlight never sees the same one twice under one marketing version.
+          echo "IGOR_BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
+          sed -i '' "s/__TEAM_ID__/$TEAM_ID/" ios/ExportOptions.plist
+      - name: Archive for App Store
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -project ios/Igor.xcodeproj -scheme Igor -configuration Release \
+            -destination "generic/platform=iOS" -archivePath out/ios/Igor.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            SYMROOT=$PWD/out/ios archive
+      - name: Export signed .ipa
+        env:
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive -archivePath out/ios/Igor.xcarchive \
+            -exportPath out/ios/export -exportOptionsPlist ios/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          ls -l out/ios/export
+      - name: Upload to App Store Connect
+        env:
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app -t ios -f out/ios/export/Igor.ipa \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+      - name: Keep the archive and the .ipa
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: |
+            out/ios/export/*.ipa
+            out/ios/Igor.xcarchive

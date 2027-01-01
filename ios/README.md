@@ -19,8 +19,11 @@ in `internal/hw/helper/helper.go`.
 
 ## Put it on a device
 
-The app is not in Apple's store. The file is not signed: your own Apple account
-does that, through a program for sideloading on a PC or a Mac.
+Two ways.
+
+**From Apple's store** (once it is there): open the App Store on the iPad or iPhone and search for Igor.
+
+**From the release, signed with your own Apple account:**
 
 1. Download `Igor-0.9.13.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.13).
 2. Connect the iPad or iPhone, unlock it, and choose **Trust**.
@@ -29,6 +32,11 @@ does that, through a program for sideloading on a PC or a Mac.
    **Developer Mode** under Settings, Privacy & Security.
 
 With a free account, the app stops after seven days and is put on again the same way. Its settings stay.
+
+## Send a new build to the App Store
+
+[APPSTORE.md](APPSTORE.md) is the path, top to bottom, from an approved Apple account to a build Apple can review.
+The `ios-appstore` workflow builds a signed .ipa and uploads it.
 
 ## Build it
 

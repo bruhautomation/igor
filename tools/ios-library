@@ -9,7 +9,8 @@ if [ "${1:-}" = files ]; then
   rm -rf "$to/models" "$to/licenses"; mkdir -p "$to/licenses"; cp -R base/models "$to/models"
   cp LICENSE "$to/licenses/igor"; cp NOTICE "$to/licenses/notice"; cp internal/paint/fonts/inter/OFL.txt "$to/licenses/inter"; cp internal/surface/fonts/OFL.txt "$to/licenses/barlow"
   IFS=. read -r a b c <<< "$VERSION"
-  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $((a * 10000 + b * 100 + ${c%%[!0-9]*}))" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+  build=${IGOR_BUILD_NUMBER:-$((a * 10000 + b * 100 + ${c%%[!0-9]*}))}
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $build" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
   exit
 fi
 export PATH="$PATH:/usr/local/go/bin:/opt/homebrew/bin:/usr/local/bin"
