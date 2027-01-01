@@ -1,7 +1,7 @@
 # Put the app on the App Store
 
 One path, from an approved Apple account to a build Apple can review. Everything in the repository is
-already set up for it; only the four secrets are yours to add.
+already set up for it; only the seven secrets are yours to add.
 
 ## Before you start
 
@@ -62,7 +62,7 @@ Write down the **Key ID** (ten characters, next to the key) and the **Issuer ID*
 Open [developer.apple.com/account](https://developer.apple.com/account). Top right, under your name: your Team ID, ten
 characters, letters and digits.
 
-## 5. Add the four secrets to GitHub
+## 5. Add the seven secrets to GitHub
 
 Open this repository on GitHub, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, and
 add:
@@ -73,6 +73,9 @@ add:
 | `IOS_ASC_KEY_ID` | the ten-character Key ID of the API key |
 | `IOS_ASC_ISSUER_ID` | the UUID Issuer ID of the same key |
 | `IOS_ASC_KEY_P8` | the whole `.p8` file, opened in a text editor and pasted (with the `-----BEGIN PRIVATE KEY-----` lines) |
+| `IOS_DIST_P12` | your Apple Distribution certificate with its key, as a `.p12`, in base64 |
+| `IOS_DIST_P12_PASSWORD` | the password of the `.p12` |
+| `IOS_DIST_PROFILE` | the App Store provisioning profile named `Igor App Store`, in base64 |
 
 ## 6. Send a build to TestFlight
 
@@ -126,7 +129,7 @@ Open the version (left sidebar, **iOS App**), and fill:
 ## 8. Screenshots
 
 Apple wants at least one screenshot for one iPhone size (6.9" or 6.7") and one iPad size (13" or 12.9"). The
-`ios` workflow already takes them on every run: open its run, **Artifacts**, **pictures**. The files are
+`ios` workflow takes them when you start it by hand with **simulator** on: open its run, **Artifacts**, **pictures**. The files are
 `iPhone-first.png`, `iPhone-panel.png`, `iPad-first.png`, `iPad-panel.png`. They are ready to upload.
 
 For App Store review, Apple may ask for more (up to ten of each size). Add them through the same page.
@@ -141,7 +144,7 @@ Releasing to the store is one more press, **Release to App Store**, once Apple h
 ## Sending a new version later
 
 1. Bump the version in `VERSION`.
-2. Merge to `main`. The `ios` workflow builds the unsigned .ipa as before.
+2. Merge to `main`. The release adds the unsigned .ipa by itself, see [RELEASING.md](../docs/RELEASING.md).
 3. **Actions**, **ios-appstore**, **Run workflow**. About fifteen minutes.
 4. App Store Connect, the app, **+ Version**, fill **What's New**, pick the new build, **Submit to App Review**.
 

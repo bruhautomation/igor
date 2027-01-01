@@ -1,6 +1,6 @@
 # Builds the app for iPad and iPhone. Kept with the run: the app as a file that is not signed, for a program that signs it
 # with your own Apple account. Started by hand with "simulator" on, it also opens the app in the simulators of both and
-# keeps the pictures. That takes 8 to 13 minutes more, so no push waits for it.
+# keeps the pictures. That takes 8 to 13 minutes more, so no pull request waits for it.
 name: ios
 on:
   workflow_dispatch:
@@ -9,17 +9,21 @@ on:
         description: "Also open the app in the simulators (8 to 13 minutes more)"
         type: boolean
         default: false
-  push:
+  workflow_call: # from release.yml, which puts the file into the release
+  pull_request:
     paths: [ios/**, tools/ios-library, .github/workflows/ios.yml, "cmd/igord/**", "internal/hw/**", "internal/live/**"]
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: For the simulator
@@ -34,10 +38,12 @@ jobs:
           lipo -archs out/file/Payload/Igor.app/Igor
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' out/file/Payload/Igor.app/Info.plist
           cd out/file && zip -qry "Igor-$(cat ../../VERSION).ipa" Payload && ls -l *.ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app
           path: out/file/*.ipa
+          if-no-files-found: error
+          retention-days: 14
       - name: Show it
         if: inputs.simulator
         run: |
@@ -73,8 +79,9 @@ jobs:
             fi
             xcrun simctl shutdown "$id"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && inputs.simulator
         with:
           name: pictures
           path: out/shots
+          retention-days: 14

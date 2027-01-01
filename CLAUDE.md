@@ -18,6 +18,7 @@ its own: it starts the device, joins the Wi-Fi, updates itself and goes back whe
   [sharing.md](skills/add-a-device/references/sharing.md).
 - **Bringing a report from an issue into the notes:** the last part of the same page.
 - **Changing the code:** read [docs/DESIGN.md](docs/DESIGN.md) first.
+- **Releasing a version:** follow [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Always
 
