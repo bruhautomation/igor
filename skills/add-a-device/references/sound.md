@@ -32,6 +32,8 @@ large crashes the whole device. Look for that in the chip's notes before trying 
 
 1. The microphone: `mic_level` in `/bench/health` moves when somebody claps, and is near 0 in a quiet room.
 2. The speaker: the test ring, first at a tenth of the volume. **Ask** whether it is clear.
+   With several microphones, `microphones` is how many it listens to, and `focus` turns true some seconds after the last sound it
+   made. `listening_share` is what listening takes of one processor core: write it down with and without the setting **Turn towards who speaks**.
 3. Both: play music and look at `echo_db`. 15 or more means that it can hear over its own music.
 4. The wake word from 3 meters, in quiet and with music playing, ten times each. Write down how many it heard.
 

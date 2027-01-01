@@ -136,6 +136,7 @@ var tips = map[string]string{
 	"voice.word":   "What you say to get its attention.",
 	"voice.word2":  "Another one that works as well.",
 	"voice.sense":  "More easily hears you from further away, but wakes by mistake more often. Less easily is for rooms with a television.",
+	"voice.focus":  "Its microphones work together to hear whoever speaks to it, and less of a television or a fan. While it makes sound itself, they only listen side by side.",
 	"voice.one":    "When several devices hear you, they agree on the one that heard you best, and only that one answers.",
 	"voice.sound":  "Plays a short sound when it starts to listen, and another when it has heard you.",
 	"voice.follow": "When the assistant asks you something, you can answer without the wake word.",
@@ -146,6 +147,7 @@ var tips = map[string]string{
 	"intercom.answer": "Ringing waits for somebody to accept. Answering by itself opens the call at once, so whoever calls can hear the room.",
 	"intercom.all":    "Lets this device play what somebody says to every device.",
 	"intercom.words":  "Lets you start a call from this device by asking for it.",
+	"intercom.stop":   "“Stop” hangs up, ends what you say to everyone, or turns a call away. Within a sentence, such as “stop running”, it does not count.",
 	"intercom.to":     "Which device is called when you press a button, or swipe, that is set to Intercom.",
 
 	"battery.show":  "Shows how full the battery is, next to the signs for the microphone and Wi-Fi.",

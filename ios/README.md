@@ -40,7 +40,7 @@ The `ios-appstore` workflow builds a signed .ipa and uploads it.
 
 ## Build it
 
-On a Mac with Xcode 16 or later and [Go](https://go.dev/dl): open `Igor.xcodeproj`, choose your team under
+On a Mac with Xcode 16 or later (Xcode 27 for the store, from April 2027 on) and [Go](https://go.dev/dl): open `Igor.xcodeproj`, choose your team under
 Signing & Capabilities, give the app an identifier of your own, and press Run. Xcode builds the program too.
 The oldest system it is for is iPadOS and iOS 15.
 

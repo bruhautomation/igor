@@ -249,3 +249,26 @@ func TestDefs(t *testing.T) {
 		t.Error("the ring is no light of Home Assistant's")
 	}
 }
+
+// "Stop" ends a call when it is quiet after it, and not when the sentence goes on. voice.TestHang is the same for the other devices.
+func TestAlone(t *testing.T) {
+	var in strings.Builder
+	want := []string{"1", "0", "0"}
+	for _, c := range [][3]float64{{60, 3000, 70}, {60, 3000, 1500}, {60, 60, 60}} { // the room, the word, what comes after it
+		in.WriteString("alone 160")
+		for i := range 160 {
+			switch {
+			case i < 115:
+				fmt.Fprint(&in, " ", c[0])
+			case i < 140:
+				fmt.Fprint(&in, " ", c[1])
+			default:
+				fmt.Fprint(&in, " ", c[2])
+			}
+		}
+		in.WriteString("\n")
+	}
+	if got := same(t, in.String()); strings.Join(got, "") != strings.Join(want, "") {
+		t.Errorf("%v instead of %v", got, want)
+	}
+}

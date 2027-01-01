@@ -12,6 +12,7 @@ final class Igor: Hardware {
     private var runs = false
     private var turn = 0 // counts its starts, so that a second try knows whether it is still wanted
     private var size = [0, 0]
+    private var demo = false
     /// What it wants of the screen.
     private(set) var lit = true
     private(set) var bright = 1.0
@@ -24,12 +25,13 @@ final class Igor: Hardware {
         senses.microphone = { [weak self] in self?.sound.state ?? "" }
     }
 
-    /// Begins, for a panel of so many pixels, the way the device is held upright.
-    func start(wide: Int, high: Int) {
+    /// Begins, for a panel of so many pixels, the way the device is held upright; with a made-up house in a demo.
+    func start(wide: Int, high: Int, demo: Bool) {
         guard !runs, wide > 0, high > 0 else { return }
         runs = true
         turn += 1
         size = [wide, high]
+        self.demo = demo
         lit = true
         senses.start()
         sound.start()
@@ -39,6 +41,7 @@ final class Igor: Hardware {
     /// Opens the door and lets the program in. Where that fails it tries again, or the panel would stay black.
     private func begin(_ mine: Int) {
         guard runs, turn == mine else { return }
+        let demo = demo
         program.async { [self] in
             let files = FileManager.default
             let own = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -50,7 +53,7 @@ final class Igor: Hardware {
                 note("There is no door for the program: " + String(cString: strerror(errno)))
                 return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.begin(mine) }
             }
-            IgorStart("igor", state.path, Bundle.main.bundlePath + "/models", TimeZone.current.identifier)
+            IgorStart("igor", state.path, Bundle.main.bundlePath + "/models", TimeZone.current.identifier, demo ? 1 : 0)
         }
     }
 

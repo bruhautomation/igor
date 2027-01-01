@@ -91,7 +91,7 @@ func (s *Shell) drawCall() []image.Rectangle {
 		}
 		button("close", "Close", w/2-160*u, h-140*u, 320*u, false, func() { s.picking = false })
 	} else {
-		title, line := "", ""
+		title, line, how := "", "", ""
 		name := s.Call.With.Name
 		phase := voice.Listening
 		switch s.Call.Phase {
@@ -115,14 +115,18 @@ func (s *Shell) drawCall() []image.Rectangle {
 		case kin.Hearing:
 			title, line, phase = name, "to everyone", voice.Replying
 		}
+		if s.Set.Is("intercom.stop") && !s.Set.Is("voice.mute") {
+			how = map[kin.Phase]string{kin.Calling: "Say “stop” to cancel", kin.Talking: "Say “stop” to hang up", kin.Telling: "Say “stop” when you are done", kin.Hearing: "Say “stop” to end it here"}[s.Call.Phase]
+		}
 		s.lively = true
 		s.glow.step(s.dt, phase, s.level, false)
 		s.bars.step(s.dt, phase, &s.glow, false)
 		parts = append(parts, s.talking(k, s.Set.Str("voice.look"), w/2, h*.3, 180*u)...)
 		parts = append(parts,
-			part{id: "words", r: s.box(40*u, h*.53-50*u, w-80*u, 140*u), key: title + "\n" + line, draw: func(c *paint.Canvas) {
+			part{id: "words", r: s.box(40*u, h*.53-50*u, w-80*u, 180*u), key: title + "\n" + line + "\n" + how, draw: func(c *paint.Canvas) {
 				c.Text(bold, 48*u, paint.Fit(bold, 48*u, title, w-120*u), w/2, h*.53, .5, k.text)
 				c.Text(plain, 30*u, line, w/2, h*.53+58*u, .5, k.dim)
+				c.Text(plain, 26*u, how, w/2, h*.53+104*u, .5, k.dim)
 			}})
 		y, end := h-150*u, func() { s.Do.Call("end", "") }
 		if s.Call.Phase == kin.Ringing {

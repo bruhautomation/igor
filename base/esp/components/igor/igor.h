@@ -238,6 +238,8 @@ class Igor final : public Component {
   // The microphone's task.
   Vivid vivid_;
   Past past_;
+  bool hangs_{false};  // "stop" was heard in a call, and it is not yet clear whether it stood alone
+  uint32_t hangs_at_{0};
   std::mutex past_lock_;
   std::atomic<float> voice_{0}, level_{0};
   std::array<int16_t, Kin::FRAME> near_{}, raw_{};

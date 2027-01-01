@@ -897,12 +897,15 @@ func (l *look) addKey(e Elem, b box) {
 	l.add(k)
 }
 
-func (k *key) alight(s *Surface) bool {
-	switch k.e.Light {
+func (k *key) alight(s *Surface) bool { return s.does(k.e) }
+
+// does says whether what a key does is so now.
+func (s *Surface) does(e Elem) bool {
+	switch e.Light {
 	case "":
 		return false
 	case "set":
-		for id, v := range k.e.Set {
+		for id, v := range e.Set {
 			c := s.byID[id]
 			if c == nil || v == 0 && c.v > 0 || math.Abs(c.v-v) > 2 && !(v > 0 && c.v > 0 && !c.Dim) {
 				return false
@@ -910,11 +913,11 @@ func (k *key) alight(s *Surface) bool {
 		}
 		return true
 	case "last":
-		return k.e.Press != "" && s.lit == k.e.Press
+		return e.Press != "" && s.lit == e.Press
 	case "page":
-		return s.look.page == k.e.Page-1
+		return s.look.page == e.Page-1
 	}
-	c := s.byID[k.e.Light]
+	c := s.byID[e.Light]
 	return c != nil && c.v > 0 && !c.gone
 }
 

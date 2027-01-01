@@ -305,15 +305,21 @@ func TestDemo(t *testing.T) {
 		if want := []page{{"calendar"}, {"weather"}, {"home"}, {"room"}}; !slices.Equal(b.pages, want) {
 			t.Errorf("%v: pages %v", size, b.pages)
 		}
-		if !b.House || len(b.room.Pages) != 2 || len(b.states) != len(b.room.Things) {
+		if !b.House || len(b.room.Pages) != 4 || // two rooms, each also for a screen that stands upright
+			len(b.charts) != 1 || len(b.states) != len(b.room.Things) {
 			t.Errorf("%v: house %v, %d pages, %d states of %d things", size, b.House, len(b.room.Pages), len(b.states), len(b.room.Things))
+		}
+		for _, id := range []string{"media_player.living_room", "media_player.kitchen"} {
+			if b.states[id].M == nil || b.states[id].M.Art == "" {
+				t.Errorf("%v: nothing plays on %s", size, id)
+			}
 		}
 		b.Show("room")
 		b.run(2 * time.Second)
-		b.surf.Page(1)
+		b.step(1) // past the living room's upright version, to the kitchen
 		b.Demo()
 		b.run(time.Second)
-		if b.at_().kind != "room" || b.surf.At() != 1 {
+		if b.at_().kind != "room" || b.surf.At() != 2 {
 			t.Errorf("%v: it does not stay where it was: %s, page %d", size, b.at_().kind, b.surf.At())
 		}
 	}

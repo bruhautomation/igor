@@ -67,7 +67,7 @@ type Wire struct {
 	Format   Format
 	Rate     int
 	Channels int
-	Use      []int  // a microphone's: which channels are heard, as their average; none means all
+	Use      []int  // a microphone's: which channels are microphones; none means all
 	Buffer   [2]int // the least and the most frames the driver's buffer may have; 0 leaves it to the driver
 	Period   int    // frames between its interrupts; 0 leaves that to it as well
 	Swap     bool   // a speaker's: left and right are the other way round

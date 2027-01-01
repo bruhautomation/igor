@@ -49,6 +49,13 @@ int main() {
       std::getline(std::cin >> std::ws, said);
       bool is = asked(said, who);
       printf("%d|%s|%d\n", is, who.c_str(), is && !who.empty() && (same_name(who, "Living room") || same_name(who, "Echo 2")));
+    } else if (what == "alone") {  // how many, and how loud each piece was
+      int n;
+      std::cin >> n;
+      Past p;
+      for (float v; n > 0 && std::cin >> v; n--)
+        p.add(v);
+      printf("%d\n", p.alone());
     } else if (what == "passed") {
       uint32_t now, since, ms;
       std::cin >> now >> since >> ms;

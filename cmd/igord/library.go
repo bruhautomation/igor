@@ -27,11 +27,11 @@ var library struct {
 }
 
 // IgorStart runs Igor until IgorStop. at is where the app listens, a path; state is the folder for
-// settings, models the one with the wake words, and zone the clock's zone, such as Europe/Paris. When it ends
-// by itself, because the app closed its line or a person asked for that, it begins anew.
+// settings, models the one with the wake words, and zone the clock's zone, such as Europe/Paris. demo, when not
+// 0, shows a made-up house instead of waiting for a Home Assistant. When it ends by itself, because the app closed its line or a person asked for that, it begins anew.
 //
 //export IgorStart
-func IgorStart(at, state, models, zone *C.char) {
+func IgorStart(at, state, models, zone *C.char, demo C.int) {
 	a, s, m, z := C.GoString(at), C.GoString(state), C.GoString(models), C.GoString(zone)
 	IgorStop()
 	library.Lock()
@@ -50,7 +50,7 @@ func IgorStart(at, state, models, zone *C.char) {
 		defer close(over)
 		for wait := time.Second; ctx.Err() == nil; {
 			began := time.Now()
-			if err := run(ctx, "", a, s, m, ":8080", ":6054", ":8928", "", "", "", false); err != nil {
+			if err := run(ctx, "", a, s, m, ":8080", ":6054", ":8928", "", "", "", demo != 0); err != nil {
 				slog.Error("Igor could not start", "err", err)
 			}
 			if wait = min(2*wait, 30*time.Second); time.Since(began) > time.Minute {

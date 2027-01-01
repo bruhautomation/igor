@@ -84,6 +84,9 @@ Any part may be `none` or `unknown` instead of a description.
 `buffer_frames` (least and most), `period_frames`, `swap`. What is left out is 16 bits, 48000 with two channels
 for the speaker, 16000 with one for the microphone.
 
+**`use`** lists the channels that are microphones. Name all of them, and no copy of the speaker: from two on they work
+together, see [MICROPHONES.md](MICROPHONES.md). Their order and where they sit do not matter.
+
 **`never_stops`** keeps a speaker running on silence while nothing plays. Some amplifiers are set up anew each time
 sound begins, and the start of a beep is lost. Only for devices that stay plugged in.
 

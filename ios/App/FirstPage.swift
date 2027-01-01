@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What the system lets the app do, and how it stays in front.
 struct FirstPage: View {
-    let open: () -> Void
+    let open: (_ demo: Bool) -> Void
 
     @State private var microphone = AVAudioSession.sharedInstance().recordPermission
     @State private var camera = DeviceEye.allowed
@@ -35,12 +35,18 @@ struct FirstPage: View {
                 row("Stay in front", "Igor works, and keeps the screen on, only while it is in front. Turn on Guided Access in Settings, under Accessibility, and set its Display Auto-Lock to Never. Then open the panel and press the top button, or the Home button where there is one, three times.",
                     done: guided ? "On" : nil, act: "Settings", settings)
 
-                Button(action: open) {
+                Button { open(false) } label: {
                     Text("Open the panel").font(.headline).foregroundColor(FirstPage.ground).frame(maxWidth: .infinity, minHeight: 52)
                         .background(FirstPage.green).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }.padding(.top, 14)
                 Text("Home Assistant finds the device by itself: Settings, Devices & services. To come back to this page, hold the app's icon. Version \(Igor.version).")
                     .font(.footnote).foregroundColor(FirstPage.soft)
+
+                Button { open(true) } label: {
+                    Text("Try a demo without Home Assistant").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Color.white.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }.padding(.top, 10)
+                Text("A made-up house to look around in. It ends when you leave it.").font(.footnote).foregroundColor(FirstPage.soft).padding(.bottom, 10)
                 if let log {
                     Text(log).font(.system(size: 11, design: .monospaced)).foregroundColor(FirstPage.soft).textSelection(.enabled)
                 } else {
