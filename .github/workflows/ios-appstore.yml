@@ -61,11 +61,14 @@ jobs:
           PROFILE: ${{ secrets.IOS_DIST_PROFILE }}
         run: |
           [ -n "$PROFILE" ] || { echo "error: secret IOS_DIST_PROFILE is empty"; exit 1; }
+          echo "secret length: ${#PROFILE}"
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision
-          # The one Xcode looks up is by UUID, not by name.
-          UUID=$(security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
-          mv ~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          DEST=~/Library/MobileDevice/Provisioning\ Profiles/Igor_App_Store.mobileprovision
+          python3 -c "import base64, os, sys; d = base64.b64decode(''.join(os.environ['PROFILE'].split())); open(sys.argv[1], 'wb').write(d); print('decoded', len(d), 'bytes')" "$DEST"
+          [ -s "$DEST" ] || { echo "error: decoded profile is empty"; exit 1; }
+          file "$DEST"
+          UUID=$(security cms -D -i "$DEST" | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
+          mv "$DEST" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
           ls ~/Library/MobileDevice/Provisioning\ Profiles/
       - name: Build number and export options
         env:
