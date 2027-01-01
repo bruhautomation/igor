@@ -127,13 +127,14 @@ Something does not work? See [Troubleshooting](https://www.bruhautomation.com/ig
 
 ## How it compares
 
-Several free projects bring old Echos and tablets to Home Assistant. All of these recognize the wake word on the device, use Home Assistant's voice
-assistants and play along with Music Assistant. Checked on January 1, 2027, in each project's own documentation and code; they change weekly.
-
-✅ yes · 🟡 partly · ➖ no, or not in its documentation
+✅ yes · 🟡 partly · ➖ no, or not in its documentation. Checked January 1, 2027.
 
 | | Igor | [TECHO5](https://github.com/HuskerMinion/techo5) | [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) | [EchoLocal](https://github.com/ygelfand/echolocal) | [EchoMuse](https://github.com/wilbowes/EchoMuse) | [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) | [LibreEcho](https://github.com/aslater3/LibreEcho) | [View Assist](https://github.com/dinki/View-Assist) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Your AI assistant changes its settings and panels while it runs, with brAIn | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Any AI agent can make its screens, themes and sounds | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Change many devices at once, from one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 |
+| Home Assistant's photos, calendars and weather, with no sign-in or token | ✅ | ➖ | ➖ | 🟡 | ➖ | ➖ | ➖ | ➖ |
 | Echo and Echo Dot, 2nd generation | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | ➖ |
 | Newer Echo Dots | ➖ | ✅ | ✅ | 🟡 | 🟡 | 🟡 | ➖ | ➖ |
 | Echo Show 8, 2nd generation | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
@@ -149,18 +150,17 @@ assistants and play along with Music Assistant. Checked on January 1, 2027, in e
 | Call another room | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ |
 | Wake-up alarms | ➖ | ✅ | ➖ | ✅ | ➖ | ✅ | ✅ | 🟡 |
 | AirPlay | ➖ | ✅ | ➖ | 🟡 | ➖ | ✅ | ✅ | ➖ |
-| All devices on one page | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ➖ | 🟡 |
 | Add-ons | ➖ | ✅ | 🟡 | ➖ | ➖ | ✅ | ➖ | 🟡 |
 | Voice without Home Assistant | ➖ | ✅ | ➖ | 🟡 | ➖ | 🟡 | ✅ | ➖ |
 
-Igor's iPad app is not in the App Store yet, and its Android app has been tested in emulators, not on a real tablet.
+What sets Igor apart:
 
-**Choose Igor** to draw each room's page yourself and manage every device from one page in Home Assistant, on a 2nd generation Echo, a Voice
-Preview Edition, an iPad or an Android tablet.
-**Choose another** for most other Echos, your existing dashboards, alarms, AirPlay or add-ons. Igor is also the youngest of them.
+- **Your voice agent can change it.** Type to brAIn, the assistant that can also answer on Igor, and it changes settings and redraws panels while the screen is on. Out loud, it
+  answers questions about your devices for now.
+- **One manager for all your devices.** Choose several or all of them in Home Assistant, change what you like, and select **Apply** once. See which ones differ.
+- **No keys, tokens or sign-ins.** Choose a room and select **Add**. Home Assistant gives the device its own encryption key.
 
-[The full comparison](https://www.bruhautomation.com/igor/compare/) has more features, notes on what "partly" means, and which one to choose when.
-Something wrong here? [Open an issue](https://github.com/bruhautomation/igor/issues).
+[The full comparison](https://www.bruhautomation.com/igor/compare/) has every device and feature, and what Igor lacks.
 
 ## Build it
 
