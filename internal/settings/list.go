@@ -40,7 +40,7 @@ type Def struct {
 	Options    []Option
 	// When hides it unless another setting has one of these values: "key=a|b"; "key=*" is any but none.
 	When string
-	// Needs is hardware without which it makes no sense: screen, light, motion, mic, speaker, buzzer,
+	// Needs is hardware without which it makes no sense: screen, light, motion, mic, mics (several that it can tell apart), speaker, buzzer,
 	// ring, camera, near, and app: a device that can look for the Igor app, guest: a system of its own that this program is a guest of, also by its name: android, ios. "a|b" is one of them, "a&b" both.
 	Needs string
 	// Acts makes its options everything a swipe or a button can do on this device.
@@ -321,6 +321,7 @@ var List = []Def{
 	{Key: "voice.word2", Group: "voice", Name: "Second wake word", Kind: Choice, Default: "", Needs: "mic"},
 	{Key: "voice.sense", Group: "voice", Name: "How easily it wakes", Kind: Choice, Default: "normal", HA: true, Needs: "mic",
 		Options: opts("low", "Less easily", "normal", "Normal", "high", "More easily")},
+	{Key: "voice.focus", Group: "voice", Name: "Turn towards who speaks", Help: "All microphones together", Kind: Switch, Default: true, Needs: "mics"},
 	{Key: "voice.one", Group: "voice", Name: "Only the closest device answers", Help: "When several hear the wake word", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.follow", Group: "voice", Name: "Keep listening after a question", Kind: Switch, Default: true, Needs: "mic"},
 	{Key: "voice.words", Group: "voice", Name: "Show what was said", Kind: Switch, Default: true, Needs: "mic&screen"},

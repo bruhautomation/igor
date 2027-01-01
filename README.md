@@ -260,7 +260,7 @@ go run ./cmd/igord -sim 1280x720 -state /tmp/igor -models base/models -web :8099
 tools/build amazon-biscuit out                  # an image for one kind of device
 ```
 
-The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMAT.md),
+The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMAT.md), [MICROPHONES.md](docs/MICROPHONES.md),
 [PORTING-SKILL.md](docs/PORTING-SKILL.md).
 
 ## License

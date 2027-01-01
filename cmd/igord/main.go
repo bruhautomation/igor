@@ -209,7 +209,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		}
 	}
 	d := g.dev
-	has := map[string]bool{"app": true, "screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil, "phones": d.Bluetooth != nil}
+	has := map[string]bool{"app": true, "screen": d.Screen != nil, "light": d.Light != nil, "motion": d.Motion != nil, "mic": d.Mic != nil, "mics": voice.Several(d.Mic), "speaker": d.Speaker != nil, "buzzer": d.Buzzer != nil, "ring": d.Ring != nil, "battery": d.Power != nil, "camera": d.Camera != nil, "cameras": d.Camera != nil && d.Behind != nil, "near": d.Near != nil && d.Screen != nil, "bluetooth": d.Bluetooth != nil, "phones": d.Bluetooth != nil}
 	if d.Host != nil {
 		has["guest"], has[d.ID] = true, true
 	}

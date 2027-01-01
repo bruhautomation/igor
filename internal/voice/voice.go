@@ -90,6 +90,8 @@ type Engine struct {
 	busy   float64 // the share of the time that listening takes
 	wake   chan string
 	fed    []int16 // what a test lets it hear
+	mics   int     // how many microphones it has, and whether they work together now
+	focus  bool
 }
 
 // Setup finds the wake words and offers them.
@@ -163,6 +165,13 @@ func (e *Engine) Level() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.le
 // Voice is how strongly somebody speaks now, 0 to 1, whatever the microphone is like.
 func (e *Engine) Voice() float64 { e.mu.Lock(); defer e.mu.Unlock(); return e.voice.now }
 
+// Together is how many microphones it has, and whether they work together now.
+func (e *Engine) Together() (n int, focus bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.mics, e.focus
+}
+
 // Health is what the listening costs and how well the echo goes, for the about page.
 func (e *Engine) Health() (share, echo float64, best map[string]float64) {
 	e.mu.Lock()
@@ -186,6 +195,8 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 	const n = 320 // 20 ms
 	b, ref := make([]int16, n), make([]int16, n)
 	echo, _ := aec.NewFreq(1536, hw.MicRate)
+	one := newFocus(mic)
+	mics := one.count()
 	bytes := make([]byte, 2*n)
 	var troubled time.Time
 	var worked time.Duration
@@ -219,7 +230,7 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 			continue
 		}
 		began := time.Now()
-		e.feed(b)
+		one.listen(b, e.feed)
 		// The sound card's clock is steady and the reading of it is not.
 		if d := end.Sub(next); d > -12*time.Millisecond && d < 12*time.Millisecond {
 			end = next.Add(d / 32)
@@ -248,9 +259,12 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		}
 		loudness.add(math.Sqrt(sum / n))
 		loud := min(math.Sqrt(sum/n)/4000, 1)
+		// How near somebody is, and what the intercom sends, go by the plain average: the one is compared with devices that
+		// have a single microphone, and the other is for whole conversations.
 		if e.Tap != nil {
 			e.Tap(in, b, e.Mix.Said(end))
 		}
+		in = one.turn(in, e.Set.Is("voice.focus"), quiet >= 25, asked != nil || e.State().Phase != Idle)
 		e.mu.Lock()
 		e.level += (loud - e.level) * .4
 		e.voice.hear(math.Sqrt(sum / n))
@@ -340,8 +354,13 @@ func (e *Engine) Run(ctx context.Context, mic hw.Mic) {
 		}
 		worked += time.Since(began)
 		if blocks++; blocks == 250 {
+			if one.on && worked > 3500*time.Millisecond { // of five seconds: sooner or later it would come too late
+				slog.Warn("This device is too slow for its microphones to work together", "share", worked.Seconds()/5)
+				one.mic = nil
+			}
 			e.mu.Lock()
 			e.busy, e.erle = worked.Seconds()/5, echo.ERLE()
+			e.mics, e.focus = mics, one.on && one.mic != nil
 			e.mu.Unlock()
 			worked, blocks = 0, 0
 		}
@@ -387,6 +406,7 @@ func (e *Engine) Feed(s []int16) {
 	e.fed = append(e.fed, s...)
 }
 
+// feed adds it to what was heard.
 func (e *Engine) feed(b []int16) {
 	e.mu.Lock()
 	defer e.mu.Unlock()

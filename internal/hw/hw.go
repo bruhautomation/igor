@@ -149,6 +149,15 @@ type Mic interface {
 	Close() error
 }
 
+// Array is a Mic made of several. What Read gives is their average.
+type Array interface {
+	Mic
+	Count() int
+	// Each is what every one of them heard of what Read gave last, from -32768 to 32767, and not cut off there. It is
+	// good until the next Read.
+	Each() [][]float32
+}
+
 // MicRate is the microphone's samples a second.
 const MicRate = 16000
 

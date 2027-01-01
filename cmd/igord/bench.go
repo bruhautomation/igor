@@ -96,6 +96,7 @@ func (g *igor) bench() http.Handler {
 		if g.ears != nil {
 			out["listening_share"], out["echo_db"], out["words"] = g.ears.Health()
 			out["mic_level"] = g.ears.Level()
+			out["microphones"], out["focus"] = g.ears.Together()
 			out["voice"] = g.ears.State()
 		}
 		g.mu.Lock()
