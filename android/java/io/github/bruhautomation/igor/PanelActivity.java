@@ -54,6 +54,7 @@ public final class PanelActivity extends Activity {
         IgorService.start(this);
         waits = 0;
         join();
+        if (!Prefs.demo(this)) Updates.maybeAsk(this);
     }
 
     /** The service makes the core a moment after it was asked to start. */
@@ -79,6 +80,10 @@ public final class PanelActivity extends Activity {
     @Override protected void onStop() {
         Core c = IgorService.core;
         if (c != null && c.panel() == this) c.panel(null);
+        if (Prefs.demo(this)) { // it ends when it is left; the app then opens with its first page again
+            Prefs.of(this).edit().putBoolean("met", false).putBoolean("demo", false).apply();
+            if (c != null) c.again();
+        }
         super.onStop();
     }
 

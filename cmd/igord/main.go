@@ -105,6 +105,7 @@ type igor struct {
 	homed  atomic.Value  // what came of it, in words
 	homeAt string        // the file with where Home Assistant came from
 	port   string        // of the web page, ":8080", or "" for the usual one
+	demo   bool          // show the panel without a Home Assistant, for a first look
 	low    bool          // the battery is, and that was said
 	gone   struct {
 		wait *time.Timer
@@ -122,6 +123,7 @@ func main() {
 	music := flag.String("music", ":8928", "where it listens for Music Assistant; nowhere when empty")
 	sim := flag.String("sim", "", "a pretend device with a screen this large, such as 1280x720, or with a ring of lights, such as ring12")
 	app := flag.String("helper", "", "where the app listens that does the hardware, on a device that keeps its own system")
+	demo := flag.Bool("demo", false, "show the panel without a Home Assistant, for a first look")
 	over := flag.Bool("watch", false, "bring the device into a Wi-Fi network when it knows none, and take it back to how it came when the volume buttons are held: runs as root")
 	lends := flag.Bool("radio", false, "lend the kernel's Bluetooth radio to the program, which is an ordinary user: the only thing here that needs root")
 	needs := flag.Bool("needs", false, "say which files it must be allowed to use")
@@ -168,7 +170,7 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *device, *app, *state, *models, *port, *near, *music, *sim, *base, *in); err != nil {
+	if err := run(ctx, *device, *app, *state, *models, *port, *near, *music, *sim, *base, *in, *demo); err != nil {
 		slog.Error("Igor could not start", "err", err)
 		os.Exit(1)
 	}
@@ -177,8 +179,8 @@ func main() {
 // leave ends the program some time after it was told to stop, in case something in it does not.
 var leave = func(after time.Duration) { time.AfterFunc(after, func() { os.Exit(0) }) }
 
-func run(ctx context.Context, device, app, state, models, port, near, music, sim, base, in string) error {
-	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}, home: make(chan struct{}, 1)}
+func run(ctx context.Context, device, app, state, models, port, near, music, sim, base, in string, demo bool) error {
+	g := &igor{began: time.Now(), say: map[string]*esphome.TextSensor{}, num: map[string]*esphome.Sensor{}, home: make(chan struct{}, 1), demo: demo}
 	g.ctx, g.stop = context.WithCancel(ctx)
 	defer g.stop()
 	if err := os.MkdirAll(state, 0o700); err != nil {
@@ -311,7 +313,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 			g.awake()
 		}
 		g.post(func(s *ui.Shell) {
-			s.House = up
+			s.House = up || g.demo
 			s.Paired = s.Paired || up && g.id.Paired()
 		})
 	}
@@ -374,7 +376,11 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 		<-g.ctx.Done()
 		return nil
 	}
-	g.room(state)
+	if g.demo {
+		go g.example()
+	} else {
+		g.room(state)
+	}
 	g.shell.Run(g.ctx)
 	return nil
 }
@@ -504,6 +510,17 @@ func (g *igor) lined(up bool) {
 		}
 	}
 	g.calendars()
+}
+
+// example keeps the made-up house on the screen, and its clock right.
+func (g *igor) example() {
+	for g.ctx.Err() == nil {
+		g.post((*ui.Shell).Demo)
+		select {
+		case <-g.ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
 }
 
 // calendars follows the chosen ones, and lets go of those before.

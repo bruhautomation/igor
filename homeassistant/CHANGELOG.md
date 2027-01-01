@@ -1,10 +1,12 @@
 # Changes
 
-## 0.9.14
+## 0.9.15
 
 ### Devices
 
 - **A swipe on the room page leads back to the clock**, from each of its pages. Those change with the buttons at the bottom.
+- **The Android app tells you about a newer Igor** when it starts, with the page to download it from. You can skip a version.
+- **The Android app can be tried without Home Assistant**: a button on its first page shows a made-up house.
 
 ## 0.9.13
 

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -288,4 +289,32 @@ func TestPanelSwipes(t *testing.T) {
 	b.Act("previous")
 	ready()
 	at("before the first", "home", 0)
+}
+
+// The demo has the weather, the calendar, the clock and a panel whose sliders move, and stays as it was left.
+func TestDemo(t *testing.T) {
+	t.Parallel()
+	for _, size := range [][2]int{{1280, 800}, {800, 1280}} {
+		b := newBench(t, size[0], size[1])
+		b.Weather, b.House = nil, false
+		b.Demo()
+		for i := 0; i < 400 && (i < 20 || b.surf.Building()); i++ {
+			b.run(40 * time.Millisecond)
+			time.Sleep(5 * time.Millisecond)
+		}
+		if want := []page{{"calendar"}, {"weather"}, {"home"}, {"room"}}; !slices.Equal(b.pages, want) {
+			t.Errorf("%v: pages %v", size, b.pages)
+		}
+		if !b.House || len(b.room.Pages) != 2 || len(b.states) != len(b.room.Things) {
+			t.Errorf("%v: house %v, %d pages, %d states of %d things", size, b.House, len(b.room.Pages), len(b.states), len(b.room.Things))
+		}
+		b.Show("room")
+		b.run(2 * time.Second)
+		b.surf.Page(1)
+		b.Demo()
+		b.run(time.Second)
+		if b.at_().kind != "room" || b.surf.At() != 1 {
+			t.Errorf("%v: it does not stay where it was: %s, page %d", size, b.at_().kind, b.surf.At())
+		}
+	}
 }

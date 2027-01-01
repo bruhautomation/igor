@@ -25,7 +25,7 @@ Two ways.
 
 **From the release, signed with your own Apple account:**
 
-1. Download `Igor-0.9.14.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.14).
+1. Download `Igor-0.9.15.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.15).
 2. Connect the iPad or iPhone, unlock it, and choose **Trust**.
 3. Open the file in a sideloading program, such as [Sideloadly](https://sideloadly.io), and sign in there with your Apple account.
 4. On the device, allow your account under Settings, General, **VPN & Device Management**. From version 16 on, also turn on
