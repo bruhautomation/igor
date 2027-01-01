@@ -12,6 +12,8 @@ its own: it starts the device, joins the Wi-Fi, updates itself and goes back whe
 - **Which device is it, and what is known about it?** `python skills/add-a-device/scripts/whatis.py` asks what is plugged in, or
   `whatis.py <model number>` without it. It only reads. [docs/DEVICES.md](docs/DEVICES.md) lists the devices that are prepared, and
   those that cannot be done now.
+- **Somebody wants it to look or sound different** ("make me a clock face", "put that theme from the gallery on my Echo", "share my
+  face"): follow [skills/customize-igor/SKILL.md](skills/customize-igor/SKILL.md). Everything there is to choose from is in [gallery/](gallery/README.md).
 - **"Share how it went with my device"**, or somebody stops, with or without success: follow
   [sharing.md](skills/add-a-device/references/sharing.md).
 - **Bringing a report from an issue into the notes:** the last part of the same page.

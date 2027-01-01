@@ -163,6 +163,9 @@ func (t Timer) left(now time.Time) time.Duration {
 
 // drawHome is the page everything goes back to, in the style that was chosen: see styles.go.
 func (s *Shell) drawHome() []image.Rectangle {
+	if s.faced = s.own(s.faced, s.Set.Str("home.style")); s.faced != nil {
+		return s.ownHome(s.faced)
+	}
 	style := s.style()
 	parts := append(styles[style](s), s.signs(), s.dots())
 	return s.home.show(s.w, s.h, s.lookName+" "+style, s.look.backdrop, parts)

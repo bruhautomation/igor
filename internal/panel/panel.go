@@ -82,6 +82,7 @@ type Panel struct {
 	plansAt time.Time
 	words   words
 	tunes   tunes
+	faces   faces
 	shelf   *audio.Library // the sounds that come with Igor
 	pause   time.Duration  // between two tries to add a device; 0 is the usual one
 }

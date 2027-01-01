@@ -1,0 +1,14 @@
+{
+  "igor": 1,
+  "name": "Glass bells",
+  "sounds": {
+    "heard": "heard.wav",
+    "done": "done.wav",
+    "sorry": "sorry.wav",
+    "timer": "timer.wav",
+    "announce": "announce.wav",
+    "note": "note.wav",
+    "mute": "mute.wav",
+    "unmute": "unmute.wav"
+  }
+}

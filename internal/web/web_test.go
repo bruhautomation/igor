@@ -1,6 +1,9 @@
 package web
 
 import (
+	"errors"
+	"github.com/bruhautomation/igor/internal/face"
+	"image"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -176,5 +179,57 @@ func TestLost(t *testing.T) {
 	}
 	if c := ask("GET", "", true); c != 200 {
 		t.Error(c)
+	}
+}
+
+// shelf is a device's for the page's tests: it draws nothing.
+type shelf struct{ *face.Shelf }
+
+func (shelf) Draw(q Picture) (*image.RGBA, error) {
+	if q.Show == "bath" {
+		return nil, errors.New("there is no such screen")
+	}
+	return image.NewRGBA(image.Rect(0, 0, 4, 3)), nil
+}
+
+func TestOwn(t *testing.T) {
+	set, err := settings.Open(t.TempDir(), func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Set: set, Name: func() string { return "Hall" }, Up: func() bool { return true }, House: func() string { return "" }, Own: shelf{face.Open(t.TempDir())}}
+	if err := s.Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	ask := func(key, method, path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "http://10.0.0.2"+path, strings.NewReader(body))
+		r.Header.Set("X-Igor-Key", key)
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		return w
+	}
+	const one = `{"kind":"face","id":"own-one","doc":{"igor":1,"name":"One","use":["home"],"parts":[{"kind":"clock","at":[0,0,900,300]}]}}`
+	for _, q := range [][3]string{{"GET", "/api/own", ""}, {"GET", "/api/own/own-one", ""}, {"POST", "/api/own", one}, {"POST", "/api/own/picture", one}} {
+		if w := ask("nobody", q[0], q[1], q[2]); w.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s answers a stranger with %d", q[0], q[1], w.Code)
+		}
+	}
+	if w := ask(s.key, "POST", "/api/own", one); w.Code != http.StatusOK {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := ask(s.key, "POST", "/api/own", strings.Replace(one, "clock", "clocc", 1)); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "part 1") {
+		t.Error(w.Code, w.Body)
+	}
+	if w := ask(s.key, "GET", "/api/own/own-one", ""); !strings.Contains(w.Body.String(), `"One"`) {
+		t.Error(w.Code, w.Body)
+	}
+	if w := ask(s.key, "GET", "/api/state", ""); !strings.Contains(w.Body.String(), `"own-one"`) {
+		t.Error("the state does not say that it is there")
+	}
+	if w := ask(s.key, "POST", "/api/own/picture", one); w.Header().Get("Content-Type") != "image/png" {
+		t.Error(w.Code, w.Body)
+	}
+	if w := ask(s.key, "POST", "/api/own", `{"id":"own-one"}`); w.Code != http.StatusOK || len(s.Own.All()) != 0 {
+		t.Error("it is still there", w.Code)
 	}
 }

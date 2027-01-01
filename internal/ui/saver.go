@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/settings"
 )
 
 // saver is one screensaver. It draws on c, which has what it drew last, and answers where it drew and
@@ -70,6 +71,9 @@ func (s *Shell) drawSaver() (*image.RGBA, []image.Rectangle, time.Duration) {
 			g.it = dark{}
 		default:
 			g.it = &clockSaver{}
+			if f, _ := s.Own.Face(kind); f != nil {
+				g.it = &ownSaver{id: kind}
+			}
 		}
 		s.saver = g
 	}
@@ -98,7 +102,7 @@ func (s *Shell) drawSaver() (*image.RGBA, []image.Rectangle, time.Duration) {
 // saverInfo is the time and the weather over a screensaver.
 func (s *Shell) saverInfo(g *saving) (string, image.Rectangle, func(*paint.Canvas)) {
 	mode := s.Set.Str("saver.info")
-	if mode == "none" || g.kind == "clock" || g.kind == "calendar" || g.kind == "dark" {
+	if mode == "none" || g.kind == "clock" || g.kind == "calendar" || g.kind == "dark" || settings.OwnFace(g.kind) {
 		return "", image.Rectangle{}, nil
 	}
 	u, w, h := s.u, float32(s.w), float32(s.h)
