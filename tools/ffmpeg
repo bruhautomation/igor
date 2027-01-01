@@ -16,8 +16,9 @@ TLS="--enable-openssl --enable-version3" ALSO=",https,tls" OF="version 3 or late
 TOOLS=(--cross-prefix=$C "--extra-cflags=-I$W/$A/include" "--extra-ldflags=-static -L$W/$A/lib")
 if [ -n "${ANDROID_NDK:-}" ]; then
   B=$(echo "$ANDROID_NDK"/toolchains/llvm/prebuilt/*/bin); case $A in arm64) N=aarch64-linux-android24;; arm) N=armv7a-linux-androideabi24;; amd64) N=x86_64-linux-android24;; esac
-  TLS="" ALSO="" OF="version 2.1 or later" LICENSE=COPYING.LGPLv2.1 SYSTEM=android STRIP=$B/llvm-strip
-  TOOLS=("--cc=$B/$N-clang" "--ar=$B/llvm-ar" "--nm=$B/llvm-nm" "--ranlib=$B/llvm-ranlib" "--strip=$STRIP" --enable-pic "--extra-ldflags=-pie -Wl,-z,max-page-size=16384")
+  TLS="" ALSO="" OF="version 2.1 or later" LICENSE=COPYING.LGPLv2.1 SYSTEM=android STRIP=llvm-strip
+  export PATH=$B:$PATH # by their names only: FFmpeg writes down how it was built, and your folders are nobody's business
+  TOOLS=("--cc=$N-clang" --ar=llvm-ar --nm=llvm-nm --ranlib=llvm-ranlib "--strip=$STRIP" --enable-pic "--extra-ldflags=-pie -Wl,-z,max-page-size=16384")
 fi
 [ -n "$TLS" ] && get https://github.com/openssl/openssl/releases/download/openssl-$SSL/openssl-$SSL.tar.gz openssl-$SSL.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 if [ -n "$TLS" ] && [ ! -f "$W/$A/lib/libssl.a" ]; then

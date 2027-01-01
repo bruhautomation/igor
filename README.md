@@ -176,7 +176,7 @@ The documents: [DESIGN.md](docs/DESIGN.md), [DEVICE-FORMAT.md](docs/DEVICE-FORMA
 
 ## Not there yet
 
-Bluetooth on the Echo Show 8 and the Voice Preview Edition, apps to download for Android ([where it stands](android)) and for iPad and iPhone ([where it stands](ios)), and installers for the Vizio and for the Echo Dot of the 3rd generation.
+Bluetooth on the Echo Show 8 and the Voice Preview Edition, the app for iPad and iPhone in the App Store ([you sign it yourself](ios#put-it-on-a-device)), and installers for the Vizio and for the Echo Dot of the 3rd generation.
 
 ## License
 

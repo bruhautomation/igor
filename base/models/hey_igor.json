@@ -1,7 +1,7 @@
 {
   "type": "micro",
   "wake_word": "Hey Igor",
-  "author": "OpenIgor",
+  "author": "Igor",
   "model": "hey_igor.tflite",
   "trained_languages": ["en"],
   "version": 1,

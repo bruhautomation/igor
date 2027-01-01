@@ -9,13 +9,12 @@ phone yet**. What was tested, and what was not, is in the table below.
 
 ## Put it on a device
 
-There is no app to download. Build it as described at the end, then install the file with
-`adb install igor-<version>.apk`, or copy it to the device and open it there.
-
-1. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
+1. On the device, download `igor-0.9.9.apk` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.9) and open it. Android asks
+   whether the browser may install apps. From a computer, `adb install igor-0.9.9.apk` does the same.
+2. Open the app. Its first page asks for what Android wants to be asked for: the microphone, a notification, to
    run without a break, and to start after a restart. Each one can be left out.
-2. Press **Open the panel**.
-3. Add the device in Home Assistant, on Igor's own page or under Settings, Devices & services.
+3. Press **Open the panel**.
+4. Add the device in Home Assistant, on Igor's own page or under Settings, Devices & services.
 
 Everything else is in the panel's settings, as on other devices. The page **This app** is there only where
 Igor is an app.
@@ -99,8 +98,8 @@ for a in arm64 arm amd64; do ANDROID_NDK=~/android-ndk-r27d tools/ffmpeg $a ~/ff
 ```
 
 There is no Gradle. The file is signed with a key for testing, made on your computer the first time. Keep
-that key, `~/.android/debug.keystore`: a device takes a new version only when the key is the same. For your own
-key, set `IGOR_APK_KEY` and `IGOR_APK_PASS`.
+that key, `~/.android/debug.keystore`: a device takes a new version only when the key is the same, so an app you built
+does not install over the one from the release. For your own key, set `IGOR_APK_KEY` and `IGOR_APK_PASS`.
 
 ## How it works
 

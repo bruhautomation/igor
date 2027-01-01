@@ -19,11 +19,10 @@ in `internal/hw/helper/helper.go`.
 
 ## Put it on a device
 
-Nothing is in Apple's store. GitHub's Macs build the app as a file, `Igor-<version>.ipa`, which is not signed: your own Apple account
+The app is not in Apple's store. The file is not signed: your own Apple account
 does that, through a program for sideloading on a PC or a Mac.
 
-1. Open the newest run of [the build](https://github.com/bruhautomation/igor/actions/workflows/ios.yml), signed in to GitHub, and download
-   **app**. Unpack it.
+1. Download `Igor-0.9.9.ipa` from [the release](https://github.com/bruhautomation/igor/releases/tag/v0.9.9).
 2. Connect the iPad or iPhone, unlock it, and choose **Trust**.
 3. Open the file in a sideloading program, such as [Sideloadly](https://sideloadly.io), and sign in there with your Apple account.
 4. On the device, allow your account under Settings, General, **VPN & Device Management**. From version 16 on, also turn on
