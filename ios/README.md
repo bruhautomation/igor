@@ -50,8 +50,9 @@ For the simulator, without signing:
 xcodebuild -project ios/Igor.xcodeproj -target Igor -configuration Debug -sdk iphonesimulator ARCHS=$(uname -m) SYMROOT=$PWD/out/ios build
 ```
 
-`.github/workflows/ios.yml` does the same on GitHub's Macs, opens the panel in the simulators of an iPad and an
-iPhone, and keeps pictures of it.
+`.github/workflows/ios.yml` builds the app for a device on GitHub's Macs. To see it in the simulators too, start that
+workflow by hand with **simulator** on: it opens the panel on an iPad and an iPhone and keeps pictures of it. Do that
+before a build goes to the store, because no push does it.
 
 On Linux, or in WSL, with Go, a C compiler and [Swift](https://www.swift.org/install), this tries what can be tried there:
 
