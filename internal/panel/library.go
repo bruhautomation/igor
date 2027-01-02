@@ -62,13 +62,14 @@ type library struct {
 	gone  map[string]bool // versions that were deleted here: a device that was away still has them
 	asked map[string]time.Time
 	on    map[string]map[string]string // by device: what it has, and which version of it
+	worn  map[string]worn              // by device: the set of sounds it uses
 }
 
 var errGone = errors.New("there is nothing like that in the library")
 
 func (l *library) open(dir string) error {
 	l.dir, l.all, l.gone = dir, map[string]*owned{}, map[string]bool{}
-	l.asked, l.on = map[string]time.Time{}, map[string]map[string]string{}
+	l.asked, l.on, l.worn = map[string]time.Time{}, map[string]map[string]string{}, map[string]worn{}
 	b, err := os.ReadFile(filepath.Join(dir, "library.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -76,6 +77,7 @@ func (l *library) open(dir string) error {
 	var is struct {
 		All  []*owned
 		Gone []string
+		Worn map[string]worn
 	}
 	if err == nil {
 		err = json.Unmarshal(b, &is)
@@ -85,6 +87,7 @@ func (l *library) open(dir string) error {
 			l.all[o.ID] = o
 		}
 	}
+	maps.Copy(l.worn, is.Worn)
 	for _, v := range is.Gone {
 		l.gone[v] = true
 	}
@@ -94,7 +97,7 @@ func (l *library) open(dir string) error {
 // write has l.mu.
 func (l *library) write() error {
 	all := slices.SortedFunc(maps.Values(l.all), func(a, b *owned) int { return cmp.Compare(a.ID, b.ID) })
-	b, err := json.Marshal(map[string]any{"all": all, "gone": slices.Sorted(maps.Keys(l.gone))})
+	b, err := json.Marshal(map[string]any{"all": all, "gone": slices.Sorted(maps.Keys(l.gone)), "worn": l.worn})
 	if err != nil {
 		return err
 	}
@@ -108,7 +111,7 @@ func (l *library) at(id, v string) string { return filepath.Join(l.dir, id, v+".
 
 // take keeps a pack as the newest version. lead is for one that was made here.
 func (l *library) take(k face.Pack, from, note string, pristine, lead bool) (string, error) {
-	it, err := k.Item()
+	it, err := itemOf(k)
 	if err != nil {
 		return "", err
 	}
@@ -264,6 +267,7 @@ func (p *Panel) gather(ctx context.Context) {
 		l.mu.Unlock()
 	}
 	p.spread(ctx, "")
+	p.resounded(ctx, "")
 }
 
 // adopt answers which version of the library a device has, and takes it in when it is in there not yet.
@@ -509,6 +513,12 @@ func (p *Panel) copied(ctx context.Context, kind, of, name string) (string, erro
 		o, _ := l.get(of)
 		k, err = l.pack(of, "")
 		from = o.From
+	} else if kind == "sounds" {
+		var s tuneset
+		if s, err = p.exhibitSet(ctx, of); err == nil {
+			k.Kind = kind
+			k.Doc, err = json.Marshal(s)
+		}
 	} else {
 		k, err = p.brought(ctx, kind, of, "")
 	}
@@ -522,15 +532,21 @@ func (p *Panel) copied(ctx context.Context, kind, of, name string) (string, erro
 		return "", err
 	}
 	k.ID = l.idFor(name)
+	if err = p.hold(ctx, k); err != nil {
+		return "", err
+	}
 	_, err = l.take(k, from, "Copied", false, true)
 	return k.ID, err
 }
 
 // put is a change that came from the page or another app. What is as the gallery has it stays so: then the change is in a
 // copy, and id is another one.
-func (p *Panel) put(k face.Pack, note string) (id string, err error) {
+func (p *Panel) put(ctx context.Context, k face.Pack, note string) (id string, err error) {
 	l := &p.library
-	if _, err := k.Item(); err != nil {
+	if _, err := itemOf(k); err != nil {
+		return "", err
+	}
+	if err := p.hold(ctx, k); err != nil {
 		return "", err
 	}
 	if o, ok := l.get(k.ID); ok && o.Pristine {
@@ -619,7 +635,8 @@ func (p *Panel) renewed(ctx context.Context, f Found, has map[string]face.Item) 
 // sight is one of them as the page gets it: on are the devices that have it.
 type sight struct {
 	owned
-	On []string `json:"on"`
+	On  []string       `json:"on"`
+	Set map[string]any `json:"wants,omitempty"` // of a set of sounds: what a device has that uses it
 }
 
 func (p *Panel) sights() []sight {
@@ -632,6 +649,16 @@ func (p *Panel) sights() []sight {
 		for _, f := range slices.Sorted(maps.Keys(l.on)) {
 			if l.on[f][id] != "" {
 				s.On = append(s.On, f)
+			}
+		}
+		if s.Kind == "sounds" {
+			for _, f := range slices.Sorted(maps.Keys(l.worn)) {
+				if l.worn[f].ID == id {
+					s.On = append(s.On, f)
+				}
+			}
+			if t, err := l.setAt(id, s.Versions[0].V); err == nil {
+				s.Set = t.wants()
 			}
 		}
 		out = append(out, s)
@@ -694,6 +721,12 @@ func (p *Panel) shelving(mux *http.ServeMux) {
 			no(w, err)
 			return
 		}
+		if k.Kind == "sounds" {
+			if k, err = p.shared(k); err != nil {
+				no(w, err)
+				return
+			}
+		}
 		at := strings.TrimPrefix(k.ID, "own-")
 		var doc bytes.Buffer
 		_ = json.Indent(&doc, k.Doc, "", "  ")
@@ -715,6 +748,17 @@ func (p *Panel) shelving(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "application/zip")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+at+`.zip"`)
 		_, _ = w.Write(b.Bytes())
+	})
+	// What a set of sounds looks like.
+	mux.HandleFunc("GET /api/library/{id}/picture.png", func(w http.ResponseWriter, r *http.Request) {
+		b, err := p.wave(r.PathValue("id"), r.URL.Query().Get("v"))
+		if err != nil {
+			no(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(b)
 	})
 	on("copy", func(ctx context.Context, q asked) (any, error) {
 		id, err := p.copied(ctx, q.Kind, q.ID, strings.TrimSpace(q.Name))
@@ -749,7 +793,9 @@ func (p *Panel) shelving(mux *http.ServeMux) {
 					l.mu.Unlock()
 				}
 			}
-			return map[string]any{"mine": p.sights()}, l.drop(q.ID)
+			err := l.drop(q.ID)
+			l.sweep()
+			return map[string]any{"mine": p.sights()}, err
 		}
 		k, err := l.pack(q.ID, q.Back)
 		if err != nil {
@@ -775,15 +821,22 @@ func (p *Panel) shelving(mux *http.ServeMux) {
 				note = "Renamed, it was " + o.Name
 			}
 		}
-		id, err := p.put(k, note)
+		id, err := p.put(ctx, k, note)
 		if err != nil {
 			return nil, err
+		}
+		if k.Kind == "sounds" {
+			l.sweep()
+			return map[string]any{"id": id, "bad": p.resounded(ctx, id), "mine": p.sights()}, nil
 		}
 		return map[string]any{"id": id, "bad": p.spread(ctx, id), "mine": p.sights()}, nil
 	})
 	// It brings one to devices, and answers what to set there so that they use it.
 	on("use", func(ctx context.Context, q asked) (any, error) {
 		id := q.ID
+		if q.Kind == "sounds" {
+			return p.outfit(ctx, id, q.Devices)
+		}
 		if !settings.OwnFace(id) {
 			var err error
 			if id, err = p.fetched(ctx, q.Kind, q.ID); err != nil {
@@ -863,23 +916,11 @@ func (p *Panel) shelving(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
-		set := maps.Clone(x.Set)
-		if set == nil {
-			set = map[string]any{}
+		s, err := p.exhibitSet(r.Context(), id)
+		if err != nil {
+			no(w, err)
+			return
 		}
-		for _, when := range slices.Sorted(maps.Keys(x.Sounds)) {
-			b, err := p.exhibited(r.Context(), "sounds", id, x.Sounds[when])
-			if err == nil {
-				set["sound."+when], err = p.sung(x.Name+": "+strings.TrimSuffix(x.Sounds[when], ".wav"), b)
-			}
-			if err != nil {
-				no(w, err)
-				return
-			}
-		}
-		if len(x.Sounds) > 0 {
-			p.tuned(r.Context())
-		}
-		answer(w, map[string]any{"name": x.Name, "set": set})
+		answer(w, map[string]any{"name": x.Name, "set": s.wants()})
 	})
 }

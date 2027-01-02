@@ -21,7 +21,7 @@ const libDev = () => { const l = libDevs(); return l.find(d => d.id == libAt) ||
 function things_(shelf) {
   const kind = ['home', 'screensaver'].includes(shelf) ? 'face' : shelf, fits = x => x.kind == kind && (kind != 'face' || (x.use || []).includes(shelf));
   const own = (lib?.mine || []).filter(fits), pure = x => own.find(o => o.pristine && o.from == x.id);
-  const show = (lib?.gallery || []).filter(fits).map(x => ({ ...x, from: x.set ? 'igor' : 'gallery', has: x.set ? '' : pure(x)?.id || '', doc: !!x.files[kind + '.json'] }));
+  const show = (lib?.gallery || []).filter(fits).map(x => ({ ...x, from: x.set ? 'igor' : 'gallery', has: x.set ? '' : pure(x)?.id || '', doc: kind == 'sounds' || !!x.files[kind + '.json'] }));
   const mine = own.filter(o => !o.pristine || !show.some(x => x.id == o.from)).map(o => ({ ...o, of: o.from, from: 'yours', has: o.id, doc: true }));
   const rank = x => { const k = KEY_OF[shelf]; if (!k || !x.set) return 0; for (const d of devs) { const i = d.all?.get(k)?.options?.findIndex(o => o.Value == x.set[k]); if (i >= 0) return i } return 99 };
   show.sort((a, b) => rank(a) - rank(b));
@@ -30,8 +30,10 @@ function things_(shelf) {
 const tuneIds = x => Object.entries(x.sounds || {}).map(([w, f]) => ['sound.' + w, 'own-' + x.files[f]?.sum.slice(0, 10)]);
 function inUse(x, d) {
   if (!d?.all) return false; const is = k => now(d, k);
+  if (x.shelf == 'sounds' && x.from == 'yours') return x.on.includes(d.id) && Object.entries(x.wants).every(([k, v]) => !d.all.has(k) || is(k) == v);
+  if (x.shelf == 'sounds' && things_('sounds').some(y => y.from == 'yours' && inUse(y, d))) return false; // it is called what they call it
   if (x.shelf == 'sounds' && x.sounds) return tuneIds(x).every(([k, v]) => !d.all.has(k) || is(k) == v);
-  if (x.shelf == 'sounds') return is('sound.theme') == x.set['sound.theme'] && !things_('sounds').some(y => y.sounds && inUse(y, d));
+  if (x.shelf == 'sounds') return is('sound.theme') == x.set['sound.theme'] && !things_('sounds').some(y => y.from == 'gallery' && inUse(y, d));
   if (x.set) return Object.entries(x.set).every(([k, v]) => typeof v != 'string' || is(k) == v);
   return !!x.has && is(KEY_OF[x.shelf]) == x.has;
 }
@@ -47,9 +49,11 @@ const libShow = shelf => shelf == 'screensaver' ? 'saver' : 'home';
 let drawing_ = 0; const queue_ = [];
 function nextPic() { while (drawing_ < 3 && queue_.length) { const [i, q, v] = queue_.shift(); if (!i.isConnected) continue; drawing_++; still(q, v).then(u => { if (u) i.src = u; drawing_--; nextPic() }) } }
 const sight_ = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { sight_.unobserve(e.target); queue_.push(libSeen.get(e.target)); libSeen.delete(e.target); nextPic() } }, { rootMargin: '300px' });
+// The picture of what does not depend on a device.
+const still_ = x => x.shelf == 'sounds' && x.from == 'yours' ? `api/library/${x.id}/picture.png?v=${x.versions[0].v}` : x.shot ? `api/gallery/${x.kind}/${x.id}/${x.shot}` : '';
 function shot(x, d, wide = 360) {
   const i = el('img', { alt: '' });
-  if (x.shelf == 'sounds' || x.shelf == 'panel' || !d) { if (x.shot) i.src = `api/gallery/${x.kind}/${x.id}/${x.shot}`; return i }
+  if (x.shelf == 'sounds' || x.shelf == 'panel' || !d) { const u = still_(x); if (u) i.src = u; return i }
   const [w, h] = shape(d); libSeen.set(i, [i, { set: wear(x, d), show: libShow(x.shelf), w, h, wide }, x.versions?.[0].v]); sight_.observe(i); return i;
 }
 
@@ -66,8 +70,8 @@ function libDraw() {
   if (!d && !looked || !lib && !libSaid) box.replaceChildren(bar, no('Opening the library…'));
   else if (!lib) box.replaceChildren(bar, no(libSaid));
   else box.replaceChildren(...[bar, d ? libNow(l.find(x => inUse(x, d)), d) : null,
-    libTab == 'sounds' ? null : part('Yours', 'Change them as you like. A change shows on every screen that uses it, and older versions are kept.', mine, 'None yet. Open any ' + ONE[libTab] + ' below and choose “Make my own copy”, or ask your assistant for one. It appears here.'),
-    libTab == 'sounds' ? null : el('div', { className: 'lib-rule' }, el('b', {}, 'These never change.'), ' Changing one makes a copy that is yours, and it appears above.'),
+    part('Yours', 'Change them as you like. A change ' + (libTab == 'sounds' ? 'is heard on every device' : 'shows on every screen') + ' that uses it, and older versions are kept.', mine, 'None yet. Open any ' + ONE[libTab] + ' below and choose “Make my own copy”, or ask your assistant for one. It appears here.'),
+    el('div', { className: 'lib-rule' }, el('b', {}, 'These never change.'), ' Changing one makes a copy that is yours, and it appears above.'),
     part('From the gallery', 'Made by people who have Igor, and shared on GitHub.', got), part('Comes with Igor', 'On every device already.', has),
     libTab == 'sounds' ? ownSounds() : null,
     lib.away ? el('p', { className: 'dim' }, 'Whether the gallery has anything new could not be seen just now: ' + lib.away + '.') : null].filter(Boolean));
@@ -103,18 +107,16 @@ function libNow(x, d) {
 
 /* bringing one to devices, and choosing it there */
 async function libUse(x, l) {
-  let set = x.set, bad = {}, t = x.name;
-  if (x.shelf == 'sounds') { let r; try { r = x.set ? null : await post('api/gallery/sounds/' + x.id, {}) } catch { } if (!x.set) { if (!r?.ok) throw r ? await r.text() : 'The panel does not answer.'; set = (await r.json()).set } await load() }
-  else if (!set) {
+  let set = x.set, sets_ = null, bad = {}, t = x.name;
+  if (x.shelf == 'sounds' || !set) {
     let r; try { r = await post('api/library/use', { kind: x.kind, id: x.has || x.id, as: x.shelf, devices: l.map(d => d.id) }) } catch { r = null }
-    if (!r?.ok) throw r ? (await r.text()).trim() : 'The panel does not answer.'; const j = await r.json(); set = j.set; bad = j.bad || {}; lib.mine = j.mine;
+    if (!r?.ok) throw r ? (await r.text()).trim() : 'The panel does not answer.'; const j = await r.json(); set = j.set; sets_ = j.sets; bad = j.bad || {}; lib.mine = j.mine; if (sets_) await load();
   }
   if (x.shelf == 'screensaver') set = { ...set, 'saver.on': true };
   const to = l.map(d => devs.find(o => o.id == d.id)).filter(d => d?.is && !bad[d.id]), no = Object.entries(bad).map(([i, w]) => nameOf(devs.find(d => d.id == i)) + ': ' + w + '.').join(' ');
   if (!to.length) throw no;
   const sets = {}; for (const d of to) {
-    sets[d.id] = Object.fromEntries(Object.entries(set).filter(([k]) => d.all.has(k)));
-    if (x.shelf == 'sounds' && x.set) for (const [k, s] of d.all) if (s.sound && isOwn(now(d, k)) && s.options.some(o => o.Value == 'theme')) sets[d.id][k] = 'theme'; // a set from the gallery makes room
+    sets[d.id] = Object.fromEntries(Object.entries(sets_?.[d.id] || set).filter(([k]) => d.all.has(k)));
   }
   await force(sets, t + ' is on ' + (to.length > 2 ? plural(to.length, 'device') : list(to.map(nameOf))) + ' now.' + (no ? ' ' + no : ''), true);
 }
@@ -147,8 +149,8 @@ async function detail(x) {
       await wait(x.shelf == 'screensaver' ? 90 : 900);
     }
   }
-  const save_ = more => run_(async () => { const j = await call('save', { id: x.id, ...more }); if (j.bad?.length) { said = list(j.bad) + '. It is brought there later.' } else said = x.name + ' is saved' + (x.on?.length ? ', and shows on ' + list(x.on.map(i => nameOf(devs.find(o => o.id == i) || { name: i }))) : '') + '.'; x = things_(x.shelf).find(o => o.from == 'yours' && o.id == x.id) || x; await open_() });
-  async function open_() { if (!yours || !['face', 'theme'].includes(x.kind)) return; const r = await fetch('api/library/' + x.id); if (!r.ok) throw await r.text(); doc = (await r.json()).doc; was = JSON.stringify(doc); text = false; look_() }
+  const save_ = more => run_(async () => { const j = await call('save', { id: x.id, ...more }); if (x.shelf == 'sounds') await load(); if (j.bad?.length) { said = list(j.bad) + '. It is brought there later.' } else said = x.name + ' is saved' + (x.on?.length ? (x.shelf == 'sounds' ? ', and is used on ' : ', and shows on ') + list(x.on.map(i => nameOf(devs.find(o => o.id == i) || { name: i }))) : '') + '.'; x = things_(x.shelf).find(o => o.from == 'yours' && o.id == x.id) || x; await open_() });
+  async function open_() { if (!yours || !['face', 'theme', 'sounds'].includes(x.kind)) return; const r = await fetch('api/library/' + x.id); if (!r.ok) throw await r.text(); doc = (await r.json()).doc; was = JSON.stringify(doc); text = false; if (x.shelf == 'sounds') { tunesOf().then(() => body()); img.src = still_(x) } else look_() }
   function pieces() {
     const by = new Map; for (const p of [...doc.parts || [], ...doc.tall || []]) by.set(pieceOf(p), [...(by.get(pieceOf(p)) || []), p]);
     return [el('h3', {}, 'What it shows'), el('div', { className: 'lib-pieces' }, ...[...by].map(([n, l]) => el('label', {}, el('input', { type: 'checkbox', checked: l.some(p => !p.off), onchange: e => { for (const p of l) e.target.checked ? delete p.off : p.off = true; body(); look_() } }), n)))];
@@ -156,8 +158,20 @@ async function detail(x) {
   function colors() { const n = { top: 'Background, top', low: 'Background, bottom', card: 'Cards', line: 'Lines', text: 'Text', quiet: 'Quiet text', accent: 'Accent', on_accent: 'Text on the accent', bad: 'Warnings', warm: 'Warm' };
     return [el('h3', {}, 'Colors'), el('div', { className: 'lib-pieces' }, ...Object.entries(doc.colors || {}).map(([k, v]) => el('label', {}, el('input', { type: 'color', value: String(v).slice(0, 7), oninput: e => { doc.colors[k] = e.target.value; look_() }, onchange: () => body() }), n[k] || k)))] }
   function versions() { const l = x.versions || []; return l.length < 2 ? [] : [el('details', { open: all, ontoggle: e => all = e.target.open }, el('summary', {}, plural(l.length - 1, 'older version')), el('ul', { className: 'lib-old' }, ...l.slice(1).map(v => el('li', {}, el('span', {}, new Date(v.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), v.note ? el('small', {}, ' ' + v.note) : null), el('button', { className: 'link', disabled: busy_, onclick: () => save_({ back: v.v }) }, 'Go back to this')))))] }
+  // Which sound is for what, in a set of their own.
+  function tuning() {
+    const at = [d, ...devs].filter(o => o?.all), def = k => { for (const o of at) if (o.all.has(k)) return o.all.get(k) }, themes = def('sound.theme')?.options || [], title = themes.find(o => o.Value == doc.theme)?.Name;
+    const pick = (id, label, v, groups, to) => el('select', { id, 'aria-label': label, onchange: e => { to(e.target.value); hush(); body() } }, ...groups.map(([h, l]) => h ? l.length ? el('optgroup', { label: h }, ...l.map(([a, b]) => el('option', { value: a, selected: a == v }, b))) : null : l.map(([a, b]) => el('option', { value: a, selected: a == v }, b))).flat().filter(Boolean));
+    const keys = [...new Set(at.flatMap(o => [...o.all.values()]).filter(s => s.sound && s.key != 'sound.theme').map(s => s.key))], l = Object.assign(d ? [d] : [], { theme: doc.theme });
+    return [el('h3', {}, 'Its sounds'), el('label', { className: 'lib-tune' }, el('span', {}, 'Theme'), el('span', {}, pick('set-theme', 'Theme', doc.theme || '', [['', [['', 'The one that is on the device'], ...themes.map(o => [o.Value, o.Name])]]], v => { if (v) doc.theme = v; else delete doc.theme }))),
+      ...keys.map(k => { const s = def(k), w = k.slice(6), v = doc.sounds?.[w] ?? '', o = s.options.filter(o => !isOwn(o.Value)).map(o => [o.Value, o.Value == 'theme' ? 'From the theme' : o.Name]), plain_ = o.filter(([a]) => !isThemes(a)), known = (tunes || []).map(t => [t.id, t.name]); if (isOwn(v) && !known.some(([a]) => a == v)) known.push([v, 'One of your own']);
+        const heard = v || s.options.find(o => o.Value == usual[k])?.Value || 'theme', can = !silent(heard) && (heard != 'theme' || doc.theme);
+        return el('div', { className: 'lib-tune' }, el('label', { htmlFor: 'set-' + w }, s.name), el('span', {}, el('button', { className: 'icon', type: 'button', disabled: !can, 'aria-label': 'Play: ' + s.name, 'data-plays': k + heard, onclick: () => { const p = playAt; playAt = ''; hear(s, heard, l); playAt = p } }, icon(PLAY)),
+          pick('set-' + w, s.name, v, [['', [['', doc.theme ? 'As usual in ' + title : 'As it was before']]], ['Your own', known], ['', plain_], ['From a theme', o.filter(([a]) => isThemes(a))]], n => { doc.sounds ||= {}; if (n) doc.sounds[w] = n; else delete doc.sounds[w] }))) }),
+      el('small', {}, 'Add a sound file under “Your own sounds” on the page of the sounds. It is a choice here then.')];
+  }
   function hearing() {
-    if (x.shelf != 'sounds') return []; const l = [...(d?.all || new Map).values()].filter(s => s.sound && s.key != 'sound.theme' && (x.sounds ? x.sounds[s.key.slice(6)] : s.options.some(o => o.Value == 'theme')));
+    if (x.shelf != 'sounds') return []; if (yours) return doc ? tuning() : []; const l = [...(d?.all || new Map).values()].filter(s => s.sound && s.key != 'sound.theme' && (x.sounds ? x.sounds[s.key.slice(6)] : s.options.some(o => o.Value == 'theme')));
     return [el('h3', {}, 'Listen'), el('div', { className: 'lib-pieces' }, ...l.map(s => { const v = x.sounds ? s.key : x.set['sound.theme'] + '-' + (s.key == 'sound.tap' ? 'press' : s.key.slice(6)), key = x.sounds ? 'lib' + s.key : s.key + v;
       return el('button', { className: 'hear', type: 'button', onclick: () => { if (!x.sounds) { playAt = ''; return hear(s, v, [d]) } const w = playsWhat; hush(); if (w == key) return; const a = new Audio(`api/gallery/sounds/${x.id}/${x.sounds[s.key.slice(6)]}`); playing = a; playsWhat = key; marks(); a.onended = a.onerror = () => { if (playing == a) hush() }; a.play().catch(() => hush()) } }, el('span', { className: 'icon', 'data-plays': key }, icon(PLAY)), s.name) }))];
   }
@@ -175,19 +189,19 @@ async function detail(x) {
       el('div', { className: 'line' }, el('span', { className: 'badge ' + x.from }, origin(x)), el('button', { className: 'icon', 'aria-label': 'Close', onclick: () => dlg.close() }, icon(CLOSE))), name, x.about ? el('p', {}, x.about) : null,
       yours && x.of ? el('small', {}, 'Made from ' + ((lib.gallery || []).find(g => g.id == x.of && g.kind == x.kind)?.name || x.of) + '.') : null,
       u.length ? el('small', {}, 'In use on ' + list(u.map(nameOf)) + '.' + (yours && changed() ? ' Saving changes it there.' : '')) : null,
-      el('div', { className: 'acts' }, go, changed() ? el('button', { onclick: () => { doc = JSON.parse(was); bad = ''; body(); look_() } }, 'Discard') : null,
-        !changed() && rest.length > 1 ? el('button', { disabled: busy_, onclick: () => run_(() => libUse(x, rest)) }, 'Use on all ' + (x.shelf == 'sounds' ? 'devices' : 'screens')) : null,
+      el('div', { className: 'acts' }, go, changed() ? el('button', { onclick: () => { doc = JSON.parse(was); bad = ''; body(); if (x.shelf != 'sounds') look_() } }, 'Discard') : null,
+        !changed() && rest.length > 1 ? el('button', { disabled: busy_, onclick: () => run_(async () => { await libUse(x, rest); x = things_(x.shelf).find(o => o.from == x.from && o.id == x.id) || x }) }, 'Use on all ' + (x.shelf == 'sounds' ? 'devices' : 'screens')) : null,
         x.doc && !changed() ? el('button', { disabled: busy_, onclick: () => run_(async () => again_((await call('copy', { kind: x.kind, id: yours ? x.id : x.id })).id)) }, yours ? 'Copy' : 'Make my own copy') : null),
       bad ? el('p', { className: 'bad', role: 'alert' }, bad) : null,
       !yours && x.doc ? el('small', {}, 'It stays as it is. Your copy is yours to change, and is kept under “Yours”.') : null,
-      ...hearing(), ...(yours && doc ? face_ ? pieces() : colors() : []), ...versions(),
-      yours && doc ? el('details', { open: text, ontoggle: e => text = e.target.open }, el('summary', {}, 'Edit as text'), el('textarea', { id: 'lib-text', spellcheck: false, value: tidy(doc), 'aria-label': 'The document', onchange: e => { try { doc = JSON.parse(e.target.value); bad = '' } catch (er) { bad = 'That is not complete: ' + er.message } body(); if (!bad) look_() } })) : null,
+      ...hearing(), ...(yours && doc && x.shelf != 'sounds' ? face_ ? pieces() : colors() : []), ...versions(),
+      yours && doc ? el('details', { open: text, ontoggle: e => text = e.target.open }, el('summary', {}, 'Edit as text'), el('textarea', { id: 'lib-text', spellcheck: false, value: tidy(doc), 'aria-label': 'The document', onchange: e => { try { doc = JSON.parse(e.target.value); bad = '' } catch (er) { bad = 'That is not complete: ' + er.message } body(); if (!bad && x.shelf != 'sounds') look_() } })) : null,
       ...ask_(),
       yours ? el('div', { className: 'line lib-end' }, el('a', { href: 'api/library/' + x.id + '/folder.zip', download: '' }, 'Download to share'), el('button', { className: 'soft' + (sure ? ' bad' : ''), disabled: busy_, onclick: () => { if (!sure) { sure = true; body(); return } sure = false; run_(async () => { await call('save', { id: x.id, gone: true }); said = x.name + ' was deleted.'; dlg.close(); draw() }) } }, sure ? 'Delete it, with all versions?' : 'Delete')) : null,
       !yours ? el('small', {}, 'License: ' + x.license + '.') : null].filter(Boolean)));
     box.querySelector('.lib-side').scrollTop = y; marks(); if (at) $(at)?.focus({ preventScroll: true });
   }
-  if (x.shelf == 'sounds') img.src = `api/gallery/${x.kind}/${x.id}/${x.shot}`; else if (!yours) look_();
+  if (x.shelf == 'sounds') img.src = still_(x); else if (!yours) look_();
   body(); if (yours) try { await open_(); body() } catch (e) { bad = String(e); body() }
 }
 

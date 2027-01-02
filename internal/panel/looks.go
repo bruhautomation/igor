@@ -52,6 +52,9 @@ func (p *Panel) packed(ctx context.Context, f Found, q drawn) (face.Pack, error)
 	if !settings.OwnFace(q.ID) {
 		return k, errors.New("its id has to be own- and then small letters, numbers and dashes")
 	}
+	if k.Kind == "sounds" {
+		return k, errors.New("sounds are in the library: see /api/library")
+	}
 	files := map[string][]byte{}
 	if settings.OwnFace(q.Like) {
 		was, err := p.held(ctx, f, q.Like)
@@ -106,7 +109,7 @@ func (p *Panel) change(ctx context.Context, f Found, k face.Pack, q drawn) (id s
 		}
 		return k.ID, p.hang(ctx, f, k.ID)
 	}
-	if id, err = p.put(k, "Changed by your assistant"); err != nil {
+	if id, err = p.put(ctx, k, "Changed by your assistant"); err != nil {
 		return "", err
 	}
 	if err = p.hang(ctx, f, id); err != nil {

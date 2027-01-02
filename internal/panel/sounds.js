@@ -7,7 +7,7 @@ let tunes = null, playAt = '', playing = null, playsWhat = '', tuneSaid = '', tu
 
 // Hearing one. What a key does depends on which key is chosen for going down, and what the theme's own is on the theme.
 const oneOf = (l, k, or) => (atHouse ? [HOUSE] : l).filter(d => d.all.has(k)).map(d => val(d, k)).find(v => v !== undefined) || or;
-const themeOf = l => oneOf(l, 'sound.theme', 'mechanical'), themeName = l => { const v = themeOf(l); if (new Set((atHouse ? [HOUSE] : l).filter(d => d.all.has('sound.theme')).map(d => val(d, 'sound.theme'))).size > 1) return ''; for (const d of devs) { const o = d.all?.get('sound.theme')?.options?.find(o => o.Value == v); if (o) return o.Name } return v };
+const themeOf = l => l.theme || oneOf(l, 'sound.theme', 'mechanical'), themeName = l => { const v = themeOf(l); if (new Set((atHouse ? [HOUSE] : l).filter(d => d.all.has('sound.theme')).map(d => val(d, 'sound.theme'))).size > 1) return ''; for (const d of devs) { const o = d.all?.get('sound.theme')?.options?.find(o => o.Value == v); if (o) return o.Name } return v };
 const ofTheme = (k, v, l) => v == 'theme' ? themeOf(l) + '-' + (k == 'sound.tap' ? 'press' : k.replace('sound.', '')) : v;
 const tapOf = l => ofTheme('sound.tap', oneOf(l, 'sound.tap', 'clicky'), l), isThemes = v => /^(mechanical|felt|wood|kalimba|chimes|soft)-/.test(v);
 const fromTheme = l => { const n = themeName(l); return 'From the theme' + (n ? ': ' + n : '') };
