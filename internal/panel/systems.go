@@ -19,18 +19,15 @@ import (
 )
 
 // An Igor OS is large and there is one for every model, so this app carries only the list of them, systems.txt. The file
-// for a device is fetched from GitHub when somebody updates it. The list on GitHub can be newer than this app: an Igor OS is
-// signed by hand, after the version it belongs to is out. It is looked at only while a device here waits for one. Nothing
-// in the list has to be believed: a device takes only what is signed with Igor's key, see internal/update.
+// for a device is fetched from GitHub when somebody updates it. Nothing in the list has to be believed: a device takes only what is signed with Igor's key, see internal/update.
 
 // far is an Igor OS on GitHub.
 type far struct{ version, sum, url string }
 
 const (
 	listFile    = "systems.txt"
-	mostSystem  = 400 << 20     // as much as a device takes
-	asksAgain   = 6 * time.Hour // for the list
-	fetching    = "fetching"    // what a device is waiting for
+	mostSystem  = 400 << 20  // as much as a device takes
+	fetching    = "fetching" // what a device is waiting for
 	sending     = "sending"
 	partOfAFile = "igor-os-*.part"
 )
@@ -64,38 +61,6 @@ func (p *Panel) onGitHub(device string) (far, bool) {
 	defer p.mu.Unlock()
 	f, ok := p.systems[device]
 	return f, ok
-}
-
-// relist looks at GitHub's list, not often. It answers whether there was something new in it.
-func (p *Panel) relist(ctx context.Context) bool {
-	p.mu.Lock()
-	if p.Systems == "" || time.Since(p.systemsAt) < asksAgain {
-		p.mu.Unlock()
-		return false
-	}
-	p.systemsAt = time.Now()
-	p.mu.Unlock()
-	ctx, done := context.WithTimeout(ctx, 20*time.Second)
-	defer done()
-	b, err := read(ctx, p.Systems, 1<<20)
-	var all map[string]far
-	if err == nil {
-		all, err = systemList(b)
-	}
-	if err != nil {
-		slog.Warn("The list of Igor OS could not be read", "err", err)
-		return false
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	more := false
-	for d, f := range all {
-		// One that is newer than what this app knows of waits for the app that does.
-		if update.Newer(f.version, p.systems[d].version) && !update.Newer(update.OSName(f.version), p.newOS) {
-			p.systems[d], more = f, true
-		}
-	}
-	return more
 }
 
 func get(ctx context.Context, url string) (io.ReadCloser, error) {

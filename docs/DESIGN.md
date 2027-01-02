@@ -266,7 +266,7 @@ An update is one of two kinds, so that a change to the program doesn't mean rebu
 - **Igor**, the program: one per processor type. Igor Hub carries it and brings it to the devices,
   so the two have one version. It takes seconds, without a restart of the device.
 - **Igor OS**, the system: everything around it for one device: base system, kernel, firmware. It changes rarely. Images
-  to install come with each release on GitHub. Igor Hub brings it to the devices named in `homeassistant/systems.txt`: it fetches the file from GitHub when it is needed. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
+  to install come with each release on GitHub. Igor Hub brings it to the devices over Wi-Fi: it carries a list, and fetches the file from GitHub when it is needed. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
   tuning, is never in them: the installer takes it from the unit itself, and there it stays.
 
 On a device with a ring of lights, `base/init` shows the start from its first moment with `igorstart ring`, in the owner's color as soon as the
@@ -296,9 +296,9 @@ Rules:
 3. Every system names its device. A device refuses another's.
 4. A new version is on trial. If it doesn't start, stay up and answer, the old one comes back by itself.
 5. The trial also covers the kernel, wherever the device's startup allows it.
-6. Nobody has to trust the list of files, GitHub or Igor Hub for it: what counts is the signature, and the device checks that.
-7. The signing key stays off the build server, with a backup kept somewhere else. Losing it means
-   reinstalling every device by hand.
+6. Nobody has to trust the list of files or Igor Hub for it: what counts is the signature, and the device checks that.
+7. The release signs, so that an update needs nobody's own computer. Only `main` can use the key, and it changes only through a pull request. A backup
+   of the key is kept somewhere else: losing it means reinstalling every device by hand.
 
 The Android app updates as an app.
 
