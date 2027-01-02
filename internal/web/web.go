@@ -42,7 +42,7 @@ type Server struct {
 	Version string
 	Up      func() bool   // Home Assistant is there
 	House   func() string // the address signed in to, or ""
-	Through func() bool   // the Igor app passes on what is asked of it, and nobody has to sign in
+	Through func() bool   // Igor Hub passes on what is asked of it, and nobody has to sign in
 	SignIn  func(base, clientID, code string) error
 	Forget  func() error                                  // lets go of Home Assistant, so that it can be added again
 	Again   func()                                        // starts the device again
@@ -205,7 +205,7 @@ type State struct {
 	Groups  []Group              `json:"groups"`
 	Late    *int                 `json:"late,omitempty"`  // how often sound came too late, where that is known
 	Alone   bool                 `json:"alone,omitempty"` // it has no use for a sign-in to Home Assistant
-	Through bool                 `json:"through"`         // the Igor app passes on what it asks Home Assistant
+	Through bool                 `json:"through"`         // Igor Hub passes on what it asks Home Assistant
 	Words   map[string]string    `json:"words"`           // wake words that were taken in, and their versions; null when it takes none
 	Sounds  map[string]string    `json:"sounds"`          // the same for sounds, and their names
 	Faces   map[string]face.Item `json:"faces,omitempty"` // faces and themes of the owner's own, by their ids

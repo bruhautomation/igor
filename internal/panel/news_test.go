@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/bruhautomation/igor/internal/update"
 )
 
 const newsFile = "../../homeassistant/CHANGELOG.md"
@@ -62,6 +64,15 @@ func TestNewsAreSorted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	numbered := regexp.MustCompile(`^(Igor OS) [1-9][0-9]*$`)
+	system, err := os.ReadFile("../../OS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Igor OS gets its part in the changelog with the release, so the number may be one ahead here, and never behind.
+	if v := newestOS(newsFile); v == "" || !strings.Contains(v, ".") && update.Newer(v, strings.TrimSpace(string(system))) {
+		t.Errorf("OS is %s, and the news have Igor OS %s", system, v)
+	}
 	in, part := "", ""
 	for i, l := range strings.Split(string(b), "\n") {
 		l = strings.TrimRight(l, "\r")
@@ -69,7 +80,7 @@ func TestNewsAreSorted(t *testing.T) {
 		case strings.HasPrefix(l, "## "):
 			in, part = l, ""
 		case strings.HasPrefix(l, "### "):
-			if part = l[4:]; !strings.Contains(string(page), "'"+part+"'") {
+			if part = numbered.ReplaceAllString(l[4:], "$1"); !strings.Contains(string(page), "'"+part+"'") {
 				t.Errorf("line %d: %s is no part", i+1, part)
 			}
 		case in != "" && l != "" && part == "":

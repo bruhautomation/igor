@@ -71,7 +71,7 @@ type Panel struct {
 	when    map[string]time.Time
 	going   map[string]string    // devices a new version is on its way to
 	changed string               // the newest version with something new for the devices
-	systems string               // the newest version with something new in the system software
+	newOS   string               // the newest Igor OS there is
 	brings  string               // what the newest one for the devices brings, in a few words
 	wishes  map[string]*wish     // Install was pressed in Home Assistant
 	based   map[string]time.Time // when a device was sent a system
@@ -109,7 +109,7 @@ func (p *Panel) Setup() error {
 	p.kick = make(chan struct{}, 1)
 	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
 	p.brings = told(p.News)
-	p.changed, p.systems = changed(p.News, igorPart), changed(p.News, systemPart)
+	p.changed, p.newOS = changed(p.News), newestOS(p.News)
 	p.wishes, p.based = map[string]*wish{}, map[string]time.Time{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {
@@ -246,7 +246,9 @@ type one struct {
 	Room    string     `json:"room"`
 	Area    string     `json:"area"`
 	Newer   string     `json:"newer,omitempty"`  // the version it can be given
-	Behind  string     `json:"behind,omitempty"` // newer system software there is for it, which this app cannot bring
+	Igor    string     `json:"igor,omitempty"`   // a newer Igor for it
+	OS      string     `json:"os,omitempty"`     // a newer Igor OS there is for it
+	Behind  bool       `json:"behind,omitempty"` // which this app cannot bring
 	Going   string     `json:"going,omitempty"`  // one is on its way to it
 	Address string     `json:"address"`
 	Problem string     `json:"problem,omitempty"`

@@ -46,7 +46,7 @@ function wifis(sel) {
     a.acts = el('div', { className: 'line' }, el('button', { type: 'button', className: 'soft', onclick: () => { a.open = !a.open; a.key = ''; a.open ? airDo(d, 'look') : airShow(d) } }, 'Choose another network'), el('button', { type: 'button', className: 'soft', onclick: () => airDo(d, 'again') }, 'Restart the Wi-Fi'));
     a.box = el('section', { className: 'card air', 'aria-label': 'Wi-Fi of ' + nameOf(d) }, sel.length > 1 || devs.length > 1 ? el('h3', {}, nameOf(d)) : null, a.top, a.acts, a.list, a.form); airShow(d); return a.box;
   }), not.length ? el('p', { className: 'dim' }, 'The Wi-Fi of ' + list(not.map(nameOf)) + ' can be changed here after the update.') : null,
-    old.length ? el('p', { className: 'dim' }, 'To change the Wi-Fi of ' + list(old.map(nameOf)) + ' here, newer system software is needed. That is separate from Igor, so updating Igor alone does not bring it. See About for the versions.') : null].filter(Boolean);
+    old.length ? el('p', { className: 'dim' }, 'To change the Wi-Fi of ' + list(old.map(nameOf)) + ' here, a newer Igor OS is needed. That is separate from Igor, so updating Igor alone does not bring it. About shows both.') : null].filter(Boolean);
 }
 async function onAir(sel) {
   const mine = ++airing;

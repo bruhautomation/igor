@@ -24,7 +24,7 @@ func (s *Shell) net(phase string, c setup.Choice) {
 func (s *Shell) wifiRows(x, y, w float32, row func(part, float32)) float32 {
 	k, u, from := s.look, s.u, y
 	if s.Do.Net == nil {
-		return s.note("behind", "To change the Wi-Fi here, this device needs newer system software. That is separate from Igor, so updating Igor alone does not bring it.", x, y, w, row)
+		return s.note("behind", "To change the Wi-Fi here, this device needs a newer Igor OS. That is separate from Igor, so updating Igor alone does not bring it.", x, y, w, row)
 	}
 	is := s.Wifi
 	if is == nil {

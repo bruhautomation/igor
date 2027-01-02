@@ -615,13 +615,26 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	for _, f := range s.Facts {
 		line(f[0], f[1])
 	}
+	with := func(v, is string) string {
+		if is != "" {
+			v += " · " + is
+		}
+		return v
+	}
+	name := "Igor"
+	if s.As != "" {
+		name = s.As
+	}
+	line(name, with(s.Version, s.IgorIs))
 	if s.System == "" {
-		line("Igor", s.Version)
 		return y - from
 	}
-	line("Igor software", s.Version)
-	line("System software", s.System)
-	y += s.note("two", "Igor is what you see and talk to. The system starts the device and runs Igor. They are updated separately, so their versions can differ.", x, y, w, row)
+	line("Igor OS", with(s.System, s.SystemIs))
+	more := "Igor is what you see and talk to. Igor OS starts this device and runs Igor. Each has its own number."
+	if s.SystemIs == "Update needed" {
+		more += " Igor Hub cannot bring this device the newer Igor OS yet."
+	}
+	y += s.note("two", more, x, y, w, row)
 	return y - from
 }
 

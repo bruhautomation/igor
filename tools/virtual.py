@@ -227,9 +227,10 @@ def again(payload, kernel):
         new = v.d / 'data/igor-app/again'
         shutil.copytree(v.d / 'data/igor-new', new)
         (new / 'version').write_text('99.0.0\n')
+        (new / 'os').write_text('1.99.0\n')
         img = v.d / 'new.img'
         img.write_bytes(gzip.decompress((new / 'system.img.gz').read_bytes()))
-        for c in 'rm /igor/version', 'write %s /igor/version' % (new / 'version'):
+        for c in [x for f in ('version', 'os') for x in ('rm /igor/' + f, 'write %s /igor/%s' % (new / f, f))]:
             subprocess.run(['debugfs', '-w', '-R', c, str(img)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         b = img.read_bytes()
         (new / 'system.img.gz').write_bytes(gzip.compress(b, 1))
@@ -256,7 +257,8 @@ def broken(payload, kernel):
         (s / 'igor').mkdir(parents=True)
         (s / 'igor/start').write_text('exit 0\n')
         (s / 'igor/start').chmod(0o755)
-        (s / 'igor/version').write_text((n / 'version').read_text())
+        for f in 'version', 'os':
+            (s / 'igor' / f).write_text((n / f).read_text())
         subprocess.run(['mke2fs', '-q', '-t', 'ext2', '-L', 'igor-system', '-d', str(s), str(v.d / 'bad.img'), '2M'], check=True)
         b = (v.d / 'bad.img').read_bytes()
         (n / 'system.img.gz').write_bytes(gzip.compress(b))
