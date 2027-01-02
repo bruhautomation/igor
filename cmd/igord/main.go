@@ -296,6 +296,9 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 			g.shell.Phrase = g.ears.Phrase()
 		}
 		g.shell.Zone = time.Local
+		if in != "" && g.web.Wifi == nil {
+			_, g.shell.Behind = g.rooted()
+		}
 		g.web.Shot, g.web.Glass = g.shell.Shot, g.shell.Glass
 	}
 	if d.Camera != nil {
@@ -936,14 +939,8 @@ func (g *igor) watch() {
 				}
 			}
 		}
-		facts := [][2]string{}
-		if b := bat; b != nil {
-			facts = append(facts, [2]string{"Battery", state(*b)})
-		}
+		facts := [][2]string{} // what it measures is on the page for that
 		sig, heard := g.wifi()
-		if heard {
-			facts = append(facts, [2]string{"Wi-Fi", fmt.Sprintf("%.0f dBm", sig)})
-		}
 		if g.dev.Host != nil {
 			facts = append(facts, g.dev.Host.Facts()...)
 		}
@@ -992,14 +989,6 @@ func (g *igor) watch() {
 		case <-t.C:
 		}
 	}
-}
-
-// state is how the battery is, as far as the device says.
-func state(b hw.Battery) string {
-	if b.Volts == 0 {
-		return fmt.Sprintf("%d%%", max(b.Percent, 0))
-	}
-	return fmt.Sprintf("%.2f V, %.0f °C", b.Volts, b.Celsius)
 }
 
 func portOf(at string) int {
