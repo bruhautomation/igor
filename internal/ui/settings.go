@@ -68,7 +68,7 @@ func (s *Shell) hasPage(p settings.Page) bool {
 }
 
 func (s *Shell) hasPart(id string) bool {
-	return id == "wifi" && s.Do.Net != nil || slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Section() == id && s.offers(d) })
+	return id == "wifi" && (s.Do.Net != nil || s.Behind) || slices.ContainsFunc(s.Set.Defs(), func(d settings.Def) bool { return d.Section() == id && s.offers(d) })
 }
 
 // offers is whether a setting has a row now.
@@ -196,7 +196,7 @@ func (s *Shell) drawSettings() []image.Rectangle {
 				if t.Name != "" {
 					y += s.heading(t.ID, t.Name, x, y, rw, row)
 				}
-				if t.ID == "wifi" && s.Do.Net != nil {
+				if t.ID == "wifi" && (s.Do.Net != nil || s.Behind) {
 					y += s.wifiRows(x, y, rw, row)
 				}
 				for _, d := range s.Set.Defs() {

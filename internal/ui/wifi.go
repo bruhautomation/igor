@@ -23,6 +23,12 @@ func (s *Shell) net(phase string, c setup.Choice) {
 // wifiRows are those of it. They answer how high they are.
 func (s *Shell) wifiRows(x, y, w float32, row func(part, float32)) float32 {
 	k, u, from := s.look, s.u, y
+	if s.Do.Net == nil {
+		p, next := s.words("behind", plain, 26*u, "To change the Wi-Fi here, this device needs a newer system.", x+6*u, y+24*u, w-12*u, 0, 3, k.dim)
+		p.key += fmt.Sprint(y)
+		row(p, 0)
+		return next + 14*u - from
+	}
 	is := s.Wifi
 	if is == nil {
 		is = &setup.Wifi{}

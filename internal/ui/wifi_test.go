@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -83,6 +84,24 @@ func TestWifi(t *testing.T) {
 		b.run(time.Second)
 		if b.group != "wifi" {
 			t.Errorf("%v: Bluetooth led to %s", size, b.group)
+		}
+	}
+}
+
+// A system that cannot change the network says so, and does not leave the page out.
+func TestWifiBehind(t *testing.T) {
+	for _, size := range [][2]int{{1280, 800}, {800, 1280}, {480, 480}} {
+		b := newBench(t, size[0], size[1])
+		b.Behind = true
+		b.run(6 * time.Second)
+		b.open("wifi")
+		b.run(2 * time.Second)
+		b.shoot("wifi-behind")
+		if !b.hasPart("wifi") || !slices.ContainsFunc(b.sets.parts, func(p part) bool { return p.id == "behind" }) {
+			t.Errorf("%v: nobody is told why", size)
+		}
+		if slices.ContainsFunc(b.sets.parts, func(p part) bool { return p.id == "rejoin" || p.id == "networks" }) {
+			t.Errorf("%v: it offers what it cannot do", size)
 		}
 	}
 }

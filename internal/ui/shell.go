@@ -67,6 +67,7 @@ type Model struct {
 	Senses    []hw.Sense  // what it measures, while somebody looks at that
 	Wifi      *setup.Wifi // the network it is in, while somebody looks at that; nil until it is known
 	Rooms     []string    // Home Assistant's, while somebody chooses one
+	Behind    bool        // its system is from before the network could be changed in the settings
 }
 
 // Do is what the screen asks of the rest.
