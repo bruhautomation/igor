@@ -11,7 +11,7 @@ Igor for Home Assistant
 ## Subtitle (30)
 
 ```text
-Voice assistant & wall panel
+Voice & wall panel for Assist
 ```
 
 ## Promotional text (170)
@@ -31,7 +31,7 @@ smart,dashboard,kiosk,intercom,tablet,control,hub,display,automation,lights,hass
 ## Description (4000)
 
 ```text
-Most wall tablets just show a web page. Igor makes the whole screen part of your home.
+For people who run Home Assistant. Igor puts it in the room, where you can talk to it and touch it.
 
 It hears you from across the room and answers out loud. It calls the kitchen. It becomes a picture frame when nobody needs it. And you run every Igor screen and speaker in the house from one place, inside your own Home Assistant.
 
@@ -121,16 +121,16 @@ Source code: https://github.com/bruhautomation/igor
 
 ## Pictures
 
-Seven for a 13-inch iPad (2752 × 2064), six for an iPhone (1206 × 2622), a header (3840 × 1646) and one for the search (3840 × 2560). Igor drew what is on the screens, with a made-up home. The rooms are the gallery's panel [calm](../gallery/panels/calm/README.md), and the demo in the app shows the same.
+Seven for a 13-inch iPad (2752 × 2064), seven for an iPhone (1206 × 2622), a header (3840 × 1646) and one for the search (3840 × 2560). Igor drew what is on the screens, with a made-up home. Each picture shows another panel, face or theme, and all of them are in the [gallery](../gallery/README.md) or built in.
 
-On the iPad:
+The header says “Home Assistant, in the room. Talk to it. Touch it. Make it yours.” and shows the panel calm. The search picture shows the panel shades.
 
-1. Your home, beautifully in hand. (A wall panel for Home Assistant.)
-2. Just say “Hey Igor.” (The wake word is recognized on your device.)
-3. Beautiful when it’s resting.
-4. A page for every room. (Arrange it your way.)
-5. Your day at a glance.
-6. The whole week, together. (From your Home Assistant calendars.)
-7. Your photos, on show.
-
-On the iPhone: 1 (“Your home, in hand.”), 2, 4, 5, 3 and 7.
+| | Words | iPad | iPhone |
+|---|---|---|---|
+| 1 | Home Assistant, in the room. (Requires your own Home Assistant.) | panel moonlight | the same |
+| 2 | Say it. (Your wake word, recognized on the device.) | listening, theme deep-sea | the same |
+| 3 | Touch it. (A page for every room.) | panel linen | the same |
+| 4 | Bring your own assistant. (Any one you’ve set up in Home Assistant.) | listening, themes neon and moss | the same |
+| 5 | Tell it to change. (Needs the brAIn app in Home Assistant.) | face poster | the same |
+| 6 | iPad: In every room. iPhone: Your day at a glance. | faces rings, dusk-hills and chronometer, weather in moss, panel calm | face rings |
+| 7 | Beautiful when it’s resting. | northern lights | face dusk-hills |

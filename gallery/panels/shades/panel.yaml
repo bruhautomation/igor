@@ -1,0 +1,50 @@
+# Shades. Four windows, each with its shade: drag one up or down. The number is how far it is open.
+# Change these to your own:
+#   cover.sofa, cover.garden, cover.door, cover.desk, weather.home
+#   cover.all_shades: a group of the four
+#   scene.afternoon_sun, scene.shades_half_way: scenes you made in Home Assistant
+look: dark
+colors:
+  all: {plate: "#061c2a", hole: "#03121d", key: "#12405a", key_low: "#0d2f44", light_edge: "#1f4c66", dark_edge: "#020b12", text: "#eaf6fb", quiet: "#8fb4c6", accent: "#ff8a6b", main: "#ff8a6b", main_text: "#2a0d05", hole_text: "#ffb35c", cap: "#ff8a6b", heat: "#ffb35c"}
+controls:
+  window:
+    box: [256, 500]
+    by: down
+    span: 400
+    parts:
+      - {kind: box, at: [0, 0, 256, 440], round: 26, color: "#16506e"}
+      - {kind: box, at: [0, 250, 256, 190], round: 26, color: "#0f3b54"}
+      - {kind: circle, at: [150, 196, 64, 64], color: "#ffcf8f"}
+      - {kind: box, at: [0, 300, 256, 140], round: 26, color: "#0a2a3d"}
+      - {kind: line, at: [128, 0, 128, 440], wide: 6, color: plate}
+      - {kind: box, at: [0, 0, 256, [30, 440]], round: 26, color: "#d3e2e8"}
+      - {kind: box, at: [98, [12, 418], 60, 8], round: 4, color: "#ff8a6b"}
+      - {kind: text, at: [0, 452, 150, 48], text: "{name}", size: 30, bold: true}
+      - {kind: text, at: [106, 452, 150, 48], text: "{value}", size: 30, color: quiet, align: end}
+  tile:
+    box: [330, 124]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 330, 124], round: 62, color: key_low}
+      - {kind: text, at: [0, 0, 330, 124], text: "{name}", size: 34, bold: true, align: middle}
+  main:
+    box: [330, 124]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 330, 124], round: 62, color: accent}
+      - {kind: text, at: [0, 0, 330, 124], text: "{name}", size: 34, bold: true, align: middle, color: main_text}
+pages:
+  - name: Shades
+    parts:
+      - {kind: text, at: [56, 40, 700, 66], text: Shades, size: 52, bold: true}
+      - {kind: text, at: [56, 106, 700, 36], text: "{date}", size: 26, color: quiet}
+      - {kind: text, at: [824, 40, 400, 66], text: "{clock} {ampm}", size: 52, bold: true, align: end}
+      - {kind: text, at: [824, 106, 400, 36], text: "{weather.home:temperature}° outside", size: 26, color: quiet, align: end}
+      - {kind: window, at: [56, 176, 271, 440], of: cover.sofa, name: Sofa}
+      - {kind: window, at: [355, 176, 271, 440], of: cover.garden, name: Garden}
+      - {kind: window, at: [654, 176, 271, 440], of: cover.door, name: Door}
+      - {kind: window, at: [953, 176, 271, 440], of: cover.desk, name: Desk}
+      - {kind: tile, at: [56, 654, 271, 102], name: Open all, do: open, of: cover.all_shades}
+      - {kind: main, at: [355, 654, 271, 102], name: Afternoon sun, run: scene.afternoon_sun}
+      - {kind: tile, at: [654, 654, 271, 102], name: Half way, run: scene.shades_half_way}
+      - {kind: tile, at: [953, 654, 271, 102], name: Close all, do: close, of: cover.all_shades}
