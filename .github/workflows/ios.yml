@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: xcode-27 # Apple takes only builds of the iOS 27 SDK from April 2027 on
+    runs-on: macos-26 # GitHub has many of these. Of xcode-27 it has few, and only Apple's store needs that one, see ios-appstore.yml
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
