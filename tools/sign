@@ -1,33 +1,24 @@
 #!/bin/bash
-# Makes Igor OS of a release ready for Wi-Fi: signs it for every kind of device, and writes homeassistant/systems.txt.
-#   tools/sign <the file with the key> <version of the release> <out folder> [igor-<device>.tar.gz...]
-# It builds nothing: what the installer puts on a device is in the release already, and the update is made from that. More
-# files can be named, for devices whose file is not in the release. Needs Go and the internet; the key goes nowhere.
+# Makes the files of Igor OS that go to devices over Wi-Fi, and the list of them that Igor Hub carries:
+#   tools/sign <the file with the key> <out folder> <list so far, or -> <igor-<device>.tar.gz>...
+# What the installer puts on a device and what an update brings are the same system, so nothing is built for this. A device
+# that is in the list already keeps the file it has there. The release workflow runs this, see docs/RELEASING.md.
+#   IGOR_UPDATE_KEY   the public half that devices know, when it is not base/update.pub
 set -euo pipefail
-cd "$(dirname "$0")/.."; KEY=${1:?the file with the key}; V=${2:?the version of a release, such as 0.9.20}; OUT=$(mkdir -p "${3:?out folder}" && cd "$3" && pwd); shift 3
+cd "$(dirname "$0")/.."; KEY=${1:?the file with the key}; OUT=$(mkdir -p "${2:?out folder}" && cd "$2" && pwd); WAS=${3:?the list so far, or -}; shift 3
 . tools/env.sh
-REPO=https://github.com/bruhautomation/igor/releases/download; LIST=homeassistant/systems.txt
+N=$(cat OS); AT=https://github.com/bruhautomation/igor/releases/download/igor-os-$N
 T=$(mktemp -d); trap 'rm -rf "${T:?}"' EXIT
 (unset GOARCH; go build -o "$T/pack" ./cmd/igorpack)
-curl -fsSL --retry 3 -o "$T/SHA256SUMS" "$REPO/v$V/SHA256SUMS"
-while read -r sum f; do
-  [[ $f =~ ^igor-[a-z0-9-]+\.tar\.gz$ ]] || continue
-  curl -fsSL --retry 3 -o "$T/$f" "$REPO/v$V/$f"
-  echo "$sum  $T/$f" | sha256sum -c --quiet -
-  set -- "$@" "$T/$f"
-done < "$T/SHA256SUMS"
-[ $# -gt 0 ] || { echo "there is nothing to sign in $V" >&2; exit 1; }
-N=; cp "$LIST" "$T/list"
+if [ "$WAS" = - ]; then : > "$T/list"; else { grep -v '^#' "$WAS" || true; } > "$T/list"; fi
 for f in "$@"; do
+  d=$(tar xzOf "$f" ./device.env | sed -n 's/^DEVICE=//p')
+  if grep -q "^$d " "$T/list"; then echo "$d has one already"; continue; fi
   said=$(TMPDIR=$T "$T/pack" -from "$f" -key "$KEY" -for "${IGOR_UPDATE_KEY:-base/update.pub}" -out "$OUT") || exit 1
   read -r device number at <<< "$said"
   [ -f "devices/$device/device.yaml" ] || { echo "$f is for a device that is not in devices/: $device" >&2; exit 1; }
-  [ -z "$N" ] || [ "$N" = "${number%%.*}" ] || { echo "$f is Igor OS ${number%%.*}, the others are $N" >&2; exit 1; }
-  N=${number%%.*}
-  grep -v "^$device " "$T/list" > "$T/new" || true; mv "$T/new" "$T/list"
-  echo "$device $number $(sha256sum < "$at" | cut -c1-64) $REPO/igor-os-$N/${at##*/}" >> "$T/list"
+  [ "${number%%.*}" = "$N" ] || { echo "$f is Igor OS ${number%%.*}, not $N" >&2; exit 1; }
+  echo "$device $number $(sha256sum < "$at" | cut -c1-64) $AT/${at##*/}" >> "$T/list"
   echo "signed $device, Igor OS $N ($number)"
 done
-{ grep '^#' "$T/list"; grep -v '^#' "$T/list" | sort; } > "$LIST"
-echo; echo "Now publish the files, before $LIST goes to main:"
-echo "  gh release create igor-os-$N --prerelease --target $(git ls-remote "${REPO%/releases/download}" "refs/tags/v$V" | cut -f1) --title \"Igor OS $N\" --notes \"Igor Hub brings these to devices over Wi-Fi.\" $OUT/igor-os-*-$N.igor"
+{ echo "# Igor OS $N over Wi-Fi: <device> <its full number> <sha256> <address of its .igor file>"; sort "$T/list"; } > "$OUT/systems.txt"

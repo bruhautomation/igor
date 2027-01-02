@@ -33,8 +33,7 @@ way that devices need. Then:
 
 - Give the changelog a part `### Igor OS <number>`. Every device with an older one is then told that it needs an update, so do not raise the number for what nobody
   would notice.
-- As soon as the version is out, sign Igor OS and put it in the list, see [Igor OS over Wi-Fi](#igor-os-over-wi-fi). Until then, owners of older devices
-  read **Update needed** and have no button for it.
+- That is all. The release signs Igor OS for each model and Igor Hub brings it to the devices, see [Igor OS over Wi-Fi](#igor-os-over-wi-fi).
 
 ## What comes out
 
@@ -44,6 +43,7 @@ way that devices need. Then:
 | `igor-<device>.tar.gz`, which `install.py` gets | `device` | |
 | `igor-<device>.bin` for microcontrollers | `firmware` | |
 | `igor-<version>.apk` for Android | `android` | |
+| `igor-os-<device>-<number>.igor` and `systems.txt`, in a release of their own, `igor-os-<number>` | `igor-os` | the tests and the files above. Only for what is not there yet |
 | The release with its tag, and `SHA256SUMS` | `publish` | the app |
 | `Igor-<version>.ipa`, not signed | `ios` | the release. It follows later, and is not in `SHA256SUMS` |
 
@@ -54,6 +54,8 @@ The app in Apple's store is sent by hand, see [APPSTORE.md](../ios/APPSTORE.md).
 - **A test or a build:** nothing is published. For a passing fault, use **Re-run failed jobs**. Otherwise fix it on `main`, then start **release** by
   hand there: the tag moves to the repaired commit.
 - **Only `ios`:** the release is out and complete without it. GitHub had no Mac free: **Re-run failed jobs**.
+- **Something after `igor-os`, in a version with a new Igor OS:** its files are out, and the next run keeps them. When the repair changes Igor OS itself, delete the
+  release `igor-os-<number>` first, if no Igor Hub that names it is out.
 - **A version that is out has a fault:** make the next version. One that is out never changes.
 
 To build everything without publishing, start **release** by hand on a branch.
@@ -76,21 +78,17 @@ The run refuses any other key. Without the secrets the release has no Android ap
 
 ## Igor OS over Wi-Fi
 
-`homeassistant/systems.txt` names the signed file of Igor OS for each model. Igor Hub carries only this list, and fetches the file for a device from GitHub when somebody
-updates it. While a device waits for an Igor OS that is not in its list, Igor Hub also looks at the list on `main`, at most every six hours. So a new line there reaches
-everybody without another release.
+Each release makes sure that there is a release `igor-os-<number>` for the number in `OS`, with a signed file for each model that the job `device` builds and
+`systems.txt`, the list of them. Nothing is built for it: `igor-<device>.tar.gz` holds the same Igor OS. Igor Hub carries the list, and fetches the file for a device
+from GitHub when somebody updates it. While `OS` stays the same the files do too, so a new version alone restarts no device. A model that is new in `device` is added.
 
-The key stays off GitHub, see [DESIGN.md](DESIGN.md), so signing is done on your own computer. Nothing is built for it: `igor-<device>.tar.gz` in the release holds the
-same Igor OS. After a version with a new `OS` is out:
+The key is the secret `IGOR_OS_KEY` in the environment `igor-os` (Settings, Environments), which only `main` can use. A pull request signs with a key made on the spot, to
+see that it works, and publishes nothing. `tools/sign` refuses a key that devices do not know. **Keep a copy of the key somewhere else:** GitHub does not give it back, and
+without it every device has to be installed by hand again. Whoever can change `main` can sign for every device, so keep that to people you trust with them.
 
-1. `tools/sign <the key> <version> out` gets those files, signs Igor OS for each model, and writes `homeassistant/systems.txt`. It refuses a key that devices do not know.
-   For a model whose file is not in the release, name the file at the end.
-2. Publish what it made, with the `gh release create igor-os-<number>` that it prints.
-3. Bring `systems.txt` to `main` with a pull request. **release** gets every file in the list and compares it, and **check** reads the list.
+To try an update first, `tools/virtual.py` does it on an emulated device, from any older release.
 
-To try an update before that, `tools/virtual.py` does it on an emulated device, from any older release.
-
-A Vizio XR6M10 is not in the list: its start-up system holds the maker's software for the radio, and each tablet's own calibration. Who builds Igor for it sends the file with
-**Install a file you built** in Igor Hub, under **About**.
+A Vizio XR6M10 is not in the list and has to be built on a computer: its start-up system holds the maker's software for the radio, and each tablet's own calibration. Who builds
+Igor for it signs the file with a key of their own (`IGOR_SIGN`, see `tools/build`) and sends it with **Install a file you built** in Igor Hub, under **About**.
 
 Never commit a built file to a branch to get it into a release.

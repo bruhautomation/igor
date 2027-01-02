@@ -33,11 +33,10 @@ func main() {
 	h := panel.House{URL: "ws://supervisor/core/websocket", REST: "http://supervisor/core/api", Core: "http://homeassistant:8123", Token: os.Getenv("SUPERVISOR_TOKEN"), Near: &panel.Knocks{}}
 	p := &panel.Panel{Dir: *dir, Find: h.Find, New: h.New, Add: h.Add, Key: h.Key, Held: h.Held, Hold: h.Hold, Rename: h.Rename, Sun: h.Sun, Photos: h.Photos, Choose: h.Choose, Lists: h.Lists, Agenda: h.Agenda, Version: Version, Programs: *programs, News: *news,
 		Gallery: "https://raw.githubusercontent.com/bruhautomation/igor/main/gallery",
-		Systems: "https://raw.githubusercontent.com/bruhautomation/igor/main/homeassistant/systems.txt",
 		From:    "172.30.32.2"} // the address Home Assistant's pages come from
 	l := &pages.Live{URL: h.URL, REST: h.REST, Token: h.Token}
 	if *pretend != "" {
-		p.From, p.Gallery, p.Systems, p.Add, p.Key, p.Photos, p.Sun = "127.0.0.1", "", "", nil, nil, nil, nil
+		p.From, p.Gallery, p.Add, p.Key, p.Photos, p.Sun = "127.0.0.1", "", nil, nil, nil, nil
 		if *house != "" {
 			var err error
 			if l, err = pages.Pretend(*house); err != nil {

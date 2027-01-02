@@ -60,7 +60,6 @@ type Panel struct {
 	Programs string      // the folder they are in
 	News     string      // the file that says what is new in each version
 	Gallery  string      // where the gallery is on GitHub, to see what was added since; "" is never
-	Systems  string      // where the newest list of Igor OS is, see systems.go; "" is never
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
 	mu         sync.Mutex
@@ -75,7 +74,6 @@ type Panel struct {
 	changed    string               // the newest version with something new for the devices
 	newOS      string               // the newest Igor OS there is
 	systems    map[string]far       // the Igor OS for each kind of device that can be fetched
-	systemsAt  time.Time            // when GitHub was asked for that list last
 	brings     string               // what the newest one for the devices brings, in a few words
 	wishes     map[string]*wish     // Install was pressed in Home Assistant
 	based      map[string]time.Time // when a device was sent a system

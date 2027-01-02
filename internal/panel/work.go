@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -107,9 +106,6 @@ func (p *Panel) round(ctx context.Context) {
 			}
 			peers = append(peers, kin.Peer{ID: s.Node, Name: f.Name, Room: f.Room, Address: net.JoinHostPort(host, strconv.Itoa(s.Kin)), Mic: s.Mic, Speaker: s.Speaker})
 		}
-	}
-	if slices.ContainsFunc(is, func(s *web.State) bool { v, brings := p.newerOS(s); return v != "" && !brings }) {
-		p.relist(ctx)
 	}
 	for i, f := range all {
 		s := is[i]

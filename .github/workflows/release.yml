@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: [VERSION]
   pull_request:
-    paths: [VERSION, OS, tools/os-version, .github/workflows/release.yml, go.mod, base/**, chips/**, "devices/*/build", "devices/*/kernel/**", "devices/*/firmware.yaml", cmd/igoresp/**, cmd/igorpack/**, android/**, homeassistant/Dockerfile, homeassistant/systems.txt, tools/apk, tools/build, tools/build-esp, tools/env.sh, tools/ffmpeg, tools/programs, tools/sign, tools/systems]
+    paths: [VERSION, OS, tools/os-version, .github/workflows/release.yml, go.mod, base/**, chips/**, "devices/*/build", "devices/*/kernel/**", "devices/*/firmware.yaml", cmd/igoresp/**, cmd/igorpack/**, android/**, homeassistant/Dockerfile, tools/apk, tools/build, tools/build-esp, tools/env.sh, tools/ffmpeg, tools/programs, tools/sign, tools/systems]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,6 +40,10 @@ jobs:
             # One without a release is from a run that failed, and moves.
             if gh api "repos/$GH_REPO/git/ref/tags/v$V" > /dev/null 2>&1; then gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$V" -f sha="$GITHUB_SHA" -F force=true
             else gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$V" -f sha="$GITHUB_SHA"; fi
+            O=igor-os-$(cat OS)     # the same for a new Igor OS
+            if gh release view "$O" > /dev/null 2>&1; then echo "$O is out already"
+            elif gh api "repos/$GH_REPO/git/ref/tags/$O" > /dev/null 2>&1; then gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$O" -f sha="$GITHUB_SHA" -F force=true
+            else gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$O" -f sha="$GITHUB_SHA"; fi
           fi
           printf 'version=%s\npublish=%s\n' "$V" "$publish" >> "$GITHUB_OUTPUT"
 
@@ -174,9 +178,65 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
+  # Igor OS over Wi-Fi: a file for each kind of device, signed, and the list of them for Igor Hub. They are in a release of
+  # their own, igor-os-<number>, because there is a new one only when the number in OS goes up. A kind of device that the
+  # release lacks is added. The key is the secret IGOR_OS_KEY of the environment igor-os, which only main can use.
+  igor-os:
+    needs: [plan, tests, device, firmware, android]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ needs.plan.outputs.publish == 'true' && 'igor-os' || '' }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          pattern: file-*
+          merge-multiple: true
+      - name: Sign
+        env:
+          KEY: ${{ needs.plan.outputs.publish == 'true' && secrets.IGOR_OS_KEY || '' }}
+        run: |
+          O=igor-os-$(cat OS); was=-
+          if gh release view "$O" > /dev/null 2>&1; then gh release download "$O" -p systems.txt -O was.txt; was=was.txt; fi
+          key=$RUNNER_TEMP/os-key; trap 'rm -f "$key"' EXIT
+          if [ "$PUBLISH" = true ]; then
+            [ -n "$KEY" ] || { echo "::error::There is no IGOR_OS_KEY in the environment igor-os: see docs/RELEASING.md"; exit 1; }
+            (umask 077; printf '%s\n' "$KEY" > "$key")
+          else # only to see that it can be done: no device takes what this key signs
+            go run ./cmd/igorpack -new-key "$key" > pub; export IGOR_UPDATE_KEY=$PWD/pub
+          fi
+          bash tools/sign "$key" signed "$was" files/igor-*.tar.gz; cat signed/systems.txt
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        run: |
+          O=igor-os-$(cat OS); shopt -s nullglob; new=(signed/*.igor)
+          if ! gh release view "$O" > /dev/null 2>&1; then
+            gh release create "$O" --verify-tag --prerelease --title "Igor OS $(cat OS)" --notes "Igor Hub brings these to devices over Wi-Fi. There is nothing to download here by hand." "${new[@]}" signed/systems.txt
+          elif [ ${#new[@]} -gt 0 ]; then # the list goes last: what it names is there
+            gh release upload "$O" --clobber "${new[@]}"; gh release upload "$O" --clobber signed/systems.txt
+          fi
+          bash tools/systems signed/systems.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: systems
+          path: signed/systems.txt
+          if-no-files-found: error
+          retention-days: 5
+
   # The Home Assistant app. It brings its own version of everything to the devices.
   app:
-    needs: [plan, tests, device, firmware, android]
+    needs: [plan, tests, device, firmware, android, igor-os]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -196,8 +256,10 @@ jobs:
           name: programs
           path: homeassistant/programs
       - run: bash tools/programs "$V" homeassistant/programs
-      - run: bash tools/systems # what devices get of Igor OS: only the list goes in
-      - run: cp homeassistant/systems.txt homeassistant/programs/
+      - uses: actions/download-artifact@v8 # of Igor OS only the list goes in
+        with:
+          name: systems
+          path: homeassistant/programs
       - if: env.PUBLISH == 'true'
         run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "${{ github.token }}"
       - name: Build, and publish

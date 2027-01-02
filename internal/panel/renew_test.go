@@ -264,12 +264,9 @@ func TestFetched(t *testing.T) {
 	}
 	is := sha256.Sum256(file)
 	sum := hex.EncodeToString(is[:])
-	served, list, asked, got := file, "", 0, 0
+	served, got := file, 0
 	hub := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/systems.txt":
-			asked++
-			_, _ = io.WriteString(w, list)
 		case "/file":
 			_, _ = w.Write(served)
 		default:
@@ -293,32 +290,19 @@ func TestFetched(t *testing.T) {
 	dir, programs := t.TempDir(), t.TempDir()
 	news := filepath.Join(programs, "news.md")
 	_ = os.WriteFile(news, []byte("## 0.5.1\n\n### Igor OS 2\n\n- b\n"), 0o600)
-	old := "# a remark\n\nsome-dot 1.0.500 " + sum + " " + hub.URL + "/file\n"
-	_ = os.WriteFile(filepath.Join(programs, "systems.txt"), []byte(old), 0o600)
+	list := "# a remark\n\nsome-dot 2.0.501 " + sum + " " + hub.URL + "/file\n"
+	_ = os.WriteFile(filepath.Join(programs, "systems.txt"), []byte(list), 0o600)
 	_ = os.WriteFile(filepath.Join(dir, "igor-os-1.part"), nil, 0o600)
-	p := &Panel{Dir: dir, Version: "0.5.1", Programs: programs, News: news, Systems: hub.URL + "/systems.txt"}
+	p := &Panel{Dir: dir, Version: "0.5.1", Programs: programs, News: news}
 	if err := p.Setup(); err != nil {
 		t.Fatal(err)
 	}
 	s := &web.State{Version: "0.5.1", Update: web.Update{Can: true, Arch: "arm", Device: "some-dot", System: "1.0.500"}}
-	if v, brings := p.newerOS(s); v != "2" || brings {
-		t.Error("it has what it does not have:", v, brings)
-	}
-	// One that this app knows nothing of yet waits.
-	list = strings.Replace(old, "1.0.500", "3.0.600", 1)
-	if p.relist(t.Context()) {
-		t.Error("an Igor OS from the future was taken")
-	}
-	list = strings.Replace(old, "1.0.500", "2.0.501", 1)
-	if p.relist(t.Context()) || asked != 1 {
-		t.Error("GitHub was asked again at once")
-	}
-	p.systemsAt = time.Time{}
-	if !p.relist(t.Context()) {
-		t.Error("the newer list was not taken")
-	}
 	if v, brings := p.newerOS(s); v != "2" || !brings {
 		t.Error(v, brings)
+	}
+	if n, ok := p.next(&web.State{Version: "0.5.1", Update: web.Update{Can: true, Arch: "arm", Device: "some-dot", System: "2.0.500"}}); ok {
+		t.Error("the same Igor OS again, for another Igor in it:", n)
 	}
 	n, ok := p.next(s)
 	if !ok || n.Kind != update.System || n.Version != "2.0.501" {
@@ -344,18 +328,10 @@ func TestFetched(t *testing.T) {
 }
 
 func TestSystemList(t *testing.T) {
-	b, err := os.ReadFile("../../homeassistant/systems.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	all, err := systemList(b)
-	if err != nil || len(all) == 0 {
-		t.Error(len(all), err)
-	}
-	for d := range all {
-		if _, err := os.Stat("../../devices/" + d + "/build"); err != nil {
-			t.Error("there is no such device:", d)
-		}
+	sum := strings.Repeat("0", 64)
+	all, err := systemList([]byte("# what it is\n\na 1.0.920 " + sum + " https://x/a\nb 0.9.3 " + sum + " https://x/b\n"))
+	if err != nil || len(all) != 2 || all["a"] != (far{"1.0.920", sum, "https://x/a"}) {
+		t.Error(all, err)
 	}
 	for _, bad := range []string{"a", "a 1 " + strings.Repeat("0", 64) + " https://x/y", "a 1.0.1 00 https://x/y", "a 1.0.1 " + strings.Repeat("0", 64) + " http://x/y"} {
 		if _, err := systemList([]byte(bad)); err == nil {

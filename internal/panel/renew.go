@@ -135,7 +135,7 @@ func (p *Panel) next(s *web.State) (leg, bool) {
 			}
 		}
 	}
-	if f, ok := p.onGitHub(s.Update.Device); ok && s.Update.System != "" && update.Newer(f.version, s.Update.System) {
+	if f, ok := p.onGitHub(s.Update.Device); ok && s.Update.System != "" && update.Newer(update.OSName(f.version), update.OSName(s.Update.System)) { // not for another Igor in the same one
 		return leg{Kind: update.System, Version: f.version, url: f.url, sum: f.sum}, true
 	}
 	return p.program(s)
