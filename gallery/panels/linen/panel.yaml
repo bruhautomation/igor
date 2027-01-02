@@ -1,0 +1,54 @@
+# Linen. Light and warm, for a kitchen: a light is a dial, and a scene is lit while its lights are as it says.
+# One page, and a version for a screen that stands upright. Change these to your own:
+#   light.kitchen_island, light.kitchen_counter, light.kitchen_table, media_player.kitchen, weather.home
+look: day
+colors:
+  all: {plate: "#f8f2e6", hole: "#e6dac5", key: "#fffdf8", key_low: "#fffdf8", light_edge: "#ffffff", dark_edge: "#d8cbb4", text: "#2b2620", quiet: "#7a6e5c", accent: "#c4532a", main: "#c4532a", main_text: "#ffffff", hole_text: "#c4532a", cap: "#c4532a", heat: "#c4532a"}
+controls:
+  knob:
+    box: [360, 360]
+    by: turn
+    parts:
+      - {kind: circle, at: [0, 0, 360, 360], color: key_low}
+      - {kind: arc, at: [30, 30, 300, 300], from: -140, to: 140, wide: 30, color: "#eadfca"}
+      - {kind: arc, at: [30, 30, 300, 300], from: -140, to: [-140, 140], wide: 30, color: ["#e9a777", "#c4532a"]}
+      - {kind: text, at: [60, 118, 240, 90], text: "{value}", size: 76, bold: true, align: middle}
+      - {kind: text, at: [60, 208, 240, 44], text: "{name}", size: 32, color: quiet, align: middle}
+  tile:
+    box: [276, 104]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 276, 104], round: 52, color: key_low}
+      - {kind: box, at: [0, 0, 276, 104], round: 52, color: accent, show: on}
+      - {kind: text, at: [0, 0, 276, 104], text: "{name}", size: 30, bold: true, align: middle, color: main_text, show: on}
+      - {kind: text, at: [0, 0, 276, 104], text: "{name}", size: 30, bold: true, align: middle, show: off}
+pages:
+  - name: Kitchen
+    parts:
+      - {kind: text, at: [56, 40, 700, 66], text: Kitchen, size: 52, bold: true}
+      - {kind: text, at: [56, 106, 700, 36], text: "{date}", size: 26, color: quiet}
+      - {kind: text, at: [824, 40, 400, 66], text: "{clock} {ampm}", size: 52, bold: true, align: end}
+      - {kind: text, at: [824, 106, 400, 36], text: "{weather.home:temperature}° outside", size: 26, color: quiet, align: end}
+      - {kind: knob, at: [56, 176, 360, 300], of: light.kitchen_island, name: Island}
+      - {kind: knob, at: [460, 176, 360, 300], of: light.kitchen_counter, name: Counter}
+      - {kind: knob, at: [864, 176, 360, 300], of: light.kitchen_table, name: Table}
+      - {kind: media, at: [56, 514, 560, 242], of: media_player.kitchen, name: Kitchen}
+      - {kind: tile, at: [644, 514, 286, 116], name: Breakfast, set: {light.kitchen_island: 60, light.kitchen_counter: 60, light.kitchen_table: 80}}
+      - {kind: tile, at: [938, 514, 286, 116], name: Cooking, set: {light.kitchen_island: 65, light.kitchen_counter: 36, light.kitchen_table: 85}}
+      - {kind: tile, at: [644, 640, 286, 116], name: Dinner, set: {light.kitchen_island: 20, light.kitchen_counter: 0, light.kitchen_table: 50}}
+      - {kind: tile, at: [938, 640, 286, 116], name: Clean up, set: {light.kitchen_island: 100, light.kitchen_counter: 100, light.kitchen_table: 100}}
+  - name: Kitchen tall
+    under: Kitchen
+    parts:
+      - {kind: text, at: [70, 44, 700, 36], text: Kitchen, size: 54, bold: true}
+      - {kind: text, at: [70, 80, 700, 22], text: "{date}", size: 27, color: quiet}
+      - {kind: text, at: [710, 44, 500, 36], text: "{clock} {ampm}", size: 54, bold: true, align: end}
+      - {kind: text, at: [710, 80, 500, 22], text: "{weather.home:temperature}° outside", size: 27, color: quiet, align: end}
+      - {kind: knob, at: [268, 118, 743, 214], of: light.kitchen_table, name: Table}
+      - {kind: knob, at: [70, 338, 545, 157], of: light.kitchen_island, name: Island}
+      - {kind: knob, at: [665, 338, 545, 157], of: light.kitchen_counter, name: Counter}
+      - {kind: tile, at: [70, 502, 558, 56], name: Breakfast, set: {light.kitchen_island: 60, light.kitchen_counter: 60, light.kitchen_table: 80}}
+      - {kind: tile, at: [652, 502, 558, 56], name: Cooking, set: {light.kitchen_island: 65, light.kitchen_counter: 36, light.kitchen_table: 85}}
+      - {kind: tile, at: [70, 562, 558, 56], name: Dinner, set: {light.kitchen_island: 20, light.kitchen_counter: 0, light.kitchen_table: 50}}
+      - {kind: tile, at: [652, 562, 558, 56], name: Clean up, set: {light.kitchen_island: 100, light.kitchen_counter: 100, light.kitchen_table: 100}}
+      - {kind: media, at: [70, 630, 1140, 136], of: media_player.kitchen, name: Kitchen}
