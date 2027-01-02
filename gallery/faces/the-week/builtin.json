@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "The week",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "week",
+    "home.calendar": true
+  }
+}

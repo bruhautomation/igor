@@ -1,0 +1,14 @@
+{
+  "igor": 1,
+  "name": "Clock on black",
+  "use": ["screensaver"],
+  "background": {"color": "#020304"},
+  "parts": [
+    {"kind": "clock", "at": [62, 215, 1155, 322]},
+    {"kind": "text", "at": [260, 681, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [17, 495, 765, 213]},
+    {"kind": "text", "at": [20, 794, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ]
+}

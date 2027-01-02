@@ -201,6 +201,7 @@ type Shell struct {
 	liveWant  string // and the one asked for
 	liveAt    time.Time
 	unfold    string // the setting whose many choices are open
+	pics      pictures
 	tipOf     string // the setting whose explanation is shown
 	lively    bool   // something moves by itself
 	fingers   map[int]*finger

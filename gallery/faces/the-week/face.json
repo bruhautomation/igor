@@ -1,0 +1,32 @@
+{
+  "igor": 1,
+  "name": "The week",
+  "use": ["home", "screensaver"],
+  "parts": [
+    {"kind": "text", "at": [44, 28, 250, 90], "text": "{time}", "size": 80, "align": "left", "digits": true, "when": "calendar"},
+    {"kind": "text", "at": [306, 26, 300, 42], "text": "{weekday}", "size": 31, "align": "left", "font": "bold", "opens": "calendar", "when": "calendar"},
+    {"kind": "text", "at": [306, 70, 300, 38], "text": "{month} {day}", "size": 27, "align": "left", "color": "quiet", "opens": "calendar", "when": "calendar"},
+    {"kind": "icon", "at": [790, 44, 58, 58], "icon": "{sky}", "when": "calendar", "opens": "weather"},
+    {"kind": "text", "at": [858, 40, 110, 66], "text": "{temp}", "size": 51, "align": "left", "opens": "weather", "when": "calendar"},
+    {"kind": "week", "at": [40, 138, 1200, 598], "when": "calendar"},
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [702, 93, 516, 627], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [143, 170, 993, 277], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [306, 487, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ],
+  "tall": [
+    {"kind": "text", "at": [44, 28, 250, 90], "text": "{time}", "size": 80, "align": "left", "digits": true, "when": "calendar"},
+    {"kind": "text", "at": [306, 26, 300, 42], "text": "{weekday}", "size": 31, "align": "left", "font": "bold", "opens": "calendar", "when": "calendar"},
+    {"kind": "text", "at": [306, 70, 300, 38], "text": "{month} {day}", "size": 27, "align": "left", "color": "quiet", "opens": "calendar", "when": "calendar"},
+    {"kind": "icon", "at": [638, 86, 42, 42], "icon": "{sky}", "when": "calendar", "opens": "weather"},
+    {"kind": "text", "at": [690, 84, 90, 46], "text": "{temp}", "size": 32, "align": "left", "opens": "weather", "when": "calendar"},
+    {"kind": "week", "at": [40, 138, 720, 1076], "when": "calendar"},
+    {"kind": "clock", "at": [49, 136, 702, 196], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 353, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [71, 502, 658, 714], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [19, 361, 762, 213], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [66, 594, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ]
+}

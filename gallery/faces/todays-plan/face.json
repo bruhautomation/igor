@@ -1,0 +1,36 @@
+{
+  "igor": 1,
+  "name": "Today's plan",
+  "use": ["home", "screensaver"],
+  "parts": [
+    {"kind": "text", "at": [44, 28, 250, 90], "text": "{time}", "size": 80, "align": "left", "digits": true, "when": "calendar"},
+    {"kind": "text", "at": [306, 26, 300, 42], "text": "{weekday}", "size": 31, "align": "left", "font": "bold", "opens": "calendar", "when": "calendar"},
+    {"kind": "text", "at": [306, 70, 300, 38], "text": "{month} {day}", "size": 27, "align": "left", "color": "quiet", "opens": "calendar", "when": "calendar"},
+    {"kind": "icon", "at": [790, 44, 58, 58], "icon": "{sky}", "when": "calendar", "opens": "weather"},
+    {"kind": "text", "at": [858, 40, 110, 66], "text": "{temp}", "size": 51, "align": "left", "opens": "weather", "when": "calendar"},
+    {"kind": "box", "at": [44, 138, 645, 598], "round": 33, "color": "card", "when": "calendar"},
+    {"kind": "events", "at": [78, 160, 578, 560], "size": 35, "count": 1, "when": "calendar"},
+    {"kind": "events", "at": [738, 162, 490, 560], "size": 30, "from": 1, "when": "calendar"},
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [702, 93, 516, 627], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [143, 170, 993, 277], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [306, 487, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ],
+  "tall": [
+    {"kind": "text", "at": [44, 28, 250, 90], "text": "{time}", "size": 80, "align": "left", "digits": true, "when": "calendar"},
+    {"kind": "text", "at": [306, 26, 300, 42], "text": "{weekday}", "size": 31, "align": "left", "font": "bold", "opens": "calendar", "when": "calendar"},
+    {"kind": "text", "at": [306, 70, 300, 38], "text": "{month} {day}", "size": 27, "align": "left", "color": "quiet", "opens": "calendar", "when": "calendar"},
+    {"kind": "icon", "at": [638, 86, 42, 42], "icon": "{sky}", "when": "calendar", "opens": "weather"},
+    {"kind": "text", "at": [690, 84, 90, 46], "text": "{temp}", "size": 32, "align": "left", "opens": "weather", "when": "calendar"},
+    {"kind": "box", "at": [44, 138, 712, 500], "round": 33, "color": "card", "when": "calendar"},
+    {"kind": "events", "at": [78, 160, 644, 466], "size": 35, "count": 1, "when": "calendar"},
+    {"kind": "events", "at": [78, 662, 644, 552], "size": 30, "from": 1, "when": "calendar"},
+    {"kind": "clock", "at": [49, 136, 702, 196], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 353, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [71, 502, 658, 714], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [19, 361, 762, 213], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [66, 594, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "igor": 1,
+  "name": "Clock in the corner",
+  "use": ["home", "screensaver"],
+  "parts": [
+    {"kind": "icon", "at": [69, 67, 85, 85], "icon": "{sky}", "opens": "weather"},
+    {"kind": "text", "at": [180, 67, 130, 85], "text": "{temp}", "size": 69, "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [320, 72, 300, 85], "text": "{sky}", "size": 31, "align": "left", "color": "quiet", "opens": "weather"},
+    {"kind": "text", "at": [71, 462, 620, 50], "text": "{date}", "size": 38, "align": "left", "color": "quiet", "opens": "calendar"},
+    {"kind": "text", "at": [64, 528, 640, 190], "text": "{time}", "size": 205, "align": "left", "digits": true},
+    {"kind": "events", "at": [790, 300, 430, 410], "size": 29, "when": "calendar"}
+  ],
+  "tall": [
+    {"kind": "icon", "at": [69, 67, 85, 85], "icon": "{sky}", "opens": "weather"},
+    {"kind": "text", "at": [180, 67, 130, 85], "text": "{temp}", "size": 69, "align": "left", "opens": "weather"},
+    {"kind": "text", "at": [320, 72, 300, 85], "text": "{sky}", "size": 31, "align": "left", "color": "quiet", "opens": "weather"},
+    {"kind": "events", "at": [71, 420, 660, 450], "size": 32, "when": "calendar"},
+    {"kind": "text", "at": [71, 920, 660, 50], "text": "{date}", "size": 38, "align": "left", "color": "quiet", "opens": "calendar"},
+    {"kind": "text", "at": [66, 980, 660, 200], "text": "{time}", "size": 215, "align": "left", "digits": true}
+  ]
+}

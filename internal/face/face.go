@@ -5,6 +5,7 @@ package face
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,6 +42,7 @@ type Face struct {
 	Background Background        `json:"background"`
 	Fonts      map[string]string `json:"fonts"` // a name for use in the parts, and its file
 	Signs      string            `json:"signs"` // the color of the battery and the page dots, where the look's own would be lost
+	Next       bool              `json:"next"`  // the next events lie at the lower edge, where the timers and the music do
 	Parts      []Part            `json:"parts"`
 	Tall       []Part            `json:"tall"` // for a screen that stands upright; without it the page is fitted in
 
@@ -62,7 +64,8 @@ type Part struct {
 	At     [4]float64 `json:"at"` // left, top, width, height
 	Color  string     `json:"color"`
 	Accent string     `json:"accent"` // the second color, where there is one
-	When   string     `json:"when"`   // it is there only while that is so
+	When   string     `json:"when"`   // it is there only while that is so; several with "+" between them
+	Off    bool       `json:"off"`    // kept, and not shown
 	Opens  string     `json:"opens"`  // what a touch leads to, on the home screen
 
 	Text   string  `json:"text"`
@@ -78,9 +81,9 @@ type Part struct {
 	Wide  float64 `json:"wide"`  // how thick, in units
 	Long  float64 `json:"long"`  // of a hand or a mark, 0 to 1 of the radius
 	Back  float64 `json:"back"`  // how far a hand reaches behind the middle
-	From  float64 `json:"from"`  // of a ring, in degrees from the top
+	From  float64 `json:"from"`  // of a ring, in degrees from the top; of events, 1 begins tomorrow
 	To    float64 `json:"to"`
-	Count int     `json:"count"` // marks, or events
+	Count int     `json:"count"` // marks; of events, 1 is one day only
 	Round float64 `json:"round"` // corners
 	Icon  string  `json:"icon"`
 	Image string  `json:"image"`
@@ -100,13 +103,13 @@ type Theme struct {
 var Colors = []string{"top", "low", "card", "line", "text", "quiet", "accent", "on_accent", "bad", "warm"}
 
 var (
-	kinds = []string{"text", "clock", "hand", "ring", "bar", "marks", "box", "circle", "line", "icon", "image", "events", "days"}
+	kinds = []string{"text", "clock", "hand", "ring", "bar", "marks", "box", "circle", "line", "icon", "image", "events", "days", "weather", "forecast", "week"}
 	// Words are what may stand in braces in a text.
 	Words = []string{"time", "hour", "minute", "second", "ampm", "weekday", "day_short", "day", "month", "month_short", "month_number", "date", "year", "week",
 		"temp", "high", "low", "sky", "humidity", "rain", "wind", "event", "event_when", "playing", "timer", "timer_name", "battery", "name"}
 	// Amounts are what a hand, a ring or a bar can show, each from 0 to 1.
 	Amounts = []string{"hour", "hour24", "minute", "second", "sweep", "week", "month", "year", "humidity", "rain", "battery", "timer"}
-	Whens   = []string{"timer", "event", "playing", "weather", "battery", "day", "night"}
+	Whens   = []string{"timer", "event", "playing", "weather", "battery", "day", "night", "calendar", "date", "no_weather", "no_calendar", "no_date"}
 	named   = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,23}$`)
 	filed   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 	braces  = regexp.MustCompile(`\{([^{}]*)\}`)
@@ -300,10 +303,17 @@ func (p *Part) good(f *Face, wide, high float64) error {
 	if p.At[0] < 0 || p.At[1] < 0 || p.At[0]+max(p.At[2], 0) > wide || p.At[1]+max(p.At[3], 0) > high || p.At[0]+p.At[2] < 0 || p.At[1]+p.At[3] < 0 {
 		return fmt.Errorf(`"at" leaves the page, which is %.0f by %.0f`, wide, high)
 	}
-	for _, err := range []error{color(p.Color), color(p.Accent), one("when", p.When, Whens), one("opens", p.Opens, []string{"weather", "calendar", "room"}),
+	for _, err := range []error{color(p.Color), color(p.Accent), one("opens", p.Opens, []string{"weather", "calendar", "room"}),
 		one("align", p.Align, []string{"left", "middle", "right"}), one("style", p.Style, []string{"big", "dial", "words"}), one("fit", p.Fit, []string{"whole", "fill"})} {
 		if err != nil {
 			return err
+		}
+	}
+	if p.When != "" {
+		for _, w := range strings.Split(p.When, "+") {
+			if err := one("when", cmp.Or(w, "+"), Whens); err != nil {
+				return err
+			}
 		}
 	}
 	if p.Size < 0 || p.Wide < 0 || p.Round < 0 || p.Count < 0 || p.Count > 120 || p.Lines < 0 || p.Lines > 12 || p.Long < 0 || p.Long > 1 || p.Back < 0 || p.Back > 1 || math.Abs(p.To-p.From) > 360 {
@@ -339,7 +349,7 @@ func (p *Part) good(f *Face, wide, high float64) error {
 
 // Still says whether a part always looks the same.
 func (p *Part) Still() bool {
-	if p.When != "" || p.Opens != "" {
+	if p.When != "" || p.Opens != "" || p.Off {
 		return false
 	}
 	switch p.Kind {
@@ -370,7 +380,7 @@ func Fill(text string, of func(string) string) string {
 // Wants says whether a face shows something from the calendars.
 func (f *Face) Wants() bool {
 	return slices.ContainsFunc(slices.Concat(f.Parts, f.Tall), func(p Part) bool {
-		return p.Kind == "events" || p.When == "event" || strings.Contains(p.Text, "{event")
+		return !p.Off && (p.Kind == "events" || p.Kind == "week" || slices.Contains(strings.Split(p.When, "+"), "event") || strings.Contains(p.Text, "{event"))
 	})
 }
 

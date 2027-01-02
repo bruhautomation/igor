@@ -16,8 +16,18 @@ this repository, Python 3.9 or newer, and the device in the same network. No cab
 | buttons, sliders, cameras of a room | a **panel** | [panels.md](references/panels.md) |
 | something that is made already | the [gallery](../../gallery/README.md) | below |
 
-A device without a screen has sounds, and the colors of its lights. All of it is data: a face cannot run a program, reach the network or press a
+A device without a screen has sounds, and the colors of its lights. The gallery also has all that comes with Igor, so
+anything can be a beginning. All of it is data: a face cannot run a program, reach the network or press a
 switch. What you want and the format does not have is a change to Igor itself: say so, and do not try to smuggle it in.
+
+**What is whose.** The gallery and what comes with Igor never change. A change to one of those is a copy with a name of its own, and that copy is the
+person's. A change to what is the person's own already (its id begins with `own-`, and it is no longer as the gallery has it) is made in place: it does
+not become one more. So before you write, find out which of the two it is, and tell the person in a sentence: "This makes a new home screen called My Rings,
+the gallery's Rings stays", or "This changes your Sunday clock; I can bring back how it was". Everything they have is in **Igor Hub › Library**, with
+its older versions, and on the device's own screen with a picture each.
+
+**Sometimes nothing has to be made.** "No weather, please", "hide the calendar", "without the date" are switches of the device, for every home
+screen: **Settings › Home screen**, or the Library. To take one thing out of one face only, give that part `"off": true`.
 
 `igor.py` below is `python skills/customize-igor/scripts/igor.py` (`python3` on a Mac or Linux). `igor.py --help` lists everything it does.
 
@@ -45,8 +55,9 @@ Show the picture first (`gallery/<kind>/<id>/screenshot.png`). `--home` or `--sa
 
 ## 3. Make one
 
-1. Look at the [gallery](../../gallery/README.md) and begin with the closest one. `igor.py new face sunday-clock --from poster` copies it
-   to `gallery/faces/sunday-clock`. Any other folder does as well: every command takes an id of the gallery or a path. `about.json` in it is only for sharing.
+1. Begin with the closest one. To change what they have now, `igor.py new face sunday-clock --from now` takes the home screen that is on the device, and
+   `--from own-rings` one of their own by its id. For something new, look at the [gallery](../../gallery/README.md): `--from poster`, or `--from clock`
+   for one that comes with Igor. Each makes a copy in `gallery/faces/sunday-clock`. Never edit a folder of the gallery that is there already. Any other folder does as well: every command takes an id of the gallery or a path. `about.json` in it is only for sharing.
 2. Write what the person described. Big things first: what has to be read from across the room, and then one or two smaller things. A face with five
    things on it is better than one with fifteen.
 3. Look at it. Every time, with your own eyes: open the file it writes.
@@ -74,8 +85,8 @@ If you cannot open pictures, say so, and have the person look and tell you.
 igor.py use sunday-clock
 ```
 
-Say what changed, and that `igor.py undo` brings back what was there. Several devices? Once for each, with `--device <address>`. It is also in the
-device's settings now, under **Home screen › Style**, **Screensaver › Show** or **Display › Theme**. Home Assistant's own list of choices learns of
+Say what changed, and that `igor.py undo` brings back what was there. Several devices? Once for each, with `--device <address>`. It is now also in
+**Igor Hub › Library**, under **Yours**, and on the device with its picture, under **Home screen › Style**, **Screensaver › Show** or **Display › Theme**. Home Assistant's own list of choices learns of
 it when the device starts the next time.
 
 Ask whether it looks right on the real screen: it is read from further away than a picture, and in another light.

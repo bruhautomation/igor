@@ -1,0 +1,10 @@
+{
+  "igor": 1,
+  "name": "Photos",
+  "use": [
+    "screensaver"
+  ],
+  "set": {
+    "saver.kind": "photos"
+  }
+}

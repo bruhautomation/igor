@@ -1,0 +1,37 @@
+{
+  "igor": 1,
+  "name": "Clock, weather and events",
+  "use": ["home", "screensaver"],
+  "parts": [
+    {"kind": "clock", "at": [49, 139, 560, 156], "when": "calendar+weather"},
+    {"kind": "text", "at": [49, 318, 560, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+weather"},
+    {"kind": "weather", "at": [49, 381, 560, 88], "opens": "weather", "when": "calendar+weather"},
+    {"kind": "days", "at": [49, 542, 560, 167], "when": "calendar+weather"},
+    {"kind": "events", "at": [684, 93, 540, 616], "size": 32, "align": "middle", "when": "calendar+weather"},
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "calendar+no_weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+no_weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "calendar+no_weather"},
+    {"kind": "events", "at": [702, 93, 517, 627], "size": 32, "align": "middle", "when": "calendar+no_weather"},
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [702, 93, 516, 627], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [143, 170, 993, 277], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [306, 487, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [54, 67, 692, 193], "when": "calendar+weather"},
+    {"kind": "text", "at": [49, 282, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+weather"},
+    {"kind": "weather", "at": [49, 345, 702, 88], "opens": "weather", "when": "calendar+weather"},
+    {"kind": "days", "at": [49, 442, 702, 167], "when": "calendar+weather"},
+    {"kind": "events", "at": [71, 633, 658, 558], "size": 32, "when": "calendar+weather"},
+    {"kind": "clock", "at": [49, 148, 702, 196], "when": "calendar+no_weather"},
+    {"kind": "text", "at": [49, 365, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+no_weather"},
+    {"kind": "events", "at": [71, 537, 658, 657], "size": 33, "when": "calendar+no_weather"},
+    {"kind": "clock", "at": [49, 136, 702, 196], "when": "no_calendar+weather"},
+    {"kind": "text", "at": [49, 353, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+weather"},
+    {"kind": "forecast", "at": [71, 502, 658, 714], "when": "no_calendar+weather"},
+    {"kind": "clock", "at": [19, 361, 762, 213], "when": "no_calendar+no_weather"},
+    {"kind": "text", "at": [66, 594, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_calendar+no_weather"}
+  ]
+}

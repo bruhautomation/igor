@@ -50,10 +50,10 @@ const ask = async (what, q) => { let r; try { r = await post('api/panels/' + wha
 /* which of the two is open */
 function turn(to) {
   const p = to == 'panels', w = to == 'words'; for (const [i, on] of [['t-set', !p && !w], ['t-pan', p], ['t-word', w]]) $(i).setAttribute('aria-selected', String(on));
-  $('all').hidden = p || w; $('panels').hidden = !p; $('words').hidden = !w; $('sub').hidden = p || w; $('again').hidden = p || w;
-  if (p) { $('bar').hidden = true; run++; seen = null; shelf() } else if (w) { $('bar').hidden = true; wordsOpen() } else draw();
+  $('all').hidden = p || w; $('library').hidden = !p; $('panels').hidden = !p || libTab != 'panel'; $('words').hidden = !w; $('sub').hidden = p || w; $('again').hidden = p || w;
+  if (p) { $('bar').hidden = true; run++; seen = null; libOpen(); if (libTab == 'panel') shelf() } else if (w) { $('bar').hidden = true; wordsOpen() } else draw();
 }
-$('t-set').onclick = () => leave() && turn('settings'); $('t-pan').onclick = () => $('panels').hidden && turn('panels'); $('t-word').onclick = () => $('words').hidden && leave() && turn('words');
+$('t-set').onclick = () => leave() && turn('settings'); $('t-pan').onclick = () => $('library').hidden && !ed && turn('panels'); $('t-word').onclick = () => $('words').hidden && leave() && turn('words');
 const dirty = () => ed && ed.at != ed.saved;
 function leave() { if (!dirty() || leave.sure) { leave.sure = false; ed = null; return true } note('This panel has changes that are not saved. Save them, or select it again to leave them behind.', true); leave.sure = true; setTimeout(() => leave.sure = false, 6e3); return false }
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault() });
@@ -62,7 +62,7 @@ function reshelve() { if (!$('panels').hidden && !ed && !$('card').open) shelf()
 
 /* the shelf: every panel, and which screen shows which */
 async function shelf() {
-  ed = null; const box = $('panels'); if (!book) box.replaceChildren(el('p', { className: 'dim' }, 'Looking for panels…'));
+  ed = null; $('library').hidden = false; const box = $('panels'); if (!book) box.replaceChildren(el('p', { className: 'dim' }, 'Looking for panels…'));
   let r; try { r = await fetch('api/panels') } catch { r = null }
   if (!r || !r.ok) { box.replaceChildren(el('section', { className: 'card empty' }, el('h2', {}, 'Panels are not available'), el('p', { className: 'dim' }, 'Igor Hub cannot reach Home Assistant right now.'))); return }
   book = await r.json(); book.by = new Map(book.things.map(t => [t.id, t]));
@@ -75,7 +75,7 @@ async function shelf() {
       const i = el('img', { alt: 'The first page of ' + p.name, onclick: () => edit(p) }), on = glass.filter(d => p.used.includes(d.is.node));
       ask('picture', { doc: p.doc, page: 1, w: 640, h: 400 }).then(async r => i.src = URL.createObjectURL(await r.blob())).catch(() => { });
       return el('section', { className: 'card' }, i, el('div', { className: 'line' }, el('div', {}, el('b', {}, p.name), el('small', {}, on.length ? 'On ' + list(on.map(nameOf)) : 'On no screen')), el('button', { onclick: () => edit(p) }, 'Edit')));
-    })) : el('section', { className: 'card empty', style: 'margin-top:1rem' }, el('h2', {}, 'No panels yet'), el('p', { className: 'dim' }, 'Choose New panel and a room: it starts with what is in that room, and you change the rest.'))].filter(Boolean));
+    })) : el('section', { className: 'card empty', style: 'margin-top:1rem' }, el('h2', {}, 'No panels yet'), el('p', { className: 'dim' }, 'Choose New panel and a room: it starts with what is in that room, and you change the rest.')), ...(lib ? libPanels() : [])].filter(Boolean));
 }
 function dialog(big, ...c) { const d = $('card'); d.className = big ? 'big' : ''; d.replaceChildren(...c); d.showModal(); return d }
 function alert_(t) { const d = dialog(false, el('form', { onsubmit: e => { e.preventDefault(); d.close() } }, el('p', {}, t), el('div', { className: 'end' }, el('button', { className: 'go' }, 'OK')))) }
@@ -108,7 +108,7 @@ const grow = () => isTall(page()) && ed.doc.bar ? 698 / 632 : 1; // upright, the
 function edit(p) {
   const doc = structuredClone(p.doc); doc.pages.forEach((q, i) => q.name ||= 'Page ' + (i + 1));
   ed = { id: p.id, name: p.name, theme: p.theme || '', doc, undo: p.undo, page: 0, sel: [], past: [], at: 0, saved: p.id ? 0 : -1, url: '', word: '' };
-  ed.past = [snap()]; frame(); paint_();
+  ed.past = [snap()]; $('library').hidden = true; frame(); paint_();
 }
 const snap = () => JSON.stringify([ed.name, ed.theme, ed.doc]);
 function did(keep) { // after every change

@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "Clock on black",
+  "use": [
+    "screensaver"
+  ],
+  "set": {
+    "saver.kind": "clock",
+    "clock.saver": "big"
+  }
+}

@@ -36,11 +36,23 @@ Read a panel's text before you change it, change only what was asked, and keep t
 
 ## Faces, themes and sounds
 
-A face is a home screen or a screensaver, a theme the colors of everything. Each device keeps its own, and its settings choose
-one: `home.style`, `saver.kind` and `night.saver` a face, `look.theme` a theme. Their ids begin with `own-`.
+A face is a home screen or a screensaver, a theme the colors of everything. The owner's are in Igor Hub's library, which has
+older versions too, and each device has those it uses. Its settings choose one: `home.style`, `saver.kind` and `night.saver` a face, `look.theme` a theme. Their ids begin with `own-`.
 
 - `GET /api/guide/faces`, `/themes`, `/sounds`: how one is written. Read it before you write one.
-- `GET /api/gallery`: what is there to choose from: `kind` (face, theme, sounds, panel), `id`, `name`, `about`. `GET /api/gallery/<kind>/<id>` is its `doc`, or the `text` of a panel.
+**What is whose.** The gallery and what comes with Igor never change. When you send a `doc` for one that is still as the gallery has it, Igor Hub makes a
+copy: the answer has `copied: true` with its `id` and `name`, the device shows the copy from then on, and the copy is what you change next. One that is the
+owner's already is changed in place, on every device that has it. Say which of the two it was, and its name.
+
+To show no weather, calendar, date or music, set `weather.on`, `home.calendar`, `home.date` or `home.playing` with `apply`: every home screen follows. Do
+not change a face for that.
+
+- `GET /api/library`: `mine`, all that is the owner's (`id`, `kind`, `name`, `from`, `versions`, `on`: the devices), and `gallery`.
+- `GET /api/library/<id>`: the `doc` of one; with `?v=<version>` of an older one.
+- `POST /api/library/copy` `{"kind": "face", "id": "rings", "name": "Evening rings"}`: a copy of one of the gallery or of the owner's.
+- `POST /api/library/save` `{"id": "own-…", "doc": {…}}`: changes one everywhere. With `name` in place of `doc` it gets another name, with `back: "<version>"` an older one comes back. `"gone": true` deletes it: ask first.
+- `POST /api/library/use` `{"kind": "face", "id": "rings", "devices": ["<id>"], "as": "home"}`: brings it there, and answers in `set` what to `apply` so that it shows. `as` is `home` or `screensaver`.
+- `GET /api/gallery`: what is there to choose from: `kind` (face, theme, sounds, panel), `id`, `name`, `about`. What has a `set` comes with Igor: these settings choose it. `GET /api/gallery/<kind>/<id>` is its `doc`, or the `text` of a panel.
 - `GET /api/looks/<device>`: the faces and themes on a device. `GET /api/looks/<device>/<id>` is the `doc` of one and the names of its `files`.
 - `POST /api/looks/<device>` `{"kind": "face", "id": "own-rings", "like": "rings"}`: brings it there, and does not choose it yet. `like` is one of the gallery, or one on the device: it has its files, such as fonts, and with a `doc` only these. The answer has what a theme wants set as `settings`. `{"id": "own-rings", "gone": true}` takes it away: ask first.
 - `POST /api/looks/<device>/picture`, with the same and `show` (home, saver, night, weather, calendar), `at`, `w` and `h`: a PNG of how it would look there. Nothing changes.

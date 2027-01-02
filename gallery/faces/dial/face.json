@@ -1,0 +1,20 @@
+{
+  "igor": 1,
+  "name": "Dial",
+  "use": ["home", "screensaver"],
+  "next": true,
+  "parts": [
+    {"kind": "clock", "at": [421, 49, 439, 422], "style": "dial", "when": "weather"},
+    {"kind": "clock", "at": [421, 86, 439, 422], "style": "dial", "when": "no_weather"},
+    {"kind": "text", "at": [306, 491, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "text", "at": [306, 528, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"},
+    {"kind": "weather", "at": [306, 553, 667, 88], "opens": "weather"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [123, 118, 554, 533], "style": "dial", "when": "weather"},
+    {"kind": "clock", "at": [123, 159, 554, 533], "style": "dial", "when": "no_weather"},
+    {"kind": "text", "at": [66, 652, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "text", "at": [66, 693, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"},
+    {"kind": "weather", "at": [66, 724, 667, 88], "opens": "weather"}
+  ]
+}

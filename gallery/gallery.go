@@ -3,5 +3,5 @@ package gallery
 
 import "embed"
 
-//go:embed faces/*/* themes/*/* sounds/*/* panels/*/*
+//go:embed index.json faces/*/* themes/*/* sounds/*/* panels/*/*
 var All embed.FS

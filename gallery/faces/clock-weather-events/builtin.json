@@ -1,0 +1,12 @@
+{
+  "igor": 1,
+  "name": "Clock, weather and events",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "all",
+    "home.calendar": true,
+    "weather.on": true
+  }
+}

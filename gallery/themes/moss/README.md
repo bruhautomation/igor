@@ -6,7 +6,7 @@ Forest greens with lichen yellow.
 
 <img src="screenshot.png" width="800" alt="Moss">
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor theme gallery/themes/moss from https://github.com/bruhautomation/igor on my device.
 

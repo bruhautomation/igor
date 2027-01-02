@@ -219,6 +219,22 @@ Layouts depend on the **size and shape** of the screen, never on the model: none
 - **Your dashboards:** drawn by Android's or a PC's browser where that is fast enough, otherwise drawn by the
   companion and sent as pictures.
 
+#### The library
+
+What a screen looks like comes from three places: Igor itself, the gallery on GitHub, and the owner. They are one library with one rule: what the owner
+did not make never changes, and changing it makes a copy that is theirs.
+
+- **The gallery** has a folder for each thing. What is part of the program has one too, with `builtin.json`: the settings that choose it. So there is one
+  place to see everything, and a built-in face can be the beginning of another: its `face.json` draws the same with parts. A test checks that every
+  choice of a setting has its folder.
+- **Igor Hub** holds the owner's, with older versions (`internal/panel/library.go`). Devices hold copies of what they use. A version made in the Hub goes to every
+  device with an older one, also to one that was away. What somebody puts on a device without the Hub is taken in, and goes nowhere by itself.
+- **News**: `gallery/index.json` lists every file with its SHA-256. The Hub asks for it when somebody opens the library, at most daily, and takes only files that
+  are what the list says. They are data: a face cannot run anything.
+- **What to show** is not a matter of the face: weather, calendar, date and music are switches of the device, and every face follows. In a face, `when` with
+  `no_weather` and the like lays out what is left.
+- **On the device** each choice is a picture drawn by the same code as the screen (`internal/ui/pictures.go`), one at a time beside the work.
+
 ### 5.3 What the hardware decides
 
 | The device has | It becomes |

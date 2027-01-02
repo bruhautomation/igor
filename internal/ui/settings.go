@@ -92,6 +92,8 @@ func (s *Shell) drawSettings() []image.Rectangle {
 	if s.typing != nil {
 		return s.drawWriting()
 	}
+	s.pics.of = s.drawnWith()
+	defer s.draws()
 	k, u, w, h := s.look, s.u, float32(s.w), float32(s.h)
 	var parts []part
 	headH := 96 * u
@@ -332,6 +334,9 @@ func (s *Shell) tip(parts []part, window image.Rectangle) []part {
 
 // settingRow draws one setting and answers how high it is.
 func (s *Shell) settingRow(d settings.Def, x, y, w float32, row func(part, float32)) float32 {
+	if shows(d) != "" {
+		return s.pictureRow(d, x, y, w, row)
+	}
 	k, u := s.look, s.u
 	id := d.Key
 	set := func(v any) {

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tries the scripts on made-up folders, and on a device that is not there. python3 scripts_test.py"""
 import contextlib
+import hashlib
 import http.server
 import io
 import json
@@ -138,6 +139,17 @@ class Scripts(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)), 'an id is there twice, and igor.py could not tell them apart')
         for p, t in igor.pages().items():
             self.assertIn('screenshot', t, p)
+
+    def test_what_comes_with_igor(self):
+        all_ = json.loads((igor.GALLERY / 'index.json').read_text())['items']
+        by = {(x['kind'], x['id']): x for x in all_}
+        for k in igor.KINDS:
+            for p in igor.items(k):
+                x = by[k, p.name]
+                self.assertEqual(bool(igor.comes(p)), 'set' in x, p)
+                for n, f in x['files'].items():
+                    self.assertEqual(hashlib.sha256((p / n).read_bytes()).hexdigest(), f['sum'], p / n)
+        self.assertEqual(by['face', 'clock']['set']['home.style'], 'clock')
 
 
 if __name__ == '__main__':

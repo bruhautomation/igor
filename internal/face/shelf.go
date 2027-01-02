@@ -1,6 +1,7 @@
 package face
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -103,13 +104,34 @@ func (p Pack) read() (it Item, is any, err error) {
 		return it, nil, errors.New("its kind has to be face or theme")
 	}
 	h := sha256.New()
-	h.Write(p.Doc)
+	h.Write(plainly(p.Doc))
 	for _, n := range slices.Sorted(maps.Keys(p.Files)) {
 		fmt.Fprintf(h, "\n%s %d\n", n, len(p.Files[n]))
 		h.Write(p.Files[n])
 	}
 	it.Version = hex.EncodeToString(h.Sum(nil)[:6])
 	return it, is, nil
+}
+
+// plainly is a document without what it does not matter how somebody wrote it: the order, the spaces.
+func plainly(doc []byte) []byte {
+	d := json.NewDecoder(bytes.NewReader(doc))
+	d.UseNumber()
+	var v any
+	if d.Decode(&v) != nil {
+		return doc
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return doc
+	}
+	return b
+}
+
+// Item checks a pack, and says what it is.
+func (p Pack) Item() (Item, error) {
+	it, _, err := p.read()
+	return it, err
 }
 
 func (l *Shelf) at(id string) string { return filepath.Join(l.dir, id+".json") }

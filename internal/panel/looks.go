@@ -1,18 +1,13 @@
 package panel
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"maps"
 	"net/http"
-	"path"
 	"slices"
-	"strings"
 
-	"github.com/bruhautomation/igor/gallery"
 	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/settings"
 	"github.com/bruhautomation/igor/internal/web"
@@ -24,47 +19,6 @@ import (
 
 // shelves are the kinds of things in the gallery: their folder, and the file that says what one is.
 var shelves = map[string][2]string{"face": {"faces", "face.json"}, "theme": {"themes", "theme.json"}, "sounds": {"sounds", "sounds.json"}, "panel": {"panels", "panel.yaml"}}
-
-// shown is one thing of the gallery.
-type shown struct {
-	Kind  string   `json:"kind"`
-	ID    string   `json:"id"`
-	Name  string   `json:"name"`
-	About string   `json:"about"`
-	Use   []string `json:"use,omitempty"`
-}
-
-func displayed() []shown {
-	out := []shown{}
-	for kind, at := range shelves {
-		all, _ := fs.ReadDir(gallery.All, at[0])
-		for _, d := range all {
-			one := shown{Kind: kind, ID: d.Name()}
-			b, err := gallery.All.ReadFile(path.Join(at[0], d.Name(), "about.json"))
-			if !d.IsDir() || err != nil || json.Unmarshal(b, &one) != nil {
-				continue
-			}
-			if b, _ := gallery.All.ReadFile(path.Join(at[0], d.Name(), at[1])); kind == "face" {
-				var f struct{ Use []string }
-				_ = json.Unmarshal(b, &f)
-				one.Use = f.Use
-			}
-			out = append(out, one)
-		}
-	}
-	slices.SortFunc(out, func(a, b shown) int { return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.ID, b.ID)) })
-	return out
-}
-
-// taken is what a thing of the gallery is, or nil.
-func taken(kind, id string) []byte {
-	at, is := shelves[kind]
-	if !is || !fs.ValidPath(id) || strings.Contains(id, "/") {
-		return nil
-	}
-	b, _ := gallery.All.ReadFile(path.Join(at[0], id, at[1]))
-	return b
-}
 
 // drawn is a face or a theme on its way from another app. Its files stay here: Like says whose they are.
 type drawn struct {
@@ -99,19 +53,23 @@ func (p *Panel) packed(ctx context.Context, f Found, q drawn) (face.Pack, error)
 		return k, errors.New("its id has to be own- and then small letters, numbers and dashes")
 	}
 	files := map[string][]byte{}
-	if b := taken(q.Kind, q.Like); b != nil && q.Like != "" && (q.Kind == "face" || q.Kind == "theme") {
-		if len(k.Doc) == 0 {
-			k.Doc = b
-		}
-		for _, n := range face.Named(b) {
-			files[n], _ = gallery.All.ReadFile(path.Join(shelves[q.Kind][0], q.Like, n))
-		}
-	} else if q.Like != "" {
+	if settings.OwnFace(q.Like) {
 		was, err := p.held(ctx, f, q.Like)
+		if err != nil { // one that is in the library, and not on this device
+			if was, err = p.library.pack(q.Like, ""); err != nil {
+				return k, errLike
+			}
+		}
+		if k.Kind = was.Kind; len(k.Doc) == 0 {
+			k.Doc = was.Doc
+		}
+		files = was.Files
+	} else if q.Like != "" {
+		was, err := p.brought(ctx, q.Kind, q.Like, q.ID)
 		if err != nil {
 			return k, err
 		}
-		if k.Kind = was.Kind; len(k.Doc) == 0 {
+		if len(k.Doc) == 0 {
 			k.Doc = was.Doc
 		}
 		files = was.Files
@@ -132,6 +90,37 @@ func (p *Panel) packed(ctx context.Context, f Found, q drawn) (face.Pack, error)
 	return k, nil
 }
 
+// change takes what another app made into the library, and brings it to this device and to all others that have it.
+func (p *Panel) change(ctx context.Context, f Found, k face.Pack, q drawn) (id string, err error) {
+	l := &p.library
+	p.adopt(ctx, f, k.ID, "") // what the device has now is kept first
+	if o, ok := l.get(k.ID); len(q.Doc) == 0 && q.Like != "" && !settings.OwnFace(q.Like) && (!ok || o.Pristine) {
+		it, err := k.Item()
+		if err != nil {
+			return "", err
+		}
+		if !ok || o.Versions[0].V != it.Version {
+			if _, err = l.take(k, q.Like, "From the gallery", true, true); err != nil {
+				return "", err
+			}
+		}
+		return k.ID, p.hang(ctx, f, k.ID)
+	}
+	if id, err = p.put(k, "Changed by your assistant"); err != nil {
+		return "", err
+	}
+	if err = p.hang(ctx, f, id); err != nil {
+		return id, err
+	}
+	if id != k.ID { // it was in use as the gallery has it: the copy takes its place
+		if err = p.moved(ctx, f, k.ID, id); err != nil {
+			return id, err
+		}
+	}
+	p.spread(ctx, id)
+	return id, nil
+}
+
 // looking is what another app asks for; the page has no need of it.
 func (p *Panel) looking(mux *http.ServeMux) {
 	no := func(w http.ResponseWriter, err error) {
@@ -149,40 +138,6 @@ func (p *Panel) looking(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		_, _ = w.Write(b)
-	})
-	mux.HandleFunc("GET /api/gallery", func(w http.ResponseWriter, _ *http.Request) { answer(w, map[string]any{"gallery": displayed()}) })
-	mux.HandleFunc("GET /api/gallery/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
-		kind := r.PathValue("kind")
-		b := taken(kind, r.PathValue("id"))
-		if b == nil {
-			http.NotFound(w, r)
-		} else if kind == "panel" {
-			answer(w, map[string]string{"text": string(b)})
-		} else {
-			answer(w, map[string]any{"doc": json.RawMessage(b)})
-		}
-	})
-	// A set of sounds of the gallery comes to every device, and the answer is which setting is for which of them.
-	mux.HandleFunc("POST /api/gallery/sounds/{id}", func(w http.ResponseWriter, r *http.Request) {
-		var s face.Sounds
-		b := taken("sounds", r.PathValue("id"))
-		if b == nil || json.Unmarshal(b, &s) != nil {
-			http.NotFound(w, r)
-			return
-		}
-		set := map[string]string{}
-		for _, when := range slices.Sorted(maps.Keys(s.Sounds)) {
-			b, err := gallery.All.ReadFile(path.Join("sounds", r.PathValue("id"), s.Sounds[when]))
-			if err == nil {
-				set["sound."+when], err = p.sung(s.Name+": "+strings.TrimSuffix(s.Sounds[when], ".wav"), b)
-			}
-			if err != nil {
-				no(w, err)
-				return
-			}
-		}
-		p.tuned(r.Context())
-		answer(w, map[string]any{"name": s.Name, "set": set})
 	})
 	on := func(path string, do func(w http.ResponseWriter, r *http.Request, f Found)) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
@@ -231,6 +186,9 @@ func (p *Panel) looking(mux *http.ServeMux) {
 				no(w, err)
 				return
 			}
+			p.library.mu.Lock()
+			delete(p.library.on[f.ID], q.ID) // the library keeps it
+			p.library.mu.Unlock()
 			answer(w, map[string]string{"id": q.ID})
 			return
 		}
@@ -259,13 +217,15 @@ func (p *Panel) looking(mux *http.ServeMux) {
 			out["name"], out["use"] = is.Name, is.Use
 		}
 		if colors {
-			if _, err := p.ask(r.Context(), f, http.MethodPost, "/api/own", k); err != nil {
+			id, err := p.change(r.Context(), f, k, q)
+			if err != nil {
 				no(w, err)
 				return
 			}
-			p.faces.mu.Lock()
-			delete(p.faces.asked, k.ID) // the preview looks anew
-			p.faces.mu.Unlock()
+			if out["id"] = id; id != k.ID {
+				o, _ := p.library.get(id)
+				out["copied"], out["name"] = true, o.Name
+			}
 		}
 		answer(w, out)
 	})

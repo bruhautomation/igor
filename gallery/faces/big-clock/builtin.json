@@ -1,0 +1,10 @@
+{
+  "igor": 1,
+  "name": "Big clock",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "big"
+  }
+}

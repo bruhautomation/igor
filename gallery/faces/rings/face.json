@@ -12,11 +12,11 @@
     {"kind": "icon", "at": [800, 130, 110, 110], "icon": "{sky}", "color": "#ffd166", "opens": "weather"},
     {"kind": "text", "at": [930, 120, 290, 130], "text": "{temp}", "size": 104, "color": "#ffffff", "align": "left", "opens": "weather"},
     {"kind": "text", "at": [800, 250, 420, 50], "text": "{sky}, {high} / {low}", "size": 32, "color": "#9aa6b8", "align": "left"},
-    {"kind": "line", "at": [800, 340, 400, 0], "color": "#ffffff1f", "wide": 2, "when": "event"},
+    {"kind": "line", "at": [800, 340, 400, 0], "color": "#ffffff1f", "wide": 2, "when": "weather+event"},
     {"kind": "text", "at": [800, 370, 420, 40], "text": "Next", "size": 26, "color": "#58b7ff", "font": "bold", "align": "left", "caps": true, "when": "event"},
     {"kind": "text", "at": [800, 412, 420, 56], "text": "{event}", "size": 42, "color": "#ffffff", "align": "left", "opens": "calendar"},
     {"kind": "text", "at": [800, 466, 420, 44], "text": "{event_when}", "size": 30, "color": "#9aa6b8", "align": "left"},
-    {"kind": "line", "at": [800, 540, 400, 0], "color": "#ffffff1f", "wide": 2},
+    {"kind": "line", "at": [800, 540, 400, 0], "color": "#ffffff1f", "wide": 2, "when": "event"},
     {"kind": "text", "at": [800, 566, 300, 36], "text": "Today", "size": 24, "color": "#9aa6b8", "align": "left"},
     {"kind": "bar", "at": [800, 612, 400, 14], "value": "hour24", "color": "#58b7ff", "accent": "#58b7ff26"},
     {"kind": "text", "at": [800, 646, 300, 36], "text": "This week", "size": 24, "color": "#9aa6b8", "align": "left"},
@@ -31,7 +31,7 @@
     {"kind": "icon", "at": [80, 830, 100, 100], "icon": "{sky}", "color": "#ffd166", "opens": "weather"},
     {"kind": "text", "at": [200, 820, 300, 120], "text": "{temp}", "size": 92, "color": "#ffffff", "align": "left", "opens": "weather"},
     {"kind": "text", "at": [80, 940, 640, 50], "text": "{sky}, {high} / {low}", "size": 32, "color": "#9aa6b8", "align": "left"},
-    {"kind": "line", "at": [80, 1010, 640, 0], "color": "#ffffff1f", "wide": 2, "when": "event"},
+    {"kind": "line", "at": [80, 1010, 640, 0], "color": "#ffffff1f", "wide": 2, "when": "weather+event"},
     {"kind": "text", "at": [80, 1030, 640, 60], "text": "{event}", "size": 42, "color": "#ffffff", "align": "left", "opens": "calendar"},
     {"kind": "text", "at": [80, 1090, 640, 44], "text": "{event_when}", "size": 30, "color": "#9aa6b8", "align": "left"}
   ]

@@ -195,7 +195,18 @@ func (s *Shell) onlyClock() []part {
 	}
 	// It fills the glass already: what is drawn larger than usual leaves the time as it is.
 	size, infoY = size*min(1, min(w, h)/(720*u)), max(infoY, dateY+66*u)
-	parts := []part{s.dated(cx, dateY, 600*u), s.timed(face, cx, cy, size)}
+	// What is turned off leaves no gap: the rest moves together, and down into the middle.
+	gap, date := infoY-dateY, s.Set.Is("home.date")
+	if !date {
+		cy, infoY = cy+gap/2, dateY+gap/2
+	}
+	if s.wet() == nil {
+		cy, dateY = cy+gap/2, dateY+gap/2
+	}
+	parts := []part{s.timed(face, cx, cy, size)}
+	if date {
+		parts = append(parts, s.dated(cx, dateY, 600*u))
+	}
 	if p, ok := s.sky(cx, infoY, 600*u); ok {
 		parts = append(parts, p)
 	}
@@ -375,7 +386,7 @@ func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float3
 		d := t.left(s.now)
 		cards = append(cards, card{id: fmt.Sprint("timer", i), icon: "timer", title: left(d + time.Second - 1), line: name, done: float32(1 - d.Seconds()/max(t.Total.Seconds(), 1))})
 	}
-	if m := s.Media; m.Playing || m.Paused {
+	if m := s.Media; s.tuneful() {
 		title := m.Title
 		if title == "" {
 			title = "Playing"
@@ -393,8 +404,8 @@ func (s *Shell) dock(cardY float32, events, talk bool) (parts []part, top float3
 	if len(cards) > most {
 		cards = cards[:most]
 	}
-	if events && s.House && s.Set.Is("calendar.home") {
-		for i, e := range s.next(most - len(cards)) {
+	if events && s.House {
+		for i, e := range s.coming(most - len(cards)) {
 			cards = append(cards, card{id: fmt.Sprint("event", i), icon: "calendar", title: e.Name, line: s.soon(e), color: e.Color, tap: func() { s.Show("calendar") }})
 		}
 	}
