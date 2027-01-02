@@ -29,6 +29,7 @@ type renewal struct {
 	base string // the folder of the system
 	in   string // where a parcel is left; "" where nobody would pick it up
 	is   string // the version of the system
+	own  bool   // that system is one of Igor's own, with a version of its own
 	app  bool   // it comes with an app, and new versions do too
 	id   string // the kind of device
 
@@ -72,7 +73,7 @@ func (g *igor) renewals(base, in, id string) {
 	r := &g.renew
 	r.base, r.in, r.id, r.is, r.app = base, in, id, Version, g.dev.Host != nil
 	if b, err := os.ReadFile(filepath.Join(base, "version")); err == nil {
-		r.is = strings.TrimSpace(string(b))
+		r.is, r.own = strings.TrimSpace(string(b)), true
 	}
 	if in != "" {
 		// So that root knows which one is at work.
@@ -80,11 +81,19 @@ func (g *igor) renewals(base, in, id string) {
 	}
 }
 
+// under is the version of the system software, or "" where there is none to tell from Igor: in an app, and in the simulator.
+func (r *renewal) under() string {
+	if !r.own || r.app {
+		return ""
+	}
+	return r.is
+}
+
 // state is for the panel.
 func (r *renewal) state() web.Update {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	u := web.Update{Arch: runtime.GOARCH, Device: r.id, System: r.is, Can: r.in != "", App: r.app, Wants: r.wants && time.Since(r.since) < 10*time.Minute}
+	u := web.Update{Arch: runtime.GOARCH, Device: r.id, System: r.under(), Can: r.in != "", App: r.app, Wants: r.wants && time.Since(r.since) < 10*time.Minute}
 	if r.in != "" {
 		b, _ := os.ReadFile(filepath.Join(r.in, "said"))
 		u.Said = strings.TrimSpace(string(b))

@@ -19,7 +19,7 @@ import (
 	"github.com/bruhautomation/igor/internal/web"
 )
 
-const newsOf = "# Changes\n\n## 0.5.1\n\n### App\n\n- a\n\n## 0.5.0\n\n### App\n\n- b\n\n### Devices\n\n- c\n"
+const newsOf = "# Changes\n\n## 0.5.1\n\n### Home Assistant app\n\n- a\n\n## 0.5.0\n\n### Home Assistant app\n\n- b\n\n### Igor software\n\n- c\n"
 
 func parcels(t *testing.T, dir string, program, system string) {
 	t.Helper()
@@ -72,8 +72,38 @@ func TestNext(t *testing.T) {
 	if _, ok := p.next(&web.State{Version: "0.1.0", Update: web.Update{Arch: "arm"}}); ok {
 		t.Error("a device that takes nothing was offered something")
 	}
-	if v := changed("none"); v != "" {
+	if v := changed("none", igorPart); v != "" {
 		t.Error(v)
+	}
+}
+
+// A device is told of newer system software only when this app has none to bring it, and only where it has any.
+func TestBehind(t *testing.T) {
+	dir, news := t.TempDir(), filepath.Join(t.TempDir(), "news.md")
+	parcels(t, dir, "0.5.1", "0.4.5")
+	_ = os.WriteFile(news, []byte("## 0.5.1\n\n### Igor software\n\n- a\n\n## 0.4.5\n\n### System software\n\n- b\n"), 0o600)
+	p := &Panel{Dir: t.TempDir(), Version: "0.5.1", Programs: dir, News: news}
+	if err := p.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		device, system string
+		can, app       bool
+		want           string
+	}{
+		{"other", "0.4.0.1", true, false, "0.4.5"},
+		{"other", "0.4.5", true, false, ""},
+		{"some-dot", "0.4.0", true, false, ""}, // the app has it, and offers it
+		{"other", "", true, false, ""},         // a microcontroller, with both in one
+		{"other", "0.4.0", true, true, ""},     // an app, in the device's own system
+		{"other", "0.4.0", false, false, ""},
+	} {
+		if v := p.behind(&web.State{Version: "0.5.1", Update: web.Update{Can: c.can, App: c.app, Arch: "arm", Device: c.device, System: c.system}}); v != c.want {
+			t.Errorf("%+v got %q", c, v)
+		}
+	}
+	if p.behind(nil) != "" {
+		t.Error("a device that is not reached is behind")
 	}
 }
 
@@ -164,7 +194,7 @@ func TestRenew(t *testing.T) {
 // Home Assistant shows beside an update what it brings: the newest that is for the devices, in whole pieces.
 func TestTold(t *testing.T) {
 	at := filepath.Join(t.TempDir(), "news.md")
-	_ = os.WriteFile(at, []byte("# Changelog\n\n## 0.9.0\n\n### App\n\n- **Search.** It finds.\n\n## 0.8.0\n\n### App\n\n- **No.**\n\n### Devices\n\n- **Sound themes:** six.\n  More of it.\n- **"+strings.Repeat("x", 100)+"** y\n- **"+strings.Repeat("z", 160)+"** y\n\n## 0.7.0\n\n### Devices\n\n- **Old.**\n"), 0o644)
+	_ = os.WriteFile(at, []byte("# Changelog\n\n## 0.9.0\n\n### Home Assistant app\n\n- **Search.** It finds.\n\n## 0.8.0\n\n### Home Assistant app\n\n- **No.**\n\n### Igor software\n\n- **Sound themes:** six.\n  More of it.\n- **"+strings.Repeat("x", 100)+"** y\n- **"+strings.Repeat("z", 160)+"** y\n\n## 0.7.0\n\n### Igor software\n\n- **Old.**\n"), 0o644)
 	if s := told(at); s != "Sound themes. "+strings.Repeat("x", 100)+"." {
 		t.Error(s)
 	}

@@ -17,8 +17,15 @@ import (
 	"github.com/bruhautomation/igor/internal/web"
 )
 
-// A device has one version. What it needs to get to the newest one is the panel's business: usually Igor alone,
-// and now and then the system under it as well, which comes first and brings an Igor of its own.
+// A device has two versions: Igor's, and that of the system software under it. What it needs to get to the newest ones
+// is the panel's business: usually Igor alone, and now and then the system as well, which comes first and brings an Igor
+// of its own. Where the app has no system to bring, it says that there is a newer one.
+
+// The parts of the changelog that are about what runs on a device.
+const (
+	igorPart   = "### Igor software"
+	systemPart = "### System software"
+)
 
 // leg is one parcel on the way to the newest version.
 type leg struct {
@@ -39,16 +46,16 @@ const (
 	most    = 3               // parcels for one wish: one that does not run is not sent for ever
 )
 
-// changed is the newest version that has something new for the devices. One that is about the app alone is not
-// offered to them.
-func changed(news string) string {
+// changed is the newest version that has something new in a part of the changelog. One that is about the app alone is
+// not offered to the devices.
+func changed(news, part string) string {
 	b, _ := os.ReadFile(news)
 	v := ""
 	for l := range strings.Lines(string(b)) {
 		l = strings.TrimRight(l, "\r\n")
 		if n, ok := strings.CutPrefix(l, "## "); ok {
 			v = n
-		} else if l == "### Devices" && v != "" {
+		} else if l == part && v != "" {
 			return v
 		}
 	}
@@ -68,7 +75,7 @@ func told(news string) string {
 			if in {
 				return out
 			}
-			in = l == "### Devices"
+			in = l == igorPart
 		case in && strings.HasPrefix(l, "- **"):
 			head, _, ok := strings.Cut(l[len("- **"):], "**")
 			if head = strings.TrimRight(strings.TrimSpace(head), ".:") + "."; !ok {
@@ -114,6 +121,17 @@ func (p *Panel) next(s *web.State) (leg, bool) {
 		return leg{}, false
 	}
 	return leg{update.Program, p.Version, at}, true
+}
+
+// behind is the newest version of the system software, for a device that has an older one and is not brought another.
+func (p *Panel) behind(s *web.State) string {
+	if s == nil || !s.Update.Can || s.Update.App || s.Update.System == "" || !update.Newer(p.systems, s.Update.System) {
+		return ""
+	}
+	if n, ok := p.next(s); ok && n.Kind == update.System {
+		return ""
+	}
+	return p.systems
 }
 
 // bring sends a device the next parcel.

@@ -250,7 +250,7 @@ type Dark struct {
 type Update struct {
 	Arch   string `json:"arch,omitempty"`   // the kind of processor its programs are for
 	Device string `json:"device,omitempty"` // the kind of device, for a system of its own
-	System string `json:"system"`           // the version of what is under the program
+	System string `json:"system"`           // the version of what is under the program; "" where that is no system of Igor's own
 	Can    bool   `json:"can"`              // it takes them over the network
 	App    bool   `json:"app,omitempty"`    // it comes with an app of the device's own system, and so do new versions
 	Wants  bool   `json:"wants,omitempty"`  // somebody pressed Install in Home Assistant

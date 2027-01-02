@@ -165,6 +165,7 @@ func (p *Panel) fresh(o *one) {
 	if n, ok := p.next(o.Is); ok {
 		o.Newer = n.Version
 	}
+	o.Behind = p.behind(o.Is)
 	p.mu.Lock()
 	o.Going = p.going[o.ID]
 	p.mu.Unlock()

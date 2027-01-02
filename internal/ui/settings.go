@@ -615,8 +615,26 @@ func (s *Shell) aboutRows(x, y, w float32, row func(part, float32)) float32 {
 	for _, f := range s.Facts {
 		line(f[0], f[1])
 	}
-	line("Igor", s.Version)
+	if s.System == "" {
+		line("Igor", s.Version)
+		return y - from
+	}
+	line("Igor software", s.Version)
+	line("System software", s.System)
+	y += s.note("two", "Igor is what you see and talk to. The system starts the device and runs Igor. They are updated separately, so their versions can differ.", x, y, w, row)
 	return y - from
+}
+
+// note is a few lines of small text under the rows, from y down. It answers how high it is.
+func (s *Shell) note(id, text string, x, y, w float32, row func(part, float32)) float32 {
+	k, u := s.look, s.u
+	size := 24 * u
+	lines, gap := paint.Wrap(plain, size, text, w-12*u, 6), size*1.36
+	h := gap*float32(len(lines)) + 28*u
+	row(part{id: id, r: s.box(x, y, w, h), key: text + fmt.Sprint(y), draw: func(c *paint.Canvas) {
+		c.Block(plain, size, lines, x+6*u, y+h/2, 0, gap, k.dim)
+	}}, 0)
+	return h
 }
 
 // endRows are the last ones of that page: what nobody should come upon by accident.

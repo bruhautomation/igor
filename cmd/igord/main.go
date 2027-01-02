@@ -296,6 +296,7 @@ func run(ctx context.Context, device, app, state, models, port, near, music, sim
 			g.shell.Phrase = g.ears.Phrase()
 		}
 		g.shell.Zone = time.Local
+		g.shell.System = g.renew.under()
 		if in != "" && g.web.Wifi == nil {
 			_, g.shell.Behind = g.rooted()
 		}

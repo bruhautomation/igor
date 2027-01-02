@@ -356,6 +356,9 @@ function side() {
 const editing = sel => atHouse ? 'House settings' : !sel.length ? 'No device chosen' : sel.length == 1 ? 'Editing ' + nameOf(sel[0]) : sel.length == devs.length ? 'Editing all ' + sel.length + ' devices' : 'Editing ' + sel.length + ' devices';
 function off(d) { on.delete(d.id); delete fresh[d.id] }
 
+// The version of the system under Igor. An app has the device's own, and a microcontroller has both in one.
+const sysOf = d => d.is && !d.is.update.app && d.is.update.system || '';
+
 /* the devices themselves: name, room and version */
 const draft = {}, unfolded = new Set; // what is typed and not saved yet
 function about(sel) {
@@ -364,7 +367,7 @@ function about(sel) {
     const put = o => { const n = { ...(draft[i] || was), ...o }; n.name == was.name && n.room == was.room ? delete draft[i] : draft[i] = n; bad.textContent = ''; save.disabled = !draft[i]; other.hidden = n.room != '+' };
     const save = el('button', { className: 'go', disabled: !draft[i] }, 'Save'), bad = el('p', { className: 'bad', role: 'alert' }, w.bad || '');
     const other = el('input', { type: 'text', id: 'other-' + i, maxLength: 60, placeholder: 'Name of the room', 'aria-label': 'Name of the new room', hidden: w.room != '+', value: w.other || '', oninput: e => put({ other: e.target.value }) });
-    const state = u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.newer ? el('button', { className: 'soft go', onclick: () => renew(d) }, 'Update') : el('small', {}, d.is.update.can ? 'Up to date' : d.is.update.app ? 'Updated as an app' : 'Needs one update over USB first');
+    const state = u ? el('small', { className: u.bad ? 'bad' : '' }, u.said) : d.newer ? el('button', { className: 'soft go', onclick: () => renew(d) }, 'Update') : el('small', {}, d.is.update.can ? d.is.update.system ? 'Igor is up to date' : 'Up to date' : d.is.update.app ? 'Updated as an app' : 'Needs one update over USB first');
     const fact = (n, v) => v ? el('div', {}, el('dt', {}, n), el('dd', {}, v)) : null;
     return el('section', { className: 'card unit', 'aria-label': nameOf(d) },
       el('header', {}, el('div', {}, el('h2', {}, nameOf(d)), el('small', {}, [d.room, d.is.model].filter(Boolean).join(' · '))), state,
@@ -376,7 +379,9 @@ function about(sel) {
           if (r && r.ok) { delete draft[i]; said = 'Saved.'; await load(); find() } else { n.bad = r ? await r.text() : 'The panel does not answer.'; draw() }
         } }, el('label', {}, el('span', {}, 'Name'), el('input', { type: 'text', id: 'name-' + i, maxLength: 60, required: true, value: w.name, oninput: e => put({ name: e.target.value }) })),
           el('label', {}, el('span', {}, 'Room'), el('select', { id: 'in-' + i, onchange: e => { put({ room: e.target.value }); if (e.target.value == '+') other.focus() } }, el('option', { value: '' }, 'No room'), ...rooms.map(r => el('option', { value: r.id, selected: r.id == w.room }, r.name)), el('option', { value: '+', selected: w.room == '+' }, 'New room…')), other), save, bad),
-        el('dl', {}, fact('Device', d.is.model), fact('Version', d.is.version), fact('Address', (d.address || '').replace(d.is.update.app ? '' : /:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
+        el('dl', {}, fact('Device', d.is.model), fact(d.is.update.app ? 'Igor app' : 'Igor software', d.is.version), fact('System software', sysOf(d)), fact('Address', (d.address || '').replace(d.is.update.app ? '' : /:\d+$/, '')), fact('Sound', d.is.late ? 'Came too late ' + plural(d.is.late, 'time') + ' since it started' : ''), fact('Home Assistant', d.is.up ? 'Connected' : 'Not connected'), fact('Photos, calendars and weather', d.is.through ? 'Through this app' : d.is.signed ? 'Signed in by hand' : d.is.screen ? 'Not yet' : '')),
+        sysOf(d) ? el('small', { className: 'dim' }, 'Igor is what you see and talk to. The system software starts the device and runs Igor. They are updated separately, so their versions can differ.') : null,
+        d.behind ? el('p', { className: 'behind' }, 'There is newer system software, ' + d.behind + ', but this app cannot send it to this device yet. Updating Igor does not bring it.') : null,
         el('div', { className: 'line' }, el('button', { className: 'soft', title: 'Lights it up for a moment, so you see which one it is', onclick: async e => { e.target.disabled = true; await post('api/find/' + encodeURIComponent(i)); await wait(4e3); e.target.disabled = false } }, 'Show which one it is')),
         keyed(d),
         d.is.update.can ? el('details', {}, el('summary', {}, 'Install a file you built'), el('div', {}, el('small', {}, 'For those who build Igor themselves: a file that ends in .igor. The device checks it before it starts it, and goes back by itself if it does not run.'), el('input', { type: 'file', accept: '.igor', 'aria-label': 'System file', onchange: e => { const f = e.target.files[0]; if (f) system(d, f) } }))) : null) : null);
@@ -477,11 +482,11 @@ async function system(d, f) { await bring(d, () => fetch('api/system/' + encodeU
 // It answers whether there is another part to come.
 async function bring(d, send, ours) {
   const tell = (t, bad) => { ups[d.id] = { said: t, bad }; draw() }, was = d.is.version, sys = d.is.update.system; let steady = 0;
-  const well = async v => { delete ups[d.id]; said = nameOf(d) + ' is up to date, with version ' + v + '.'; await load(); return false };
+  const well = async v => { delete ups[d.id]; said = nameOf(d) + ' now has Igor ' + v + (sysOf(d) ? ' and system software ' + sysOf(d) : '') + '.'; await load(); return false };
   tell('Sending the update…'); let r; try { r = await send() } catch { r = null }
   if (!r || !r.ok) { tell(r ? 'Not updated: ' + (await r.text()).trim() : 'The panel does not answer.', true); return false }
   const got = ours ? await r.json() : null;
-  tell('Starting the update…');
+  tell(got?.kind == 'system' ? 'Installing system software ' + got.version + '. The device restarts…' : 'Starting the update…');
   for (let i = 0; i < 100; i++) {
     await wait(3e3); let j = null; try { const q = await fetch('api/device/' + encodeURIComponent(d.id)); if (q.ok) j = await q.json() } catch { }
     if (!j) { steady = 0; continue }
@@ -492,7 +497,7 @@ async function bring(d, send, ours) {
     // another part goes there, they get the time to go back.
     if (there && (s.startsWith('done') || !s && got?.kind != 'program' && (!got || j.is.update.system != sys) && ++steady >= (j.newer && ours ? 90 : 10))) {
       if (ours && j.newer) { d.is.version = j.is.version; d.is.update.system = j.is.update.system; return true }
-      return well(j.is.version);
+      d.is.update.system = j.is.update.system; return well(j.is.version);
     }
     if (there) tell('Started, checking that it stays up…');
   }
@@ -611,7 +616,7 @@ function compare() {
 function draw() {
   tip(null); lives = []; const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
   for (const m of all) if (m.see && !groups.some(g => g.id == m.def.leaf)) groups.push({ id: m.def.leaf, name: m.def.page });
-  for (const id of ['sensors', 'about', ...(sel.some(d => d.is.wifi) ? ['wifi'] : [])]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name: book_.find(p => p.id == id)?.name || id });
+  for (const id of ['sensors', 'about', ...(sel.some(d => d.is.wifi || d.behind) ? ['wifi'] : [])]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name: book_.find(p => p.id == id)?.name || id });
   groups.sort((a, b) => pages.indexOf(a.id) - pages.indexOf(b.id));
   if (!groups.some(g => g.id == tab)) tab = groups[0]?.id || '';
   const quest = $('seek').value.trim();

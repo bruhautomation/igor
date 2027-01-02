@@ -246,7 +246,7 @@ working. This comes after the first devices work.
 An update is one of two kinds, so that a change to the program doesn't mean rebuilding every device:
 
 - **Program:** Igor itself, one per processor type. The Home Assistant app carries it and brings it to the devices,
-  so app and devices have one version. It takes seconds, without a restart of the device.
+  so the app and the program have one version. It takes seconds, without a restart of the device.
 - **System:** everything around it for one device: base system, kernel, firmware. It changes rarely. Images
   to install come with each release on GitHub. The app can carry them too, for the devices named in `homeassistant/systems.txt`. What belongs to the maker or to one unit, such as Amazon's kernel and a speaker's
   tuning, is never in them: the installer takes it from the unit itself, and there it stays.
@@ -257,8 +257,15 @@ that is the bootloader's, which stays as it is. A maker's kernel may have a show
 for it out of the device tree (`igorstart bootimage -without`). A new start-up system is put in by the one before it, so the new one looks
 again when it is accepted (`igorstart without`): one update is enough, and the show is gone from the start after that.
 
-Nobody has to know the difference. A device shows one version, the program's, and one button brings what it needs: the system first when that is
-newer, then the program. An update is offered only when a part called Devices in the changelog is newer than the device.
+People see both. The device's **About** page and the app show **Igor software** and **System software**, each with its version, because a current
+program on an old system lacks what needs the newer one. A microcontroller has both in one piece of firmware, and the Android and iOS apps run on the
+device's own system: those show one version.
+
+One button still brings what a device needs: the system first when the app has a newer one, then the program. The changelog decides what counts
+as newer. A device is offered a program only when a version with a part **Igor software** is newer than what it has. When a version with a part **System
+software** is newer than its system and the app has none to bring, the app says so.
+
+All pieces of a release share one version number, so that two numbers can be compared. A piece that did not change gets no part in the changelog.
 
 Rules:
 

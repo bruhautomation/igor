@@ -40,7 +40,7 @@ func TestAppMayReadTheNews(t *testing.T) {
 	}
 }
 
-// Each line of the news belongs to the app or the devices, and the newest is this version.
+// Each line of the news belongs to one of the pieces there are, and the newest is this version.
 func TestNewsAreSorted(t *testing.T) {
 	b, err := os.ReadFile(newsFile)
 	if err != nil {
@@ -58,6 +58,10 @@ func TestNewsAreSorted(t *testing.T) {
 	if m := regexp.MustCompile(`(?m)^## (.+?)\r?$`).FindStringSubmatch(string(b)); m == nil || m[1] != now || !strings.Contains(string(config), `version: "`+now+`"`) {
 		t.Errorf("VERSION is %s, the news begin with %v, or the app has another version", now, m)
 	}
+	page, err := os.ReadFile("news.js") // which has a button for each
+	if err != nil {
+		t.Fatal(err)
+	}
 	in, part := "", ""
 	for i, l := range strings.Split(string(b), "\n") {
 		l = strings.TrimRight(l, "\r")
@@ -65,7 +69,7 @@ func TestNewsAreSorted(t *testing.T) {
 		case strings.HasPrefix(l, "## "):
 			in, part = l, ""
 		case strings.HasPrefix(l, "### "):
-			if part = l[4:]; part != "App" && part != "Devices" {
+			if part = l[4:]; !strings.Contains(string(page), "'"+part+"'") {
 				t.Errorf("line %d: %s is no part", i+1, part)
 			}
 		case in != "" && l != "" && part == "":

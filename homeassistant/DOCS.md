@@ -83,7 +83,7 @@ remembers it. Choose one device, several, or all of them. Everything you change 
 
 The preview shows screensavers, clocks, night and the light ring as they will look. Select it for full size.
 
-**About** has each device's name and room, which change in Home Assistant too, its version, and updates.
+**About** has each device's name and room, which change in Home Assistant too, its versions, and updates.
 
 ## Home screen
 
@@ -251,11 +251,24 @@ battery at about 80% instead. The device's own safety limits always hold, whatev
 
 ## Updates
 
-Each device has one version. When something is new for it, the list says so: select **Update** or **Update all**, or use Home Assistant's update page.
-That brings everything the device needs. Most updates take seconds; one of the system under Igor restarts the device. A device tries what is new, and goes back to
+Igor comes in separate pieces:
+
+- **Home Assistant app**: this app. It looks after the devices and brings them updates.
+- **Igor software**: what you see and talk to on a device. It is the same program for every device with the same kind of processor.
+- **System software**: what starts the device, joins the Wi-Fi and runs Igor. It is made for one kind of device and changes seldom.
+- **Android app** and **iPad and iPhone app**: Igor as an app, on a device that keeps its own system. They update as apps.
+
+A release gives all its pieces one number. A device keeps the system it has until a newer one is installed, so it can have Igor 0.9.19 on system software 0.9.11, for
+example. **About** shows both. A Voice Preview Edition has only one version, because there the two are one piece.
+
+When something is new for it, the list says so: select **Update** or **Update all**, or use Home Assistant's update page.
+That brings everything the device needs. Most updates take seconds; one of the system software restarts the device. A device tries what is new, and goes back to
 what it had by itself when that does not start properly. After an app version that changed nothing on the devices, there is nothing to update.
 
-**The version beside the name** at the top of the page opens **What's new**: the version of the app and of every device, and what changed.
+This app does not have new system software for every kind of device. When there is newer system software that it cannot bring, **About** says so. Igor still works
+and updates, but what needs the newer system is missing, such as choosing another Wi-Fi network.
+
+**The version beside the name** at the top of the page opens **What's new**: the versions of the app and of every device, and what changed in each piece.
 
 The Vizio remote gets a new system only from who built it, because the maker's own files are in it. Who builds Igor themselves signs one and
 sends it with **Install a file you built**, under **About**.
