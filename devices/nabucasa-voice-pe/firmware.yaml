@@ -81,17 +81,6 @@ api:
       then:
         - lambda: id(brain).hang_up();
 
-esp32_ble:                           # Home Assistant hears sensors near it; igor turns it on, as the setting says
-  enable_on_boot: false
-  use_psram: true
-
-esp32_ble_tracker:
-  scan_parameters: { active: false } # Home Assistant asks for more when it wants more
-
-bluetooth_proxy:
-  active: true
-  connection_slots: 3
-
 time:
   - platform: homeassistant
     id: hours
@@ -180,7 +169,7 @@ sendspin:
   id: together
   task_stack_in_psram: true
 
-media_source:                        # stacks outside the chip's own memory where they can be: Bluetooth leaves little of it
+media_source:                        # stacks outside the chip's own memory where they can be: there is little of it
   - { platform: audio_http, id: reply_source, buffer_size: 250000, task_stack_in_psram: true }
   - { platform: audio_http, id: music_source, buffer_size: 500000, task_stack_in_psram: true }
   - platform: sendspin

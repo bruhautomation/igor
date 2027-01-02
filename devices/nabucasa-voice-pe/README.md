@@ -23,7 +23,7 @@ plugged in"*, or run `python install.py`. [The guide](install.md) also says how 
 | Updates over Wi-Fi | Yes | Tested from 0.5.0 to 0.9.0 |
 | Setup over your phone | Not tested | It opens a network of its own after three minutes without one |
 | Factory reset | Not tested | Hold the middle button for 15 seconds |
-| Bluetooth for Home Assistant | Yes | Sensors and other devices nearby. No music from a phone. It turns itself off when it leaves too little memory to speak |
+| Bluetooth for Home Assistant | No | It took the memory a spoken answer needs. A small ESP32 board of its own can be a Bluetooth proxy instead |
 
 One runs Igor, since December 2026.
 

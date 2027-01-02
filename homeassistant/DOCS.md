@@ -228,7 +228,7 @@ by** on the **Volume** page, or turn the player off there.
 
 A device with Bluetooth is a **Bluetooth proxy** for Home Assistant: thermometers, plant sensors, locks and the like that are near
 it show up in Home Assistant under **Settings > Devices & services**. There is nothing to set up. To stop it, turn off **Bluetooth for
-Home Assistant** on the **Bluetooth** page.
+Home Assistant** on the **Bluetooth** page. The Voice Preview Edition is not one: it needs its memory for speaking.
 
 **To play music from a phone**, turn on **Let a phone pair** on the same page, then choose the device in the phone's Bluetooth settings.
 The phone's volume buttons work here. New phones find the device only while the switch is on, for three minutes at most. **Forget all
