@@ -22,11 +22,17 @@ func init() { // they lead back to the pages, which draw them
 // style is the one that is chosen. Those with a forecast need one.
 func (s *Shell) style() string {
 	k := s.Set.Str("home.style")
-	if _, ok := styles[k]; !ok || k == "weather" && s.wet() == nil {
+	if _, ok := styles[k]; !ok {
 		return "clock"
 	}
+	if plans(k) && !s.Set.Is("home.calendar") { // what is left of it without the calendar
+		k = "weather"
+	}
 	if k == "all" && len(s.forecastDays(1)) == 0 {
-		return "events"
+		k = "events"
+	}
+	if k == "weather" && s.wet() == nil {
+		k = "clock"
 	}
 	return k
 }
@@ -60,7 +66,10 @@ func (s *Shell) low(events bool) ([]part, float32) {
 func (s *Shell) stack(x, y, w, h float32, weather bool) []part {
 	u := s.u
 	face, high := s.face()
-	more := 66 * u
+	more, date := float32(0), s.Set.Is("home.date")
+	if date {
+		more = 66 * u
+	}
 	if weather = weather && s.wet() != nil; weather {
 		more += 66 * u
 	}
@@ -70,9 +79,13 @@ func (s *Shell) stack(x, y, w, h float32, weather bool) []part {
 	}
 	cx, top := x+w/2, y+(h-size*high-more)/2
 	at := top + size*high + 50*u
-	out := []part{s.timed(face, cx, top+size*high/2, size), s.dated(cx, at, w)}
+	out := []part{s.timed(face, cx, top+size*high/2, size)}
+	if date {
+		out = append(out, s.dated(cx, at, w))
+		at += 66 * u
+	}
 	if weather {
-		if p, ok := s.sky(cx, at+66*u, w); ok {
+		if p, ok := s.sky(cx, at, w); ok {
 			out = append(out, p)
 		}
 	}
@@ -305,9 +318,19 @@ func (s *Shell) bigClock() []part {
 	u, w := s.u, float32(s.w)
 	out, foot := s.low(true)
 	face, high := s.face()
+	date := s.Set.Is("home.date")
+	if !date {
+		foot += 66 * u
+	}
+	dated := func(ps []part, y float32) []part {
+		if !date {
+			return ps
+		}
+		return append(ps, s.dated(w/2, y, w-88*u))
+	}
 	if y := foot - 34*u; s.wide() || face == "dial" || face == "words" || y < 800*u {
 		size := min((w-80*u)/1.04, (y-140*u)/high)
-		return append(out, s.timed(face, w/2, 34*u+(y-90*u)/2, size), s.dated(w/2, y-30*u, w-88*u))
+		return dated(append(out, s.timed(face, w/2, 34*u+(y-90*u)/2, size)), y-30*u)
 	}
 	// upright, the hours stand over the minutes
 	now, half := s.clockText()
@@ -323,7 +346,7 @@ func (s *Shell) bigClock() []part {
 			}
 		}}
 	}
-	return append(out, draw("clock", h, mid-sz*.42, k.text), draw("minutes", m, mid+sz*.42, k.text.At(.62)), s.dated(w/2, foot-40*u, w-88*u))
+	return dated(append(out, draw("clock", h, mid-sz*.42, k.text), draw("minutes", m, mid+sz*.42, k.text.At(.62))), foot-40*u)
 }
 
 // cornerClock leaves most of the screen alone: the time is below on the left, the weather above it, and
@@ -370,12 +393,15 @@ func (s *Shell) cornerClock() []part {
 	top := cy - size*high/2
 	date := s.time().Format("Monday, January 2")
 	dw := paint.Width(plain, 34*u, date)
-	out = append(out, clock, part{id: "date", r: s.box(x-24*u, top-70*u, dw+48*u, 60*u), key: date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
-		if s.isLit("date") {
-			c.Round(x-24*u, top-69*u, dw+48*u, 58*u, 29*u, s.press_(k.card, "date"))
-		}
-		c.Text(plain, 34*u, date, x+2*u, top-40*u, 0, k.dim)
-	}})
+	out = append(out, clock)
+	if s.Set.Is("home.date") {
+		out = append(out, part{id: "date", r: s.box(x-24*u, top-70*u, dw+48*u, 60*u), key: date + s.lit("date"), tap: func() { s.Show("calendar") }, draw: func(c *paint.Canvas) {
+			if s.isLit("date") {
+				c.Round(x-24*u, top-69*u, dw+48*u, 58*u, 29*u, s.press_(k.card, "date"))
+			}
+			c.Text(plain, 34*u, date, x+2*u, top-40*u, 0, k.dim)
+		}})
+	}
 	if wt := s.wet(); wt != nil {
 		icon, name := sky(wt.Sky)
 		temp := degrees(wt.Temp)
@@ -388,7 +414,7 @@ func (s *Shell) cornerClock() []part {
 			c.Text(plain, 28*u, name, x+98*u+tw+20*u, 104*u, 0, k.dim)
 		}})
 	}
-	if !s.Set.Is("calendar.home") || s.Agenda == nil {
+	if s.Agenda == nil {
 		return out
 	}
 	// what is next goes on the free side, its end level with the time's
@@ -398,7 +424,7 @@ func (s *Shell) cornerClock() []part {
 		ex, ew, end = x, w-2*x, top-110*u
 		most = min(4, int((end-190*u)/(84*u)))
 	}
-	l := s.next(most)
+	l := s.coming(most)
 	for i, e := range l {
 		y := end - 84*u*float32(len(l)-i)
 		id := fmt.Sprint("event", i)
@@ -424,6 +450,10 @@ func (s *Shell) top() ([]part, float32) {
 	day, date := t.Format("Monday"), t.Format("January 2")
 	dx := x + tw + hw + 30*u
 	dw := max(paint.Width(bold, 28*u, day), paint.Width(plain, 24*u, date))
+	dated := s.Set.Is("home.date")
+	if !dated {
+		dw = 0
+	}
 	out := []part{{id: "clock", r: s.box(x-10*u, mid-44*u, tw+hw+20*u, 88*u), key: now + half, draw: func(c *paint.Canvas) {
 		c.Digits(plain, 72*u, now, x, mid, 0, k.text)
 		c.Text(plain, 22*u, half, x+tw+8*u, mid-17*u, 0, k.accent)
@@ -434,6 +464,9 @@ func (s *Shell) top() ([]part, float32) {
 		c.Text(bold, 28*u, day, dx, mid-17*u, 0, k.text)
 		c.Text(plain, 24*u, date, dx, mid+18*u, 0, k.dim)
 	}}}
+	if !dated {
+		out = out[:1]
+	}
 	wt := s.wet()
 	if wt == nil {
 		return out, 124 * u
@@ -494,6 +527,27 @@ func (s *Shell) dayPlan() []part {
 		s.agenda("later", today.AddDate(0, 0, 1), lx, ly, lw, lh, 27*u, false, false))
 }
 
+// overWeek is the weather of each day, over the week in this box, or at its right side on an upright screen.
+func (s *Shell) overWeek(c *paint.Canvas, days []ha.Day, x, y, w, h float32) {
+	k, u, today := s.look, s.u, midnight(s.time())
+	for _, d := range days {
+		i := int(math.Round(midnight(d.At.In(s.Zone)).Sub(today).Hours() / 24))
+		if i < 0 || i > 6 {
+			continue
+		}
+		ic, _ := sky(d.Sky)
+		if s.wide() {
+			cx := x + w/7*(float32(i)+.5)
+			c.Icon(ic, cx-24*u, y-25*u, 32*u, k.accent)
+			c.Text(plain, 23*u, degrees(d.High), cx+2*u, y-25*u, 0, k.text)
+		} else {
+			cy := y + h/7*(float32(i)+.5)
+			c.Icon(ic, x+w+50*u, cy-16*u, 38*u, k.accent)
+			c.Text(plain, 23*u, degrees(d.High), x+w+50*u, cy+22*u, .5, k.text)
+		}
+	}
+}
+
 // weekPlan is the seven days from today on, with their weather.
 func (s *Shell) weekPlan() []part {
 	k, u, w := s.look, s.u, float32(s.w)
@@ -521,22 +575,7 @@ func (s *Shell) weekPlan() []part {
 			if s.isLit("days") {
 				c.Round(float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), 20*u, s.press_(k.card, "days"))
 			}
-			for _, d := range days {
-				i := int(math.Round(midnight(d.At.In(s.Zone)).Sub(today).Hours() / 24))
-				if i < 0 || i > 6 {
-					continue
-				}
-				ic, _ := sky(d.Sky)
-				if s.wide() {
-					cx := x + gw/7*(float32(i)+.5)
-					c.Icon(ic, cx-24*u, y-25*u, 32*u, k.accent)
-					c.Text(plain, 23*u, degrees(d.High), cx+2*u, y-25*u, 0, k.text)
-				} else {
-					cy := y + h/7*(float32(i)+.5)
-					c.Icon(ic, x+gw+50*u, cy-16*u, 38*u, k.accent)
-					c.Text(plain, 23*u, degrees(d.High), x+gw+50*u, cy+22*u, .5, k.text)
-				}
-			}
+			s.overWeek(c, days, x, y, gw, h)
 		}})
 	}
 	for i := range 7 { // a day opens as a list

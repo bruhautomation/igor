@@ -5,7 +5,7 @@
 // Other words somebody may look for, by the beginning of a setting's key or by the page.
 const ALSO = {
   'saver.': 'idle standby slideshow', 'photos.': 'pictures images slideshow album', 'near.': 'proximity presence distance hand approach', 'bright.': 'dim dimming lux backlight', 'look.turn': 'orientation rotate portrait landscape upside down',
-  'look.': 'theme style dark mode light mode', 'night.': 'dark dim bedtime sleep evening', 'clock.24': 'am pm military time', 'clock.': 'time watch', 'weather.': 'forecast temperature', 'calendar.': 'agenda events appointments schedule planner week month', 'home.style': 'landing page layout view agenda dashboard front', 'home.': 'start return idle', 'calendar.home': 'landing page upcoming',
+  'look.': 'theme style dark mode light mode', 'night.': 'dark dim bedtime sleep evening', 'clock.24': 'am pm military time', 'clock.': 'time watch', 'weather.': 'forecast temperature', 'calendar.': 'agenda events appointments schedule planner week month', 'home.style': 'landing page layout view agenda dashboard front', 'home.': 'start return idle', 'home.calendar': 'landing page upcoming',
   'cast.': 'dashboard panel', 'touch.step': 'how sliders move precise precision fine sideways range increment steps percent snap volume brightness fader dial', 'gesture.': 'touch finger tap swipe slide press screensaver wake', 'button.': 'key press hardware', 'motion.': 'pick up lift tilt accelerometer', 'lights.': 'led ring', 'voice.mute': 'mute privacy', 'voice.': 'assistant speech listen wakeword', 'house.agent': 'assistant pipeline',
   'intercom.': 'call announce broadcast talk rooms', 'battery.': 'charging power', 'camera.': 'video picture privacy', 'sound.level': 'loudness louder quieter speaker', 'sound.tap': 'click key keyboard button press', 'sound.let': 'click key keyboard button release', 'sound.heard': 'beep chime chirp wake listening', 'sound.done': 'beep chime chirp', 'sound.sorry': 'error beep', 'sound.timer': 'alarm ringtone', 'sound.call': 'ringtone', 'sound.': 'audio speaker noise beep chime tone upload own custom', 'music.': 'audio speaker sync multiroom',
 };
@@ -49,8 +49,10 @@ function found(q, all, sel, groups) {
   for (const g of groups) if (fit(l, [g.name, PAGES[g.id], lines[g.id], (book_.find(p => p.id == g.id)?.parts || []).map(x => x.name).join(' ')])) lead('Page', g.name, () => { tab = g.id; draw() });
   // A device is chosen alone, but what waits to be applied to others is not lost for it.
   for (const d of devs) if (d.is && fit(l, [nameOf(d), d.room, d.is.model])) lead('Device', nameOf(d), () => { atHouse = false; on = new Set([d.id, ...Object.keys(fresh)]); draw() });
-  for (const p of book?.panels || []) if (fit(l, [p.name, 'Panels', p.doc?.room, (p.doc?.pages || []).map(x => x.name).join(' ')])) lead('Panel', p.name, () => { turn('panels'); edit(p) });
-  if (fit(l, ['Panels', 'dashboard room pages editor layout'])) lead('Go to', 'Panels', () => turn('panels'));
+  for (const p of book?.panels || []) if (fit(l, [p.name, 'Panels', p.doc?.room, (p.doc?.pages || []).map(x => x.name).join(' ')])) lead('Panel', p.name, () => { libTab = 'panel'; turn('panels'); edit(p) });
+  if (fit(l, ['Panels', 'dashboard room pages editor layout'])) lead('Go to', 'Panels', () => { libTab = 'panel'; turn('panels') });
+  for (const [v, n] of SHELVES) if (v != 'panel' && fit(l, [n, 'Library', 'gallery browse faces clocks themes looks'])) lead('Library', n, () => { libTab = v; turn('panels') });
+  for (const [v] of SHELVES) if (v != 'panel' && lib) for (const x of things_(v)) if (fit(l, [x.name, 'Library'])) lead(SHELVES.find(s => s[0] == v)[1], x.name, () => { libTab = v; turn('panels'); detail(x) });
   for (const w of lex?.words || []) if (fit(l, [w.phrase, 'Wake words'])) lead('Wake word', w.phrase, () => turn('words'));
   if (fit(l, ['Wake words', 'train record phrase wakeword'])) lead('Go to', 'Wake words', () => turn('words'));
   if (fit(l, ['Compare devices', 'difference align copy match same'])) if (devs.filter(d => d.is).length > 1) lead('Go to', 'Compare devices', () => { draw(); compare() });

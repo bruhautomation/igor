@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "Clock and weather",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "weather",
+    "weather.on": true
+  }
+}

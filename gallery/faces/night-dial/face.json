@@ -1,0 +1,14 @@
+{
+  "igor": 1,
+  "name": "Dial on black",
+  "use": ["screensaver"],
+  "background": {"color": "#020304"},
+  "parts": [
+    {"kind": "clock", "at": [332, 64, 616, 592], "style": "dial"},
+    {"kind": "text", "at": [260, 723, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [92, 280, 616, 592], "style": "dial"},
+    {"kind": "text", "at": [20, 1203, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ]
+}

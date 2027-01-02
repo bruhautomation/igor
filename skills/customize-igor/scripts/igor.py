@@ -13,7 +13,8 @@ On a device (its address is in Home Assistant, on the device's page):
   igor.py screen [-o file.png]              what the screen shows right now
 
 In the gallery:
-  igor.py new face|theme|sounds|panel <id> [--from <id>]   a folder to begin with, out of one that is there
+  igor.py new face|theme|sounds|panel <id> [--from <id>]   a folder to begin with, out of one that is there. --from own-<id>
+                                            takes one that is on the device, and --from now what its home screen shows
   igor.py check [folder...]                 what is wrong; without a folder, all of the gallery
   igor.py index [--check]                   writes the pages of the gallery anew
   igor.py share <folder>                    shows all that would be public, and how to send it. It sends nothing
@@ -181,7 +182,16 @@ def shown(p):
         return str(p)
 
 
+def comes(p):
+    """What the folder of something says that comes with Igor: the settings that choose it. None for anything else."""
+    return read(p / 'builtin.json') if (p / 'builtin.json').is_file() else None
+
+
 def kind_of(p):
+    if (p / 'builtin.json').is_file():
+        for k, (d, _) in KINDS.items():
+            if p.parent.name == d:
+                return k
     for k, (_, f) in KINDS.items():
         if (p / f).is_file():
             return k
@@ -219,13 +229,18 @@ def put(a, use=False):
     k = kind_of(p)
     if k == 'panel':
         print(f'''A panel belongs to Igor Hub, and not to one device.
-Open Igor > Panels, select a panel or make a new one, open "Edit as text", and put in all of
+Open Igor Hub > Library > Panels, select a panel or make a new one, open "Edit as text", and put in all of
   {p / 'panel.yaml'}
 with the names of things changed to your own. The app shows it before it is saved, and can undo it.''')
         return
     d = Device(a.device)
     want = {}
-    if k == 'sounds':
+    if comes(p):  # every device has it already
+        want = dict(comes(p)['set'])
+        if 'saver.kind' in want:
+            want['saver.on'] = True
+        print(f'{comes(p)["name"]} comes with Igor: it is on the device already.')
+    elif k == 'sounds':
         have = d.state().get('sounds')
         if have is None:
             raise Stop('This device makes no sounds of your own.')
@@ -291,6 +306,8 @@ def remove(a):
 
 def picture(a):
     p = folder(a.folder)
+    if comes(p):
+        a.here = True
     k, out = kind_of(p), Path(a.out) if a.out else p / 'screenshot.png'
     w, h = map(int, re.fullmatch(r'(\d+)x(\d+)', a.size or '1280x800').groups()) if re.fullmatch(r'(\d+x\d+)?', a.size or '') else sys.exit('The size is written like 1280x800')
     signed = bool(a.device or kept()['last'])
@@ -407,9 +424,10 @@ def problems(p):
         out.append(f'it is {total / (1 << 20):.1f} MB: there can be {MOST >> 20}')
     if k != 'panel' and about:
         try:
-            name = read(p / KINDS[k][1]).get('name')
-            if name != about.get('name'):
-                out.append(f'it is called "{name}" in {KINDS[k][1]} and "{about.get("name")}" in about.json')
+            for f in [f for f in (KINDS[k][1], 'builtin.json') if (p / f).is_file()]:
+                name = read(p / f).get('name')
+                if name != about.get('name'):
+                    out.append(f'it is called "{name}" in {f} and "{about.get("name")}" in about.json')
         except Stop as e:
             out.append(str(e))
     return out
@@ -418,6 +436,34 @@ def problems(p):
 def items(k):
     d = GALLERY / KINDS[k][0]
     return sorted((p for p in d.iterdir() if p.is_dir()), key=lambda p: p.name) if d.is_dir() else []
+
+
+def use_of(p):
+    return next((u for f in ('builtin.json', 'face.json') if (p / f).is_file() for u in [read(p / f).get('use')] if u), [])
+
+
+def listing():
+    """The whole gallery in one file, for Igor Hub: what there is, and the sum of each file it may fetch."""
+    all_ = []
+    for k, (_, f) in KINDS.items():
+        for p in items(k):
+            b, s = read(p / 'about.json'), shot_of(p)
+            x = {'kind': k, 'id': p.name, 'name': b['name'], 'by': b['by'], 'about': b['about'], 'license': b['license']}
+            if k == 'face':
+                x['use'] = use_of(p)
+            if comes(p):
+                x['set'] = comes(p)['set']
+            elif k == 'sounds':
+                x['sounds'] = read(p / f)['sounds']
+            if s:
+                x['shot'] = s.name
+            x['files'] = {}
+            for q in sorted(p.iterdir()):
+                if q.is_file() and q.suffix.lower() not in ('.md', '.txt') and q.name not in ('about.json', 'builtin.json'):
+                    c = q.read_bytes()
+                    x['files'][q.name] = {'sum': hashlib.sha256(c).hexdigest(), 'size': len(c)}
+            all_.append(x)
+    return json.dumps({'igor': 1, 'items': all_}, indent=1, ensure_ascii=False) + '\n'
 
 
 def check(a):
@@ -451,9 +497,15 @@ def prompt(p, k):
 
 
 def grid(k, up):
+    """What people made, and what comes with Igor."""
+    made, has = [p for p in items(k) if not comes(p)], [p for p in items(k) if comes(p)]
+    return rows(made, up) + ('\n**Comes with Igor.** Every device has these already. Ask for a copy, and change that.\n\n' + rows(has, up) if has else '')
+
+
+def rows(all_, up):
     """Every item with its picture, two in a row."""
     cells = []
-    for p in items(k):
+    for p in all_:
         b, s, at = read(p / 'about.json'), shot_of(p), f'{up}{p.name}/'
         cells.append(f'[<img src="{at}{s.name if s else ""}" width="400" alt="{cell(b["name"])}">]({at})<br>**[{cell(b["name"])}]({at})** by {cell(b["by"])}<br>{cell(b["about"])}')
     if not cells:
@@ -466,7 +518,8 @@ def pages():
     out = {}
     top = MADE + '''# Gallery
 
-Faces, themes, sounds and panels for Igor. Look around, and ask your AI agent to put one on your device:
+Faces, themes, sounds and panels for Igor: what comes with it, and what people made. All of it is also in Igor Hub, under **Library**, where you
+see each on your own screen before you use it. Or ask your AI agent to put one on your device:
 
 > Put the Igor face gallery/faces/rings from https://github.com/bruhautomation/igor on my device.
 
@@ -485,16 +538,24 @@ your device only has to be in the same network. [How it is done](../skills/custo
             b, s = read(p / 'about.json'), shot_of(p)
             t = MADE + f'# {b["name"]}\n\n{b["about"]}\n\n' + (f'<img src="{s.name}" width="800" alt="{cell(b["name"])}">\n\n' if s else '')
             if k == 'face':
-                use = read(p / f).get('use', [])
-                t += 'For the ' + ' and the '.join({'home': 'home screen', 'screensaver': 'screensaver'}.get(u, u) for u in use) + '.' + (' It has a layout of its own for an upright screen.' if read(p / f).get('tall') else '') + '\n\n'
-            t += f'Tell your AI agent:\n\n> {prompt(p, k)}\n\n'
-            if k == 'panel':
-                t += f'Or by hand: copy [{f}]({f}) into **Igor › Panels › Edit as text** in Home Assistant, and change the names of things to your own.\n\n'
+                use = use_of(p)
+                t += 'For the ' + ' and the '.join({'home': 'home screen', 'screensaver': 'screensaver'}.get(u, u) for u in use) + '.' + (' It has a layout of its own for an upright screen.' if (p / f).is_file() and read(p / f).get('tall') else '') + '\n\n'
+            if comes(p):
+                t += 'It comes with Igor, so it is on your device already. Choose it in **Igor Hub › Library**' + (', or on the device under **Settings**' if k != 'theme' else '') + '.\n\n'
+                if (p / f).is_file():
+                    t += f'To change it, make a copy: *Make my own copy* in Igor Hub, or tell your AI agent:\n\n> Make a copy of the Igor {TITLES[k][2]} gallery/{d}/{p.name} from https://github.com/bruhautomation/igor for my device, and ...\n\n'
+            else:
+                t += f'In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:\n\n> {prompt(p, k)}\n\n'
+            if comes(p):
+                pass
+            elif k == 'panel':
+                t += f'Or by hand: copy [{f}]({f}) into **Igor Hub › Library › Panels › New panel**, as a layout you paste, and change the names of things to your own.\n\n'
             else:
                 t += f'Or by hand, in the folder of this repository:\n\n```\npython skills/customize-igor/scripts/igor.py login <address of the device>\npython skills/customize-igor/scripts/igor.py use {p.name}\n```\n\n'
             t += f'By {b["by"]}. License: {b["license"]}.' + ''.join(f' {n}: {c}.' for n, c in (b.get('credits') or {}).items()) + f' [All {title.lower()}](../README.md)\n'
             out[p / 'README.md'] = t
     out[GALLERY / 'README.md'] = top.rstrip() + '\n'
+    out[GALLERY / 'index.json'] = listing()
     return out
 
 
@@ -518,10 +579,14 @@ def new(a):
         raise Stop('An id is small letters, numbers and dashes, up to 36.')
     if to.exists():
         raise Stop(f'{shown(to)} is there already.')
+    if a.of and (a.of == 'now' or a.of.startswith('own-')):
+        return taken(a, to)
     of = GALLERY / d / (a.of or {'face': 'rings', 'theme': 'deep-sea', 'sounds': 'glass-bells', 'panel': 'movie-night'}[a.kind])
     if not of.is_dir():
         raise Stop(f'There is no {shown(of)}.')
-    shutil.copytree(of, to, ignore=shutil.ignore_patterns('README.md', *SHOTS))
+    if not (of / f).is_file():
+        raise Stop(f'{shown(of)} is a part of Igor itself: there is no {f} to begin with.')
+    shutil.copytree(of, to, ignore=shutil.ignore_patterns('README.md', 'builtin.json', *SHOTS))
     name = a.id.replace('-', ' ').capitalize()
     b = read(to / 'about.json')
     b.update(name=name, by='', about='')
@@ -530,6 +595,33 @@ def new(a):
         t = (to / f).read_text(encoding='utf-8')
         (to / f).write_text(re.sub(r'("name": )"[^"]*"', lambda m: m[1] + json.dumps(name), t, count=1), encoding='utf-8')
     print(f'{shown(to)}, made from {of.name}. Change {f}, then look: igor.py picture {a.id}')
+
+
+def taken(a, to):
+    """One that is on the device, as a folder."""
+    d, of = Device(a.device), a.of
+    if of == 'now':
+        key = {'face': 'home.style', 'theme': 'look.theme'}.get(a.kind)
+        if not key:
+            raise Stop('--from now is for a face or a theme.')
+        set_ = {k: v['value'] for k, v in d.state()['settings'].items()}
+        of = set_.get(key, '')
+        if not of.startswith('own-'):  # it comes with Igor: the folder of the gallery has the same
+            all_ = [p for p in items(a.kind) if comes(p) and key in comes(p)['set'] or comes(p) and a.kind == 'theme']
+            fits = [p for p in all_ if all(set_.get(k) == v for k, v in comes(p)['set'].items()) and (p / KINDS[a.kind][1]).is_file()]
+            if not fits:
+                raise Stop(f'{key} is {of}, and there is no folder for that.')
+            a.of = fits[0].name
+            return new(a)
+    q = json.loads(d.ask('/api/own/' + of))
+    if q['kind'] != a.kind:
+        raise Stop(f'{of} is a {q["kind"]}.')
+    to.mkdir(parents=True)
+    for n, b in (q.get('files') or {}).items():
+        (to / Path(n).name).write_bytes(base64.b64decode(b))
+    (to / KINDS[a.kind][1]).write_text(json.dumps(q['doc'], indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (to / 'about.json').write_text(json.dumps({'name': q['doc']['name'], 'by': '', 'about': '', 'license': 'CC0-1.0'}, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print(f'{shown(to)}, as {of} is on the device.' + (f' Put it there as {of} again, in place of what it is now: igor.py put {to.name}' if of == 'own-' + to.name else ''))
 
 
 def share(a):
@@ -582,7 +674,7 @@ def main(argv=None):
     sub('undo', undo)
     sub('remove', remove, one)
     sub('screen', screen, ('-o --out', {}))
-    sub('new', new, ('kind', {'choices': KINDS}), ('id', {}), ('--from', {'dest': 'of'}), device=False)
+    sub('new', new, ('kind', {'choices': KINDS}), ('id', {}), ('--from', {'dest': 'of'}))
     sub('check', check, ('folders', {'nargs': '*'}), ('--quick', {'action': 'store_true', 'help': 'without Go'}), device=False)
     sub('index', index, ('--check', {'action': 'store_true'}), device=False)
     sub('share', share, one, device=False)

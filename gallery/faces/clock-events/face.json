@@ -1,0 +1,22 @@
+{
+  "igor": 1,
+  "name": "Clock and events",
+  "use": ["home", "screensaver"],
+  "parts": [
+    {"kind": "clock", "at": [49, 241, 542, 151], "when": "calendar+weather"},
+    {"kind": "text", "at": [49, 415, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+weather"},
+    {"kind": "weather", "at": [49, 478, 542, 88], "opens": "weather", "when": "calendar+weather"},
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "calendar+no_weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+no_weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "calendar"},
+    {"kind": "events", "at": [702, 93, 517, 627], "size": 32, "align": "middle", "when": "calendar"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [49, 111, 702, 196], "when": "calendar+weather"},
+    {"kind": "text", "at": [49, 328, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+weather"},
+    {"kind": "weather", "at": [49, 391, 702, 88], "opens": "weather", "when": "calendar+weather"},
+    {"kind": "clock", "at": [49, 148, 702, 196], "when": "calendar+no_weather"},
+    {"kind": "text", "at": [49, 365, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "calendar+no_weather"},
+    {"kind": "events", "at": [71, 537, 658, 657], "size": 33, "when": "calendar"}
+  ]
+}

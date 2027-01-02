@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "In words",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "clock",
+    "clock.face": "words"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "igor": 1,
+  "name": "A mix",
+  "use": [
+    "screensaver"
+  ],
+  "set": {
+    "saver.kind": "mix"
+  }
+}

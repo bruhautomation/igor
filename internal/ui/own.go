@@ -142,25 +142,8 @@ func (s *Shell) word(name string) string {
 	case "ampm":
 		_, half := s.clockText()
 		return half
-	case "weekday":
-		return t.Format("Monday")
-	case "day_short":
-		return t.Format("Mon")
-	case "day":
-		return t.Format("2")
-	case "month":
-		return t.Format("January")
-	case "month_short":
-		return t.Format("Jan")
-	case "month_number":
-		return t.Format("01")
-	case "date":
-		return t.Format("Monday, January 2")
-	case "year":
-		return t.Format("2006")
-	case "week":
-		_, n := t.ISOWeek()
-		return strconv.Itoa(n)
+	case "weekday", "day_short", "day", "month", "month_short", "month_number", "date", "year", "week":
+		return s.dayWord(name, t)
 	case "temp", "sky", "humidity", "wind":
 		if wt == nil {
 			return ""
@@ -188,7 +171,7 @@ func (s *Shell) word(name string) string {
 		}
 		return fmt.Sprintf("%.0f%%", d.Rain)
 	case "event", "event_when":
-		l := s.next(1)
+		l := s.coming(1)
 		if len(l) == 0 {
 			return ""
 		}
@@ -197,7 +180,7 @@ func (s *Shell) word(name string) string {
 		}
 		return s.soon(l[0])
 	case "playing":
-		if s.Media.Playing || s.Media.Paused {
+		if s.tuneful() {
 			return s.Media.Title
 		}
 	case "timer":
@@ -219,6 +202,33 @@ func (s *Shell) word(name string) string {
 		return s.Set.Str("device.name")
 	}
 	return ""
+}
+
+// dayWord is a word about the day, for those who want to see the date.
+func (s *Shell) dayWord(name string, t time.Time) string {
+	if !s.Set.Is("home.date") {
+		return ""
+	}
+	switch name {
+	case "weekday":
+		return t.Format("Monday")
+	case "day_short":
+		return t.Format("Mon")
+	case "day":
+		return t.Format("2")
+	case "month":
+		return t.Format("January")
+	case "month_short":
+		return t.Format("Jan")
+	case "month_number":
+		return t.Format("01")
+	case "date":
+		return t.Format("Monday, January 2")
+	case "year":
+		return t.Format("2006")
+	}
+	_, n := t.ISOWeek()
+	return strconv.Itoa(n)
 }
 
 // amount is a value from 0 to 1, and whether there is one.
@@ -269,19 +279,45 @@ func (s *Shell) amount(name string) (float64, bool) {
 	return 0, false
 }
 
+// tuneful says whether there is music, and somebody wants to see that on the home screen.
+func (s *Shell) tuneful() bool {
+	return (s.Media.Playing || s.Media.Paused) && s.Set.Is("home.playing")
+}
+
+// coming are the next events, when the calendar is to be seen on the home screen.
+func (s *Shell) coming(most int) []ha.Event {
+	if !s.Set.Is("home.calendar") {
+		return nil
+	}
+	return s.next(most)
+}
+
 // shows says whether what a part waits for is so.
 func (s *Shell) shows(when string) bool {
+	if a, b, more := strings.Cut(when, "+"); more {
+		return s.shows(a) && s.shows(b)
+	}
 	switch when {
 	case "timer":
 		return len(s.Timers) > 0
 	case "event":
-		return len(s.next(1)) > 0
+		return len(s.coming(1)) > 0
 	case "playing":
-		return s.Media.Playing || s.Media.Paused
+		return s.tuneful()
 	case "weather":
 		return s.wet() != nil
 	case "battery":
 		return s.Battery != nil
+	case "calendar":
+		return s.Set.Is("home.calendar")
+	case "no_calendar":
+		return !s.Set.Is("home.calendar")
+	case "no_weather":
+		return s.wet() == nil
+	case "date":
+		return s.Set.Is("home.date")
+	case "no_date":
+		return !s.Set.Is("home.date")
 	case "day":
 		return !s.night
 	case "night":
@@ -365,7 +401,7 @@ func (s *Shell) ownParts(d *drawn, home bool) (parts []part, still int) {
 	}
 	for i := still; i < len(d.parts); i++ {
 		p := &d.parts[i]
-		if !s.shows(p.When) {
+		if p.Off || !s.shows(p.When) {
 			continue
 		}
 		id, key := "own"+strconv.Itoa(i), p.When
@@ -393,11 +429,40 @@ func (s *Shell) ownParts(d *drawn, home bool) (parts []part, still int) {
 				key += s.wet().Sky
 			}
 		case "events":
-			if s.Agenda == nil && !home {
+			if s.Agenda == nil && !home || !s.Set.Is("home.calendar") {
 				continue
 			}
-			q := s.agenda(id, midnight(s.time()), x, y, w, h, 26*d.u*max(float32(p.Size)/26, .5), false, false)
+			from := midnight(s.time())
+			if p.From > 0 {
+				from = from.AddDate(0, 0, 1)
+			}
+			q := s.agenda(id, from, x, y, w, h, 26*d.u*max(float32(p.Size)/26, .5), p.Count == 1, p.Align == "middle")
 			if !home {
+				q.tap = nil
+			}
+			parts = append(parts, q)
+			continue
+		case "week":
+			if s.Agenda == nil || !s.Set.Is("home.calendar") {
+				continue
+			}
+			key += s.agendaKey() + daysKey(s.forecastDays(7))
+		case "weather":
+			q, ok := s.sky(x+w/2, y+h/2, w)
+			if !ok {
+				continue
+			}
+			if q.id = id; !home {
+				q.tap = nil
+			}
+			parts = append(parts, q)
+			continue
+		case "forecast":
+			if s.wet() == nil {
+				continue
+			}
+			q := s.forecast(x, y, w, h)
+			if q.id = id; !home {
 				q.tap = nil
 			}
 			parts = append(parts, q)
@@ -559,6 +624,15 @@ func (s *Shell) ownPart(d *drawn, p *face.Part, c *paint.Canvas, x, y, w, h floa
 			name, _ = sky(s.wet().Sky)
 		}
 		c.Icon(name, cx, cy, 2*r, s.inked(p.Color, k.accent))
+	case "week":
+		if days := s.forecastDays(7); len(days) > 0 && w >= h {
+			y, h = y+46*s.u, h-46*s.u
+			s.overWeek(c, days, x, y, w, h)
+		} else if len(days) > 0 {
+			w -= 92 * s.u
+			s.overWeek(c, days, x, y, w, h)
+		}
+		s.week(c, midnight(s.time()), x, y, w, h, k)
 	case "image":
 		s.lay(d, c, p.Image, p.Fit, x, y, w, h)
 	}
@@ -576,7 +650,7 @@ func (s *Shell) ownHome(d *drawn) (dirty []image.Rectangle) {
 			card = paint.Mix(was.low, card, a)
 		}
 		s.look.card = card
-		low, _ := s.low(false)
+		low, _ := s.low(d.f.Next)
 		for i := range low {
 			if p := &low[i]; p.id == "hint" {
 				say, r := p.draw, p.r

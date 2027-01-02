@@ -1,0 +1,17 @@
+{
+  "igor": 1,
+  "name": "Igor black",
+  "light": false,
+  "colors": {
+    "top": "#000000",
+    "low": "#000000",
+    "card": "#111111",
+    "line": "#121212",
+    "text": "#f3f5f4",
+    "quiet": "#98a09d",
+    "accent": "#4fd6a0",
+    "on_accent": "#061109",
+    "bad": "#ff7f70",
+    "warm": "#ffb454"
+  }
+}

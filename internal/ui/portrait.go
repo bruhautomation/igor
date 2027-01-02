@@ -40,17 +40,40 @@ func Portrait(p face.Pack, show, at string, w, h int) (*image.RGBA, error) {
 			show, is["night.saver"] = "nightsaver", p.ID
 		}
 	}
-	now := time.Now()
-	if at != "" {
-		t, err := time.Parse("15:04", at)
-		if err != nil {
-			return nil, errors.New("the time is written like 10:08")
-		}
-		now = time.Date(now.Year(), now.Month(), now.Day(), t.Hour(), t.Minute(), 24, 0, time.Local)
+	now, err := timed(at)
+	if err != nil {
+		return nil, err
 	}
 	m := NewPreviewOf(shelf, settings.Memory(is), show, w, h, now, nil, nil, func(int, int) *Photo { return nil }).Frame(now)
 	if p.Kind == "face" && shelf.Spoiled(p.ID) {
 		return nil, errors.New("it could not be drawn: one of its parts fails")
+	}
+	return m, nil
+}
+
+func timed(at string) (time.Time, error) {
+	now := time.Now()
+	if at == "" {
+		return now, nil
+	}
+	t, err := time.Parse("15:04", at)
+	if err != nil {
+		return now, errors.New("the time is written like 10:08")
+	}
+	return time.Date(now.Year(), now.Month(), now.Day(), t.Hour(), t.Minute(), 24, 0, time.Local), nil
+}
+
+// Shown draws what comes with Igor the same way, by the settings that choose it. Photo is where the screensaver has its
+// pictures from.
+func Shown(set map[string]any, show, at string, w, h int, photo func(w, h int) *Photo) (*image.RGBA, error) {
+	now, err := timed(at)
+	if err != nil {
+		return nil, err
+	}
+	p := NewPreview(settings.Memory(set), show, w, h, now, nil, nil, photo)
+	m := p.Frame(now)
+	for i := range 20 { // what fades in is there then
+		m = p.Frame(now.Add(time.Duration(i+1) * 500 * time.Millisecond))
 	}
 	return m, nil
 }
