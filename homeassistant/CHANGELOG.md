@@ -1,5 +1,33 @@
 # Changes
 
+## 0.9.20
+
+### Igor Hub
+
+- **The app is now called Igor Hub**, in Home Assistant's side bar too. What runs on your devices is Igor, and the system under it is Igor OS.
+  [What's what](https://github.com/bruhautomation/igor/blob/main/docs/WHATS-WHAT.md) explains the pieces.
+- **About shows Igor and Igor OS separately**, with "Up to date", "Update ready" or "Update needed" beside each.
+- **What's new can show one piece at a time.**
+- **A new page, Library**, for home screens, screensavers, colors, sounds and panels, drawn as they look on the device you choose. What comes with Igor or from
+  the gallery never changes: when you change it, you get a copy of your own. For your own home screens, screensavers, colors and sounds, you can go back to one of the last twelve versions.
+  Opening the page asks GitHub for the gallery's list, at most once a day, and sends nothing about your home. **Panels** moved there from its own tab.
+- **Three new panels in the gallery**: Linen, a light kitchen, Moonlight, a violet bedroom, and Shades, for four windows.
+
+### Igor
+
+- **Choose the style, the screensaver and the theme by picture**, on the device's own screen.
+- **Weather, Calendar, Date and What is playing** can be turned on or off for every home screen. "Next events" is now called Calendar, and keeps what you chose.
+- **Home screens of your own can show a forecast and the week.**
+- **The settings on a touchscreen explain themselves**: touch the small "i" beside a setting, as in Igor Hub.
+- **The Voice Preview Edition no longer has Bluetooth for Home Assistant.** It needs that memory to speak. Other devices keep theirs.
+- **The Wi-Fi page says when a device needs a newer Igor OS** to change its network.
+- The battery and the Wi-Fi strength are under **Sensors**, no longer under **About** too.
+
+### Igor OS 1
+
+- **Igor OS has its own number from now on**, which goes up only when Igor OS changes. A number like 0.9.3 is older than Igor OS 1.
+- Until Igor Hub has it for your model, the device says "Update needed". It goes on working and gets its updates of Igor.
+
 ## 0.9.19
 
 ### Igor Hub
