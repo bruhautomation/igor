@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -107,6 +108,9 @@ func (p *Panel) round(ctx context.Context) {
 			peers = append(peers, kin.Peer{ID: s.Node, Name: f.Name, Room: f.Room, Address: net.JoinHostPort(host, strconv.Itoa(s.Kin)), Mic: s.Mic, Speaker: s.Speaker})
 		}
 	}
+	if slices.ContainsFunc(is, func(s *web.State) bool { v, brings := p.newerOS(s); return v != "" && !brings }) {
+		p.relist(ctx)
+	}
 	for i, f := range all {
 		s := is[i]
 		if s == nil || s.Kin == 0 { // it is away, or from before there was anything to tell
@@ -188,15 +192,20 @@ func (p *Panel) fresh(o *one) {
 
 // send passes a new version on as it comes. What it is, the device finds out and checks.
 func (p *Panel) send(ctx context.Context, f Found, body io.Reader, size int64, sum string) error {
-	p.mu.Lock()
-	if p.going[f.ID] != "" {
-		p.mu.Unlock()
-		return errors.New("one is on its way already")
+	release, err := p.claim(f.ID, sending)
+	if err != nil {
+		return err
 	}
-	p.going[f.ID] = "sending"
+	defer release()
+	return p.push(ctx, f, body, size, sum)
+}
+
+// push is the sending itself.
+func (p *Panel) push(ctx context.Context, f Found, body io.Reader, size int64, sum string) error {
+	p.mu.Lock()
+	p.going[f.ID] = sending
 	key := p.kept.Keys[f.ID]
 	p.mu.Unlock()
-	defer func() { p.mu.Lock(); delete(p.going, f.ID); p.mu.Unlock() }()
 	q, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+f.Address+"/api/update", body)
 	if err != nil {
 		return err

@@ -3,7 +3,8 @@
 The 10.3-inch Android tablet of 2020, with Wi-Fi only.
 
 **Igor runs on one of these since 31 December 2026.** It was installed, updated twice, and came up by itself each time. That is one
-tablet and one day, so there is no ready file to download yet: [first-try.md](first-try.md) says how to build it and put it on.
+tablet and one day, so there is no ready way to install it yet: [first-try.md](first-try.md) says how to build it and put it on. The file for this tablet in a release is
+what its updates over Wi-Fi are made from.
 
 **Check the model.** It says TB-X606F on the back. The TB-X606X has a phone radio, and the TB-X606FA came with the smart dock. They look
 the same and have other firmware.

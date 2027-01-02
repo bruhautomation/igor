@@ -60,6 +60,7 @@ type Panel struct {
 	Programs string      // the folder they are in
 	News     string      // the file that says what is new in each version
 	Gallery  string      // where the gallery is on GitHub, to see what was added since; "" is never
+	Systems  string      // where the newest list of Igor OS is, see systems.go; "" is never
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
 	mu         sync.Mutex
@@ -73,6 +74,8 @@ type Panel struct {
 	going      map[string]string    // devices a new version is on its way to
 	changed    string               // the newest version with something new for the devices
 	newOS      string               // the newest Igor OS there is
+	systems    map[string]far       // the Igor OS for each kind of device that can be fetched
+	systemsAt  time.Time            // when GitHub was asked for that list last
 	brings     string               // what the newest one for the devices brings, in a few words
 	wishes     map[string]*wish     // Install was pressed in Home Assistant
 	based      map[string]time.Time // when a device was sent a system
@@ -112,6 +115,7 @@ func (p *Panel) Setup() error {
 	p.told, p.when, p.going = map[string]string{}, map[string]time.Time{}, map[string]string{}
 	p.brings = told(p.News)
 	p.changed, p.newOS = changed(p.News), newestOS(p.News)
+	p.startSystems()
 	p.wishes, p.based = map[string]*wish{}, map[string]time.Time{}
 	b, err := os.ReadFile(p.path())
 	if err == nil {

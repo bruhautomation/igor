@@ -6,10 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"io/fs"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -119,23 +116,7 @@ func (g *exhibition) more(b []byte) error {
 func (p *Panel) fetch(ctx context.Context, name string, most int64) ([]byte, error) {
 	ctx, done := context.WithTimeout(ctx, 20*time.Second)
 	defer done()
-	q, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(p.Gallery, "/")+"/"+name, nil)
-	if err != nil {
-		return nil, err
-	}
-	r, err := http.DefaultClient.Do(q)
-	if err != nil {
-		return nil, errors.New("GitHub does not answer")
-	}
-	defer r.Body.Close()
-	if r.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub answered %d", r.StatusCode)
-	}
-	b, err := io.ReadAll(io.LimitReader(r.Body, most+1))
-	if err == nil && int64(len(b)) > most {
-		err = errors.New("it is too large")
-	}
-	return b, err
+	return read(ctx, strings.TrimSuffix(p.Gallery, "/")+"/"+name, most)
 }
 
 // news asks GitHub what there is, when that was not done today.

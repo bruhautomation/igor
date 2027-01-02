@@ -1,4 +1,4 @@
-# The systems this app brings to devices over Wi-Fi: <device> <sha256> <address of its .igor file>
-# 0.9.3: the ring shows the start from its first moment, and that is the start-up system, so the program alone is not enough.
-amazon-biscuit 1ec5a5f9f78a66d46356fb0650ac3541e5571f784eb3416eae743ea75e6aa1e1 https://github.com/bruhautomation/igor/releases/download/systems-0.9.3/openigor-amazon-biscuit-0.9.3.igor
-amazon-radar 19b44debd1376fe60b2ae3b93ebfd846fb1ce18ce4245f037c72280b2a6ea71d https://github.com/bruhautomation/igor/releases/download/systems-0.9.3/openigor-amazon-radar-0.9.3.igor
+# The Igor OS that Igor Hub brings to devices over Wi-Fi: <device> <its full number> <sha256> <address of its .igor file>
+# Written by tools/sign, see docs/RELEASING.md. Every Igor Hub reads this file on main too, when a device waits for an Igor OS.
+amazon-biscuit 0.9.3 1ec5a5f9f78a66d46356fb0650ac3541e5571f784eb3416eae743ea75e6aa1e1 https://github.com/bruhautomation/igor/releases/download/systems-0.9.3/openigor-amazon-biscuit-0.9.3.igor
+amazon-radar 0.9.3 19b44debd1376fe60b2ae3b93ebfd846fb1ce18ce4245f037c72280b2a6ea71d https://github.com/bruhautomation/igor/releases/download/systems-0.9.3/openigor-amazon-radar-0.9.3.igor

@@ -33,7 +33,7 @@ way that devices need. Then:
 
 - Give the changelog a part `### Igor OS <number>`. Every device with an older one is then told that it needs an update, so do not raise the number for what nobody
   would notice.
-- Build it for the devices in `homeassistant/systems.txt` and put it there, see [Igor OS over Wi-Fi](#igor-os-over-wi-fi). Without that, their owners
+- As soon as the version is out, sign Igor OS and put it in the list, see [Igor OS over Wi-Fi](#igor-os-over-wi-fi). Until then, owners of older devices
   read **Update needed** and have no button for it.
 
 ## What comes out
@@ -76,11 +76,21 @@ The run refuses any other key. Without the secrets the release has no Android ap
 
 ## Igor OS over Wi-Fi
 
-`homeassistant/systems.txt` names the signed files of Igor OS that Igor Hub brings to devices. A model that is not in the list does not get Igor OS from Igor Hub, which says so
-when a device is behind. The key stays off GitHub, see [DESIGN.md](DESIGN.md), so they are made on your own computer:
+`homeassistant/systems.txt` names the signed file of Igor OS for each model. Igor Hub carries only this list, and fetches the file for a device from GitHub when somebody
+updates it. While a device waits for an Igor OS that is not in its list, Igor Hub also looks at the list on `main`, at most every six hours. So a new line there reaches
+everybody without another release.
 
-1. `IGOR_SIGN=<the key> tools/build <device> out` makes `out/igor-os-<device>-<number>.igor`.
-2. Offer them: `gh release create igor-os-<number> --prerelease --target <the commit they were built from> out/*.igor`.
-3. Put their addresses and sums into `homeassistant/systems.txt`, and release a version.
+The key stays off GitHub, see [DESIGN.md](DESIGN.md), so signing is done on your own computer. Nothing is built for it: `igor-<device>.tar.gz` in the release holds the
+same Igor OS. After a version with a new `OS` is out:
+
+1. `tools/sign <the key> <version> out` gets those files, signs Igor OS for each model, and writes `homeassistant/systems.txt`. It refuses a key that devices do not know.
+   For a model whose file is not in the release, name the file at the end.
+2. Publish what it made, with the `gh release create igor-os-<number>` that it prints.
+3. Bring `systems.txt` to `main` with a pull request. **release** gets every file in the list and compares it, and **check** reads the list.
+
+To try an update before that, `tools/virtual.py` does it on an emulated device, from any older release.
+
+A Vizio XR6M10 is not in the list: its start-up system holds the maker's software for the radio, and each tablet's own calibration. Who builds Igor for it sends the file with
+**Install a file you built** in Igor Hub, under **About**.
 
 Never commit a built file to a branch to get it into a release.

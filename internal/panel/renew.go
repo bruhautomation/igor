@@ -31,7 +31,9 @@ const (
 type leg struct {
 	Kind    string `json:"kind"`
 	Version string `json:"version"`
-	at      string
+	at      string // the file, when it came with this app
+	url     string // and where it is otherwise
+	sum     string
 }
 
 // wish is somebody having pressed Install in Home Assistant. The device forgets it when it starts again, and
@@ -129,9 +131,12 @@ func (p *Panel) next(s *web.State) (leg, bool) {
 			m, err := update.Look(f)
 			f.Close()
 			if err == nil && m.Kind == update.System && m.Device == s.Update.Device && update.Newer(m.Version, s.Update.System) {
-				return leg{update.System, m.Version, at}, true
+				return leg{Kind: update.System, Version: m.Version, at: at}, true
 			}
 		}
+	}
+	if f, ok := p.onGitHub(s.Update.Device); ok && s.Update.System != "" && update.Newer(f.version, s.Update.System) {
+		return leg{Kind: update.System, Version: f.version, url: f.url, sum: f.sum}, true
 	}
 	return p.program(s)
 }
@@ -142,7 +147,7 @@ func (p *Panel) program(s *web.State) (leg, bool) {
 	if at == "" || !update.Newer(p.Version, s.Version) || p.changed != "" && !update.Newer(p.changed, s.Version) {
 		return leg{}, false
 	}
-	return leg{update.Program, p.Version, at}, true
+	return leg{Kind: update.Program, Version: p.Version, at: at}, true
 }
 
 // newerOS is the newest Igor OS there is for a device that has an older one, and whether this app can bring it one.
@@ -161,6 +166,17 @@ func (p *Panel) newerOS(s *web.State) (v string, brings bool) {
 
 // bring sends a device the next parcel.
 func (p *Panel) bring(ctx context.Context, f Found, n leg) error {
+	release, err := p.claim(f.ID, fetching)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if n.at == "" {
+		if n.at, err = p.fetchSystem(ctx, n); err != nil {
+			return err
+		}
+		defer os.Remove(n.at)
+	}
 	b, err := os.Open(n.at)
 	if err != nil {
 		return errors.New("this app has no update for it")
@@ -174,7 +190,7 @@ func (p *Panel) bring(ctx context.Context, f Found, n leg) error {
 	if err != nil {
 		return err
 	}
-	if err = p.send(ctx, f, io.NopCloser(b), size, hex.EncodeToString(h.Sum(nil))); err == nil && n.Kind == update.System {
+	if err = p.push(ctx, f, io.NopCloser(b), size, hex.EncodeToString(h.Sum(nil))); err == nil && n.Kind == update.System {
 		p.mu.Lock()
 		p.based[f.ID] = time.Now()
 		p.mu.Unlock()

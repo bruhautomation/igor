@@ -4,6 +4,10 @@ one, to try installing, starting and going back without risking one. Needs qemu-
 qemu-system-aarch64, sgdisk and mke2fs.
 
     virtual.py <igor-<device>.tar.gz> <kernel folder> [move|broken|again|all]
+    virtual.py <igor-<device>.tar.gz> <kernel folder> air <new.igor> <update.pub> [<broken.igor>]
+
+The second one installs the first file and then updates it over Wi-Fi, as Igor Hub does, with a parcel signed by the key
+whose public half is in update.pub. With a broken one named too, that one is sent instead, and has to be undone.
 
 The kernel folder holds vmlinuz and mods/*.ko (virtio_mmio, virtio_blk, ext4 and what they need), for the
 processor of the device.
@@ -30,6 +34,10 @@ echo "SETTLE_AFTER=1; $($B sed -n 's/.*vm=\([^ ]*\).*/\1/p' /proc/cmdline)" >> /
   if $B grep -q AGAIN= /etc/igor/device.env && [ -d /data/igor-app/again ] && $B pidof igord > /dev/null; then
     $B sed -i /AGAIN=/d /etc/igor/device.env; $B mount -o remount,rw /data; $B mv /data/igor-app/again /data/igor-new; STAY=1 sh /data/igor-new/takeover > /tmp/again 2>&1
     while read -r x; do echo "VM takeover: $x" > /dev/kmsg; done < /tmp/again; $B sync; $B reboot -f
+  fi
+  # A new Igor OS comes over Wi-Fi: this is where the program leaves it.
+  if $B grep -qs OVERAIR= /etc/igor/device.env && [ -f /data/igor-app/air.igor ] && [ -d /run/igor-in ] && $B pidof igord > /dev/null; then
+    $B cp /data/igor-app/air.igor /run/igor-in/parcel && $B sed -i /OVERAIR=/d /etc/igor/device.env && echo system > /run/igor-in/ask
   fi
   n="system=$($B cat /opt/igor/version 2>/dev/null) from=$($B awk '$2=="/opt"{print $1}' /proc/mounts | $B tr '\n' ' ') try=$($B cat /data/igor-os/try 2>/dev/null) good=$($B cat /data/igor-os/good 2>/dev/null) arrived=$([ -e /data/igor-os/arrived ] && echo yes) name=$($B grep -o 'Testing' /run/igor/settings.json 2>/dev/null | $B head -1) data=$($B ls /data 2>/dev/null | $B tr '\n' ',')"
   [ "$n" = "$l" ] || { l=$n; echo "VM $n" > /dev/kmsg; }; done) &
@@ -276,10 +284,50 @@ def broken(payload, kernel):
         expect('and its start-up system is as it was', v.get('recovery', 1 << 20) == before, True)
 
 
+def air(payload, kernel, new, key, bad=None):
+    with tempfile.TemporaryDirectory() as t:
+        v = Device(t, payload, kernel)
+        n = v.d / 'data/igor-new'
+        was = (n / 'version').read_text().strip()
+        # The device knows the key of this test and no other.
+        img = v.d / 'system.img'
+        img.write_bytes(gzip.decompress((n / 'system.img.gz').read_bytes()))
+        for c in 'rm /igor/update.pub', 'write %s /igor/update.pub' % Path(key).resolve():
+            subprocess.run(['debugfs', '-w', '-R', c, str(img)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        b = img.read_bytes()
+        (n / 'system.img.gz').write_bytes(gzip.compress(b, 1))
+        (n / 'system.img.sum').write_text(hashlib.sha256(b).hexdigest() + '\n')
+        v.sums()
+        (v.d / 'data/igor-app').mkdir()
+        shutil.copy(bad or new, v.d / 'data/igor-app/air.igor')
+        v.ready()
+        expect('the old system puts Igor in and restarts', v.start(['takeover failed']), 'IT RESTARTS')
+        settled = r'VM .*from=/dev/loop\d+ +try= good=a arrived= '
+        expect('Igor %s settles' % was, v.start([settled], 400), settled)
+        before = v.get('recovery', 16 << 20)
+        v.say = 'OVERAIR=1'
+        refused = r'igor update: failed'
+        expect('an Igor OS that came over Wi-Fi goes in', v.start([refused], 300), 'IT RESTARTS')
+        v.say = 'no=1'
+        if bad:
+            v.say, back = 'TRIAL=50', r'VM system=%s .*try= good=a .*name=Testing' % re.escape(was)
+            for i in range(4):
+                got = v.start([back], 400)
+                if got == back:
+                    break
+            expect('it does not run, so Igor %s is back with the settings' % was, got, back)
+            expect('and its start-up system is as it was', v.get('recovery', 16 << 20) == before, True)
+            return
+        runs = r'VM system=(?!%s )\S+ .*try= good=b .*name=Testing' % re.escape(was)
+        expect('it runs and is found good, with the settings', v.start([runs], 400), runs)
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     what = sys.argv[3] if len(sys.argv) > 3 else 'all'
+    if what == 'air':
+        air(sys.argv[1], sys.argv[2], *sys.argv[4:7])
     for f in move, broken, again:
         if what in (f.__name__, 'all'):
             f(sys.argv[1], sys.argv[2])

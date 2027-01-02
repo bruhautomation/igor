@@ -282,8 +282,11 @@ Igor OS which Igor Hub does not have for this model yet. Igor still works and ge
 choosing another Wi-Fi network. A Voice Preview Edition has one number, because there the two are one piece.
 
 When something is new for a device, the list says so: select **Update** or **Update all**, or use Home Assistant's update page.
-That brings everything the device needs. Most updates take seconds; one of Igor OS restarts the device. A device tries what is new, and goes back to
+That brings everything the device needs, over Wi-Fi. Most updates take seconds; one of Igor OS takes a few minutes and restarts the device. A device tries what is new, and goes back to
 what it had by itself when that does not start properly. After a version of Igor Hub that changed nothing on the devices, there is nothing to update.
+
+Igor itself comes with Igor Hub. Igor OS is larger, so Igor Hub gets the one for your model from GitHub when you update. While a device says **Update needed**, it also looks there
+every six hours for a newer one. Nothing about your home is sent.
 
 **The version beside the name** at the top of the page opens **What's new**: the versions of Igor Hub and of every device, and what changed in each piece.
 
