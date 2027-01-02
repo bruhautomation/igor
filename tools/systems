@@ -1,12 +1,15 @@
 #!/bin/bash
-# Gets the systems that Igor Hub brings to devices over Wi-Fi, one for each kind of device:
-#   tools/systems <out folder> [list]
-# The list names the file of each and its sum. The devices take only what is signed, see docs/DESIGN.md.
+# Checks the list of Igor OS that Igor Hub fetches for devices: every file is there and is what the list says.
+#   tools/systems [list]
+# Only the devices check who signed it, see docs/DESIGN.md.
 set -euo pipefail
-cd "$(dirname "$0")/.."; OUT=${1:?out folder}; LIST=${2:-homeassistant/systems.txt}; mkdir -p "$OUT"
-while read -r device sum url rest; do
+cd "$(dirname "$0")/.."; LIST=${1:-homeassistant/systems.txt}; T=$(mktemp -d); trap 'rm -rf "${T:?}"' EXIT
+go build -o "$T/pack" ./cmd/igorpack
+while read -r device number sum url rest; do
   case $device in ''|'#'*) continue ;; esac
   [ -f "devices/$device/device.yaml" ] && [ ${#sum} = 64 ] && [ -n "$url" ] && [ -z "$rest" ] || { echo "$LIST: not a line for a device: $device" >&2; exit 1; }
-  curl -fsSL --retry 3 -o "$OUT/system-$device.igor" "$url"
-  echo "$sum  $OUT/system-$device.igor" | sha256sum -c -
+  curl -fsSL --retry 3 -o "$T/file" "$url"
+  echo "$sum  $T/file" | sha256sum -c --quiet -
+  is=$("$T/pack" -about "$T/file"); [ "$is" = "system $device $number" ] || { echo "$LIST: the file for $device is: $is" >&2; exit 1; }
+  echo "$device: Igor OS $number"
 done < "$LIST"

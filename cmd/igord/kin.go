@@ -201,10 +201,7 @@ func (g *igor) houseTold(w http.ResponseWriter, r *http.Request) {
 	if err := g.kin.Told(h.House); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	}
-	g.renew.told(h.Latest, h.News)
-	g.renew.mu.Lock()
-	g.renew.newOS, g.renew.brings = h.OS, h.Brings
-	g.renew.mu.Unlock()
+	g.renew.told(h.Latest, h.News, h.OS, h.Brings)
 	g.zoned(h.Zone)
 	if !h.Rise.IsZero() && !h.Set.IsZero() {
 		minute := func(t time.Time) float64 { t = t.In(time.Local); return float64(t.Hour()*60 + t.Minute()) }

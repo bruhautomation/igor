@@ -48,8 +48,8 @@ A Voice Preview Edition shows only Igor's number, because there the two are one 
 | It says | What to do |
 |---|---|
 | **Up to date** | Nothing |
-| **Update ready** | Select **Update** in Igor Hub. It brings Igor, Igor OS, or both |
-| **Update needed** | There is a newer Igor OS, but Igor Hub does not have it for this model yet. Igor goes on working and gets its own updates. Only what needs the newer Igor OS is missing, such as choosing another Wi-Fi network on a device from before 0.9.11 |
+| **Update ready** | Select **Update** in Igor Hub. It brings Igor, Igor OS, or both, over Wi-Fi. Home Assistant shows the update too |
+| **Update needed** | There is a newer Igor OS, but it is not ready for this model yet. Igor Hub looks for it every six hours. Igor goes on working and gets its own updates. Only what needs the newer Igor OS is missing, such as choosing another Wi-Fi network on a device from before 0.9.11 |
 
 The apps for Android, iPad and iPhone are updated like other apps, not by Igor Hub.
 

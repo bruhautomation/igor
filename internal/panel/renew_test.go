@@ -253,3 +253,113 @@ func TestSum(t *testing.T) {
 		t.Error(took)
 	}
 }
+
+// An Igor OS comes from GitHub when a device gets it, and is sent on only when it is the file that the list says.
+func TestFetched(t *testing.T) {
+	made := t.TempDir()
+	parcels(t, made, "0.5.1", "2.0.501")
+	file, err := os.ReadFile(filepath.Join(made, "system-some-dot.igor"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	is := sha256.Sum256(file)
+	sum := hex.EncodeToString(is[:])
+	served, list, asked, got := file, "", 0, 0
+	hub := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/systems.txt":
+			asked++
+			_, _ = io.WriteString(w, list)
+		case "/file":
+			_, _ = w.Write(served)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer hub.Close()
+	was := http.DefaultClient
+	http.DefaultClient = hub.Client()
+	defer func() { http.DefaultClient = was }()
+	d := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/update" {
+			b, _ := io.ReadAll(r.Body)
+			if !bytes.Equal(b, file) || r.Header.Get("X-Igor-Sum") != sum || r.ContentLength != int64(len(file)) {
+				t.Error("something else arrived")
+			}
+			got++
+		}
+	}))
+	defer d.Close()
+	dir, programs := t.TempDir(), t.TempDir()
+	news := filepath.Join(programs, "news.md")
+	_ = os.WriteFile(news, []byte("## 0.5.1\n\n### Igor OS 2\n\n- b\n"), 0o600)
+	old := "# a remark\n\nsome-dot 1.0.500 " + sum + " " + hub.URL + "/file\n"
+	_ = os.WriteFile(filepath.Join(programs, "systems.txt"), []byte(old), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "igor-os-1.part"), nil, 0o600)
+	p := &Panel{Dir: dir, Version: "0.5.1", Programs: programs, News: news, Systems: hub.URL + "/systems.txt"}
+	if err := p.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	s := &web.State{Version: "0.5.1", Update: web.Update{Can: true, Arch: "arm", Device: "some-dot", System: "1.0.500"}}
+	if v, brings := p.newerOS(s); v != "2" || brings {
+		t.Error("it has what it does not have:", v, brings)
+	}
+	// One that this app knows nothing of yet waits.
+	list = strings.Replace(old, "1.0.500", "3.0.600", 1)
+	if p.relist(t.Context()) {
+		t.Error("an Igor OS from the future was taken")
+	}
+	list = strings.Replace(old, "1.0.500", "2.0.501", 1)
+	if p.relist(t.Context()) || asked != 1 {
+		t.Error("GitHub was asked again at once")
+	}
+	p.systemsAt = time.Time{}
+	if !p.relist(t.Context()) {
+		t.Error("the newer list was not taken")
+	}
+	if v, brings := p.newerOS(s); v != "2" || !brings {
+		t.Error(v, brings)
+	}
+	n, ok := p.next(s)
+	if !ok || n.Kind != update.System || n.Version != "2.0.501" {
+		t.Fatal(n, ok)
+	}
+	to := Found{ID: "a", Name: "Dot", Address: strings.TrimPrefix(d.URL, "http://")}
+	served = []byte("something else")
+	if err := p.bring(t.Context(), to, n); err == nil || got != 0 {
+		t.Error("a wrong file was sent on:", err)
+	}
+	served = file
+	release, _ := p.claim("a", sending)
+	if err := p.bring(t.Context(), to, n); err == nil {
+		t.Error("two at once")
+	}
+	release()
+	if err := p.bring(t.Context(), to, n); err != nil || got != 1 {
+		t.Error(err, got)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, "*.part")); len(left) != 0 || len(p.going) != 0 {
+		t.Error("it leaves something behind:", left, p.going)
+	}
+}
+
+func TestSystemList(t *testing.T) {
+	b, err := os.ReadFile("../../homeassistant/systems.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := systemList(b)
+	if err != nil || len(all) == 0 {
+		t.Error(len(all), err)
+	}
+	for d := range all {
+		if _, err := os.Stat("../../devices/" + d + "/build"); err != nil {
+			t.Error("there is no such device:", d)
+		}
+	}
+	for _, bad := range []string{"a", "a 1 " + strings.Repeat("0", 64) + " https://x/y", "a 1.0.1 00 https://x/y", "a 1.0.1 " + strings.Repeat("0", 64) + " http://x/y"} {
+		if _, err := systemList([]byte(bad)); err == nil {
+			t.Error("taken:", bad)
+		}
+	}
+}

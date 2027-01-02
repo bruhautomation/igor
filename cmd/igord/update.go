@@ -121,20 +121,33 @@ func (r *renewal) stand() (igor, system string) {
 }
 
 // told is the panel saying what the newest version is.
-func (r *renewal) told(latest, news string) {
+func (r *renewal) told(latest, news, newOS string, brings bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.newOS, r.brings = newOS, brings
 	if latest == "" {
 		return
 	}
 	r.latest, r.news = latest, news
+	r.say()
+}
+
+// say shows it in Home Assistant, which has one update for a device. A newer Igor is it, and Igor OS comes along with that.
+// Where only Igor OS is newer, it is that. r.mu is held.
+func (r *renewal) say() {
 	if r.show == nil {
 		return
 	}
-	if !update.Newer(latest, Version) || r.in == "" {
-		latest, news = Version, ""
+	s := esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "Igor", ReleaseURL: releases + Version}
+	switch {
+	case r.in == "": // nothing gets in this way
+	case update.Newer(r.latest, Version):
+		s.LatestVersion, s.ReleaseSummary, s.ReleaseURL = r.latest, r.news, releases+r.latest
+	case r.brings && r.os != "" && update.OSName(r.os) != r.newOS:
+		s = esphome.UpdateState{CurrentVersion: update.OSName(r.os), LatestVersion: r.newOS, Title: "Igor OS", ReleaseSummary: "The system under Igor. The device restarts.", ReleaseURL: changes}
 	}
-	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: latest, Title: "Igor", ReleaseSummary: news, ReleaseURL: releases + latest, InProgress: r.wants && time.Since(r.since) < 10*time.Minute && latest != Version})
+	s.InProgress = r.wants && time.Since(r.since) < 10*time.Minute && s.LatestVersion != s.CurrentVersion
+	r.show.Set(s)
 }
 
 func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
@@ -146,9 +159,8 @@ func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
 		}
 		r.mu.Lock()
 		r.wants, r.since = true, time.Now()
-		l, n := r.latest, r.news
+		r.say()
 		r.mu.Unlock()
-		r.told(l, n)
 	}
 	r.show.Set(esphome.UpdateState{CurrentVersion: Version, LatestVersion: Version, Title: "Igor"})
 	return r.show
@@ -156,6 +168,9 @@ func (g *igor) updateEntity(u *esphome.Update) *esphome.Update {
 
 // releases is where it says what is new in a version.
 const releases = "https://github.com/bruhautomation/igor/releases/tag/v"
+
+// changes is where it says so of Igor OS.
+const changes = "https://github.com/bruhautomation/igor/blob/main/homeassistant/CHANGELOG.md"
 
 const parcelMost = 400 << 20
 
