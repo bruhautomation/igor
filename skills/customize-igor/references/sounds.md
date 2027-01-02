@@ -45,3 +45,6 @@ or CC-BY: name them under `credits` in `about.json`.
 You cannot hear them. Put them on the device, and ask the person to listen: the device's settings have them under **Sounds**, each with a button to play it.
 
 `igor.py picture` draws the waves of all of them, which is the screenshot of a set. That needs Go. Without it, a screenshot of a sound program does.
+
+With Igor Hub none of this is needed to change a few sounds of a set: in the Library, under **Sounds**, somebody makes their own copy of any set and chooses
+a sound for each moment. Files of their own go in under **Your own sounds** first. To share it, **Download to share** gives the files in the gallery's format.

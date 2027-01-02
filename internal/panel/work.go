@@ -138,6 +138,7 @@ func (p *Panel) round(ctx context.Context) {
 		wg.Go(func() { p.share(ctx, f, s) })
 		wg.Go(func() { p.tune(ctx, f, s.Sounds) })
 		wg.Go(func() { p.renewed(ctx, f, s.Faces) })
+		wg.Go(func() { _ = p.resound(ctx, f) })
 		if p.wished(f.ID, s.Update, more) {
 			wg.Go(func() {
 				if err := p.bring(ctx, f, n); err != nil {

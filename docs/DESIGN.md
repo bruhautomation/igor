@@ -229,6 +229,8 @@ did not make never changes, and changing it makes a copy that is theirs.
   choice of a setting has its folder.
 - **Igor Hub** holds the owner's, with older versions (`internal/panel/library.go`). Devices hold copies of what they use. A version made in the Hub goes to every
   device with an older one, also to one that was away. What somebody puts on a device without the Hub is taken in, and goes nowhere by itself.
+- **Sounds** are settings of a device, which knows no sets. So the Hub keeps the owner's sets, and which device uses which (`internal/panel/sets.go`). A change
+  goes to those, unless the sounds were chosen otherwise on the device since. Each set keeps the sounds of its older versions.
 - **News**: `gallery/index.json` lists every file with its SHA-256. The Hub asks for it when somebody opens the library, at most daily, and takes only files that
   are what the list says. They are data: a face cannot run anything.
 - **What to show** is not a matter of the face: weather, calendar, date and music are switches of the device, and every face follows. In a face, `when` with

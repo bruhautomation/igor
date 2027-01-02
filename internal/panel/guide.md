@@ -51,6 +51,7 @@ not change a face for that.
 - `GET /api/library/<id>`: the `doc` of one; with `?v=<version>` of an older one.
 - `POST /api/library/copy` `{"kind": "face", "id": "rings", "name": "Evening rings"}`: a copy of one of the gallery or of the owner's.
 - `POST /api/library/save` `{"id": "own-…", "doc": {…}}`: changes one everywhere. With `name` in place of `doc` it gets another name, with `back: "<version>"` an older one comes back. `"gone": true` deletes it: ask first.
+- A set of sounds of the owner's own (`"kind": "sounds"`) is copied, saved and brought back in the same way. Its `doc` is `{"igor": 1, "name": "Evening", "theme": "felt", "sounds": {"timer": "own-…", "heard": "none"}}`: for each moment a choice of its setting `sound.<moment>`. Without `theme`, what it does not name stays as it was. `use` answers `sets`, what to `apply` on each device.
 - `POST /api/library/use` `{"kind": "face", "id": "rings", "devices": ["<id>"], "as": "home"}`: brings it there, and answers in `set` what to `apply` so that it shows. `as` is `home` or `screensaver`.
 - `GET /api/gallery`: what is there to choose from: `kind` (face, theme, sounds, panel), `id`, `name`, `about`. What has a `set` comes with Igor: these settings choose it. `GET /api/gallery/<kind>/<id>` is its `doc`, or the `text` of a panel.
 - `GET /api/looks/<device>`: the faces and themes on a device. `GET /api/looks/<device>/<id>` is the `doc` of one and the names of its `files`.

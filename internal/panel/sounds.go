@@ -289,6 +289,10 @@ func (p *Panel) sounding(mux *http.ServeMux) {
 				return
 			}
 		} else {
+			if set := p.library.needs(id); set != "" {
+				no(w, fmt.Errorf("%s has it. Choose another sound there first.", set))
+				return
+			}
 			if err := k.drop(id); err != nil {
 				no(w, err)
 				return
