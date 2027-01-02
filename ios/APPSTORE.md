@@ -94,11 +94,11 @@ Open the app, **App Information**. Fields to fill:
 
 | Field | How to fill |
 |---|---|
-| Subtitle | Up to 30 characters. `A Home Assistant panel and voice` |
+| Subtitle | Up to 30 characters, see [metadata.md](metadata.md) |
 | Category | **Primary**: Utilities. **Secondary**: Lifestyle |
 | Age Rating | press **Edit**, answer **None** to every question |
 | Privacy Policy URL | a page you host, see below |
-| Content Rights | The app does not contain third-party content |
+| Content Rights | **Yes**, it has third-party content, and you have the rights: the parts in [NOTICE](../NOTICE) and what people show from their own Home Assistant. Read there what the wake word model allows |
 
 Open **App Privacy**, **Get Started**, and declare:
 

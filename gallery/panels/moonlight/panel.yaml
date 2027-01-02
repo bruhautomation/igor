@@ -1,0 +1,62 @@
+# Moonlight. Violet, for a bedroom: the bedside lamp is a moon you drag up and down.
+# One page, and a version for a screen that stands upright. Change these to your own:
+#   light.bedroom_bedside, light.bedroom_ceiling, cover.bedroom, weather.home
+look: night
+colors:
+  all: {plate: "#150b2b", hole: "#0c0519", key: "#2a1850", key_low: "#22123f", light_edge: "#3a2468", dark_edge: "#07030f", text: "#f6efff", quiet: "#a892c9", accent: "#ff7ac8", main: "#ff7ac8", main_text: "#2b0019", hole_text: "#ffc857", cap: "#ff7ac8", heat: "#ffc857"}
+controls:
+  moon:
+    box: [560, 560]
+    by: up
+    parts:
+      - {kind: circle, at: [0, 0, 560, 560], color: "#1d0f38"}
+      - {kind: circle, at: [45, 45, 470, 470], color: "#2b174f"}
+      - {kind: circle, at: [90, 90, 380, 380], color: ["#4a2a78", "#ffc98a"], show: on}
+      - {kind: circle, at: [90, 90, 380, 380], color: "#38205f", show: off}
+      - {kind: text, at: [90, 190, 380, 120], text: "{value}", size: 104, bold: true, align: middle, color: "#2b1030"}
+      - {kind: text, at: [90, 306, 380, 50], text: "{name}", size: 38, bold: true, align: middle, color: "#2b1030"}
+  bar:
+    box: [600, 120]
+    by: right
+    span: 480
+    parts:
+      - {kind: box, at: [0, 0, 600, 120], round: 60, color: key_low}
+      - {kind: box, at: [0, 0, [120, 600], 120], round: 60, color: ["#5b3a9a", "#a886ff"]}
+      - {kind: text, at: [48, 0, 300, 120], text: "{name}", size: 36, bold: true}
+      - {kind: text, at: [256, 0, 300, 120], text: "{value}", size: 36, bold: true, align: end}
+  tile:
+    box: [290, 150]
+    by: tap
+    parts:
+      - {kind: box, at: [0, 0, 290, 150], round: 40, color: key_low}
+      - {kind: box, at: [0, 0, 290, 150], round: 40, color: accent, show: on}
+      - {kind: text, at: [0, 0, 290, 150], text: "{name}", size: 34, bold: true, align: middle, color: main_text, show: on}
+      - {kind: text, at: [0, 0, 290, 150], text: "{name}", size: 34, bold: true, align: middle, show: off}
+pages:
+  - name: Bedroom
+    parts:
+      - {kind: text, at: [56, 40, 700, 66], text: Bedroom, size: 52, bold: true}
+      - {kind: text, at: [56, 106, 700, 36], text: "{date}", size: 26, color: quiet}
+      - {kind: text, at: [824, 40, 400, 66], text: "{clock} {ampm}", size: 52, bold: true, align: end}
+      - {kind: text, at: [824, 106, 400, 36], text: "{weather.home:temperature}° outside", size: 26, color: quiet, align: end}
+      - {kind: moon, at: [56, 190, 560, 560], of: light.bedroom_bedside, name: Bedside}
+      - {kind: bar, at: [676, 186, 548, 104], of: light.bedroom_ceiling, name: Ceiling}
+      - {kind: bar, at: [676, 308, 548, 104], of: cover.bedroom, name: Blind}
+      - {kind: tile, at: [676, 440, 268, 140], name: Wind down, set: {light.bedroom_ceiling: 65, light.bedroom_bedside: 85}}
+      - {kind: tile, at: [956, 440, 268, 140], name: Read, set: {light.bedroom_ceiling: 0, light.bedroom_bedside: 70}}
+      - {kind: tile, at: [676, 596, 268, 140], name: Good night, set: {light.bedroom_ceiling: 0, light.bedroom_bedside: 0}}
+      - {kind: tile, at: [956, 596, 268, 140], name: Wake up, set: {light.bedroom_ceiling: 40, light.bedroom_bedside: 60}}
+  - name: Bedroom tall
+    under: Bedroom
+    parts:
+      - {kind: text, at: [70, 44, 700, 36], text: Bedroom, size: 54, bold: true}
+      - {kind: text, at: [70, 80, 700, 22], text: "{date}", size: 27, color: quiet}
+      - {kind: text, at: [710, 44, 500, 36], text: "{clock} {ampm}", size: 54, bold: true, align: end}
+      - {kind: text, at: [710, 80, 500, 22], text: "{weather.home:temperature}° outside", size: 27, color: quiet, align: end}
+      - {kind: moon, at: [140, 118, 1000, 287], of: light.bedroom_bedside, name: Bedside}
+      - {kind: bar, at: [70, 424, 1140, 66], of: light.bedroom_ceiling, name: Ceiling}
+      - {kind: bar, at: [70, 500, 1140, 66], of: cover.bedroom, name: Blind}
+      - {kind: tile, at: [70, 582, 558, 83], name: Wind down, set: {light.bedroom_ceiling: 65, light.bedroom_bedside: 85}}
+      - {kind: tile, at: [652, 582, 558, 83], name: Read, set: {light.bedroom_ceiling: 0, light.bedroom_bedside: 70}}
+      - {kind: tile, at: [70, 673, 558, 83], name: Good night, set: {light.bedroom_ceiling: 0, light.bedroom_bedside: 0}}
+      - {kind: tile, at: [652, 673, 558, 83], name: Wake up, set: {light.bedroom_ceiling: 40, light.bedroom_bedside: 60}}
