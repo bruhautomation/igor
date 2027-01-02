@@ -47,7 +47,7 @@ async function start(){const r=await fetch('/api/state');if(r.status==401)return
  const url=el('input',{value:s.house||'http://homeassistant.local:8123','aria-label':'Address of Home Assistant',size:28});
  const y=scrollY,sensors=el('div',{className:'card'});
  const look=async()=>{if(!sensors.isConnected&&sensors.childNodes.length)return;try{const r=await fetch('/api/sensors');if(r.ok){const j=await r.json();sensors.replaceChildren(...j.all.map(x=>el('div',{className:'row'},el('span',{},x.name,x.more?el('small',{},x.more):null),el('b',{},x.say))),j.night?el('p',{className:'dim'},'Night mode is on now.'):'')}}catch{}setTimeout(look,2000)};look();
- m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · Igor '+s.version+(s.update&&s.update.system&&!s.update.app?' · System '+s.update.system:'')),
+ m.replaceChildren(el('h1',{},s.name),el('p',{className:'dim'},s.model+' · Igor '+s.version+(s.update&&s.update.system&&!s.update.app?' · Igor OS '+(s.update.system.startsWith('0.')?s.update.system:s.update.system.split('.')[0]):'')),
   s.screen?el('img',{src:'/api/screen.png?'+Date.now(),alt:'What the screen shows now'}):null,
   el('h2',{},'Home Assistant'),el('div',{className:'card'},el('p',{},s.up?'Connected.':'Not connected. '+(s.homed||'Home Assistant finds this device by itself: look under Settings, Devices. If it does not, enter its address below, under About.')),
    s.alone?null:el('p',{className:'dim'},s.through?'Photos, calendars and the weather come through Igor Hub.':s.signed?'Signed in, for photos and the weather.':'Sign in to show your photos and the weather.'),
