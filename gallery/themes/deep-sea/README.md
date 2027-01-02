@@ -6,7 +6,7 @@ Dark blue water with a bright coral.
 
 <img src="screenshot.png" width="800" alt="Deep sea">
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor theme gallery/themes/deep-sea from https://github.com/bruhautomation/igor on my device.
 

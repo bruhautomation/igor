@@ -1,0 +1,10 @@
+{
+  "igor": 1,
+  "name": "Calendar",
+  "use": [
+    "screensaver"
+  ],
+  "set": {
+    "saver.kind": "calendar"
+  }
+}

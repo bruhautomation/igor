@@ -17,6 +17,9 @@ func TestRefusals(t *testing.T) {
 	if _, err := ReadFace([]byte(plain), nil); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := ReadFace([]byte(strings.Replace(plain, `"size":60`, `"size":60,"off":true,"when":"no_weather+no_calendar"`, 1)), nil); err != nil {
+		t.Error(err)
+	}
 	for with, want := range map[string]string{
 		strings.Replace(plain, `"igor":1`, `"igor":2`, 1):                             "version",
 		strings.Replace(plain, `"home"`, `"kitchen"`, 1):                              "use",
@@ -28,6 +31,8 @@ func TestRefusals(t *testing.T) {
 		strings.Replace(plain, `"size":60`, `"size":60,"color":"javascript"`, 1):      "not a color",
 		strings.Replace(plain, `"use"`, `"background":{"image":"../x.png"},"use"`, 1): "x.png",
 		strings.Replace(plain, `"use"`, `"fonts":{"f":"a.ttf"},"use"`, 1):             "a.ttf",
+		strings.Replace(plain, `"size":60`, `"size":60,"when":"weather+rain"`, 1):     "rain",
+		strings.Replace(plain, `"size":60`, `"size":60,"when":"weather+"`, 1):         "when",
 		plain + `{}`: "after its end",
 	} {
 		if _, err := ReadFace([]byte(with), nil); err == nil || !strings.Contains(err.Error(), want) {

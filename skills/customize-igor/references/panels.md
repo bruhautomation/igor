@@ -16,7 +16,7 @@ gives them to the screens, so they are not put on a device with `igor.py`.
 
    This needs Go. All lights, rooms and values on the picture are made up, whatever the names are. Without Go, the app shows it in the next step,
    before it is saved.
-4. The person opens **Igor › Panels**, selects a panel or makes a new one, selects **Edit as text**, puts the text in and looks at it. Then
+4. The person opens **Igor Hub › Library › Panels**, selects a panel or makes a new one, selects **Edit as text**, puts the text in and looks at it. Then
    **Save**. The screens change within seconds, and the app can undo it.
 
 **To share one**, give its things names that anybody understands, such as `light.ceiling`, and list them in a comment at the top, so that the next person knows

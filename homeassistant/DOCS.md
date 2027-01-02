@@ -92,17 +92,33 @@ corner, Clock and events, Clock and weather, Clock, weather and events, Today's 
 gets from Home Assistant, the events are from the calendars below, and timers and music show up in every style. Touch the date to open
 the calendar, and the weather for the forecast.
 
-### Your own home screen, screensaver and colors
+On the device, **Style** shows a picture of each, drawn with that screen's own settings. **Weather**, **Calendar**, **Date** and **What is
+playing** under it take these out of every style and every face of your own. In Igor's styles the rest moves together and fills the space.
 
-Faces and themes from the [gallery](https://github.com/bruhautomation/igor/tree/main/gallery), or ones an AI agent makes for you, are brought to a device over
-your network. Then they are at the end of the list under **Style**, under **Show** in **Screensaver**, and as **Theme** under **Display**. A face that
+### The Library
+
+**Library** at the top has everything your devices can look and sound like: home screens, screensavers, colors, sounds and panels, each with a picture
+of how it looks on the screen you choose at the right. There are three kinds:
+
+- **Yours**: what you or an AI agent made. Change it as you like. A change shows on every device that uses it, and twelve older versions are
+  kept: open it to go back to one.
+- **From the gallery**: what others shared in the [gallery](https://github.com/bruhautomation/igor/tree/main/gallery) on GitHub.
+- **Comes with Igor**: what is on every device already.
+
+The last two never change. To change one, choose **Make my own copy**: it appears under **Yours**. When an AI agent changes one that is in use, the same
+happens, and the device shows the copy. Nothing you did not make is replaced.
+
+When you open the Library, Igor Hub asks GitHub at most once a day whether the gallery has anything new. It sends nothing about you or your home. Without
+the internet, the Library has what came with Igor Hub.
+
+On a device, the same are under **Style** in **Home screen**, under **Show** in **Screensaver**, and as **Theme** under **Display**. A face that
 cannot be drawn is left out, and Igor shows its own. Home Assistant's own list of choices learns of a new one when the device starts the next time.
 
 ## Calendars
 
 Choose Home Assistant's calendars under **Home screen**, **Calendar**, for the screens that should show them. Each keeps its color from Home
 Assistant. They have a page of their own beside the clock, with the month, the week, and what is coming up; tap a day to see it.
-**Next events** under **Home screen** puts the next ones on the home screen, in the styles without a list of their own. Under **Screensaver**, they can be the screensaver, or
+**Calendar** under **Home screen** shows or hides what comes up on the home screen, in every style. Under **Screensaver**, they can be the screensaver, or
 the next event a line on another one. They come through Igor Hub. The device looks for changes
 every few minutes, and does not change events.
 
@@ -190,7 +206,7 @@ recordings, and takes it off the devices.
 
 ## Panels
 
-A panel is the pages a screen shows for a room. Open **Panels** at the top.
+A panel is the pages a screen shows for a room. Open **Library** at the top, then **Panels**.
 
 1. **New panel**, choose a room, and start with what is in it.
 2. Drag things where you want them, and pull a corner to resize. They snap to each other. Hold Alt to place freely.

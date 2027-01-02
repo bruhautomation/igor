@@ -10,13 +10,19 @@ gallery/
   panels/movie-night/   panel.yaml
 ```
 
+What comes with Igor is there too. Such a folder has a `builtin.json` with the settings that choose it, and the face or theme beside it is there to
+begin a copy with. Somebody who shares something has no `builtin.json`.
+
 and in each folder:
 
 - `about.json`: `name`, `by` (any name the person wants to be known by), `about` (a sentence or two), `license`, and `credits` for what is from others.
 - **`screenshot.png`** (or .jpg, .webp): required. Without it the check fails, and nothing is taken in.
 - `README.md` is written by `igor.py index`, and never by hand.
 
-The pages of the gallery, with a picture of everything, are written by the same command.
+The pages of the gallery, with a picture of everything, are written by the same command, and `index.json`: the list from which every Igor Hub learns what is
+new. Something that is merged is in everybody's Library within a day.
+
+One that was made in Igor Hub: **Library**, select it, **Download**. That is the folder, without its screenshot.
 
 ## The steps
 

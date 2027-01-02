@@ -6,7 +6,7 @@ Violet night with a pink sign in it.
 
 <img src="screenshot.png" width="800" alt="Neon">
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor theme gallery/themes/neon from https://github.com/bruhautomation/igor on my device.
 

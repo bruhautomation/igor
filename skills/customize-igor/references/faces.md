@@ -63,8 +63,11 @@ All take `kind`, `at`, `color`, `when` and `opens`. What is in brackets may be l
 | `line` | a line, from the corner over width and height; these may be 0 or less | (`wide`) |
 | `icon` | an icon | `icon`: `{sky}` for the weather now, or a name; a wrong one lists them all |
 | `image` | a picture beside face.json | `image`, (`fit`: `whole` or `fill`) |
-| `events` | the calendar's next days | (`size`: 26) |
+| `events` | the calendar's next days | (`size`: 26), (`from`: 1 begins tomorrow), (`count`: 1 is one day only), (`align`: `middle`) |
 | `days` | the weather of the next days | |
+| `weather` | the weather now in a line, as Igor writes it | |
+| `forecast` | a card with the hours and the days, as Igor draws it | |
+| `week` | the week as columns with events, and the weather over them | |
 
 A text that is too long for its box gets smaller, and is not cut. Give it a box with room, and look with `--at 12:58`.
 
@@ -77,6 +80,15 @@ A text whose words all have nothing to say is not drawn. `time` follows the pers
 
 **`when`** shows a part only while there is a `timer`, an `event`, something `playing`, the `weather`, a `battery`, or while it is `day` or `night`. Use it for a
 heading or a line that would be left alone: not every home has a calendar.
+
+**What the person turns off.** A device has switches for the weather, the calendar, the date and the music on the home screen. What is off has nothing to say,
+so its parts are gone by themselves. `calendar`, `date`, `no_weather`, `no_calendar` and `no_date` say how they stand, and `+` joins two:
+`"when": "no_weather+no_calendar"`. With them a face can have the clock twice, small beside the list of events and large without it. The clocks that come with Igor
+are made that way: read `gallery/faces/clock-events/face.json`. At least take away the lines and headings that would be left alone.
+
+**`off`**: `true` keeps a part and does not show it. Igor Hub writes it when somebody takes a check mark away.
+
+**`next`** is beside `parts`, for a home screen: `true` has the next events as cards at the lower edge, where timers and music are.
 
 **`opens`** is where a touch leads on the home screen: `weather`, `calendar` or `room`.
 
@@ -93,5 +105,5 @@ An old Echo draws this with a slow processor. What is at the front of the list a
 - One thing is large, the rest is small. Two or three sizes, two typefaces at most.
 - Few colors, and one that stands out. Quiet things are gray, not small.
 - Things line up at the same edges. Room around them is part of the picture.
-- It still looks right at 1:11 and at 12:58. The picture always has weather and events, and a real home may have neither: read through the parts and see what
-  would be left alone without them. A long name of an event gets smaller in its box, so make that one wide.
+- It still looks right at 1:11 and at 12:58. The picture always has weather and events, and a real home may have neither, or have them off: read through the parts
+  and see what would be left alone without them. A long name of an event gets smaller in its box, so make that one wide.

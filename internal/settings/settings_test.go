@@ -302,3 +302,18 @@ func TestOldSteps(t *testing.T) {
 		}
 	}
 }
+
+// Who had the next events off has the calendar off, except where a style had a list of them anyway.
+func TestRenewCalendar(t *testing.T) {
+	for _, c := range []struct {
+		style string
+		was   any
+		is    any
+	}{{"clock", false, false}, {"week", false, nil}, {"own-rings", false, nil}, {"clock", true, nil}} {
+		kept := map[string]any{"home.style": c.style, "calendar.home": c.was}
+		Renew(kept)
+		if _, still := kept["calendar.home"]; still || kept["home.calendar"] != c.is {
+			t.Errorf("%+v became %v", c, kept)
+		}
+	}
+}

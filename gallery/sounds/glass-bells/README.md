@@ -6,7 +6,7 @@ Small, clear bells for listening, answering, timers and announcements. Made with
 
 <img src="screenshot.png" width="800" alt="Glass bells">
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor sound set gallery/sounds/glass-bells from https://github.com/bruhautomation/igor on my device.
 

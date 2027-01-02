@@ -1,0 +1,21 @@
+{
+  "igor": 1,
+  "name": "Clock and weather",
+  "use": ["home", "screensaver"],
+  "next": true,
+  "parts": [
+    {"kind": "clock", "at": [49, 278, 542, 151], "when": "weather"},
+    {"kind": "text", "at": [49, 452, 542, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "line", "at": [649, 134, 0, 508], "color": "line", "wide": 1.5, "when": "weather"},
+    {"kind": "forecast", "at": [702, 93, 516, 627], "when": "weather"},
+    {"kind": "clock", "at": [143, 170, 993, 277], "when": "no_weather"},
+    {"kind": "text", "at": [306, 487, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [49, 136, 702, 196], "when": "weather"},
+    {"kind": "text", "at": [49, 353, 702, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "forecast", "at": [71, 502, 658, 714], "when": "weather"},
+    {"kind": "clock", "at": [19, 361, 762, 213], "when": "no_weather"},
+    {"kind": "text", "at": [66, 594, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"}
+  ]
+}

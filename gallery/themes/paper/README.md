@@ -6,7 +6,7 @@ Dark ink on warm paper, for a bright room.
 
 <img src="screenshot.png" width="800" alt="Paper">
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor theme gallery/themes/paper from https://github.com/bruhautomation/igor on my device.
 

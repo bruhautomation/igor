@@ -35,7 +35,7 @@ import (
 //go:embed page.html
 var page []byte
 
-//go:embed style.css app.js panels.js plug.js wifi.js words.js search.js house.js sounds.js news.js icon.svg
+//go:embed style.css app.js panels.js library.js plug.js wifi.js words.js search.js house.js sounds.js news.js icon.svg
 var files embed.FS
 
 // Panel is it.
@@ -59,33 +59,35 @@ type Panel struct {
 	Version  string      // of the app, and so of the programs it brings
 	Programs string      // the folder they are in
 	News     string      // the file that says what is new in each version
+	Gallery  string      // where the gallery is on GitHub, to see what was added since; "" is never
 	Pages    *pages.Book // the panels the devices show; nil when there can be none
 
-	mu      sync.Mutex
-	kept    kept
-	known   map[string]Found
-	nodes   map[string]string // what Home Assistant calls a device, by its name on the network
-	http    *http.Client
-	slow    *http.Client      // for what takes long: a new version
-	told    map[string]string // what a device was told of the house last
-	when    map[string]time.Time
-	going   map[string]string    // devices a new version is on its way to
-	changed string               // the newest version with something new for the devices
-	newOS   string               // the newest Igor OS there is
-	brings  string               // what the newest one for the devices brings, in a few words
-	wishes  map[string]*wish     // Install was pressed in Home Assistant
-	based   map[string]time.Time // when a device was sent a system
-	seen    previews
-	kick    chan struct{} // look after the devices now
-	lists   Lists
-	listsAt time.Time
-	plans   map[string]*ha.Agenda // for previews, by which calendars
-	plansAt time.Time
-	words   words
-	tunes   tunes
-	faces   faces
-	shelf   *audio.Library // the sounds that come with Igor
-	pause   time.Duration  // between two tries to add a device; 0 is the usual one
+	mu         sync.Mutex
+	kept       kept
+	known      map[string]Found
+	nodes      map[string]string // what Home Assistant calls a device, by its name on the network
+	http       *http.Client
+	slow       *http.Client      // for what takes long: a new version
+	told       map[string]string // what a device was told of the house last
+	when       map[string]time.Time
+	going      map[string]string    // devices a new version is on its way to
+	changed    string               // the newest version with something new for the devices
+	newOS      string               // the newest Igor OS there is
+	brings     string               // what the newest one for the devices brings, in a few words
+	wishes     map[string]*wish     // Install was pressed in Home Assistant
+	based      map[string]time.Time // when a device was sent a system
+	seen       previews
+	kick       chan struct{} // look after the devices now
+	lists      Lists
+	listsAt    time.Time
+	plans      map[string]*ha.Agenda // for previews, by which calendars
+	plansAt    time.Time
+	words      words
+	tunes      tunes
+	library    library
+	exhibition exhibition
+	shelf      *audio.Library // the sounds that come with Igor
+	pause      time.Duration  // between two tries to add a device; 0 is the usual one
 }
 
 type kept struct {
@@ -138,7 +140,7 @@ func (p *Panel) Setup() error {
 		p.keep()
 	}
 	p.shelf = audio.Shelf("")
-	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")), p.tunes.open(filepath.Join(p.Dir, "sounds")))
+	return errors.Join(err, p.words.open(filepath.Join(p.Dir, "words")), p.tunes.open(filepath.Join(p.Dir, "sounds")), p.library.open(filepath.Join(p.Dir, "library")))
 }
 
 func (p *Panel) path() string { return filepath.Join(p.Dir, "panel.json") }
@@ -473,7 +475,7 @@ func (p *Panel) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(first)
 	})
-	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "plug.js": "text/javascript", "wifi.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
+	for name, kind := range map[string]string{"style.css": "text/css", "app.js": "text/javascript", "panels.js": "text/javascript", "library.js": "text/javascript", "plug.js": "text/javascript", "wifi.js": "text/javascript", "words.js": "text/javascript", "search.js": "text/javascript", "house.js": "text/javascript", "sounds.js": "text/javascript", "news.js": "text/javascript", "icon.svg": "image/svg+xml"} {
 		b, err := files.ReadFile(name)
 		if err != nil {
 			panic(err)
@@ -514,6 +516,7 @@ func (p *Panel) manage(mux *http.ServeMux) {
 	p.wording(mux)
 	p.plugging(mux)
 	p.sounding(mux)
+	p.shelving(mux)
 	mux.HandleFunc("GET /api/devices", p.devices)
 	mux.HandleFunc("GET /api/device/{id}", p.look)
 	mux.HandleFunc("POST /api/name/{id}", p.name)

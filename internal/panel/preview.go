@@ -5,16 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"image"
 	"image/jpeg"
-	"math"
 	"net/http"
 	"slices"
 	"strconv"
 	"sync"
 	"time"
 
-	"github.com/bruhautomation/igor/internal/paint"
+	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/photos"
 	"github.com/bruhautomation/igor/internal/settings"
 	"github.com/bruhautomation/igor/internal/ui"
@@ -49,7 +47,9 @@ func (p *Panel) preview(w http.ResponseWriter, r *http.Request) {
 		Set  map[string]any
 		Show string
 		W, H int
-		Wide int // how wide the picture is to be
+		Wide int        // how wide the picture is to be
+		Try  *face.Pack // a face or theme that is not kept yet
+		Like string     // whose files it has: one of the library
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -62,13 +62,23 @@ func (p *Panel) preview(w http.ResponseWriter, r *http.Request) {
 	// The shape is the device's, the size what is wanted here.
 	k := float64(min(max(q.Wide, 160), 1280)) / float64(max(q.W, q.H))
 	q.W, q.H = max(int(float64(q.W)*k), 64)&^1, max(int(float64(q.H)*k), 64)&^1
-	of, _ := json.Marshal([]any{q.Set, q.Show, q.W, q.H})
-	own := p.faced(r.Context(), q.Set)
+	if q.Try != nil {
+		if k, err := p.library.pack(q.Like, ""); err == nil {
+			q.Try.Files = k.Files
+		}
+		q.Try.ID = tried
+		if _, err := q.Try.Item(); err != nil {
+			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			return
+		}
+	}
+	which, own := p.faced(r.Context(), q.Set, q.Try)
+	of, _ := json.Marshal([]any{q.Set, q.Show, q.W, q.H, which})
 	s := p.see(q.ID, string(of), func() (*ui.Preview, context.CancelFunc) {
 		set := settings.Memory(q.Set)
 		ctx, stop := context.WithCancel(context.Background())
 		photo := p.album(ctx, set, q.W, q.H, q.Show)
-		return ui.NewPreviewOf(own, set, q.Show, q.W, q.H, time.Now(), nil, p.plan(set), photo), stop
+		return ui.NewPreviewOf(own(), set, q.Show, q.W, q.H, time.Now(), nil, p.plan(set), photo), stop
 	})
 	s.mu.Lock()
 	m := s.is.Frame(time.Now())
@@ -196,32 +206,9 @@ func (p *Panel) pictures(folder string) [][]byte {
 		}
 		if len(c.all) == 0 {
 			for i := range 4 {
-				c.all = append(c.all, painted(i))
+				c.all = append(c.all, photos.Painted(i))
 			}
 		}
 	})
 	return c.all
-}
-
-// painted is a made-up photo of hills in the evening; every other one is upright.
-func painted(i int) []byte {
-	w, h := 900, 600
-	if i%2 == 1 {
-		w, h = 600, 900
-	}
-	sky := [][2]uint32{{0x27466e, 0xf2b27a}, {0x1d5c6e, 0xe9d6a0}, {0x4a3a6e, 0xf09a8a}, {0x2f6b8f, 0xdfe9d0}}[i%4]
-	c := paint.New(w, h)
-	c.Fade(c.Rect, paint.Hex(sky[0]), paint.Hex(sky[1]))
-	c.Glow(float32(w)*.7, float32(h)*.55, float32(w)*.5, paint.Hex(0xfff0c8).At(.5))
-	c.Disc(float32(w)*.7, float32(h)*.55, float32(h)*.05, paint.Hex(0xfff6e0))
-	for k, col := range []uint32{0x5a6f86, 0x3c5468, 0x243848, 0x14222c} {
-		for x := 0; x < w; x += 2 {
-			t := float64(x) / float64(w) * 6
-			y := float64(h) * (.6 + .1*float64(k) - .06*math.Sin(t*(.8+float64(k)*.4)+float64(i*2+k)) - .02*math.Sin(t*3.1+float64(k*3)))
-			c.Fill(image.Rect(x, int(y), x+2, h), paint.Hex(col))
-		}
-	}
-	var o bytes.Buffer
-	_ = jpeg.Encode(&o, c.RGBA, &jpeg.Options{Quality: 90})
-	return o.Bytes()
 }

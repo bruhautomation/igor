@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "Clock and events",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "events",
+    "home.calendar": true
+  }
+}

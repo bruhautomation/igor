@@ -123,7 +123,7 @@ func opts(pairs ...string) (out []Option) {
 
 // retired are settings there once were: what a touch does was another matter on the screensaver and at night, and a
 // slider ticked. Night mode had a switch of its own.
-var retired = []string{"gesture.wake", "night.touch", "night.on", "sound.hello", "sound.notch"}
+var retired = []string{"gesture.wake", "night.touch", "night.on", "sound.hello", "sound.notch", "calendar.home"}
 
 // Renew carries over what a setting that is gone said, where another one says it now.
 func Renew(kept map[string]any) {
@@ -131,6 +131,11 @@ func Renew(kept map[string]any) {
 		kept["night.by"] = "hand"
 	}
 	delete(kept, "night.on")
+	// The next events were only for the styles that have no list of them. The switch that took its place is for all.
+	if is, _ := kept["home.style"].(string); kept["calendar.home"] == false && kept["home.calendar"] == nil && !OwnFace(is) && !slices.Contains([]string{"events", "all", "today", "week"}, is) {
+		kept["home.calendar"] = false
+	}
+	delete(kept, "calendar.home")
 	if was := kept["touch.step"]; was == "zoom" || was == "dynamic" {
 		delete(kept, "touch.step")
 	}
@@ -239,11 +244,13 @@ var List = []Def{
 	{Key: "home.style", Group: "home", Name: "Style", Help: "What the home screen shows, and where", Kind: Choice, Mine: "home", Default: "clock", HA: true, Needs: "screen",
 		Options: opts("clock", "Clock", "big", "Big clock", "corner", "Clock in the corner", "events", "Clock and events", "weather", "Clock and weather",
 			"all", "Clock, weather and events", "today", "Today's plan", "week", "The week")},
-	{Key: "calendar.home", Group: "home", Name: "Next events", Help: "Today's and tomorrow's, from the calendars", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
+	{Key: "weather.on", Group: "home", Name: "Weather", Help: "In every style that has room for it", Kind: Switch, Default: true, Needs: "screen"},
+	{Key: "home.calendar", Group: "home", Name: "Calendar", Help: "What comes up, in every style", Kind: Switch, Default: true, When: "calendar.of=*", Needs: "screen"},
+	{Key: "home.date", Group: "home", Name: "Date", Kind: Switch, Default: true, Needs: "screen"},
+	{Key: "home.playing", Group: "home", Name: "What is playing", Kind: Switch, Default: true, Needs: "screen"},
 	{Key: "clock.face", Group: "home", Name: "Clock face", Kind: Choice, Default: "big", HA: true, Needs: "screen",
 		Options: opts("big", "Big numbers", "dial", "Dial", "words", "In words")},
 	{Key: "clock.24", Group: "home", Name: "24-hour clock", Kind: Switch, Default: false, Needs: "screen"},
-	{Key: "weather.on", Group: "home", Name: "Weather", Kind: Switch, Default: true, Needs: "screen"},
 	{Key: "weather.of", Group: "home", Name: "Weather from", Help: "A weather entity in Home Assistant", Kind: Text, Default: "weather.forecast_home", When: "weather.on=true"},
 	{Key: "home.page", Group: "home", Name: "Go back to", Kind: Choice, Default: "clock", Needs: "screen",
 		Options: opts("clock", "The clock", "calendar", "The calendar", "room", "The room's first page", "stay", "Wherever it was")},

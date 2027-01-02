@@ -8,7 +8,7 @@ A screensaver with a low sun behind hills, all of it drawn from boxes and a circ
 
 For the screensaver. It has a layout of its own for an upright screen.
 
-Tell your AI agent:
+In **Igor Hub › Library** in Home Assistant you can look at it on your own screen and use it. Or tell your AI agent:
 
 > Put the Igor face gallery/faces/dusk-hills from https://github.com/bruhautomation/igor on my device.
 

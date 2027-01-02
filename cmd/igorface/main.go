@@ -10,20 +10,25 @@ import (
 	"fmt"
 	"image/png"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/bruhautomation/igor/internal/face"
 	"github.com/bruhautomation/igor/internal/pages"
+	"github.com/bruhautomation/igor/internal/photos"
 	"github.com/bruhautomation/igor/internal/ui"
 )
 
 // What an item is, by the file in its folder.
 var files = map[string]string{"face.json": "face", "theme.json": "theme", "sounds.json": "sounds", "panel.yaml": "panel"}
+
+var parts *bool
 
 func main() {
 	out := flag.String("o", "", "draw it into this file")
@@ -31,6 +36,7 @@ func main() {
 	at := flag.String("at", "10:08", "the time on it")
 	size := flag.String("size", "1280x800", "the screen's width and height")
 	page := flag.Int("page", 1, "of a panel: which page")
+	parts = flag.Bool("parts", false, "of what comes with Igor: draw the one made of parts, which a copy begins with")
 	flag.Parse()
 	if flag.NArg() == 0 || *out != "" && flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "igorface <folder>...   or   igorface -o picture.png <folder>")
@@ -60,6 +66,20 @@ func main() {
 	if bad {
 		os.Exit(1)
 	}
+}
+
+// shelves are the kinds by the folder something lies in, for what comes with Igor and has no file of its own.
+var shelves = map[string]string{"faces": "face", "themes": "theme", "sounds": "sounds", "panels": "panel"}
+
+// builtin is what comes with Igor, when this is one of these.
+func builtin(dir string) (kind string, b *face.Builtin, err error) {
+	doc, err := os.ReadFile(filepath.Join(dir, "builtin.json"))
+	if err != nil {
+		return "", nil, nil
+	}
+	at, _ := filepath.Abs(dir)
+	b, err = face.ReadBuiltin(doc)
+	return shelves[filepath.Base(filepath.Dir(at))], b, err
 }
 
 func kind(dir string) (string, []byte, error) {
@@ -92,7 +112,14 @@ func pack(dir, kind string, doc []byte) (face.Pack, error) {
 
 // check says what is wrong. Every face is drawn lying down and standing up.
 func check(dir string) error {
+	_, in, bad := builtin(dir)
+	if bad != nil {
+		return bad
+	}
 	k, doc, err := kind(dir)
+	if err != nil && in != nil {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -121,6 +148,11 @@ func check(dir string) error {
 }
 
 func draw(dir, show, at string, page, w, h int) ([]byte, error) {
+	if k, in, err := builtin(dir); err != nil {
+		return nil, err
+	} else if in != nil && !*parts {
+		return shipped(k, in, show, at, w, h)
+	}
 	k, doc, err := kind(dir)
 	if err != nil {
 		return nil, err
@@ -141,6 +173,36 @@ func draw(dir, show, at string, page, w, h int) ([]byte, error) {
 		return nil, err
 	}
 	m, err := ui.Portrait(p, show, at, w, h)
+	if err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	err = png.Encode(&b, m)
+	return b.Bytes(), err
+}
+
+// shipped draws what comes with Igor the way a device does that has chosen it.
+func shipped(kind string, in *face.Builtin, show, at string, w, h int) ([]byte, error) {
+	if kind == "sounds" {
+		v, _ := in.Set["sound.theme"].(string)
+		return themeWaves(in.Name, v, w, h)
+	}
+	set := map[string]any{"saver.bright": 100., "calendar.of": "calendar.home"}
+	maps.Copy(set, in.Set)
+	if show == "" {
+		if show = "home"; slices.Contains(in.Use, "screensaver") {
+			show = "saver"
+		}
+	}
+	n := 0
+	m, err := ui.Shown(set, show, at, w, h, func(w, h int) *ui.Photo {
+		n++
+		p, err := photos.Decode(photos.Painted(2*(n-1)), 1920)
+		if err != nil {
+			return nil
+		}
+		return &ui.Photo{Image: photos.Filling(p, w, h)}
+	})
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,16 @@
+{
+  "igor": 1,
+  "name": "Big clock",
+  "use": ["home", "screensaver"],
+  "next": true,
+  "parts": [
+    {"kind": "clock", "at": [45, 176, 1191, 332], "when": "date"},
+    {"kind": "clock", "at": [45, 209, 1191, 332], "when": "no_date"},
+    {"kind": "text", "at": [90, 643, 1100, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar"}
+  ],
+  "tall": [
+    {"kind": "text", "at": [44, 141, 712, 450], "text": "{hour}", "size": 537, "digits": true},
+    {"kind": "text", "at": [44, 591, 712, 450], "text": "{minute}", "size": 537, "digits": true, "color": "quiet"},
+    {"kind": "text", "at": [50, 1149, 700, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar"}
+  ]
+}

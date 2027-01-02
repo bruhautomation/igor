@@ -192,8 +192,8 @@ const RING = [['listen', 'Listening'], ['think', 'Thinking'], ['reply', 'Answeri
 const slow = { home: 1, night: 1, weather: 1, calendar: 1, panel: 1 };
 const looks = d => { const o = {}; for (const [k, s] of d.all) if (['screensaver', 'display', 'night', 'home', 'calendar'].includes(s.group) || k.startsWith('voice.look') || k == 'voice.words') o[k] = val(d, k); return o };
 const pics = new Map;
-async function still(q) { // one picture, kept
-  const k = JSON.stringify(q);
+async function still(q, v) { // one picture, kept; v is another one when what is in it was changed
+  const k = JSON.stringify([q, v]);
   if (!pics.has(k)) {
     if (pics.size > 120) { const [o, p] = pics.entries().next().value; pics.delete(o); p.then(u => u && URL.revokeObjectURL(u)) }
     pics.set(k, post('api/preview', q).then(async r => r.ok ? URL.createObjectURL(await r.blob()) : '').catch(() => ''));
@@ -614,8 +614,16 @@ function compare() {
     el('div', { className: 'end' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), go)));
 }
 
+// The line at the lower edge: what is not applied yet, or what was done.
+function foot_(all) {
+  const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
+  $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
+  for (const b of ['drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
+  $('undo').hidden = !undoing || said != undoing.said;
+}
 /* all of it */
 function draw() {
+  if ($('all').hidden) { foot_(merged()); libDraw(); return } // another page is open; this one is drawn when somebody comes back
   tip(null); lives = []; const at = document.activeElement?.id, all = merged(), sel = chosen(), groups = [], y = scrollY, box = document.querySelector('.list')?.scrollTop;
   for (const m of all) if (m.see && !groups.some(g => g.id == m.def.leaf)) groups.push({ id: m.def.leaf, name: m.def.page });
   for (const id of ['sensors', 'about', ...(sel.some(d => d.is.wifi || d.behind) ? ['wifi'] : [])]) if (sel.length && !atHouse && !groups.some(g => g.id == id)) groups.push({ id, name: book_.find(p => p.id == id)?.name || id });
@@ -643,10 +651,7 @@ function draw() {
     if (c && (c.offsetLeft - n.offsetLeft < bar || c.offsetLeft + c.offsetWidth - n.offsetLeft > bar + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 40;
   }
   view(all, sel, quest); quest ? sensing++ : measure(); onAir(quest ? [] : sel);
-  const n = all.filter(m => m.new).length, to = devs.filter(d => fresh[d.id]);
-  $('bar').hidden = !n && !said || !$('panels').hidden || !$('words').hidden; $('said').textContent = said || plural(n, 'change') + ' for ' + (to.length == 1 ? nameOf(to[0]) : plural(to.length, 'device'));
-  for (const b of ['drop', 'go']) $(b).hidden = !n; $('go').disabled = busy; $('go').textContent = busy ? 'Applying…' : 'Apply';
-  $('undo').hidden = !undoing || said != undoing.said;
+  foot_(all);
   if (at && at != document.activeElement?.id) $(at)?.focus({ preventScroll: true }); scrollTo(0, y);
 }
 $('drop').onclick = () => { fresh = {}; said = ''; draw() };

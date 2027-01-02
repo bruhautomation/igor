@@ -1,0 +1,973 @@
+{
+ "igor": 1,
+ "items": [
+  {
+   "kind": "face",
+   "id": "aurora",
+   "name": "Aurora",
+   "by": "BRUH Automation",
+   "about": "Northern lights that move slowly.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "aurora"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "628f2b85705eba7b1c7f1a798eb3a692dcc798d62d96a7cdd030d50d1886087c",
+     "size": 140623
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "big-clock",
+   "name": "Big clock",
+   "by": "BRUH Automation",
+   "about": "The time as large as it can be, and the date.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "big"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "574baba5b5c70065b776fffe96ba5a5fb03b0dab567e38df03590228c442a30c",
+     "size": 707
+    },
+    "screenshot.png": {
+     "sum": "2e8e9149cd399f16acaab714b69c5f103fa9111b219617245aa413c22c1b5f39",
+     "size": 101364
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "calendar",
+   "name": "Calendar",
+   "by": "BRUH Automation",
+   "about": "The days and weeks ahead, from your calendars.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "calendar"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "93c2f2f00921a7b0798a448c2de6f8eaa9244dfae4447e92f2d429e953ab9e1c",
+     "size": 98409
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "chronometer",
+   "name": "Chronometer",
+   "by": "BRUH Automation",
+   "about": "A watch with a sweeping second hand, a date window and a small dial for the week.",
+   "license": "CC0-1.0",
+   "use": [
+    "home",
+    "screensaver"
+   ],
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "267376b840111d7867aa66791a761ce3505bc2ef4ccbd0edfde681940a7a3bb3",
+     "size": 3975
+    },
+    "screenshot.png": {
+     "sum": "9c3f950e0c9015a6eb9e56c04d588837f1df2a261c32258b94f7e543255e8689",
+     "size": 107181
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "clock",
+   "name": "Clock",
+   "by": "BRUH Automation",
+   "about": "The time in the middle, with the date and the weather below it. This is what Igor starts with.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "clock",
+    "clock.face": "big"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "fac3d3617b435ec360808fc83423df6a62a54c218cdd572905117aacee2bf5aa",
+     "size": 1097
+    },
+    "screenshot.png": {
+     "sum": "7e67fc13259843db6f5d8c4edd981952dc6c1c46396204e10d2603ca44b0fbc0",
+     "size": 107204
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "clock-events",
+   "name": "Clock and events",
+   "by": "BRUH Automation",
+   "about": "The time on one side, and what comes up on the other.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "events",
+    "home.calendar": true
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "dd318d9644a775ee244297095e3807729cc65f4086670cb7f348ddde811b305e",
+     "size": 1498
+    },
+    "screenshot.png": {
+     "sum": "ea6839031a8581a268664b00cf66c5c609775e1d2ba7835ba1c262174b12100e",
+     "size": 127045
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "clock-weather",
+   "name": "Clock and weather",
+   "by": "BRUH Automation",
+   "about": "The time on one side, and the weather of today and the next days on the other.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "weather",
+    "weather.on": true
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "52fdf8a615071241024e38b578c88478800706c56e7e5f6d07aee8b01cda43fa",
+     "size": 1205
+    },
+    "screenshot.png": {
+     "sum": "61268153d01ac31f2aa0999c51a0bc1f4f5e8f821aadb3e29ce2162279774a12",
+     "size": 135764
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "clock-weather-events",
+   "name": "Clock, weather and events",
+   "by": "BRUH Automation",
+   "about": "The time and the next days’ weather on one side, and what comes up on the other.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "all",
+    "home.calendar": true,
+    "weather.on": true
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "59f265cb8cff8e77e3572ecb45d2d191d705acbca607380024b96d1bae570e08",
+     "size": 3101
+    },
+    "screenshot.png": {
+     "sum": "831297945c30940e185e1930ea26d474496d08442f532f967e2c9c658b913641",
+     "size": 149527
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "corner",
+   "name": "Clock in the corner",
+   "by": "BRUH Automation",
+   "about": "The time at the lower left, the weather above it, and what comes up on the other side.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "corner"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "ad3d110480165e464ed7849c7181c55759356adea864c232ebf036362bab9bb3",
+     "size": 1437
+    },
+    "screenshot.png": {
+     "sum": "9285c412ba8ed60df219e0e5a51570789cfa3f5acdb5f52a53c2981f7729d28b",
+     "size": 102824
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "dial",
+   "name": "Dial",
+   "by": "BRUH Automation",
+   "about": "A clock with hands, with the date and the weather below it.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "clock",
+    "clock.face": "dial"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "1c814e8c2781647e0f008a857b9bab7077109b8ac128f69bc1ef3b63c3fd627b",
+     "size": 1164
+    },
+    "screenshot.png": {
+     "sum": "66c406a90d03d09bc986f509d5b7c8513fbce59d8d7c94909e9a0e16d6c4f9e6",
+     "size": 114357
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "dusk-hills",
+   "name": "Dusk hills",
+   "by": "BRUH Automation",
+   "about": "A screensaver with a low sun behind hills, all of it drawn from boxes and a circle.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "cbe6d15ae9d5291b11e36e1db35df3e6b14aea2f89349bb13adfc3ddd0d324e9",
+     "size": 2081
+    },
+    "screenshot.png": {
+     "sum": "a3dd2b105d791780cdc2b5dfae24f923e6a19d9f8048a10a58f4facf27c93e12",
+     "size": 58413
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "family-board",
+   "name": "Family board",
+   "by": "BRUH Automation",
+   "about": "The time and the weather beside everybody's calendar. It takes its colors from your theme.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "95413d4b6ebdd7fb1d0115545162a241b5b70ea8c570a3b3bb5413d297b81904",
+     "size": 2866
+    },
+    "screenshot.png": {
+     "sum": "5dc3c8502d2b303abbeaf1ef2c19deb8a42502cf3405dfc9950fa06f1440d9c2",
+     "size": 133308
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "in-words",
+   "name": "In words",
+   "by": "BRUH Automation",
+   "about": "The time the way you say it, with the date and the weather below it.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "clock",
+    "clock.face": "words"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "d9233c39dc9e307b16ca925074aa667b0ba81d79aafca022a0d9f9567c5f51a4",
+     "size": 1170
+    },
+    "screenshot.png": {
+     "sum": "648f8ff341f7957bd68bdaadde2e7f475c125b8372e0e2da7989a6ea2473f42e",
+     "size": 102445
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "mix",
+   "name": "A mix",
+   "by": "BRUH Automation",
+   "about": "Several screensavers by turns. You choose which, and how often they change.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "mix"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "aa9b20fa9c709c63d5cc89c8530ffa0612c634ad456b0dec4d95a449715058f5",
+     "size": 207812
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "night-clock",
+   "name": "Clock on black",
+   "by": "BRUH Automation",
+   "about": "Big numbers on a black screen. They move a little every minute, to spare the screen.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "clock",
+    "clock.saver": "big"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "3f76562db2137e66e15bef8461905bc37fe4745022961cc0be30517ad42961b9",
+     "size": 435
+    },
+    "screenshot.png": {
+     "sum": "b852b3e9b449880a090d1165b68ea4c77047ada19a88babb654b67407d33c57b",
+     "size": 49169
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "night-dial",
+   "name": "Dial on black",
+   "by": "BRUH Automation",
+   "about": "A clock with hands on a black screen. It moves a little every minute, to spare the screen.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "clock",
+    "clock.saver": "dial"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "3293b9996195bf50c8b02680214ea1f51fb19e0c24eab711e10cbae58b9a7a30",
+     "size": 468
+    },
+    "screenshot.png": {
+     "sum": "d79d91654eafd46df9694caf6f227bc68f229a9e0baeaa336c920469519b40a5",
+     "size": 71176
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "night-words",
+   "name": "Words on black",
+   "by": "BRUH Automation",
+   "about": "The time the way you say it, on a black screen.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "clock",
+    "clock.saver": "words"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "d211fd2eebf0c43a7de6ca1d34f8c7d9e5dee870d2a3d9278e586050556d1c82",
+     "size": 470
+    },
+    "screenshot.png": {
+     "sum": "134bd6ecd7e225c0353760a030e57597b50064a2e79f560daf81901c3a95c080",
+     "size": 50154
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "photos",
+   "name": "Photos",
+   "by": "BRUH Automation",
+   "about": "Your photos from Home Assistant, with the time and the weather in a corner.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "photos"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "aa9b20fa9c709c63d5cc89c8530ffa0612c634ad456b0dec4d95a449715058f5",
+     "size": 207812
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "poster",
+   "name": "Poster",
+   "by": "BRUH Automation",
+   "about": "The time as large as it goes, in a display typeface on warm paper.",
+   "license": "CC0-1.0",
+   "use": [
+    "home",
+    "screensaver"
+   ],
+   "shot": "screenshot.png",
+   "files": {
+    "AbrilFatface-Regular.ttf": {
+     "sum": "5971d4a3758a922a9fedc7f6fb825a96341a2e718c45a4b2c9a6b417c8c4dbe9",
+     "size": 67364
+    },
+    "face.json": {
+     "sum": "27a4211e189540bf405a882e77266371057a3b445af9c970f942fafcb4cd555d",
+     "size": 1826
+    },
+    "screenshot.png": {
+     "sum": "91cfff08ca9ba793ec8c1e36a0c51d11dc93ebdb33b004783d4fbf1c9aac8993",
+     "size": 74726
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "rings",
+   "name": "Rings",
+   "by": "BRUH Automation",
+   "about": "Seconds, minutes and hours as three rings, with the weather, the next event and how far the day and the week have got.",
+   "license": "CC0-1.0",
+   "use": [
+    "home",
+    "screensaver"
+   ],
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "67bdcebfeac47c014550203121c88e81cafc92ce097a7b69db29f6e79c43a792",
+     "size": 3670
+    },
+    "screenshot.png": {
+     "sum": "ce075450a1e4bde6cc57d0609e8b7047287e86a301b669415666c21466abd674",
+     "size": 138047
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "stars",
+   "name": "Stars",
+   "by": "BRUH Automation",
+   "about": "Stars that come slowly towards you.",
+   "license": "CC0-1.0",
+   "use": [
+    "screensaver"
+   ],
+   "set": {
+    "saver.kind": "stars"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "edaffd65727063b5b07d71c58648e59d6b1e1f343ff0e7e3ae2cd2023d47e3ec",
+     "size": 629964
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "the-week",
+   "name": "The week",
+   "by": "BRUH Automation",
+   "about": "Seven days side by side, each with its events and its weather.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "week",
+    "home.calendar": true
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "26d24531c0c5ca7e7a80b3733ba222e6ded7d542042c01f7a89b4bde0462e73f",
+     "size": 2821
+    },
+    "screenshot.png": {
+     "sum": "7f0865be4ef46f9f5626ab3a8b6309eb996b29e2ee213a2e7ffff5f11ff6d44e",
+     "size": 156591
+    }
+   }
+  },
+  {
+   "kind": "face",
+   "id": "todays-plan",
+   "name": "Today's plan",
+   "by": "BRUH Automation",
+   "about": "What is left of today in large letters, and the next days beside it.",
+   "license": "CC0-1.0",
+   "use": [
+    "home"
+   ],
+   "set": {
+    "home.style": "today",
+    "home.calendar": true
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "face.json": {
+     "sum": "70e942e081c08b0a159f6e79d94b781eb6fc5982503ca61c4befbd336a465efd",
+     "size": 3260
+    },
+    "screenshot.png": {
+     "sum": "7d40a9e1155182de27823c5548c6ccd7ec79012ede08727ee2462b2755ac0e42",
+     "size": 139612
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "deep-sea",
+   "name": "Deep sea",
+   "by": "BRUH Automation",
+   "about": "Dark blue water with a bright coral.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "81ed67b24ec23ce201c9bbc3be35b872efc725b7fee14f037bae3acc0ff329c1",
+     "size": 76690
+    },
+    "theme.json": {
+     "sum": "c18e5466117297f740660ac009ac91360ebd6c4d3d575fac44c95dcf512d34a3",
+     "size": 265
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "igor-black",
+   "name": "Igor black",
+   "by": "BRUH Automation",
+   "about": "Real black behind everything, for a dark room or a screen that lights each pixel.",
+   "license": "CC0-1.0",
+   "set": {
+    "look.theme": "none",
+    "look.ground": "black"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "9d1b28f2197efb05c426838c7867b4e4045681a7fe5c685c9d98cb2a5645a749",
+     "size": 87500
+    },
+    "theme.json": {
+     "sum": "3318f47b07c4fc75014fe60d4159e1ddd6e455bc66ef6bc0e369d6e75d51dd0d",
+     "size": 311
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "igor-dark",
+   "name": "Igor dark",
+   "by": "BRUH Automation",
+   "about": "What Igor starts with: nearly black, and one color that you choose.",
+   "license": "CC0-1.0",
+   "set": {
+    "look.theme": "none",
+    "look.ground": "dark"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "7e67fc13259843db6f5d8c4edd981952dc6c1c46396204e10d2603ca44b0fbc0",
+     "size": 107204
+    },
+    "theme.json": {
+     "sum": "1bc108370757192b705741abe8790d344cf565e763bb193e8e55ea2c55ccfac6",
+     "size": 310
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "igor-light",
+   "name": "Igor light",
+   "by": "BRUH Automation",
+   "about": "Dark words on a light ground, for a bright room.",
+   "license": "CC0-1.0",
+   "set": {
+    "look.theme": "none",
+    "look.ground": "light"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "f93bdd25c914b1d9aff3d2e6a006282dc83c6afaa27dc12605c4040c42fdf666",
+     "size": 98312
+    },
+    "theme.json": {
+     "sum": "1f2a7b2dc270e8f7adbaf89287e4e461b24c282e774e82c0e8051a243bf1b147",
+     "size": 310
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "moss",
+   "name": "Moss",
+   "by": "BRUH Automation",
+   "about": "Forest greens with lichen yellow.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "e4a299b6565a45f9c543df96713e8803e63e46e187ccd59aa0c631b15339aaae",
+     "size": 76180
+    },
+    "theme.json": {
+     "sum": "5a37d6ae0480d7d5e6cc4cc1221eafdab52a74f40267d08c999cb66dfe0ae5de",
+     "size": 261
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "neon",
+   "name": "Neon",
+   "by": "BRUH Automation",
+   "about": "Violet night with a pink sign in it.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "0efa4aaec420e7cbe17a93c43351ac63a3807699b3116e1f03a8fb3b676f1ff1",
+     "size": 77053
+    },
+    "theme.json": {
+     "sum": "073e99cd5b4e69f3f5b94b73df3a3b6dffebb81c6ddf8e514e0545641256ca2e",
+     "size": 261
+    }
+   }
+  },
+  {
+   "kind": "theme",
+   "id": "paper",
+   "name": "Paper",
+   "by": "BRUH Automation",
+   "about": "Dark ink on warm paper, for a bright room.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "8add2390d1795c0d15975698d0703e6483fc0b16e7ec740892396e318802534c",
+     "size": 76544
+    },
+    "theme.json": {
+     "sum": "4b6a22e1c588d04408e4729011614fa0e6f462e9f949078e75bff3d2de6c98ab",
+     "size": 261
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "chimes",
+   "name": "Chimes",
+   "by": "BRUH Automation",
+   "about": "Bright chimes that ring on for a moment.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "chimes"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "9077c46796442e485a6a9d2998bd44d0091904d76a705d1a5aca7b8ee6500dc7",
+     "size": 110793
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "felt",
+   "name": "Felt piano",
+   "by": "BRUH Automation",
+   "about": "A soft piano with felt on its hammers.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "felt"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "82ae4c83ae5eecd9d39e3625f0ae5efba07fa8b58f8de82ac44d2a6d489fc556",
+     "size": 103539
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "glass-bells",
+   "name": "Glass bells",
+   "by": "BRUH Automation",
+   "about": "Small, clear bells for listening, answering, timers and announcements. Made with tones.py.",
+   "license": "CC0-1.0",
+   "sounds": {
+    "heard": "heard.wav",
+    "done": "done.wav",
+    "sorry": "sorry.wav",
+    "timer": "timer.wav",
+    "announce": "announce.wav",
+    "note": "note.wav",
+    "mute": "mute.wav",
+    "unmute": "unmute.wav"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "announce.wav": {
+     "sum": "e788c61c7e5e83d06edd0eb169c7fb084c077c00401795efa7cbcf5c2cdb023e",
+     "size": 192044
+    },
+    "done.wav": {
+     "sum": "681ebee30d5408dc752dc4e195a4364126fc7fcec0e428fbab2248c5f345d0a2",
+     "size": 74922
+    },
+    "heard.wav": {
+     "sum": "13a1469ff3e76965970786f8b35bc6e7636bc6e3e2fcbe965d38b962d980b737",
+     "size": 74922
+    },
+    "mute.wav": {
+     "sum": "cbfe80b65cf7180aafd2f4769fb96afe6baed474795d907987251186cd24a006",
+     "size": 67244
+    },
+    "note.wav": {
+     "sum": "9261bbdc0f72bf5f0e068c8ae8fdf7f2e168dc98ec3f6ced3bd852d3070ac7ac",
+     "size": 76844
+    },
+    "screenshot.png": {
+     "sum": "071e1d573f0782938b8667e9b15f7f936e222dd48c2af544208ea60f175860f2",
+     "size": 101750
+    },
+    "sorry.wav": {
+     "sum": "a90f336acc0bf967f806aae86dc814114c5336e2032d9df07468b6c0c6955353",
+     "size": 101804
+    },
+    "sounds.json": {
+     "sum": "8d8786d2d280f91169db1b632f5db9f769be71f46935cba3275f016ed02cd089",
+     "size": 269
+    },
+    "timer.wav": {
+     "sum": "8000ea0d23b30f51cce2e8577a54931c78e22e88b366f413acd4e2d924e12066",
+     "size": 288044
+    },
+    "unmute.wav": {
+     "sum": "fdd4d0e31e9bceaa1529d8e07b68a072e2b005971c0480526807a4d06b00f07e",
+     "size": 67244
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "kalimba",
+   "name": "Kalimba",
+   "by": "BRUH Automation",
+   "about": "Plucked metal tongues, warm and small.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "kalimba"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "89470b5339dddd55074a952d8c618ad59a47d7c99f7548e4f366f5c0f815b886",
+     "size": 98254
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "mechanical",
+   "name": "Mechanical",
+   "by": "BRUH Automation",
+   "about": "A good keyboard: short, dry clicks, and plain tones.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "mechanical"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "9d93e3b682541eb822d744d957b1d01d5a3e34c551779d8cfb4620539f345578",
+     "size": 114028
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "soft",
+   "name": "Soft",
+   "by": "BRUH Automation",
+   "about": "Round, quiet tones that disturb nobody.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "soft"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "358a764e44d6fff1bc87a7d4e4f1d3b347600b89c0b2e1de0fd87e1d65afbb96",
+     "size": 98768
+    }
+   }
+  },
+  {
+   "kind": "sounds",
+   "id": "wood",
+   "name": "Wood",
+   "by": "BRUH Automation",
+   "about": "Taps and bars of wood.",
+   "license": "CC0-1.0",
+   "set": {
+    "sound.theme": "wood"
+   },
+   "shot": "screenshot.png",
+   "files": {
+    "screenshot.png": {
+     "sum": "ab462818e00be1626c3d76f1b5c0092f4701b30990332d207ad2d19117b20b87",
+     "size": 101440
+    }
+   }
+  },
+  {
+   "kind": "panel",
+   "id": "calm",
+   "name": "Calm",
+   "by": "BRUH Automation",
+   "about": "A living room and a kitchen, flat and dark. Every light is one big slider, and a scene is lit while it is on. Also for an upright screen.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "panel.yaml": {
+     "sum": "d7929b70ab18d7f8f1ea25f86cf7ae592d17bb448681991de12cffb6eaca676d",
+     "size": 9605
+    },
+    "screenshot.png": {
+     "sum": "ec88ef62ec067568f84151804dfdde547de65df08600c38abaeec9fa5eca0023",
+     "size": 140968
+    }
+   }
+  },
+  {
+   "kind": "panel",
+   "id": "linen",
+   "name": "Linen",
+   "by": "BRUH Automation",
+   "about": "A kitchen, light and warm. Every light is a dial, with four scenes and the music. Also for an upright screen.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "panel.yaml": {
+     "sum": "0bf6c0b75e609cac9951cfb85a6f61ffa4bce79afece26788e8d5ebf99ce3915",
+     "size": 4306
+    },
+    "screenshot.png": {
+     "sum": "407bd0108f7996994b83a2fa0f28374cc5785b39d7608ffdd9799e904110dc7a",
+     "size": 105289
+    }
+   }
+  },
+  {
+   "kind": "panel",
+   "id": "moonlight",
+   "name": "Moonlight",
+   "by": "BRUH Automation",
+   "about": "A bedroom in violet. The bedside lamp is a moon that you drag up and down, with the ceiling, the blind and four scenes. Also for an upright screen.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "panel.yaml": {
+     "sum": "a368bbacd9231d6dbd0fe3e95158fe51a4ea98513497431a32b46c8138b8123e",
+     "size": 4326
+    },
+    "screenshot.png": {
+     "sum": "2b54274c642d9ffadb6a9fb496b096751fe9659aa5f098a75ce3ca070a975861",
+     "size": 92232
+    }
+   }
+  },
+  {
+   "kind": "panel",
+   "id": "movie-night",
+   "name": "Movie night",
+   "by": "BRUH Automation",
+   "about": "A living room in one page: four scenes, three lights, a blind, and the TV. A second page has the heating.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "panel.yaml": {
+     "sum": "4acc2ac9eabe8a8637a4b776fadba65b12886c84f3d8f6ea1b3da5ecba2d6358",
+     "size": 1516
+    },
+    "screenshot.png": {
+     "sum": "565053fbfdcbe06ad7b7f138a5e6be592a698952e5db8297ba9c931537451e34",
+     "size": 104104
+    }
+   }
+  },
+  {
+   "kind": "panel",
+   "id": "shades",
+   "name": "Shades",
+   "by": "BRUH Automation",
+   "about": "Four windows on a deep blue page. Drag a shade up or down, or set them all with one tap.",
+   "license": "CC0-1.0",
+   "shot": "screenshot.png",
+   "files": {
+    "panel.yaml": {
+     "sum": "1e4c004dba14d4b3279764fc825a3ae21208f21e73629f1bbf6e257862ab5449",
+     "size": 2939
+    },
+    "screenshot.png": {
+     "sum": "e86ee27fbc89c8ccf8bff63449bc2bd761a31d7281c4a76db9f36a69b2858809",
+     "size": 68687
+    }
+   }
+  }
+ ]
+}

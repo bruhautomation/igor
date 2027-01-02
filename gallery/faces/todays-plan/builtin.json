@@ -1,0 +1,11 @@
+{
+  "igor": 1,
+  "name": "Today's plan",
+  "use": [
+    "home"
+  ],
+  "set": {
+    "home.style": "today",
+    "home.calendar": true
+  }
+}

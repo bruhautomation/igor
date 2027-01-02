@@ -1,0 +1,14 @@
+{
+  "igor": 1,
+  "name": "Words on black",
+  "use": ["screensaver"],
+  "background": {"color": "#020304"},
+  "parts": [
+    {"kind": "clock", "at": [143, 70, 993, 611], "style": "words"},
+    {"kind": "text", "at": [260, 634, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [42, 381, 716, 440], "style": "words"},
+    {"kind": "text", "at": [20, 780, 760, 56], "text": "{date}", "size": 36, "color": "quiet"}
+  ]
+}

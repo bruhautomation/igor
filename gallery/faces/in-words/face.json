@@ -1,0 +1,20 @@
+{
+  "igor": 1,
+  "name": "In words",
+  "use": ["home", "screensaver"],
+  "next": true,
+  "parts": [
+    {"kind": "clock", "at": [235, 19, 809, 498], "style": "words", "when": "weather"},
+    {"kind": "clock", "at": [235, 56, 809, 498], "style": "words", "when": "no_weather"},
+    {"kind": "text", "at": [306, 475, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "text", "at": [306, 512, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"},
+    {"kind": "weather", "at": [306, 537, 667, 88], "opens": "weather"}
+  ],
+  "tall": [
+    {"kind": "clock", "at": [19, 188, 762, 469], "style": "words", "when": "weather"},
+    {"kind": "clock", "at": [19, 229, 762, 469], "style": "words", "when": "no_weather"},
+    {"kind": "text", "at": [66, 620, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "weather"},
+    {"kind": "text", "at": [66, 661, 667, 66], "text": "{date}", "size": 38, "color": "quiet", "opens": "calendar", "when": "no_weather"},
+    {"kind": "weather", "at": [66, 692, 667, 88], "opens": "weather"}
+  ]
+}
